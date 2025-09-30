@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ERP Agência de Viagens - Módulo de Vendas</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+
+    h1 {
+      color: #667eea;
+      margin-bottom: 10px;
+      font-size: 2rem;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+      border-bottom: 2px solid #e0e0e0;
+    }
+
+    .tab {
+      padding: 12px 24px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      color: #666;
+      border-bottom: 3px solid transparent;
+      transition: all 0.3s;
+    }
+
+    .tab.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+    }
+
+    .tab:hover {
+      color: #667eea;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #333;
+      font-weight: 500;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-weight: 500;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #5568d3;
+    }
+
+    .btn-secondary {
+      background: #6c757d;
+      color: white;
+      margin-left: 10px;
+    }
+
+    .btn-success {
+      background: #28a745;
+      color: white;
+      margin-left: 10px;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+      margin-left: 10px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 20px;
+      background: #f8f9fa;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .card:hover {
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      transform: translateY(-2px);
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-cotacao {
+      background: #ffc107;
+      color: #000;
+    }
+
+    .status-pedido {
+      background: #17a2b8;
+      color: white;
+    }
+
+    .status-venda {
+      background: #28a745;
+      color: white;
+    }
+
+    .status-cancelado {
+      background: #dc3545;
+      color: white;
+    }
+
+    .item-list {
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 15px;
+      margin-bottom: 15px;
+      background: #f8f9fa;
+    }
+
+    .item-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+      align-items: end;
+    }
+
+    .item-row > div {
+      flex: 1;
+    }
+
+    .alert {
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+    }
+
+    .alert-success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    .alert-error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+
+    th {
+      background: #f8f9fa;
+      font-weight: 600;
+      color: #333;
+    }
+
+    tr:hover {
+      background: #f8f9fa;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      max-width: 800px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .close {
+      float: right;
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #999;
+    }
+
+    .close:hover {
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📊 ERP Agência de Viagens</h1>
+    <p class="subtitle">Módulo de Lançamento de Vendas</p>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('vendas')">Vendas</button>
+      <button class="tab" onclick="showTab('nova-venda')">Nova Venda</button>
+      <button class="tab" onclick="showTab('clientes')">Clientes</button>
+      <button class="tab" onclick="showTab('fornecedores')">Fornecedores</button>
+    </div>
+
+    <div id="vendas-tab" class="tab-content active">
+      <h2>Vendas Registradas</h2>
+      <div id="vendas-list" class="loading">Carregando vendas...</div>
+    </div>
+
+    <div id="nova-venda-tab" class="tab-content">
+      <h2>Criar Nova Venda</h2>
+      <div id="alert-container"></div>
+      
+      <form id="venda-form">
+        <div class="grid">
+          <div class="form-group">
+            <label>Cliente *</label>
+            <select id="cliente-select" required>
+              <option value="">Selecione um cliente</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Tipo de Viagem *</label>
+            <select id="tipo-viagem" required>
+              <option value="nacional">Nacional</option>
+              <option value="internacional">Internacional</option>
+              <option value="pacote">Pacote</option>
+              <option value="corporativo">Corporativo</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Data da Viagem</label>
+            <input type="date" id="data-viagem">
+          </div>
+        </div>
+
+        <h3 style="margin-top: 20px; margin-bottom: 15px;">Itens/Serviços da Venda</h3>
+        <div id="itens-container"></div>
+        <button type="button" class="btn btn-secondary" onclick="adicionarItem()">+ Adicionar Item</button>
+
+        <h3 style="margin-top: 30px; margin-bottom: 15px;">Passageiros</h3>
+        <div class="form-group">
+          <select id="passageiros-select" multiple style="min-height: 100px;">
+          </select>
+          <small style="color: #666;">Segure Ctrl (ou Cmd) para selecionar múltiplos passageiros</small>
+        </div>
+
+        <div class="form-group">
+          <label>Observações</label>
+          <textarea id="observacoes"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Criar Venda</button>
+      </form>
+    </div>
+
+    <div id="clientes-tab" class="tab-content">
+      <h2>Clientes</h2>
+      <button class="btn btn-primary" onclick="mostrarFormCliente()">+ Novo Cliente</button>
+      <div id="clientes-list" class="loading">Carregando clientes...</div>
+    </div>
+
+    <div id="fornecedores-tab" class="tab-content">
+      <h2>Fornecedores</h2>
+      <button class="btn btn-primary" onclick="mostrarFormFornecedor()">+ Novo Fornecedor</button>
+      <div id="fornecedores-list" class="loading">Carregando fornecedores...</div>
+    </div>
+  </div>
+
+  <div id="modal-cliente" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="fecharModal('modal-cliente')">&times;</span>
+      <h2>Novo Cliente</h2>
+      <form id="cliente-form">
+        <div class="form-group">
+          <label>Nome *</label>
+          <input type="text" id="cliente-nome" required>
+        </div>
+        <div class="grid">
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="cliente-email">
+          </div>
+          <div class="form-group">
+            <label>Telefone</label>
+            <input type="tel" id="cliente-telefone">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>CPF/CNPJ</label>
+          <input type="text" id="cliente-cpf">
+        </div>
+        <div class="form-group">
+          <label>Endereço</label>
+          <textarea id="cliente-endereco"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Salvar Cliente</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-fornecedor" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="fecharModal('modal-fornecedor')">&times;</span>
+      <h2>Novo Fornecedor</h2>
+      <form id="fornecedor-form">
+        <div class="form-group">
+          <label>Nome *</label>
+          <input type="text" id="fornecedor-nome" required>
+        </div>
+        <div class="grid">
+          <div class="form-group">
+            <label>Tipo</label>
+            <select id="fornecedor-tipo">
+              <option value="hotel">Hotel</option>
+              <option value="aerea">Companhia Aérea</option>
+              <option value="transfer">Transfer</option>
+              <option value="receptivo">Receptivo</option>
+              <option value="seguro">Seguro Viagem</option>
+              <option value="outros">Outros</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Comissão Padrão (%)</label>
+            <input type="number" id="fornecedor-comissao" step="0.01" min="0" max="100">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Contato</label>
+          <input type="text" id="fornecedor-contato">
+        </div>
+        <button type="submit" class="btn btn-primary">Salvar Fornecedor</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -13,10 +13,10 @@ router.get('/', async (req, res) => {
 
 router.post('/', async (req, res) => {
   try {
-    const { nome, cpf, rg, data_nascimento, passaporte } = req.body;
+    const { nome, cpf, rg, passaporte, data_nascimento, email, telefone, preferencias } = req.body;
     const result = await db.query(
-      'INSERT INTO passageiros (nome, cpf, rg, data_nascimento, passaporte) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-      [nome, cpf, rg, data_nascimento, passaporte]
+      'INSERT INTO passageiros (nome, cpf, rg, passaporte, data_nascimento, email, telefone, preferencias) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *',
+      [nome, cpf, rg, passaporte, data_nascimento, email, telefone, preferencias]
     );
     res.status(201).json(result.rows[0]);
   } catch (error) {

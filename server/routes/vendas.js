@@ -6,11 +6,13 @@ const { body, validationResult } = require('express-validator');
 router.get('/', async (req, res) => {
   try {
     const result = await db.query(`
-      SELECT v.*, c.nome as cliente_nome,
+      SELECT v.*, c.nome as cliente_nome, vend.nome as vendedor_nome, cv.nome as canal_nome,
         (SELECT COUNT(*) FROM venda_itens WHERE venda_id = v.id) as total_itens,
         (SELECT COUNT(*) FROM venda_passageiros WHERE venda_id = v.id) as total_passageiros
       FROM vendas v
       LEFT JOIN clientes c ON v.cliente_id = c.id
+      LEFT JOIN vendedores vend ON v.vendedor_id = vend.id
+      LEFT JOIN canais_venda cv ON v.canal_venda_id = cv.id
       ORDER BY v.id DESC
     `);
     res.json(result.rows);
@@ -22,9 +24,13 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const venda = await db.query(`
-      SELECT v.*, c.nome as cliente_nome, c.email as cliente_email
+      SELECT v.*, c.nome as cliente_nome, c.email as cliente_email,
+        vend.nome as vendedor_nome, cv.nome as canal_nome, m.codigo as moeda_codigo, m.simbolo as moeda_simbolo
       FROM vendas v
       LEFT JOIN clientes c ON v.cliente_id = c.id
+      LEFT JOIN vendedores vend ON v.vendedor_id = vend.id
+      LEFT JOIN canais_venda cv ON v.canal_venda_id = cv.id
+      LEFT JOIN moedas m ON v.moeda_base_id = m.id
       WHERE v.id = $1
     `, [req.params.id]);
 
@@ -33,23 +39,25 @@ router.get('/:id', async (req, res) => {
     }
 
     const itens = await db.query(`
-      SELECT vi.*, f.nome as fornecedor_nome
+      SELECT vi.*, f.nome as fornecedor_nome, m.codigo as moeda_codigo, m.simbolo as moeda_simbolo
       FROM venda_itens vi
       LEFT JOIN fornecedores f ON vi.fornecedor_id = f.id
+      LEFT JOIN moedas m ON vi.moeda_id = m.id
       WHERE vi.venda_id = $1
     `, [req.params.id]);
 
     const passageiros = await db.query(`
-      SELECT p.*
+      SELECT p.*, vp.is_titular
       FROM passageiros p
       INNER JOIN venda_passageiros vp ON p.id = vp.passageiro_id
       WHERE vp.venda_id = $1
     `, [req.params.id]);
 
     const pagamentos = await db.query(`
-      SELECT vp.*, fp.nome as forma_pagamento_nome
+      SELECT vp.*, fp.nome as forma_pagamento_nome, p.nome as passageiro_nome
       FROM venda_pagamentos vp
       LEFT JOIN formas_pagamento fp ON vp.forma_pagamento_id = fp.id
+      LEFT JOIN passageiros p ON vp.passageiro_id = p.id
       WHERE vp.venda_id = $1
     `, [req.params.id]);
 
@@ -71,10 +79,9 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-const calcularTotaisVenda = (itens, descontoPercentual = 0, descontoValor = 0, feeAgencia = 0) => {
+const calcularTotaisVenda = (itens, descontoPercentual = 0, descontoValor = 0, feeAgencia = 0, acrescimoValor = 0) => {
   let subtotal = 0;
   let totalCusto = 0;
-  let totalVenda = 0;
   
   itens.forEach(item => {
     const quantidade = item.quantidade || 1;
@@ -91,7 +98,8 @@ const calcularTotaisVenda = (itens, descontoPercentual = 0, descontoValor = 0, f
   }
 
   const feeAgenciaValor = parseFloat(feeAgencia) || 0;
-  totalVenda = subtotal - descontoTotal + feeAgenciaValor;
+  const acrescimo = parseFloat(acrescimoValor) || 0;
+  const totalVenda = subtotal - descontoTotal + feeAgenciaValor + acrescimo;
 
   const markupValor = subtotal - totalCusto;
   const markupPercentual = totalCusto > 0 ? (markupValor / totalCusto * 100) : 0;
@@ -103,6 +111,7 @@ const calcularTotaisVenda = (itens, descontoPercentual = 0, descontoValor = 0, f
     markup_percentual: parseFloat(markupPercentual.toFixed(2)),
     desconto_valor: parseFloat(descontoTotal.toFixed(2)),
     fee_agencia: parseFloat(feeAgenciaValor.toFixed(2)),
+    acrescimo_valor: parseFloat(acrescimo.toFixed(2)),
     total_venda: parseFloat(totalVenda.toFixed(2))
   };
 };
@@ -122,26 +131,26 @@ router.post('/', [
     await client.query('BEGIN');
 
     const { 
-      cliente_id, tipo, data_viagem, itens, passageiros, observacoes,
-      desconto_percentual, desconto_valor, fee_agencia 
+      cliente_id, vendedor_id, canal_venda_id, tipo, data_viagem, moeda_base_id,
+      itens, passageiros, observacoes, validade_proposta,
+      desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor
     } = req.body;
     
     const numeroVenda = `VND-${Date.now()}`;
-    
-    const totais = calcularTotaisVenda(itens, desconto_percentual, desconto_valor, fee_agencia);
+    const totais = calcularTotaisVenda(itens, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor);
 
     const vendaResult = await client.query(
       `INSERT INTO vendas (
-        numero_venda, cliente_id, tipo, data_viagem, 
+        numero_venda, data_venda, cliente_id, vendedor_id, canal_venda_id, tipo, data_viagem, moeda_base_id,
         subtotal, total_custo, markup_valor, markup_percentual,
-        desconto_percentual, desconto_valor, fee_agencia, total_venda, 
-        observacoes, status
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
+        desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, total_venda, 
+        validade_proposta, observacoes, status
+      ) VALUES ($1, CURRENT_TIMESTAMP, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) RETURNING *`,
       [
-        numeroVenda, cliente_id, tipo, data_viagem,
+        numeroVenda, cliente_id, vendedor_id, canal_venda_id, tipo, data_viagem, moeda_base_id || 1,
         totais.subtotal, totais.totalCusto, totais.markup_valor, totais.markup_percentual,
-        desconto_percentual || 0, totais.desconto_valor, totais.fee_agencia, totais.total_venda,
-        observacoes, 'cotacao'
+        desconto_percentual || 0, totais.desconto_valor, totais.fee_agencia, totais.acrescimo_valor, totais.total_venda,
+        validade_proposta, observacoes, 'cotacao'
       ]
     );
 
@@ -164,32 +173,34 @@ router.post('/', [
 
         await client.query(
           `INSERT INTO venda_itens (
-            venda_id, tipo_servico, descricao, fornecedor_id, quantidade, 
+            venda_id, tipo_servico, descricao, fornecedor_id, moeda_id, quantidade, 
             custo_unitario, margem_percentual, preco_venda_unitario, 
-            total_custo, total_venda, comissao_fornecedor
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+            total_custo, total_venda, comissao_fornecedor,
+            cia_aerea, localizador_pnr, voos, franquia_bagagem, classe_tarifa, regras_penalidades,
+            nome_hotel, data_checkin, data_checkout, regime_hospedagem, tipo_apto, rooming_list,
+            tipo_terrestre, origem, destino, data_servico, hora_servico,
+            tipo_ingresso, local_experiencia, data_ingresso,
+            tipo_taxa
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33)`,
           [
-            vendaId, item.tipo_servico, item.descricao, item.fornecedor_id, quantidade,
+            vendaId, item.tipo_servico, item.descricao, item.fornecedor_id, item.moeda_id || moeda_base_id || 1, quantidade,
             custoUnitario, margemPercentual.toFixed(2), precoVendaUnitario,
-            totalCustoItem, totalVendaItem, item.comissao || 0
+            totalCustoItem, totalVendaItem, item.comissao || 0,
+            item.cia_aerea, item.localizador_pnr, item.voos, item.franquia_bagagem, item.classe_tarifa, item.regras_penalidades,
+            item.nome_hotel, item.data_checkin, item.data_checkout, item.regime_hospedagem, item.tipo_apto, item.rooming_list,
+            item.tipo_terrestre, item.origem, item.destino, item.data_servico, item.hora_servico,
+            item.tipo_ingresso, item.local_experiencia, item.data_ingresso,
+            item.tipo_taxa
           ]
         );
-
-        if (item.fornecedor_id) {
-          await client.query(
-            `INSERT INTO contas_pagar (venda_id, fornecedor_id, valor, descricao, data_vencimento)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [vendaId, item.fornecedor_id, totalCustoItem, `${item.tipo_servico} - ${item.descricao}`, data_viagem]
-          );
-        }
       }
     }
 
     if (passageiros && passageiros.length > 0) {
-      for (const passageiroId of passageiros) {
+      for (const pass of passageiros) {
         await client.query(
-          'INSERT INTO venda_passageiros (venda_id, passageiro_id) VALUES ($1, $2)',
-          [vendaId, passageiroId]
+          'INSERT INTO venda_passageiros (venda_id, passageiro_id, is_titular) VALUES ($1, $2, $3)',
+          [vendaId, pass.passageiro_id, pass.is_titular || false]
         );
       }
     }
@@ -207,7 +218,7 @@ router.post('/', [
 });
 
 router.put('/:id/status', [
-  body('status').isIn(['cotacao', 'pedido', 'confirmado', 'cancelado', 'finalizado'])
+  body('status').isIn(['cotacao', 'proposta_enviada', 'pedido', 'confirmada', 'em_viagem', 'concluida', 'cancelada'])
     .withMessage('Status inválido')
 ], async (req, res) => {
   const errors = validationResult(req);
@@ -221,13 +232,14 @@ router.put('/:id/status', [
 
     const { status, observacao, usuario } = req.body;
     
-    const vendaAtual = await client.query('SELECT status FROM vendas WHERE id = $1', [req.params.id]);
+    const vendaAtual = await client.query('SELECT status, vendedor_id FROM vendas WHERE id = $1', [req.params.id]);
     
     if (vendaAtual.rows.length === 0) {
       return res.status(404).json({ error: 'Venda não encontrada' });
     }
 
     const statusAnterior = vendaAtual.rows[0].status;
+    const vendedorId = vendaAtual.rows[0].vendedor_id;
 
     const result = await client.query(
       'UPDATE vendas SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING *',
@@ -240,15 +252,15 @@ router.put('/:id/status', [
       [req.params.id, statusAnterior, status, observacao || null, usuario || 'sistema']
     );
 
-    if (status === 'confirmado' && statusAnterior !== 'confirmado') {
+    if (status === 'confirmada' && statusAnterior !== 'confirmada') {
       const contasExistentes = await client.query(
-        'SELECT id FROM contas_receber WHERE venda_id = $1',
-        [req.params.id]
+        'SELECT id FROM contas_receber WHERE venda_id = $1 AND tipo = $2',
+        [req.params.id, 'recebimento']
       );
 
       if (contasExistentes.rows.length === 0) {
         const parcelas = await client.query(`
-          SELECT p.id, p.valor, p.data_vencimento
+          SELECT p.id, p.valor, p.data_vencimento, p.tipo
           FROM parcelas p
           INNER JOIN venda_pagamentos vp ON p.venda_pagamento_id = vp.id
           WHERE vp.venda_id = $1
@@ -257,17 +269,47 @@ router.put('/:id/status', [
         if (parcelas.rows.length > 0) {
           for (const parcela of parcelas.rows) {
             await client.query(
-              `INSERT INTO contas_receber (venda_id, parcela_id, valor, data_vencimento, status)
-               VALUES ($1, $2, $3, $4, $5)`,
-              [req.params.id, parcela.id, parcela.valor, parcela.data_vencimento, 'pendente']
+              `INSERT INTO contas_receber (venda_id, parcela_id, tipo, valor, data_vencimento, status)
+               VALUES ($1, $2, $3, $4, $5, $6)`,
+              [req.params.id, parcela.id, 'recebimento', parcela.valor, parcela.data_vencimento, 'pendente']
             );
           }
         } else {
           const venda = await client.query('SELECT total_venda, data_viagem FROM vendas WHERE id = $1', [req.params.id]);
           await client.query(
-            `INSERT INTO contas_receber (venda_id, valor, data_vencimento, status)
-             VALUES ($1, $2, $3, $4)`,
-            [req.params.id, venda.rows[0].total_venda, venda.rows[0].data_viagem, 'pendente']
+            `INSERT INTO contas_receber (venda_id, tipo, valor, data_vencimento, status)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [req.params.id, 'recebimento', venda.rows[0].total_venda, venda.rows[0].data_viagem, 'pendente']
+          );
+        }
+
+        if (vendedorId) {
+          const vendedor = await client.query('SELECT comissao_percentual FROM vendedores WHERE id = $1', [vendedorId]);
+          const venda = await client.query('SELECT total_venda, data_viagem FROM vendas WHERE id = $1', [req.params.id]);
+          
+          if (vendedor.rows.length > 0 && vendedor.rows[0].comissao_percentual > 0) {
+            const valorComissao = venda.rows[0].total_venda * (vendedor.rows[0].comissao_percentual / 100);
+            await client.query(
+              `INSERT INTO contas_receber (venda_id, vendedor_id, tipo, valor, data_vencimento, status, observacao)
+               VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+              [req.params.id, vendedorId, 'comissao', valorComissao, venda.rows[0].data_viagem, 'pendente', 'Comissão do vendedor']
+            );
+          }
+        }
+
+        const itens = await client.query(`
+          SELECT id, fornecedor_id, total_custo, descricao
+          FROM venda_itens
+          WHERE venda_id = $1 AND fornecedor_id IS NOT NULL
+        `, [req.params.id]);
+
+        const venda = await client.query('SELECT data_viagem FROM vendas WHERE id = $1', [req.params.id]);
+        
+        for (const item of itens.rows) {
+          await client.query(
+            `INSERT INTO contas_pagar (venda_id, fornecedor_id, venda_item_id, valor, data_vencimento, status, descricao)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [req.params.id, item.fornecedor_id, item.id, item.total_custo, venda.rows[0].data_viagem, 'pendente', item.descricao]
           );
         }
       }
@@ -288,22 +330,22 @@ router.put('/:id', async (req, res) => {
   try {
     await client.query('BEGIN');
 
-    const { desconto_percentual, desconto_valor, fee_agencia, observacoes } = req.body;
+    const { desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, observacoes, validade_proposta } = req.body;
 
     const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1', [req.params.id]);
     
-    const totais = calcularTotaisVenda(itens.rows, desconto_percentual, desconto_valor, fee_agencia);
+    const totais = calcularTotaisVenda(itens.rows, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor);
 
     const result = await client.query(
       `UPDATE vendas SET 
         subtotal = $1, total_custo = $2, markup_valor = $3, markup_percentual = $4,
-        desconto_percentual = $5, desconto_valor = $6, fee_agencia = $7,
-        total_venda = $8, observacoes = $9, updated_at = CURRENT_TIMESTAMP 
-       WHERE id = $10 RETURNING *`,
+        desconto_percentual = $5, desconto_valor = $6, fee_agencia = $7, acrescimo_valor = $8,
+        total_venda = $9, observacoes = $10, validade_proposta = $11, updated_at = CURRENT_TIMESTAMP 
+       WHERE id = $12 RETURNING *`,
       [
         totais.subtotal, totais.totalCusto, totais.markup_valor, totais.markup_percentual,
-        desconto_percentual || 0, totais.desconto_valor, totais.fee_agencia,
-        totais.total_venda, observacoes, req.params.id
+        desconto_percentual || 0, totais.desconto_valor, totais.fee_agencia, totais.acrescimo_valor,
+        totais.total_venda, observacoes, validade_proposta, req.params.id
       ]
     );
 

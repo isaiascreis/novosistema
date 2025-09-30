@@ -11,7 +11,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '../client/public')));
 
 const clientesRoutes = require('./routes/clientes');
-const vendasRoutes = require('./routes/vendas-v2');
+const vendasRoutes = require('./routes/vendas');
 const fornecedoresRoutes = require('./routes/fornecedores');
 const passageirosRoutes = require('./routes/passageiros');
 const pagamentosRoutes = require('./routes/pagamentos');

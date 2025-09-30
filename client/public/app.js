@@ -6,25 +6,105 @@ let passageiros = [];
 let formasPagamento = [];
 let itemCount = 0;
 
-function showTab(tabName) {
-  document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+window.showPage = function(pageName) {
+  document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'clientes', 'fornecedores', 'passageiros'];
   
-  const tabs = document.querySelectorAll('.tab');
-  const tabNames = ['vendas', 'nova-venda', 'clientes', 'fornecedores'];
-  const index = tabNames.indexOf(tabName);
-  if (index !== -1 && tabs[index]) {
-    tabs[index].classList.add('active');
-  }
-  
-  document.getElementById(`${tabName}-tab`).classList.add('active');
-  
-  if (tabName === 'vendas') carregarVendas();
-  if (tabName === 'clientes') carregarClientes();
-  if (tabName === 'fornecedores') carregarFornecedores();
-  if (tabName === 'nova-venda') {
+  pages.forEach(page => {
+    const pageEl = document.getElementById(`${page}-page`);
+    if (pageEl) {
+      if (page === pageName) {
+        pageEl.classList.remove('page-hidden');
+      } else {
+        pageEl.classList.add('page-hidden');
+      }
+    }
+  });
+
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(item => {
+    if (item.textContent.toLowerCase().includes(pageName.replace('-', ' '))) {
+      item.classList.add('active');
+    }
+  });
+
+  if (pageName === 'dashboard') {
+    carregarDashboard();
+  } else if (pageName === 'vendas') {
+    carregarVendas();
+  } else if (pageName === 'clientes') {
+    carregarClientes();
+  } else if (pageName === 'fornecedores') {
+    carregarFornecedores();
+  } else if (pageName === 'passageiros') {
+    carregarPassageiros();
+  } else if (pageName === 'nova-venda') {
     carregarDadosFormulario();
     if (itemCount === 0) adicionarItem();
+  }
+}
+
+async function carregarDashboard() {
+  try {
+    const [vendasRes, clientesRes, fornecedoresRes] = await Promise.all([
+      fetch(`${API_URL}/vendas`),
+      fetch(`${API_URL}/clientes`),
+      fetch(`${API_URL}/fornecedores`)
+    ]);
+
+    const vendas = await vendasRes.json();
+    const clientesData = await clientesRes.json();
+    const fornecedoresData = await fornecedoresRes.json();
+
+    document.getElementById('total-vendas').textContent = vendas.length;
+    
+    const valorTotal = vendas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0);
+    document.getElementById('valor-total').textContent = `R$ ${valorTotal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    
+    document.getElementById('total-clientes').textContent = clientesData.length;
+    document.getElementById('total-fornecedores').textContent = fornecedoresData.length;
+
+    const container = document.getElementById('vendas-recentes-list');
+    
+    if (vendas.length === 0) {
+      container.innerHTML = '<p style="color: #a0aec0;">Nenhuma venda registrada ainda.</p>';
+      return;
+    }
+
+    const vendasRecentes = vendas.slice(0, 5);
+    
+    container.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Número</th>
+            <th>Cliente</th>
+            <th>Tipo</th>
+            <th>Data</th>
+            <th>Valor</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${vendasRecentes.map(v => `
+            <tr>
+              <td style="font-weight: 500;">${v.numero_venda}</td>
+              <td>${v.cliente_nome || 'N/A'}</td>
+              <td style="text-transform: capitalize;">${v.tipo}</td>
+              <td>${v.data_viagem ? new Date(v.data_viagem).toLocaleDateString('pt-BR') : 'N/A'}</td>
+              <td style="font-weight: 600;">R$ ${parseFloat(v.total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+              <td><span class="status-badge status-${v.status}">${v.status}</span></td>
+              <td>
+                <button class="btn btn-primary btn-sm" onclick="verDetalhes(${v.id})">Ver</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar dashboard:', error);
   }
 }
 
@@ -55,12 +135,12 @@ async function carregarDadosFormulario() {
   }
 }
 
-function adicionarItem() {
+window.adicionarItem = function() {
   itemCount++;
   const container = document.getElementById('itens-container');
   const itemHtml = `
     <div class="item-list" id="item-${itemCount}">
-      <h4>Item ${itemCount}</h4>
+      <h4 style="font-size: 14px; font-weight: 600; margin-bottom: 16px;">Item ${itemCount}</h4>
       <div class="item-row">
         <div>
           <label>Tipo de Serviço *</label>
@@ -104,13 +184,13 @@ function adicionarItem() {
           <input type="number" class="item-comissao" step="0.01" min="0" value="0">
         </div>
       </div>
-      <button type="button" class="btn btn-danger" onclick="removerItem(${itemCount})">Remover Item</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="removerItem(${itemCount})" style="background: #fed7d7; color: #742a2a;">Remover Item</button>
     </div>
   `;
   container.insertAdjacentHTML('beforeend', itemHtml);
 }
 
-function calcularPrecoSugerido(itemId) {
+window.calcularPrecoSugerido = function(itemId) {
   const item = document.querySelector(`#item-${itemId}`);
   const custo = parseFloat(item.querySelector('.item-custo').value) || 0;
   const precoInput = item.querySelector('.item-preco');
@@ -121,7 +201,7 @@ function calcularPrecoSugerido(itemId) {
   }
 }
 
-function removerItem(itemId) {
+window.removerItem = function(itemId) {
   document.getElementById(`item-${itemId}`).remove();
 }
 
@@ -161,13 +241,12 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
     });
 
     if (response.ok) {
-      const venda = await response.json();
       mostrarAlerta('Venda criada com sucesso!', 'success');
       document.getElementById('venda-form').reset();
       document.getElementById('itens-container').innerHTML = '';
       itemCount = 0;
       adicionarItem();
-      setTimeout(() => showTab('vendas'), 2000);
+      setTimeout(() => showPage('vendas'), 2000);
     } else {
       mostrarAlerta('Erro ao criar venda', 'error');
     }
@@ -184,7 +263,7 @@ async function carregarVendas() {
     const container = document.getElementById('vendas-list');
     
     if (vendas.length === 0) {
-      container.innerHTML = '<p>Nenhuma venda registrada ainda.</p>';
+      container.innerHTML = '<p style="color: #a0aec0;">Nenhuma venda registrada ainda.</p>';
       return;
     }
 
@@ -204,15 +283,15 @@ async function carregarVendas() {
         <tbody>
           ${vendas.map(v => `
             <tr>
-              <td>${v.numero_venda}</td>
+              <td style="font-weight: 500;">${v.numero_venda}</td>
               <td>${v.cliente_nome || 'N/A'}</td>
-              <td>${v.tipo}</td>
+              <td style="text-transform: capitalize;">${v.tipo}</td>
               <td>${v.data_viagem ? new Date(v.data_viagem).toLocaleDateString('pt-BR') : 'N/A'}</td>
-              <td>R$ ${parseFloat(v.total_venda || 0).toFixed(2)}</td>
+              <td style="font-weight: 600;">R$ ${parseFloat(v.total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
               <td><span class="status-badge status-${v.status}">${v.status}</span></td>
               <td>
-                <button class="btn btn-primary" style="padding: 6px 12px;" onclick="verDetalhes(${v.id})">Ver</button>
-                <button class="btn btn-success" style="padding: 6px 12px;" onclick="gerarDocumento(${v.id}, 'proposta')">Proposta</button>
+                <button class="btn btn-primary btn-sm" onclick="verDetalhes(${v.id})">Ver</button>
+                <button class="btn btn-success btn-sm" onclick="gerarDocumento(${v.id}, 'proposta')">Proposta</button>
               </td>
             </tr>
           `).join('')}
@@ -220,11 +299,11 @@ async function carregarVendas() {
       </table>
     `;
   } catch (error) {
-    document.getElementById('vendas-list').innerHTML = `<p class="alert alert-error">Erro ao carregar vendas: ${error.message}</p>`;
+    document.getElementById('vendas-list').innerHTML = `<p style="color: #f56565;">Erro ao carregar vendas: ${error.message}</p>`;
   }
 }
 
-async function verDetalhes(vendaId) {
+window.verDetalhes = async function(vendaId) {
   try {
     const response = await fetch(`${API_URL}/vendas/${vendaId}`);
     const venda = await response.json();
@@ -235,7 +314,7 @@ async function verDetalhes(vendaId) {
   }
 }
 
-async function gerarDocumento(vendaId, tipo) {
+window.gerarDocumento = async function(vendaId, tipo) {
   try {
     const response = await fetch(`${API_URL}/documentos/gerar/${tipo}`, {
       method: 'POST',
@@ -268,7 +347,7 @@ async function carregarClientes() {
     const container = document.getElementById('clientes-list');
     
     if (clientes.length === 0) {
-      container.innerHTML = '<p>Nenhum cliente cadastrado.</p>';
+      container.innerHTML = '<p style="color: #a0aec0;">Nenhum cliente cadastrado.</p>';
       return;
     }
 
@@ -285,7 +364,7 @@ async function carregarClientes() {
         <tbody>
           ${clientes.map(c => `
             <tr>
-              <td>${c.nome}</td>
+              <td style="font-weight: 500;">${c.nome}</td>
               <td>${c.email || 'N/A'}</td>
               <td>${c.telefone || 'N/A'}</td>
               <td>${c.cpf_cnpj || 'N/A'}</td>
@@ -295,7 +374,7 @@ async function carregarClientes() {
       </table>
     `;
   } catch (error) {
-    document.getElementById('clientes-list').innerHTML = `<p class="alert alert-error">Erro ao carregar clientes</p>`;
+    document.getElementById('clientes-list').innerHTML = `<p style="color: #f56565;">Erro ao carregar clientes</p>`;
   }
 }
 
@@ -307,7 +386,7 @@ async function carregarFornecedores() {
     const container = document.getElementById('fornecedores-list');
     
     if (fornecedores.length === 0) {
-      container.innerHTML = '<p>Nenhum fornecedor cadastrado.</p>';
+      container.innerHTML = '<p style="color: #a0aec0;">Nenhum fornecedor cadastrado.</p>';
       return;
     }
 
@@ -324,8 +403,8 @@ async function carregarFornecedores() {
         <tbody>
           ${fornecedores.map(f => `
             <tr>
-              <td>${f.nome}</td>
-              <td>${f.tipo || 'N/A'}</td>
+              <td style="font-weight: 500;">${f.nome}</td>
+              <td style="text-transform: capitalize;">${f.tipo || 'N/A'}</td>
               <td>${f.contato || 'N/A'}</td>
               <td>${f.comissao_padrao ? f.comissao_padrao + '%' : 'N/A'}</td>
             </tr>
@@ -334,19 +413,64 @@ async function carregarFornecedores() {
       </table>
     `;
   } catch (error) {
-    document.getElementById('fornecedores-list').innerHTML = `<p class="alert alert-error">Erro ao carregar fornecedores</p>`;
+    document.getElementById('fornecedores-list').innerHTML = `<p style="color: #f56565;">Erro ao carregar fornecedores</p>`;
   }
 }
 
-function mostrarFormCliente() {
+async function carregarPassageiros() {
+  try {
+    const response = await fetch(`${API_URL}/passageiros`);
+    const passageiros = await response.json();
+    
+    const container = document.getElementById('passageiros-list');
+    
+    if (passageiros.length === 0) {
+      container.innerHTML = '<p style="color: #a0aec0;">Nenhum passageiro cadastrado.</p>';
+      return;
+    }
+
+    container.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>CPF</th>
+            <th>RG</th>
+            <th>Data Nascimento</th>
+            <th>Passaporte</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${passageiros.map(p => `
+            <tr>
+              <td style="font-weight: 500;">${p.nome}</td>
+              <td>${p.cpf || 'N/A'}</td>
+              <td>${p.rg || 'N/A'}</td>
+              <td>${p.data_nascimento ? new Date(p.data_nascimento).toLocaleDateString('pt-BR') : 'N/A'}</td>
+              <td>${p.passaporte || 'N/A'}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (error) {
+    document.getElementById('passageiros-list').innerHTML = `<p style="color: #f56565;">Erro ao carregar passageiros</p>`;
+  }
+}
+
+window.mostrarFormCliente = function() {
   document.getElementById('modal-cliente').classList.add('active');
 }
 
-function mostrarFormFornecedor() {
+window.mostrarFormFornecedor = function() {
   document.getElementById('modal-fornecedor').classList.add('active');
 }
 
-function fecharModal(modalId) {
+window.mostrarFormPassageiro = function() {
+  document.getElementById('modal-passageiro').classList.add('active');
+}
+
+window.fecharModal = function(modalId) {
   document.getElementById(modalId).classList.remove('active');
 }
 
@@ -409,6 +533,36 @@ document.getElementById('fornecedor-form').addEventListener('submit', async (e) 
   }
 });
 
+document.getElementById('passageiro-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const passageiroData = {
+    nome: document.getElementById('passageiro-nome').value,
+    cpf: document.getElementById('passageiro-cpf').value,
+    rg: document.getElementById('passageiro-rg').value,
+    data_nascimento: document.getElementById('passageiro-data-nasc').value,
+    passaporte: document.getElementById('passageiro-passaporte').value
+  };
+
+  try {
+    const response = await fetch(`${API_URL}/passageiros`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(passageiroData)
+    });
+
+    if (response.ok) {
+      alert('Passageiro cadastrado com sucesso!');
+      document.getElementById('passageiro-form').reset();
+      fecharModal('modal-passageiro');
+      carregarPassageiros();
+      carregarDadosFormulario();
+    }
+  } catch (error) {
+    alert('Erro ao cadastrar passageiro: ' + error.message);
+  }
+});
+
 function mostrarAlerta(mensagem, tipo) {
   const container = document.getElementById('alert-container');
   container.innerHTML = `<div class="alert alert-${tipo}">${mensagem}</div>`;
@@ -417,5 +571,5 @@ function mostrarAlerta(mensagem, tipo) {
   }, 5000);
 }
 
-carregarVendas();
+carregarDashboard();
 carregarDadosFormulario();

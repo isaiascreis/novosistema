@@ -79,18 +79,34 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-const calcularTotaisVenda = (itens, descontoPercentual = 0, descontoValor = 0, feeAgencia = 0, acrescimoValor = 0) => {
+const calcularTotaisVenda = async (itens, descontoPercentual = 0, descontoValor = 0, feeAgencia = 0, acrescimoValor = 0, moedaBaseId = 1) => {
   let subtotal = 0;
   let totalCusto = 0;
   
-  itens.forEach(item => {
+  const moedaBase = await db.query('SELECT taxa_conversao FROM moedas WHERE id = $1', [moedaBaseId]);
+  const taxaBase = moedaBase.rows.length > 0 ? parseFloat(moedaBase.rows[0].taxa_conversao) : 1;
+  
+  for (const item of itens) {
     const quantidade = item.quantidade || 1;
     const custoUnitario = parseFloat(item.custo_unitario) || 0;
     const precoVendaUnitario = parseFloat(item.preco_venda_unitario) || 0;
+    const moedaItemId = item.moeda_id || moedaBaseId;
     
-    totalCusto += custoUnitario * quantidade;
-    subtotal += precoVendaUnitario * quantidade;
-  });
+    let custoConvertido = custoUnitario;
+    let precoConvertido = precoVendaUnitario;
+    
+    if (moedaItemId != moedaBaseId) {
+      const moedaItem = await db.query('SELECT taxa_conversao FROM moedas WHERE id = $1', [moedaItemId]);
+      if (moedaItem.rows.length > 0) {
+        const taxaItem = parseFloat(moedaItem.rows[0].taxa_conversao);
+        custoConvertido = (custoUnitario / taxaItem) * taxaBase;
+        precoConvertido = (precoVendaUnitario / taxaItem) * taxaBase;
+      }
+    }
+    
+    totalCusto += custoConvertido * quantidade;
+    subtotal += precoConvertido * quantidade;
+  }
 
   let descontoTotal = parseFloat(descontoValor) || 0;
   if (descontoPercentual > 0) {
@@ -137,7 +153,7 @@ router.post('/', [
     } = req.body;
     
     const numeroVenda = `VND-${Date.now()}`;
-    const totais = calcularTotaisVenda(itens, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor);
+    const totais = await calcularTotaisVenda(itens, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, moeda_base_id || 1);
 
     const vendaResult = await client.query(
       `INSERT INTO vendas (
@@ -332,9 +348,12 @@ router.put('/:id', async (req, res) => {
 
     const { desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, observacoes, validade_proposta } = req.body;
 
+    const vendaAtual = await client.query('SELECT moeda_base_id FROM vendas WHERE id = $1', [req.params.id]);
+    const moedaBaseId = vendaAtual.rows.length > 0 ? vendaAtual.rows[0].moeda_base_id : 1;
+
     const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1', [req.params.id]);
     
-    const totais = calcularTotaisVenda(itens.rows, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor);
+    const totais = await calcularTotaisVenda(itens.rows, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, moedaBaseId);
 
     const result = await client.query(
       `UPDATE vendas SET 

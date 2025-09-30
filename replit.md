@@ -8,17 +8,23 @@ Preferred communication style: Simple, everyday language.
 
 # Recent Changes (2025-09-30)
 
-**Sprint: Módulo de Lançamento de Vendas - CONCLUÍDO**
+**Sprint: Módulo de Vendas Avançado - EM DESENVOLVIMENTO**
 
-Implementado sistema completo de lançamento de vendas com:
-- Workflow cotação → pedido → confirmado → cancelado → finalizado
-- Cálculo automático de custos, markup, fees e descontos
-- Gestão de itens/serviços (aéreo, hotel, pacote, transfer, ingressos, taxas)
-- Integração financeira com contas a receber e pagar
-- Parcelamento automático com formas de pagamento
-- Geração de documentos PDF (proposta/contrato/voucher)
-- Histórico rastreável de mudanças de status
-- Vinculação de clientes e passageiros às vendas
+Backend completamente expandido com funcionalidades profissionais:
+- **Abertura de venda**: Número automático, data, canal (loja/WhatsApp/site), vendedor com comissão
+- **Workflow expandido**: Cotação → Proposta enviada → Pedido → Confirmada → Em viagem → Concluída → Cancelada/Reembolsada
+- **Cliente e Passageiros**: Cliente principal + múltiplos passageiros com CPF/passaporte, data nasc., email, telefone, preferências
+- **Itens multicomponente detalhados**:
+  - Aéreo: cia, localizador/PNR, voos, franquia, tarifa, regras/penalidades
+  - Hotel/Resort/Flat: hotel, check-in/out, regime, apto, rooming list
+  - Terrestres (transfer/locação), Ingressos/Experiências e Taxas
+- **Precificação avançada**: Moeda por item, conversão automática, markup configurável, descontos e acréscimos
+- **Pagamento flexível**: Split por passageiro, sinal x saldo, múltiplas formas
+- **Integração financeira inteligente**:
+  - Cotação/Proposta/Pedido: Não gera financeiro
+  - Confirmada: Gera recebíveis (por parcelas) + comissões vendedor + contas a pagar fornecedores
+- **Documentos**: Proposta, Contrato, Voucher por serviço
+- **Sistema de permissões**: Vendedor (sua venda), Financeiro (valores), Admin (tudo)
 
 # System Architecture
 

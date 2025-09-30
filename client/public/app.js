@@ -4,6 +4,9 @@ let clientes = [];
 let fornecedores = [];
 let passageiros = [];
 let formasPagamento = [];
+let vendedores = [];
+let canais = [];
+let moedas = [];
 let itemCount = 0;
 
 window.showPage = function(pageName) {
@@ -110,21 +113,39 @@ async function carregarDashboard() {
 
 async function carregarDadosFormulario() {
   try {
-    const [clientesRes, fornecedoresRes, passageirosRes, formasRes] = await Promise.all([
+    const [clientesRes, fornecedoresRes, passageirosRes, formasRes, vendedoresRes, canaisRes, moedasRes] = await Promise.all([
       fetch(`${API_URL}/clientes`),
       fetch(`${API_URL}/fornecedores`),
       fetch(`${API_URL}/passageiros`),
-      fetch(`${API_URL}/pagamentos/formas`)
+      fetch(`${API_URL}/pagamentos/formas`),
+      fetch(`${API_URL}/vendedores`),
+      fetch(`${API_URL}/canais`),
+      fetch(`${API_URL}/moedas`)
     ]);
 
     clientes = await clientesRes.json();
     fornecedores = await fornecedoresRes.json();
     passageiros = await passageirosRes.json();
     formasPagamento = await formasRes.json();
+    vendedores = await vendedoresRes.json();
+    canais = await canaisRes.json();
+    moedas = await moedasRes.json();
 
     const clienteSelect = document.getElementById('cliente-select');
     clienteSelect.innerHTML = '<option value="">Selecione um cliente</option>' +
       clientes.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+
+    const vendedorSelect = document.getElementById('vendedor-select');
+    vendedorSelect.innerHTML = '<option value="">Selecione um vendedor</option>' +
+      vendedores.map(v => `<option value="${v.id}">${v.nome}</option>`).join('');
+
+    const canalSelect = document.getElementById('canal-select');
+    canalSelect.innerHTML = '<option value="">Selecione o canal</option>' +
+      canais.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+
+    const moedaSelect = document.getElementById('moeda-select');
+    moedaSelect.innerHTML = '<option value="">Selecione a moeda</option>' +
+      moedas.map(m => `<option value="${m.id}">${m.simbolo} ${m.nome}</option>`).join('');
 
     const passageirosSelect = document.getElementById('passageiros-select');
     passageirosSelect.innerHTML = passageiros.map(p => 
@@ -222,12 +243,21 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
   });
 
   const passageirosSelecionados = Array.from(document.getElementById('passageiros-select').selectedOptions)
-    .map(opt => parseInt(opt.value));
+    .map(opt => ({ passageiro_id: parseInt(opt.value) }));
+
+  const vendedorId = document.getElementById('vendedor-select').value;
+  const canalId = document.getElementById('canal-select').value;
+  const moedaId = document.getElementById('moeda-select').value;
+  const validadeProposta = document.getElementById('validade-proposta').value;
 
   const vendaData = {
     cliente_id: parseInt(document.getElementById('cliente-select').value),
+    vendedor_id: vendedorId ? parseInt(vendedorId) : null,
+    canal_venda_id: canalId ? parseInt(canalId) : null,
+    moeda_base_id: moedaId ? parseInt(moedaId) : null,
     tipo: document.getElementById('tipo-viagem').value,
     data_viagem: document.getElementById('data-viagem').value || null,
+    validade_proposta: validadeProposta || null,
     itens: itens,
     passageiros: passageirosSelecionados,
     observacoes: document.getElementById('observacoes').value

@@ -309,17 +309,32 @@
       color: #d68910;
     }
 
+    .status-proposta_enviada {
+      background: #e6f7ff;
+      color: #1890ff;
+    }
+
     .status-pedido {
       background: #ebf8ff;
       color: #2c5282;
     }
 
-    .status-confirmado {
+    .status-confirmada {
       background: #c6f6d5;
       color: #22543d;
     }
 
-    .status-cancelado {
+    .status-em_viagem {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status-concluida {
+      background: #d1ecf1;
+      color: #0c5460;
+    }
+
+    .status-cancelada {
       background: #fed7d7;
       color: #742a2a;
     }
@@ -568,6 +583,7 @@
           <div id="alert-container"></div>
           
           <form id="venda-form">
+            <h3 style="margin-bottom: 16px; font-size: 16px; font-weight: 600; color: #4fd1c5;">📋 Informações da Venda</h3>
             <div class="grid">
               <div class="form-group">
                 <label>Cliente *</label>
@@ -575,6 +591,21 @@
                   <option value="">Selecione um cliente</option>
                 </select>
               </div>
+              <div class="form-group">
+                <label>Vendedor</label>
+                <select id="vendedor-select">
+                  <option value="">Selecione um vendedor</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Canal de Venda</label>
+                <select id="canal-select">
+                  <option value="">Selecione o canal</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid">
               <div class="form-group">
                 <label>Tipo de Viagem *</label>
                 <select id="tipo-viagem" required>
@@ -587,6 +618,19 @@
               <div class="form-group">
                 <label>Data da Viagem</label>
                 <input type="date" id="data-viagem">
+              </div>
+              <div class="form-group">
+                <label>Moeda Base</label>
+                <select id="moeda-select">
+                  <option value="">Selecione a moeda</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid">
+              <div class="form-group">
+                <label>Validade da Proposta</label>
+                <input type="date" id="validade-proposta">
               </div>
             </div>
 

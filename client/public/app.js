@@ -2440,12 +2440,12 @@ window.carregarLancamentosVenda = async function() {
         ? `<button onclick='abrirModalPagamento("receber", ${JSON.stringify(r).replace(/'/g, "&apos;")})' style="padding: 4px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">💰 Lançar</button>`
         : '-';
       
-      const acoesHtml = r.tipo !== 'informativo' ? `
+      const acoesHtml = `
         <div style="display: flex; gap: 6px; justify-content: center;">
           <button onclick="editarLancamento('receber', ${r.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>
           <button onclick="excluirLancamento('receber', ${r.id})" title="Excluir" style="padding: 4px 8px; background: #fee2e2; color: #e53e3e; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑️</button>
         </div>
-      ` : '-';
+      `;
       
       tr.innerHTML = `
         <td style="padding: 12px;">${getTipoOrigemLabel(r.tipo_origem)} ${r.tipo === 'informativo' ? '(Informativo)' : ''}</td>

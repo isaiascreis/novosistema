@@ -585,6 +585,46 @@ router.post('/contas-receber', async (req, res) => {
       ]
     );
 
+    if (tipo === 'informativo' && tipo_origem === 'cliente_fornecedor') {
+      const existingComissao = await client.query(
+        `SELECT id FROM contas_receber 
+         WHERE venda_id = $1 AND tipo = 'comissao' AND tipo_origem = 'fornecedor_agencia' 
+         AND status IN ('pendente', 'parcial', 'recebido')
+         LIMIT 1`,
+        [venda_id]
+      );
+
+      if (existingComissao.rows.length === 0) {
+        const vendaData = await client.query(
+          'SELECT markup_valor, total_venda, total_custo FROM vendas WHERE id = $1',
+          [venda_id]
+        );
+
+        if (vendaData.rows.length > 0) {
+          const venda = vendaData.rows[0];
+          const lucro = parseFloat(venda.markup_valor || 0);
+
+          if (lucro > 0) {
+            await client.query(
+              `INSERT INTO contas_receber 
+                (venda_id, tipo, tipo_origem, valor, data_vencimento, descricao, observacao, status)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+              [
+                venda_id,
+                'comissao',
+                'fornecedor_agencia',
+                lucro,
+                data_vencimento,
+                `Comissão da agência - Venda direta`,
+                `Comissão gerada automaticamente. Cliente pagou R$ ${parseFloat(valor).toFixed(2)} diretamente ao fornecedor.`,
+                'pendente'
+              ]
+            );
+          }
+        }
+      }
+    }
+
     await client.query('COMMIT');
     res.status(201).json(result.rows[0]);
   } catch (error) {

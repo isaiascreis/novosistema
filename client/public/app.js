@@ -34,7 +34,7 @@ let itemAdicionandoAVenda = false;
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -62,6 +62,8 @@ window.showPage = function(pageName) {
     carregarPessoas();
   } else if (pageName === 'fornecedores') {
     carregarFornecedores();
+  } else if (pageName === 'usuarios') {
+    carregarUsuarios();
   } else if (pageName === 'nova-venda') {
     carregarDadosFormulario();
     itensVenda = [];
@@ -3101,7 +3103,7 @@ let comissaoEditandoId = null;
 window.abrirModalNovaComissao = async function() {
   comissaoEditandoId = null;
   
-  const pessoas = await fetch(`${API_URL}/pessoas`).then(r => r.json());
+  const usuarios = await fetch(`${API_URL}/usuarios`).then(r => r.json());
   
   const venda = await fetch(`${API_URL}/vendas/${vendaAtualId}`).then(r => r.json());
   const totalVenda = parseFloat(venda.total_venda || 0);
@@ -3116,19 +3118,10 @@ window.abrirModalNovaComissao = async function() {
         
         <form id="form-comissao">
           <div class="form-group">
-            <label>Beneficiário *</label>
+            <label>Beneficiário (Vendedor/Supervisor) *</label>
             <select id="comissao-beneficiario" required>
               <option value="">Selecione...</option>
-              ${pessoas.map(p => `<option value="${p.id}">${p.nome}</option>`).join('')}
-            </select>
-          </div>
-          
-          <div class="form-group">
-            <label>Tipo de Beneficiário *</label>
-            <select id="comissao-tipo-beneficiario" required>
-              <option value="vendedor">Vendedor</option>
-              <option value="supervisor">Supervisor</option>
-              <option value="outro">Outro</option>
+              ${usuarios.map(u => `<option value="${u.id}">${u.nome} - ${u.cargo.charAt(0).toUpperCase() + u.cargo.slice(1)}</option>`).join('')}
             </select>
           </div>
           
@@ -3219,8 +3212,7 @@ async function salvarComissao(e) {
   
   const tipoValor = document.getElementById('comissao-tipo-valor').value;
   const data = {
-    beneficiario_id: parseInt(document.getElementById('comissao-beneficiario').value),
-    tipo_beneficiario: document.getElementById('comissao-tipo-beneficiario').value,
+    usuario_id: parseInt(document.getElementById('comissao-beneficiario').value),
     tipo_valor: tipoValor,
     data_previsao_pagamento: document.getElementById('comissao-data-previsao').value,
     observacoes: document.getElementById('comissao-observacoes').value
@@ -3274,8 +3266,7 @@ window.editarComissao = async function(id) {
   
   document.querySelector('#modal-comissao h2').textContent = 'Editar Comissão';
   
-  document.getElementById('comissao-beneficiario').value = comissao.beneficiario_id;
-  document.getElementById('comissao-tipo-beneficiario').value = comissao.tipo_beneficiario;
+  document.getElementById('comissao-beneficiario').value = comissao.usuario_id;
   document.getElementById('comissao-tipo-valor').value = comissao.tipo_valor;
   document.getElementById('comissao-data-previsao').value = comissao.data_previsao_pagamento;
   document.getElementById('comissao-observacoes').value = comissao.observacoes || '';
@@ -3318,6 +3309,154 @@ window.fecharModalComissao = function() {
   if (modal) modal.remove();
   comissaoEditandoId = null;
 };
+
+async function carregarUsuarios() {
+  try {
+    const response = await fetch(`${API_URL}/usuarios`);
+    const usuarios = await response.json();
+    
+    const container = document.getElementById('usuarios-list');
+    if (!usuarios || usuarios.length === 0) {
+      container.innerHTML = '<p style="text-align: center; color: #718096;">Nenhum usuário cadastrado</p>';
+      return;
+    }
+    
+    const cargoEmojis = {
+      'vendedor': '💼',
+      'supervisor': '👔',
+      'gerente': '🎯',
+      'diretor': '👑',
+      'analista': '📊',
+      'assistente': '🤝',
+      'outro': '👤'
+    };
+    
+    container.innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Cargo</th>
+            <th>Email</th>
+            <th>Telefone</th>
+            <th>Comissão %</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${usuarios.map(u => `
+            <tr>
+              <td>${u.nome}</td>
+              <td>${cargoEmojis[u.cargo] || '👤'} ${u.cargo.charAt(0).toUpperCase() + u.cargo.slice(1)}</td>
+              <td>${u.email || '-'}</td>
+              <td>${u.telefone || '-'}</td>
+              <td>${u.comissao_percentual || 0}%</td>
+              <td>
+                <button class="btn btn-sm btn-secondary" onclick="editarUsuario(${u.id})">Editar</button>
+                <button class="btn btn-sm btn-danger" onclick="excluirUsuario(${u.id})">Excluir</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar usuários:', error);
+    document.getElementById('usuarios-list').innerHTML = '<p style="color: red;">Erro ao carregar usuários</p>';
+  }
+}
+
+function mostrarFormUsuario() {
+  document.getElementById('usuario-id').value = '';
+  document.getElementById('usuario-form').reset();
+  document.getElementById('modal-usuario-titulo').textContent = 'Novo Usuário';
+  document.getElementById('modal-usuario').style.display = 'flex';
+}
+
+async function salvarUsuario(event) {
+  event.preventDefault();
+  
+  const id = document.getElementById('usuario-id').value;
+  const nome = document.getElementById('usuario-nome').value;
+  const cargo = document.getElementById('usuario-cargo').value;
+  const cpf = document.getElementById('usuario-cpf').value;
+  const email = document.getElementById('usuario-email').value;
+  const telefone = document.getElementById('usuario-telefone').value;
+  const comissao_percentual = document.getElementById('usuario-comissao').value;
+  
+  const data = {
+    nome,
+    cargo,
+    cpf: cpf || null,
+    email: email || null,
+    telefone: telefone || null,
+    comissao_percentual: comissao_percentual ? parseFloat(comissao_percentual) : 0
+  };
+  
+  try {
+    const url = id ? `${API_URL}/usuarios/${id}` : `${API_URL}/usuarios`;
+    const method = id ? 'PUT' : 'POST';
+    
+    const response = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    
+    if (response.ok) {
+      alert(id ? 'Usuário atualizado com sucesso!' : 'Usuário cadastrado com sucesso!');
+      fecharModal('modal-usuario');
+      carregarUsuarios();
+    } else {
+      const error = await response.json();
+      alert('Erro ao salvar usuário: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    alert('Erro ao salvar usuário: ' + error.message);
+  }
+}
+
+async function editarUsuario(id) {
+  try {
+    const response = await fetch(`${API_URL}/usuarios/${id}`);
+    const usuario = await response.json();
+    
+    document.getElementById('usuario-id').value = usuario.id;
+    document.getElementById('usuario-nome').value = usuario.nome;
+    document.getElementById('usuario-cargo').value = usuario.cargo;
+    document.getElementById('usuario-cpf').value = usuario.cpf || '';
+    document.getElementById('usuario-email').value = usuario.email || '';
+    document.getElementById('usuario-telefone').value = usuario.telefone || '';
+    document.getElementById('usuario-comissao').value = usuario.comissao_percentual || 0;
+    
+    document.getElementById('modal-usuario-titulo').textContent = 'Editar Usuário';
+    document.getElementById('modal-usuario').style.display = 'flex';
+  } catch (error) {
+    alert('Erro ao carregar usuário: ' + error.message);
+  }
+}
+
+async function excluirUsuario(id) {
+  if (!confirm('Deseja realmente desativar este usuário?')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/usuarios/${id}`, {
+      method: 'DELETE'
+    });
+    
+    if (response.ok) {
+      alert('Usuário desativado com sucesso!');
+      carregarUsuarios();
+    } else {
+      const error = await response.json();
+      alert('Erro ao desativar usuário: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    alert('Erro ao desativar usuário: ' + error.message);
+  }
+}
 
 carregarDashboard();
 carregarDadosFormulario();

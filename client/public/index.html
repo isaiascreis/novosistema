@@ -771,6 +771,10 @@
           <span class="nav-icon">🏢</span>
           <span>Fornecedores</span>
         </div>
+        <div class="nav-item" onclick="showPage('usuarios')">
+          <span class="nav-icon">👤</span>
+          <span>Usuários</span>
+        </div>
       </div>
     </aside>
 
@@ -1107,6 +1111,21 @@
         </div>
       </div>
 
+      <div id="usuarios-page" class="page-hidden">
+        <div class="header">
+          <h1>Usuários</h1>
+          <p>Gerencie vendedores, supervisores e outros colaboradores</p>
+        </div>
+
+        <div class="content-card">
+          <div class="card-header">
+            <h2 class="card-title">Lista de Usuários</h2>
+            <button class="btn btn-primary btn-sm" onclick="mostrarFormUsuario()">+ Novo Usuário</button>
+          </div>
+          <div id="usuarios-list" class="loading">Carregando usuários...</div>
+        </div>
+      </div>
+
   <div id="modal-item" class="modal-overlay" style="display: none;">
     <div class="modal-content">
       <div class="modal-header">
@@ -1223,6 +1242,56 @@
         </div>
 
         <button type="submit" class="btn btn-primary">Salvar Fornecedor</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-usuario" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-usuario-titulo">Novo Usuário</h2>
+        <span class="close" onclick="fecharModal('modal-usuario')">&times;</span>
+      </div>
+      <form id="usuario-form" onsubmit="salvarUsuario(event)">
+        <input type="hidden" id="usuario-id">
+        <div class="form-group">
+          <label>Nome *</label>
+          <input type="text" id="usuario-nome" required>
+        </div>
+        <div class="grid">
+          <div class="form-group">
+            <label>Cargo *</label>
+            <select id="usuario-cargo" required>
+              <option value="">Selecione...</option>
+              <option value="vendedor">Vendedor</option>
+              <option value="supervisor">Supervisor</option>
+              <option value="gerente">Gerente</option>
+              <option value="diretor">Diretor</option>
+              <option value="analista">Analista</option>
+              <option value="assistente">Assistente</option>
+              <option value="outro">Outro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>CPF</label>
+            <input type="text" id="usuario-cpf" placeholder="000.000.000-00">
+          </div>
+        </div>
+        <div class="grid">
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="usuario-email">
+          </div>
+          <div class="form-group">
+            <label>Telefone</label>
+            <input type="tel" id="usuario-telefone" placeholder="(00) 00000-0000">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Comissão Padrão (%)</label>
+          <input type="number" id="usuario-comissao" step="0.01" min="0" max="100" placeholder="Ex: 5.00">
+        </div>
+        <button type="submit" class="btn btn-primary">Salvar Usuário</button>
       </form>
     </div>
   </div>

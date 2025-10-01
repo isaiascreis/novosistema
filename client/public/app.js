@@ -1950,7 +1950,7 @@ window.atualizarCamposLancamento = function() {
   document.getElementById('novo-fornecedor').required = false;
   document.getElementById('novo-vendedor').required = false;
   
-  if (tipo === 'pagar_agencia_fornecedor') {
+  if (tipo === 'pagar_agencia_fornecedor' || tipo === 'informativo_cliente_fornecedor') {
     campoFornecedor.style.display = 'block';
     document.getElementById('novo-fornecedor').required = true;
   } else if (tipo === 'pagar_agencia_vendedor') {
@@ -2034,7 +2034,7 @@ document.getElementById('novo-lancamento-form').addEventListener('submit', async
     return;
   }
   
-  if (tipoLancamento === 'pagar_agencia_fornecedor' && !fornecedorId) {
+  if ((tipoLancamento === 'pagar_agencia_fornecedor' || tipoLancamento === 'informativo_cliente_fornecedor') && !fornecedorId) {
     alert('Selecione um fornecedor');
     return;
   }
@@ -2087,6 +2087,24 @@ document.getElementById('novo-lancamento-form').addEventListener('submit', async
     };
     if (dataPagamento) {
       body.data_pagamento = dataPagamento;
+    }
+  } else if (tipoLancamento === 'informativo_cliente_fornecedor') {
+    const fornecedorSelect = document.getElementById('novo-fornecedor');
+    const fornecedorNome = fornecedorSelect.options[fornecedorSelect.selectedIndex].text;
+    
+    endpoint = '/vendas/contas-receber';
+    body = {
+      venda_id: vendaAtualId,
+      tipo: 'informativo',
+      tipo_origem: 'cliente_fornecedor',
+      valor: valor,
+      data_vencimento: vencimento,
+      descricao: `${descricao} [Fornecedor: ${fornecedorNome}]`,
+      observacao: `Cliente pagou diretamente ao fornecedor (ID: ${fornecedorId}). ${observacao || ''}`.trim(),
+      status: dataPagamento ? 'recebido' : 'pendente'
+    };
+    if (dataPagamento) {
+      body.data_recebimento = dataPagamento;
     }
   }
   

@@ -2220,6 +2220,10 @@ window.trocarAba = function(aba) {
   if (aba === 'lancamentos' && vendaAtualId) {
     carregarLancamentosVenda();
   }
+  
+  if (aba === 'comissoes' && vendaAtualId) {
+    carregarComissoesVenda();
+  }
 };
 
 function criarResumoServicos(itens) {
@@ -3039,6 +3043,281 @@ function mostrarAlerta(mensagem, tipo) {
     container.innerHTML = '';
   }, 5000);
 }
+
+async function carregarComissoesVenda() {
+  if (!vendaAtualId) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/comissoes`);
+    const comissoes = await response.json();
+    
+    const container = document.getElementById('comissoes-container');
+    
+    if (comissoes.length === 0) {
+      container.innerHTML = '<p style="color: #718096; text-align: center; padding: 40px;">Nenhuma comissão cadastrada.</p>';
+      return;
+    }
+    
+    container.innerHTML = comissoes.map(comissao => {
+      const statusBadge = comissao.status_pagamento === 'pago' 
+        ? '<span style="background: #c6f6d5; color: #22543d; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">Pago</span>'
+        : '<span style="background: #fed7d7; color: #742a2a; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">Pendente</span>';
+      
+      const tipoLabel = comissao.tipo_beneficiario === 'vendedor' ? '👤 Vendedor' : 
+                       comissao.tipo_beneficiario === 'supervisor' ? '👔 Supervisor' : '👥 Outro';
+      
+      const valorTexto = comissao.tipo_valor === 'fixo' 
+        ? `R$ ${parseFloat(comissao.valor_fixo || 0).toFixed(2)}`
+        : `${parseFloat(comissao.valor_percentual || 0).toFixed(2)}% (R$ ${parseFloat(comissao.valor_calculado || 0).toFixed(2)})`;
+      
+      return `
+        <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px; background: #fafafa;">
+          <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+            <div style="flex: 1;">
+              <div style="font-weight: 600; color: #2d3748; font-size: 15px; margin-bottom: 4px;">${comissao.beneficiario_nome}</div>
+              <div style="font-size: 13px; color: #718096; margin-bottom: 8px;">${tipoLabel}</div>
+              <div style="font-size: 14px; color: #4a5568; margin-bottom: 4px;"><strong>Valor:</strong> ${valorTexto}</div>
+              <div style="font-size: 14px; color: #4a5568;"><strong>Previsão:</strong> ${comissao.data_previsao_pagamento ? new Date(comissao.data_previsao_pagamento).toLocaleDateString('pt-BR') : 'Não definida'}</div>
+              ${comissao.observacoes ? `<div style="font-size: 13px; color: #718096; margin-top: 8px; font-style: italic;">${comissao.observacoes}</div>` : ''}
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
+              ${statusBadge}
+              <div style="display: flex; gap: 8px; margin-top: 8px;">
+                <button onclick="editarComissao(${comissao.id})" style="padding: 6px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️ Editar</button>
+                <button onclick="excluirComissao(${comissao.id})" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑️ Excluir</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (error) {
+    alert('Erro ao carregar comissões: ' + error.message);
+  }
+}
+
+let comissaoEditandoId = null;
+
+window.abrirModalNovaComissao = async function() {
+  comissaoEditandoId = null;
+  
+  const pessoas = await fetch(`${API_URL}/pessoas`).then(r => r.json());
+  
+  const venda = await fetch(`${API_URL}/vendas/${vendaAtualId}`).then(r => r.json());
+  const totalVenda = parseFloat(venda.total_venda || 0);
+  
+  const modalHtml = `
+    <div id="modal-comissao" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
+      <div style="background: white; padding: 24px; border-radius: 8px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <h2 style="margin: 0; font-size: 20px; color: #2d3748;">Nova Comissão</h2>
+          <button onclick="fecharModalComissao()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #718096;">&times;</button>
+        </div>
+        
+        <form id="form-comissao">
+          <div class="form-group">
+            <label>Beneficiário *</label>
+            <select id="comissao-beneficiario" required>
+              <option value="">Selecione...</option>
+              ${pessoas.map(p => `<option value="${p.id}">${p.nome}</option>`).join('')}
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Tipo de Beneficiário *</label>
+            <select id="comissao-tipo-beneficiario" required>
+              <option value="vendedor">Vendedor</option>
+              <option value="supervisor">Supervisor</option>
+              <option value="outro">Outro</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Tipo de Valor *</label>
+            <select id="comissao-tipo-valor" onchange="alternarTipoValorComissao()" required>
+              <option value="percentual">Percentual</option>
+              <option value="fixo">Valor Fixo</option>
+            </select>
+          </div>
+          
+          <div id="comissao-campos-percentual">
+            <div class="form-group">
+              <label>Percentual (%)</label>
+              <input type="number" id="comissao-percentual" step="0.01" min="0" max="100" placeholder="Ex: 5.00">
+            </div>
+            <div class="form-group">
+              <label>Base de Cálculo (R$)</label>
+              <input type="number" id="comissao-base-calculo" step="0.01" min="0" value="${totalVenda.toFixed(2)}" placeholder="0.00">
+              <small style="color: #718096; font-size: 12px;">Valor sobre o qual o percentual será calculado (padrão: total da venda)</small>
+            </div>
+            <div style="background: #f0fff4; border: 1px solid #9ae6b4; border-radius: 6px; padding: 12px; margin-top: 8px;">
+              <div style="font-size: 13px; color: #22543d;"><strong>Valor calculado:</strong> R$ <span id="comissao-valor-calculado">0,00</span></div>
+            </div>
+          </div>
+          
+          <div id="comissao-campos-fixo" style="display: none;">
+            <div class="form-group">
+              <label>Valor Fixo (R$)</label>
+              <input type="number" id="comissao-valor-fixo" step="0.01" min="0" placeholder="0.00">
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label>Data de Previsão de Pagamento *</label>
+            <input type="date" id="comissao-data-previsao" required>
+          </div>
+          
+          <div class="form-group">
+            <label>Observações</label>
+            <textarea id="comissao-observacoes" rows="3"></textarea>
+          </div>
+          
+          <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+            <button type="button" onclick="fecharModalComissao()" style="padding: 10px 20px; background: #e2e8f0; color: #2d3748; border: none; border-radius: 6px; cursor: pointer;">Cancelar</button>
+            <button type="submit" style="padding: 10px 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Salvar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+  
+  document.getElementById('comissao-percentual').addEventListener('input', calcularValorComissao);
+  document.getElementById('comissao-base-calculo').addEventListener('input', calcularValorComissao);
+  
+  document.getElementById('form-comissao').addEventListener('submit', salvarComissao);
+};
+
+function calcularValorComissao() {
+  const percentual = parseFloat(document.getElementById('comissao-percentual').value) || 0;
+  const baseCalculo = parseFloat(document.getElementById('comissao-base-calculo').value) || 0;
+  const valorCalculado = (baseCalculo * percentual) / 100;
+  document.getElementById('comissao-valor-calculado').textContent = valorCalculado.toFixed(2).replace('.', ',');
+}
+
+function alternarTipoValorComissao() {
+  const tipoValor = document.getElementById('comissao-tipo-valor').value;
+  const camposPercentual = document.getElementById('comissao-campos-percentual');
+  const camposFixo = document.getElementById('comissao-campos-fixo');
+  
+  if (tipoValor === 'percentual') {
+    camposPercentual.style.display = 'block';
+    camposFixo.style.display = 'none';
+    document.getElementById('comissao-percentual').required = true;
+    document.getElementById('comissao-valor-fixo').required = false;
+  } else {
+    camposPercentual.style.display = 'none';
+    camposFixo.style.display = 'block';
+    document.getElementById('comissao-percentual').required = false;
+    document.getElementById('comissao-valor-fixo').required = true;
+  }
+}
+
+async function salvarComissao(e) {
+  e.preventDefault();
+  
+  const tipoValor = document.getElementById('comissao-tipo-valor').value;
+  const data = {
+    beneficiario_id: parseInt(document.getElementById('comissao-beneficiario').value),
+    tipo_beneficiario: document.getElementById('comissao-tipo-beneficiario').value,
+    tipo_valor: tipoValor,
+    data_previsao_pagamento: document.getElementById('comissao-data-previsao').value,
+    observacoes: document.getElementById('comissao-observacoes').value
+  };
+  
+  if (tipoValor === 'fixo') {
+    data.valor_fixo = parseFloat(document.getElementById('comissao-valor-fixo').value);
+  } else {
+    data.valor_percentual = parseFloat(document.getElementById('comissao-percentual').value);
+    data.base_calculo = parseFloat(document.getElementById('comissao-base-calculo').value);
+  }
+  
+  try {
+    const url = comissaoEditandoId 
+      ? `${API_URL}/vendas/comissoes/${comissaoEditandoId}`
+      : `${API_URL}/vendas/${vendaAtualId}/comissoes`;
+    const method = comissaoEditandoId ? 'PUT' : 'POST';
+    
+    const response = await fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    
+    if (response.ok) {
+      alert(comissaoEditandoId ? 'Comissão atualizada com sucesso!' : 'Comissão criada com sucesso!');
+      fecharModalComissao();
+      carregarComissoesVenda();
+    } else {
+      const error = await response.json();
+      alert('Erro ao salvar comissão: ' + error.error);
+    }
+  } catch (error) {
+    alert('Erro ao salvar comissão: ' + error.message);
+  }
+}
+
+window.editarComissao = async function(id) {
+  comissaoEditandoId = id;
+  
+  const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/comissoes`);
+  const comissoes = await response.json();
+  const comissao = comissoes.find(c => c.id === id);
+  
+  if (!comissao) {
+    alert('Comissão não encontrada');
+    return;
+  }
+  
+  await abrirModalNovaComissao();
+  
+  document.querySelector('#modal-comissao h2').textContent = 'Editar Comissão';
+  
+  document.getElementById('comissao-beneficiario').value = comissao.beneficiario_id;
+  document.getElementById('comissao-tipo-beneficiario').value = comissao.tipo_beneficiario;
+  document.getElementById('comissao-tipo-valor').value = comissao.tipo_valor;
+  document.getElementById('comissao-data-previsao').value = comissao.data_previsao_pagamento;
+  document.getElementById('comissao-observacoes').value = comissao.observacoes || '';
+  
+  alternarTipoValorComissao();
+  
+  if (comissao.tipo_valor === 'fixo') {
+    document.getElementById('comissao-valor-fixo').value = comissao.valor_fixo;
+  } else {
+    document.getElementById('comissao-percentual').value = comissao.valor_percentual;
+    document.getElementById('comissao-base-calculo').value = comissao.base_calculo;
+    calcularValorComissao();
+  }
+};
+
+window.excluirComissao = async function(id) {
+  if (!confirm('Deseja realmente excluir esta comissão? O lançamento no contas a pagar também será removido.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/comissoes/${id}`, {
+      method: 'DELETE'
+    });
+    
+    if (response.ok) {
+      alert('Comissão excluída com sucesso!');
+      carregarComissoesVenda();
+    } else {
+      const error = await response.json();
+      alert('Erro ao excluir comissão: ' + error.error);
+    }
+  } catch (error) {
+    alert('Erro ao excluir comissão: ' + error.message);
+  }
+};
+
+window.fecharModalComissao = function() {
+  const modal = document.getElementById('modal-comissao');
+  if (modal) modal.remove();
+  comissaoEditandoId = null;
+};
 
 carregarDashboard();
 carregarDadosFormulario();

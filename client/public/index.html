@@ -990,6 +990,7 @@
               <button class="tab-btn active" onclick="trocarAba('info')" data-tab="info" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Informações</button>
               <button class="tab-btn" onclick="trocarAba('itens')" data-tab="itens" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Itens</button>
               <button class="tab-btn" onclick="trocarAba('lancamentos')" data-tab="lancamentos" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Lançamentos Financeiros</button>
+              <button class="tab-btn" onclick="trocarAba('comissoes')" data-tab="comissoes" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Comissões</button>
               <button class="tab-btn" onclick="trocarAba('historico')" data-tab="historico" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Histórico</button>
             </div>
           </div>
@@ -1049,6 +1050,20 @@
                   <div style="font-size: 16px; color: #2d3748; font-weight: 700;">
                     <strong>Total:</strong> <span id="total-lancamentos" style="color: #4299e1;">R$ 0,00</span>
                   </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="tab-comissoes" class="tab-content" style="display: none;">
+              <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                  <h3 style="font-size: 16px; font-weight: 600; color: #2d3748;">Comissões</h3>
+                  <button onclick="abrirModalNovaComissao()" style="padding: 8px 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                    <span style="font-size: 18px;">+</span> Nova Comissão
+                  </button>
+                </div>
+                
+                <div id="comissoes-container">
                 </div>
               </div>
             </div>

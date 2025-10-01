@@ -6,18 +6,33 @@ This is an ERP system designed specifically for travel agencies, focusing on the
 
 Preferred communication style: Simple, everyday language.
 
-# Recent Changes (2025-09-30)
+# Recent Changes (2025-10-01)
 
-**Sprint: Módulo de Vendas Avançado - EM DESENVOLVIMENTO**
+**Sprint: Interface de Lançamento de Itens - CONCLUÍDO**
 
-Backend completamente expandido com funcionalidades profissionais:
+Nova interface moderna e intuitiva para adicionar itens à venda:
+- **Grade de Ícones**: Substituiu dropdown por cards visuais com ícones para cada tipo (✈️ Aéreo, 🏨 Hotel, 🚐 Transfer, 📦 Pacote, 🎫 Ingresso, 🛡️ Seguro, 💰 Taxa)
+- **Modais Dinâmicos por Tipo**: Modal único que adapta campos conforme o serviço selecionado
+- **Campos Específicos Completos**:
+  - Aéreo: PNR/Localizador, cia aérea, trechos/voos, franquia bagagem, classe/tarifa, regras/penalidades
+  - Hotel: Nome hotel, check-in/out, regime hospedagem, tipo apartamento, rooming list
+  - Transfer: Tipo (privativo/compartilhado/locação), origem/destino, data/hora serviço
+  - Pacote: Composição (checkboxes), inclusões, exclusões
+  - Ingresso: Tipo, local/experiência, data
+  - Seguro: Seguradora/plano, vigência início/fim, coberturas
+  - Taxa: Tipo (DU/serviço/embarque/local)
+- **Campos Comuns**: Fornecedor, quantidade, moeda, custo unitário, preço venda, comissão fornecedor, passageiros vinculados, observações
+- **Validações em Tempo Real**: Alertas visuais para margem negativa (preço < custo) e lucro negativo (comissão consome margem)
+- **Cards de Resumo**: Exibição visual de itens com totais calculados (custo, venda, lucro) e indicadores de margem
+- **Ações Completas**: Editar (reabre modal preenchido), Duplicar (clona item), Remover (com confirmação)
+- **Integração Backend**: Array `itensVenda` envia todos campos específicos via POST /api/vendas
+
+**Sprint: Módulo de Vendas Avançado - BASE COMPLETA**
+
+Backend e funcionalidades profissionais implementadas:
 - **Abertura de venda**: Número automático, data, canal (loja/WhatsApp/site), vendedor com comissão
 - **Workflow expandido**: Cotação → Proposta enviada → Pedido → Confirmada → Em viagem → Concluída → Cancelada/Reembolsada
 - **Cliente e Passageiros**: Cliente principal + múltiplos passageiros com CPF/passaporte, data nasc., email, telefone, preferências
-- **Itens multicomponente detalhados**:
-  - Aéreo: cia, localizador/PNR, voos, franquia, tarifa, regras/penalidades
-  - Hotel/Resort/Flat: hotel, check-in/out, regime, apto, rooming list
-  - Terrestres (transfer/locação), Ingressos/Experiências e Taxas
 - **Precificação avançada**: Moeda por item, conversão automática, markup configurável, descontos e acréscimos
 - **Pagamento flexível**: Split por passageiro, sinal x saldo, múltiplas formas
 - **Integração financeira inteligente**:

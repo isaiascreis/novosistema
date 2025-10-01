@@ -2495,14 +2495,6 @@ function formatarStatus(status) {
   return statusLabels[status] || status;
 }
 
-window.editarLancamento = function() {
-  alert('Função de editar lançamento em desenvolvimento');
-};
-
-window.excluirLancamento = function() {
-  alert('Função de excluir lançamento em desenvolvimento');
-};
-
 document.getElementById('cliente-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   

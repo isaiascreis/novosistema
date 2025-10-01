@@ -46,6 +46,15 @@ router.get('/:id', async (req, res) => {
       WHERE vi.venda_id = $1
     `, [req.params.id]);
 
+    const itensComCampos = itens.rows.map(item => {
+      const camposEspecificos = item.campos_especificos || {};
+      return {
+        ...item,
+        ...camposEspecificos,
+        passageiros: item.passageiros_vinculados || []
+      };
+    });
+
     const passageiros = await db.query(`
       SELECT p.*, vp.papel
       FROM pessoas p
@@ -69,7 +78,7 @@ router.get('/:id', async (req, res) => {
 
     res.json({
       ...venda.rows[0],
-      itens: itens.rows,
+      itens: itensComCampos,
       passageiros: passageiros.rows,
       pagamentos: pagamentos.rows,
       historico: historico.rows
@@ -188,27 +197,54 @@ router.post('/', [
         const totalVendaItem = precoVendaUnitario * quantidade;
         const margemPercentual = custoUnitario > 0 ? ((precoVendaUnitario - custoUnitario) / custoUnitario * 100) : 0;
 
+        const camposEspecificos = {};
+        switch(item.tipo_servico) {
+          case 'aereo':
+            camposEspecificos.cia_aerea = item.cia_aerea;
+            camposEspecificos.localizador_pnr = item.localizador_pnr;
+            camposEspecificos.voos = item.voos || item.trechos;
+            camposEspecificos.franquia_bagagem = item.franquia_bagagem;
+            camposEspecificos.classe_tarifa = item.classe_tarifa;
+            camposEspecificos.regras_penalidades = item.regras_penalidades;
+            break;
+          case 'hospedagem':
+            camposEspecificos.nome_hotel = item.nome_hotel;
+            camposEspecificos.data_checkin = item.data_checkin;
+            camposEspecificos.data_checkout = item.data_checkout;
+            camposEspecificos.regime_hospedagem = item.regime_hospedagem;
+            camposEspecificos.tipo_apto = item.tipo_apto;
+            camposEspecificos.rooming_list = item.rooming_list;
+            break;
+          case 'terrestre':
+            camposEspecificos.tipo_terrestre = item.tipo_terrestre;
+            camposEspecificos.origem = item.origem;
+            camposEspecificos.destino = item.destino;
+            camposEspecificos.data_servico = item.data_servico;
+            camposEspecificos.hora_servico = item.hora_servico;
+            break;
+          case 'ingresso':
+            camposEspecificos.tipo_ingresso = item.tipo_ingresso;
+            camposEspecificos.local_experiencia = item.local_experiencia;
+            camposEspecificos.data_ingresso = item.data_ingresso;
+            break;
+          case 'taxa':
+            camposEspecificos.tipo_taxa = item.tipo_taxa;
+            break;
+        }
+
         await client.query(
           `INSERT INTO venda_itens (
             venda_id, tipo_servico, descricao, fornecedor_id, moeda_id, quantidade, 
             custo_unitario, margem_percentual, preco_venda_unitario, 
             total_custo, total_venda, comissao_fornecedor,
-            cia_aerea, localizador_pnr, voos, franquia_bagagem, classe_tarifa, regras_penalidades,
-            nome_hotel, data_checkin, data_checkout, regime_hospedagem, tipo_apto, rooming_list,
-            tipo_terrestre, origem, destino, data_servico, hora_servico,
-            tipo_ingresso, local_experiencia, data_ingresso,
-            tipo_taxa,
+            campos_especificos, passageiros_vinculados, observacoes,
             forma_liquidacao, origem_comissao, percentual_misto, valor_agencia_misto, valor_direto_misto
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38)`,
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
           [
             vendaId, item.tipo_servico, item.descricao, item.fornecedor_id, item.moeda_id || moeda_base_id || 1, quantidade,
             custoUnitario, margemPercentual.toFixed(2), precoVendaUnitario,
             totalCustoItem, totalVendaItem, item.comissao || 0,
-            item.cia_aerea, item.localizador_pnr, item.voos, item.franquia_bagagem, item.classe_tarifa, item.regras_penalidades,
-            item.nome_hotel, item.data_checkin, item.data_checkout, item.regime_hospedagem, item.tipo_apto, item.rooming_list,
-            item.tipo_terrestre, item.origem, item.destino, item.data_servico, item.hora_servico,
-            item.tipo_ingresso, item.local_experiencia, item.data_ingresso,
-            item.tipo_taxa,
+            JSON.stringify(camposEspecificos), JSON.stringify(item.passageiros || []), item.observacoes || null,
             item.forma_liquidacao || 'via_agencia', item.origem_comissao || 'fornecedor', 
             item.percentual_misto, item.valor_agencia_misto, item.valor_direto_misto
           ]
@@ -463,6 +499,34 @@ router.put('/:id', async (req, res) => {
     res.status(500).json({ error: error.message });
   } finally {
     client.release();
+  }
+});
+
+router.get('/:id/contas-receber', async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT * FROM contas_receber
+      WHERE venda_id = $1
+      ORDER BY data_vencimento ASC, created_at ASC
+    `, [req.params.id]);
+    
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/:id/contas-pagar', async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT * FROM contas_pagar
+      WHERE venda_id = $1
+      ORDER BY data_vencimento ASC, created_at ASC
+    `, [req.params.id]);
+    
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 

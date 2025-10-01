@@ -1743,8 +1743,241 @@ function fecharModal(modalId) {
   document.getElementById(modalId).style.display = 'none';
 }
 
-window.verDetalhes = function(vendaId) {
-  alert(`Ver detalhes da venda ${vendaId} - Em desenvolvimento`);
+let vendaAtualId = null;
+
+window.trocarAba = function(aba) {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.remove('active');
+    btn.style.color = '#718096';
+    btn.style.borderBottom = '2px solid transparent';
+  });
+  
+  document.querySelectorAll('.tab-content').forEach(content => {
+    content.style.display = 'none';
+  });
+  
+  const btnAtivo = document.querySelector(`[data-tab="${aba}"]`);
+  if (btnAtivo) {
+    btnAtivo.classList.add('active');
+    btnAtivo.style.color = '#4299e1';
+    btnAtivo.style.borderBottom = '2px solid #4299e1';
+  }
+  
+  const contentAtivo = document.getElementById(`tab-${aba}`);
+  if (contentAtivo) {
+    contentAtivo.style.display = 'block';
+  }
+  
+  if (aba === 'lancamentos' && vendaAtualId) {
+    carregarLancamentosVenda();
+  }
+};
+
+window.verDetalhes = async function(vendaId) {
+  vendaAtualId = vendaId;
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaId}`);
+    if (!response.ok) throw new Error('Erro ao carregar venda');
+    
+    const venda = await response.json();
+    
+    document.getElementById('titulo-detalhes-venda').textContent = `Venda ${venda.numero_venda}`;
+    
+    const conteudoInfo = document.getElementById('conteudo-info');
+    conteudoInfo.innerHTML = `
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+        <div style="padding: 16px; background: #f7fafc; border-radius: 8px;">
+          <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Status</div>
+          <div style="font-size: 16px; font-weight: 600; color: #2d3748;">${formatarStatus(venda.status)}</div>
+        </div>
+        <div style="padding: 16px; background: #f7fafc; border-radius: 8px;">
+          <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Cliente</div>
+          <div style="font-size: 16px; font-weight: 600; color: #2d3748;">${venda.pagante_nome || 'N/A'}</div>
+        </div>
+        <div style="padding: 16px; background: #f7fafc; border-radius: 8px;">
+          <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Valor Total</div>
+          <div style="font-size: 16px; font-weight: 600; color: #48bb78;">R$ ${parseFloat(venda.total_venda || 0).toFixed(2)}</div>
+        </div>
+        <div style="padding: 16px; background: #f7fafc; border-radius: 8px;">
+          <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Data da Viagem</div>
+          <div style="font-size: 16px; font-weight: 600; color: #2d3748;">${venda.data_viagem ? new Date(venda.data_viagem).toLocaleDateString('pt-BR') : 'N/A'}</div>
+        </div>
+      </div>
+      
+      <div style="margin-top: 24px;">
+        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">Resumo Financeiro</h3>
+        <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+            <span>Subtotal:</span>
+            <strong>R$ ${parseFloat(venda.subtotal || 0).toFixed(2)}</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+            <span>Desconto:</span>
+            <strong style="color: #f56565;">- R$ ${parseFloat(venda.desconto_valor || 0).toFixed(2)}</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+            <span>Fee Agência:</span>
+            <strong>R$ ${parseFloat(venda.fee_agencia || 0).toFixed(2)}</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; padding-top: 8px; border-top: 2px solid #e2e8f0;">
+            <span style="font-size: 18px; font-weight: 600;">Total:</span>
+            <strong style="font-size: 18px; color: #48bb78;">R$ ${parseFloat(venda.total_venda || 0).toFixed(2)}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    const conteudoItens = document.getElementById('conteudo-itens');
+    conteudoItens.innerHTML = venda.itens && venda.itens.length > 0
+      ? venda.itens.map(item => `
+          <div style="padding: 16px; background: #f7fafc; border-radius: 8px; margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+              <div>
+                <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">${item.descricao}</div>
+                <div style="font-size: 12px; color: #718096;">${item.fornecedor_nome || 'Sem fornecedor'} • ${item.tipo_servico}</div>
+              </div>
+              <div style="text-align: right;">
+                <div style="font-size: 16px; font-weight: 600; color: #48bb78;">R$ ${parseFloat(item.total_venda || 0).toFixed(2)}</div>
+                <div style="font-size: 12px; color: #718096;">Custo: R$ ${parseFloat(item.total_custo || 0).toFixed(2)}</div>
+              </div>
+            </div>
+            <div style="font-size: 12px; color: #4299e1;">
+              Liquidação: ${item.forma_liquidacao === 'via_agencia' ? 'Via Agência' : item.forma_liquidacao === 'direto' ? 'Direto' : 'Misto'}
+            </div>
+          </div>
+        `).join('')
+      : '<p style="color: #718096;">Nenhum item cadastrado.</p>';
+    
+    const conteudoHistorico = document.getElementById('conteudo-historico');
+    conteudoHistorico.innerHTML = venda.historico && venda.historico.length > 0
+      ? `<div style="border-left: 3px solid #4299e1; padding-left: 16px;">
+          ${venda.historico.map(h => `
+            <div style="margin-bottom: 16px;">
+              <div style="font-weight: 600; color: #2d3748;">${formatarStatus(h.status_novo)}</div>
+              <div style="font-size: 12px; color: #718096;">${new Date(h.created_at).toLocaleString('pt-BR')}</div>
+              ${h.observacao ? `<div style="font-size: 14px; color: #4a5568; margin-top: 4px;">${h.observacao}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>`
+      : '<p style="color: #718096;">Sem histórico de status.</p>';
+    
+    const modal = document.getElementById('modal-detalhes-venda');
+    modal.style.display = 'flex';
+    modal.style.alignItems = 'flex-start';
+    modal.style.justifyContent = 'center';
+    modal.style.position = 'fixed';
+    modal.style.top = '0';
+    modal.style.left = '0';
+    modal.style.width = '100%';
+    modal.style.height = '100%';
+    modal.style.background = 'rgba(0,0,0,0.5)';
+    modal.style.zIndex = '1000';
+    modal.style.overflow = 'auto';
+    
+    trocarAba('info');
+    
+  } catch (error) {
+    alert('Erro ao carregar detalhes da venda: ' + error.message);
+  }
+};
+
+window.carregarLancamentosVenda = async function() {
+  if (!vendaAtualId) return;
+  
+  try {
+    const [receberRes, pagarRes] = await Promise.all([
+      fetch(`${API_URL}/vendas/${vendaAtualId}/contas-receber`),
+      fetch(`${API_URL}/vendas/${vendaAtualId}/contas-pagar`)
+    ]);
+    
+    const receber = receberRes.ok ? await receberRes.json() : [];
+    const pagar = pagarRes.ok ? await pagarRes.json() : [];
+    
+    const tbody = document.getElementById('tbody-lancamentos');
+    tbody.innerHTML = '';
+    
+    let totalReceber = 0;
+    let totalPagar = 0;
+    
+    receber.forEach(r => {
+      if (r.tipo !== 'informativo') totalReceber += parseFloat(r.valor || 0);
+      
+      const tr = document.createElement('tr');
+      tr.style.borderBottom = '1px solid #e2e8f0';
+      tr.style.background = r.tipo === 'informativo' ? '#fffbeb' : 'white';
+      tr.innerHTML = `
+        <td style="padding: 12px;">${getTipoOrigemLabel(r.tipo_origem)} ${r.tipo === 'informativo' ? '(Informativo)' : ''}</td>
+        <td style="padding: 12px;">${r.descricao || '-'}</td>
+        <td style="padding: 12px;">${r.data_vencimento ? new Date(r.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+        <td style="padding: 12px;">-</td>
+        <td style="padding: 12px;">${r.status || 'Pendente'}</td>
+        <td style="padding: 12px; text-align: right; font-weight: 600; color: #48bb78;">R$ ${parseFloat(r.valor || 0).toFixed(2)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+    
+    pagar.forEach(p => {
+      totalPagar += parseFloat(p.valor || 0);
+      
+      const tr = document.createElement('tr');
+      tr.style.borderBottom = '1px solid #e2e8f0';
+      tr.innerHTML = `
+        <td style="padding: 12px;">${getTipoOrigemLabel(p.tipo_origem)}</td>
+        <td style="padding: 12px;">${p.descricao || '-'}</td>
+        <td style="padding: 12px;">${p.data_vencimento ? new Date(p.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+        <td style="padding: 12px;">-</td>
+        <td style="padding: 12px;">${p.status || 'Pendente'}</td>
+        <td style="padding: 12px; text-align: right; font-weight: 600; color: #f56565;">- R$ ${parseFloat(p.valor || 0).toFixed(2)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+    
+    if (receber.length === 0 && pagar.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="padding: 24px; text-align: center; color: #718096;">Nenhum lançamento financeiro encontrado. A venda precisa estar confirmada para gerar lançamentos.</td></tr>';
+    }
+    
+    const saldo = totalReceber - totalPagar;
+    document.getElementById('saldo-lancamentos').textContent = `R$ ${saldo.toFixed(2)}`;
+    document.getElementById('saldo-lancamentos').style.color = saldo >= 0 ? '#48bb78' : '#f56565';
+    document.getElementById('total-lancamentos').textContent = `R$ ${totalReceber.toFixed(2)}`;
+    
+  } catch (error) {
+    console.error('Erro ao carregar lançamentos:', error);
+    document.getElementById('tbody-lancamentos').innerHTML = '<tr><td colspan="6" style="padding: 24px; text-align: center; color: #f56565;">Erro ao carregar lançamentos financeiros.</td></tr>';
+  }
+};
+
+function getTipoOrigemLabel(tipoOrigem) {
+  const labels = {
+    'cliente_agencia': 'Cliente → Agência',
+    'agencia_fornecedor': 'Agência → Fornecedor',
+    'fornecedor_agencia': 'Fornecedor → Agência',
+    'cliente_fornecedor': 'Cliente → Fornecedor',
+    'agencia_vendedor': 'Agência → Vendedor'
+  };
+  return labels[tipoOrigem] || tipoOrigem;
+}
+
+function formatarStatus(status) {
+  const statusLabels = {
+    'cotacao': '📋 Cotação',
+    'proposta_enviada': '📤 Proposta Enviada',
+    'pedido': '🛒 Pedido',
+    'confirmada': '✅ Confirmada',
+    'em_viagem': '✈️ Em Viagem',
+    'concluida': '🎉 Concluída',
+    'cancelada': '❌ Cancelada'
+  };
+  return statusLabels[status] || status;
+}
+
+window.editarLancamento = function() {
+  alert('Função de editar lançamento em desenvolvimento');
+};
+
+window.excluirLancamento = function() {
+  alert('Função de excluir lançamento em desenvolvimento');
 };
 
 document.getElementById('cliente-form').addEventListener('submit', async (e) => {

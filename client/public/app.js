@@ -367,32 +367,6 @@ function gerarFormularioItem(tipo) {
             <textarea id="item-assentos" rows="2" placeholder="Ex: Assentos 12A/12B - Refeição vegetariana"></textarea>
           </div>
         </div>
-
-        <div class="modal-section">
-          <div class="modal-section-title">💰 Tarifas & Regras</div>
-          <div class="grid-3">
-            <div class="form-group">
-              <label>Tarifa Base</label>
-              <input type="number" id="item-tarifa-base" step="0.01" placeholder="0.00">
-            </div>
-            <div class="form-group">
-              <label>Taxas (DU/YR/YQ)</label>
-              <input type="number" id="item-taxas-aereo" step="0.01" placeholder="0.00">
-            </div>
-            <div class="form-group">
-              <label>Serviços Adicionais/EMD</label>
-              <input type="number" id="item-emd" step="0.01" placeholder="0.00">
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Políticas (No-show, Remarcação, Reembolso)</label>
-            <textarea id="item-politicas-aereo" rows="3" placeholder="Ex: No-show: perda total; Remarcação: taxa de R$ 200; Reembolso: 50% até 7 dias antes"></textarea>
-          </div>
-          <div class="form-group">
-            <label>Observações ao Passageiro (para voucher)</label>
-            <textarea id="item-obs-passageiro-aereo" rows="2" placeholder="Ex: Apresentar-se 3h antes, documento original, check-in online disponível 48h antes"></textarea>
-          </div>
-        </div>
       `;
       break;
     
@@ -471,28 +445,6 @@ function gerarFormularioItem(tipo) {
               <label>Berço</label>
               <input type="text" id="item-berco" placeholder="Ex: 1 berço no quarto 1">
             </div>
-          </div>
-        </div>
-
-        <div class="modal-section">
-          <div class="modal-section-title">📋 Políticas & Taxas</div>
-          <div class="form-group">
-            <label>Política de Cancelamento/No-show *</label>
-            <textarea id="item-politica-hotel" rows="3" placeholder="Ex: Cancelamento gratuito até 72h antes; No-show: cobrança de 1 diária" required></textarea>
-          </div>
-          <div class="grid-2">
-            <div class="form-group">
-              <label>Taxas Locais/Resort Fee</label>
-              <input type="text" id="item-taxas-hotel" placeholder="Ex: R$ 30/diária ou R$ 50/quarto">
-            </div>
-            <div class="form-group">
-              <label>Inclusões/Benefícios</label>
-              <input type="text" id="item-inclusoes-hotel" placeholder="Ex: Estacionamento, Wi-Fi, Upgrade cortesia">
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Instruções de Check-in (para voucher)</label>
-            <textarea id="item-obs-passageiro-hotel" rows="2" placeholder="Ex: Apresentar-se às 14h, documento original + voucher, check-in antecipado sujeito à disponibilidade"></textarea>
           </div>
         </div>
       `;
@@ -614,18 +566,6 @@ function gerarFormularioItem(tipo) {
             <label>Seguros & Franquias</label>
             <textarea id="item-seguros-locacao" rows="2" placeholder="Ex: CDW/LDW incluído, Franquia R$ 3.000, Caução R$ 500"></textarea>
           </div>
-          <div class="form-group">
-            <label>Políticas</label>
-            <textarea id="item-politicas-locacao" rows="2" placeholder="Ex: Combustível: retirar e devolver cheio; Condutor adicional: R$ 50/dia"></textarea>
-          </div>
-        </div>
-
-        <div class="modal-section">
-          <div class="modal-section-title">📋 Políticas</div>
-          <div class="form-group">
-            <label>Alteração/Cancelamento</label>
-            <textarea id="item-politica-transfer" rows="2" placeholder="Ex: Cancelamento gratuito até 24h antes; Alteração de horário: sem custo com 12h de antecedência"></textarea>
-          </div>
         </div>
       `;
       break;
@@ -744,14 +684,6 @@ function gerarFormularioItem(tipo) {
             <textarea id="item-upgrades" rows="2" placeholder="Ex: Upgrade quarto luxo: +R$ 500; Upgrade classe executiva: +R$ 2.000"></textarea>
           </div>
         </div>
-
-        <div class="modal-section">
-          <div class="modal-section-title">📋 Políticas</div>
-          <div class="form-group">
-            <label>Cancelamento, Remarcação, No-show</label>
-            <textarea id="item-politicas-pacote" rows="3" placeholder="Ex: Cancelamento até 30 dias: reembolso 80%; Entre 15-30 dias: 50%; Menos de 15 dias: sem reembolso"></textarea>
-          </div>
-        </div>
       `;
       break;
 
@@ -797,42 +729,6 @@ function gerarFormularioItem(tipo) {
               <label>Duração</label>
               <input type="text" id="item-duracao-ingresso" placeholder="Ex: 3h">
             </div>
-          </div>
-        </div>
-
-        <div class="modal-section">
-          <div class="modal-section-title">📋 Restrições & Políticas</div>
-          <div class="grid-2">
-            <div class="form-group">
-              <label>Idade Mínima</label>
-              <input type="text" id="item-idade-minima" placeholder="Ex: 12 anos">
-            </div>
-            <div class="form-group">
-              <label>Documentos Exigidos</label>
-              <input type="text" id="item-docs-exigidos" placeholder="Ex: RG ou Passaporte">
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Política de Remarcação/Cancelamento</label>
-            <textarea id="item-politica-ingresso" rows="2" placeholder="Ex: Remarcação gratuita até 48h antes; Não reembolsável"></textarea>
-          </div>
-        </div>
-
-        <div class="modal-section">
-          <div class="modal-section-title">🎟️ Códigos</div>
-          <div class="grid-2">
-            <div class="form-group">
-              <label>Voucher/E-ticket</label>
-              <input type="text" id="item-voucher-ingresso" placeholder="Ex: TICKET-123456">
-            </div>
-            <div class="form-group">
-              <label>Local de Retirada</label>
-              <input type="text" id="item-local-retirada-ingresso" placeholder="Ex: Bilheteria Principal">
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Instruções de Acesso (para voucher)</label>
-            <textarea id="item-obs-passageiro-ingresso" rows="2" placeholder="Ex: Apresentar voucher impresso ou no celular na entrada principal"></textarea>
           </div>
         </div>
       `;

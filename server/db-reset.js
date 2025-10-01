@@ -31,6 +31,7 @@ const resetDatabase = async () => {
     await client.query(`DROP TABLE IF EXISTS usuarios CASCADE`);
     await client.query(`DROP TABLE IF EXISTS vendedores CASCADE`);
     await client.query(`DROP TABLE IF EXISTS canais_venda CASCADE`);
+    await client.query(`DROP TABLE IF EXISTS contas_bancarias CASCADE`);
     await client.query(`DROP TABLE IF EXISTS moedas CASCADE`);
 
     console.log('✅ Tabelas antigas removidas com sucesso!');
@@ -96,6 +97,21 @@ const resetDatabase = async () => {
         taxa_conversao DECIMAL(10,6) DEFAULT 1,
         is_base BOOLEAN DEFAULT false,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await client.query(`
+      CREATE TABLE contas_bancarias (
+        id SERIAL PRIMARY KEY,
+        nome VARCHAR(255) NOT NULL,
+        banco VARCHAR(255),
+        agencia VARCHAR(50),
+        conta VARCHAR(50),
+        tipo VARCHAR(50) DEFAULT 'corrente' CHECK (tipo IN ('corrente', 'poupanca', 'investimento')),
+        saldo_inicial DECIMAL(15,2) DEFAULT 0,
+        ativo BOOLEAN DEFAULT true,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
 
@@ -356,11 +372,13 @@ const resetDatabase = async () => {
         venda_item_id INTEGER REFERENCES venda_itens(id),
         parcela_id INTEGER REFERENCES parcelas(id),
         vendedor_id INTEGER REFERENCES vendedores(id),
+        conta_bancaria_id INTEGER REFERENCES contas_bancarias(id),
         tipo VARCHAR(50) DEFAULT 'recebimento' CHECK (tipo IN ('recebimento', 'comissao', 'informativo')),
         tipo_origem VARCHAR(50) DEFAULT 'cliente_agencia' CHECK (tipo_origem IN ('cliente_agencia', 'agencia_fornecedor', 'fornecedor_agencia', 'cliente_fornecedor')),
         valor DECIMAL(10,2),
         data_vencimento DATE,
         data_recebimento DATE,
+        data_pagamento DATE,
         metodo_pagamento VARCHAR(20) CHECK (metodo_pagamento IN ('pix', 'cartao', 'boleto', 'dinheiro', 'transferencia', 'outro')),
         pagamento_metadata JSONB,
         comprovante_url TEXT,
@@ -381,6 +399,7 @@ const resetDatabase = async () => {
         fornecedor_id INTEGER REFERENCES fornecedores(id),
         vendedor_id INTEGER REFERENCES vendedores(id),
         venda_item_id INTEGER REFERENCES venda_itens(id),
+        conta_bancaria_id INTEGER REFERENCES contas_bancarias(id),
         tipo_origem VARCHAR(50) DEFAULT 'agencia_fornecedor' CHECK (tipo_origem IN ('agencia_fornecedor', 'fornecedor_agencia', 'agencia_vendedor')),
         valor DECIMAL(10,2),
         data_vencimento DATE,

@@ -34,7 +34,7 @@ let itemAdicionandoAVenda = false;
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -64,6 +64,8 @@ window.showPage = function(pageName) {
     carregarFornecedores();
   } else if (pageName === 'usuarios') {
     carregarUsuarios();
+  } else if (pageName === 'contas-bancarias') {
+    carregarContasBancarias();
   } else if (pageName === 'nova-venda') {
     carregarDadosFormulario();
     itensVenda = [];
@@ -3659,6 +3661,287 @@ async function excluirUsuario(id) {
     alert('Erro ao desativar usuário: ' + error.message);
   }
 }
+
+async function carregarContasBancarias() {
+  try {
+    const response = await fetch(`${API_URL}/contas-bancarias`);
+    const contas = await response.json();
+    
+    const listDiv = document.getElementById('contas-bancarias-list');
+    
+    if (contas.length === 0) {
+      listDiv.innerHTML = '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma conta bancária cadastrada ainda.</p>';
+      return;
+    }
+    
+    listDiv.innerHTML = `
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px;">
+        ${contas.map(conta => `
+          <div class="content-card" style="padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+              <div>
+                <h3 style="font-size: 18px; font-weight: 600; color: #2d3748; margin-bottom: 4px;">${conta.nome}</h3>
+                <p style="font-size: 14px; color: #718096;">${conta.banco || 'Banco não informado'}</p>
+              </div>
+              <span style="background: #e6fffa; color: #38b2ac; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 500;">
+                ${conta.tipo.charAt(0).toUpperCase() + conta.tipo.slice(1)}
+              </span>
+            </div>
+            
+            ${conta.agencia || conta.conta ? `
+              <div style="display: flex; gap: 16px; margin-bottom: 16px; padding: 12px; background: #f7fafc; border-radius: 8px;">
+                ${conta.agencia ? `
+                  <div>
+                    <div style="font-size: 11px; color: #a0aec0; text-transform: uppercase; margin-bottom: 4px;">Agência</div>
+                    <div style="font-weight: 500; color: #2d3748;">${conta.agencia}</div>
+                  </div>
+                ` : ''}
+                ${conta.conta ? `
+                  <div>
+                    <div style="font-size: 11px; color: #a0aec0; text-transform: uppercase; margin-bottom: 4px;">Conta</div>
+                    <div style="font-weight: 500; color: #2d3748;">${conta.conta}</div>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+            
+            <div style="border-top: 1px solid #e2e8f0; padding-top: 16px; margin-bottom: 16px;">
+              <div style="font-size: 13px; color: #718096; margin-bottom: 4px;">Saldo Atual</div>
+              <div style="font-size: 24px; font-weight: 700; color: ${parseFloat(conta.saldo_atual) >= 0 ? '#38b2ac' : '#e53e3e'};">
+                R$ ${parseFloat(conta.saldo_atual).toFixed(2).replace('.', ',')}
+              </div>
+              <div style="font-size: 12px; color: #a0aec0; margin-top: 4px;">
+                Saldo inicial: R$ ${parseFloat(conta.saldo_inicial).toFixed(2).replace('.', ',')}
+              </div>
+            </div>
+            
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-secondary btn-sm" style="flex: 1;" onclick="verExtrato(${conta.id})">
+                📊 Extrato
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="editarContaBancaria(${conta.id})">
+                ✏️
+              </button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar contas bancárias:', error);
+    document.getElementById('contas-bancarias-list').innerHTML = '<p style="color: #e53e3e; text-align: center; padding: 40px;">Erro ao carregar contas bancárias.</p>';
+  }
+}
+
+window.mostrarFormContaBancaria = function() {
+  const modalHtml = `
+    <div id="modal-conta" class="modal" style="display: flex;">
+      <div class="modal-content" style="max-width: 600px;">
+        <div class="modal-header">
+          <h2 class="modal-title">Nova Conta Bancária</h2>
+          <span class="close" onclick="fecharModal('modal-conta')">&times;</span>
+        </div>
+        <form id="conta-form" onsubmit="salvarContaBancaria(event)">
+          <input type="hidden" id="conta-id">
+          <div class="form-group">
+            <label>Nome da Conta *</label>
+            <input type="text" id="conta-nome" required placeholder="Ex: Conta Corrente Principal">
+          </div>
+          
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Banco</label>
+              <input type="text" id="conta-banco" placeholder="Ex: Banco do Brasil">
+            </div>
+            <div class="form-group">
+              <label>Tipo de Conta *</label>
+              <select id="conta-tipo" required>
+                <option value="corrente">Conta Corrente</option>
+                <option value="poupanca">Poupança</option>
+                <option value="investimento">Investimento</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Agência</label>
+              <input type="text" id="conta-agencia" placeholder="Ex: 1234-5">
+            </div>
+            <div class="form-group">
+              <label>Número da Conta</label>
+              <input type="text" id="conta-conta" placeholder="Ex: 12345-6">
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label>Saldo Inicial</label>
+            <input type="number" id="conta-saldo" step="0.01" value="0" placeholder="0.00">
+            <small style="color: #718096; font-size: 12px;">Informe o saldo atual da conta para iniciar o controle</small>
+          </div>
+          
+          <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+            <button type="button" class="btn btn-secondary" onclick="fecharModal('modal-conta')">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Salvar Conta</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+};
+
+window.salvarContaBancaria = async function(event) {
+  event.preventDefault();
+  
+  const id = document.getElementById('conta-id').value;
+  const data = {
+    nome: document.getElementById('conta-nome').value,
+    banco: document.getElementById('conta-banco').value || null,
+    tipo: document.getElementById('conta-tipo').value,
+    agencia: document.getElementById('conta-agencia').value || null,
+    conta: document.getElementById('conta-conta').value || null,
+    saldo_inicial: parseFloat(document.getElementById('conta-saldo').value) || 0
+  };
+  
+  try {
+    const url = id ? `${API_URL}/contas-bancarias/${id}` : `${API_URL}/contas-bancarias`;
+    const method = id ? 'PUT' : 'POST';
+    
+    const response = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    
+    if (response.ok) {
+      alert(id ? 'Conta atualizada com sucesso!' : 'Conta cadastrada com sucesso!');
+      fecharModal('modal-conta');
+      carregarContasBancarias();
+    } else {
+      const error = await response.json();
+      alert('Erro ao salvar conta: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    alert('Erro ao salvar conta: ' + error.message);
+  }
+};
+
+window.editarContaBancaria = async function(id) {
+  try {
+    const response = await fetch(`${API_URL}/contas-bancarias/${id}`);
+    const conta = await response.json();
+    
+    mostrarFormContaBancaria();
+    
+    setTimeout(() => {
+      document.getElementById('conta-id').value = conta.id;
+      document.getElementById('conta-nome').value = conta.nome;
+      document.getElementById('conta-banco').value = conta.banco || '';
+      document.getElementById('conta-tipo').value = conta.tipo;
+      document.getElementById('conta-agencia').value = conta.agencia || '';
+      document.getElementById('conta-conta').value = conta.conta || '';
+      document.getElementById('conta-saldo').value = conta.saldo_inicial;
+      
+      document.querySelector('#modal-conta .modal-title').textContent = 'Editar Conta Bancária';
+    }, 100);
+  } catch (error) {
+    alert('Erro ao carregar conta: ' + error.message);
+  }
+};
+
+window.verExtrato = async function(contaId) {
+  try {
+    const response = await fetch(`${API_URL}/contas-bancarias/${contaId}/extrato`);
+    const data = await response.json();
+    
+    const modalHtml = `
+      <div id="modal-extrato" class="modal" style="display: flex;">
+        <div class="modal-content" style="max-width: 900px;">
+          <div class="modal-header">
+            <div>
+              <h2 class="modal-title">Extrato - ${data.conta.nome}</h2>
+              <p style="color: #718096; font-size: 14px; margin-top: 4px;">${data.conta.banco || ''}</p>
+            </div>
+            <span class="close" onclick="fecharModal('modal-extrato')">&times;</span>
+          </div>
+          <div class="modal-body">
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;">
+              <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
+                <div style="font-size: 12px; color: #a0aec0; margin-bottom: 4px;">Saldo Inicial</div>
+                <div style="font-size: 20px; font-weight: 700; color: #2d3748;">R$ ${parseFloat(data.saldo_inicial).toFixed(2).replace('.', ',')}</div>
+              </div>
+              <div style="background: #e6fffa; padding: 16px; border-radius: 8px;">
+                <div style="font-size: 12px; color: #38b2ac; margin-bottom: 4px;">Saldo Atual</div>
+                <div style="font-size: 20px; font-weight: 700; color: #38b2ac;">R$ ${parseFloat(data.saldo_atual).toFixed(2).replace('.', ',')}</div>
+              </div>
+              <div style="background: ${parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial) >= 0 ? '#f0fff4' : '#fff5f5'}; padding: 16px; border-radius: 8px;">
+                <div style="font-size: 12px; color: ${parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial) >= 0 ? '#38a169' : '#e53e3e'}; margin-bottom: 4px;">Variação</div>
+                <div style="font-size: 20px; font-weight: 700; color: ${parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial) >= 0 ? '#38a169' : '#e53e3e'};">
+                  ${parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial) >= 0 ? '+' : ''}R$ ${(parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial)).toFixed(2).replace('.', ',')}
+                </div>
+              </div>
+            </div>
+            
+            <div style="max-height: 500px; overflow-y: auto;">
+              ${data.movimentacoes.length === 0 ? 
+                '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma movimentação registrada</p>' :
+                data.movimentacoes.map(mov => {
+                  if (mov.tipo === 'resumo_dia') {
+                    return `
+                      <div style="background: #edf2f7; padding: 12px 16px; margin: 16px 0 8px 0; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+                        <div style="font-weight: 600; color: #2d3748;">📅 ${new Date(mov.data).toLocaleDateString('pt-BR')}</div>
+                        <div style="display: flex; gap: 24px; font-size: 14px;">
+                          <span style="color: #38a169;">▲ R$ ${parseFloat(mov.receitas_dia).toFixed(2).replace('.', ',')}</span>
+                          <span style="color: #e53e3e;">▼ R$ ${parseFloat(mov.despesas_dia).toFixed(2).replace('.', ',')}</span>
+                          <span style="font-weight: 600;">Saldo: R$ ${parseFloat(mov.saldo_dia).toFixed(2).replace('.', ',')}</span>
+                        </div>
+                      </div>
+                    `;
+                  }
+                  
+                  const icone = mov.tipo === 'receita' ? '💰' : '💸';
+                  const cor = mov.tipo === 'receita' ? '#38a169' : '#e53e3e';
+                  
+                  return `
+                    <div style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                      <div style="flex: 1;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                          <span>${icone}</span>
+                          <span style="font-weight: 500; color: #2d3748;">${mov.descricao}</span>
+                        </div>
+                        <div style="font-size: 12px; color: #a0aec0;">
+                          ${mov.dados_pagamento?.metodo ? `${mov.dados_pagamento.metodo.toUpperCase()} • ` : ''}
+                          ${new Date(mov.data_pagamento).toLocaleDateString('pt-BR')}
+                        </div>
+                      </div>
+                      <div style="text-align: right;">
+                        <div style="font-size: 18px; font-weight: 600; color: ${cor};">
+                          ${mov.tipo === 'receita' ? '+' : '-'}R$ ${parseFloat(mov.valor).toFixed(2).replace('.', ',')}
+                        </div>
+                        <div style="font-size: 12px; color: #718096;">
+                          Saldo: R$ ${parseFloat(mov.saldo_apos).toFixed(2).replace('.', ',')}
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')
+              }
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="fecharModal('modal-extrato')">Fechar</button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+  } catch (error) {
+    alert('Erro ao carregar extrato: ' + error.message);
+  }
+};
 
 carregarDashboard();
 carregarDadosFormulario();

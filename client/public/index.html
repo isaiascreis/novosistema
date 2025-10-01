@@ -849,6 +849,14 @@
           <span>Usuários</span>
         </div>
       </div>
+
+      <div class="nav-section">
+        <div class="nav-title">Financeiro</div>
+        <div class="nav-item" onclick="showPage('contas-bancarias')">
+          <span class="nav-icon">🏦</span>
+          <span>Contas Bancárias</span>
+        </div>
+      </div>
     </aside>
 
     <main class="main-content">
@@ -1196,6 +1204,21 @@
             <button class="btn btn-primary btn-sm" onclick="mostrarFormUsuario()">+ Novo Usuário</button>
           </div>
           <div id="usuarios-list" class="loading">Carregando usuários...</div>
+        </div>
+      </div>
+
+      <div id="contas-bancarias-page" class="page-hidden">
+        <div class="header">
+          <h1>🏦 Contas Bancárias</h1>
+          <p>Gerencie as contas bancárias da agência</p>
+        </div>
+
+        <div class="content-card">
+          <div class="card-header">
+            <h2 class="card-title">Contas Cadastradas</h2>
+            <button class="btn btn-primary btn-sm" onclick="mostrarFormContaBancaria()">+ Nova Conta</button>
+          </div>
+          <div id="contas-bancarias-list" class="loading">Carregando contas...</div>
         </div>
       </div>
 

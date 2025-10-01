@@ -12,7 +12,7 @@ let itemEditandoIndex = null;
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'pessoas', 'fornecedores'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);

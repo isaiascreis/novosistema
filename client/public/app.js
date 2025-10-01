@@ -2335,7 +2335,7 @@ window.confirmarVenda = async function() {
       throw new Error(error.error || 'Erro ao confirmar venda');
     }
     
-    mostrarAlerta('Venda confirmada com sucesso! Lançamentos financeiros gerados.', 'success');
+    mostrarAlerta('Venda confirmada com sucesso! Use o botão "+ Novo Lançamento" para criar os lançamentos financeiros.', 'success');
     
     await verDetalhes(vendaAtualId);
     trocarAba('lancamentos');

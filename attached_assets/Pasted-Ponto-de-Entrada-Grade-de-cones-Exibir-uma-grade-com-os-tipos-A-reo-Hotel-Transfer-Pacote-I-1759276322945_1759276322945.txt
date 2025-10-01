@@ -1,0 +1,194 @@
+Ponto de Entrada (Grade de Ícones)
+
+Exibir uma grade com os tipos: Aéreo, Hotel, Transfer, Pacote, Ingresso, Seguro Viagem, Taxa.
+
+Cada card/ícone deve ter: ícone + título e tooltip curto (ex.: “Aéreo — voos/PNR, tarifa, franquia”).
+
+Ação: Clique → abre modal correspondente.
+
+Acessibilidade: foco por teclado, rótulo ARIA, estado “selecionável”.
+
+2) Modal por Tipo (estrutura padrão)
+
+Todos os modais seguem o mesmo esqueleto:
+
+Cabeçalho: Título + tipo de serviço + botão fechar.
+
+Corpo em seções (Dados do serviço, Passageiros, Fornecedor & Custos, Preço & Comissão, Observações).
+
+Rodapé: “Cancelar” | “Salvar Item”.
+
+Campos comuns (em todos os modais)
+
+Fornecedor (obrigatório) – seleção da lista.
+
+Quantidade (default 1; inteiro ≥1).
+
+Moeda do item (BRL default; permitir outra moeda para futura conversão).
+
+Custo Unitário (obrigatório; numérico ≥0).
+
+Preço de Venda Unitário (obrigatório; numérico ≥0).
+
+Comissão (opcional; absoluto R$ ou % — escolher um modo e manter consistência).
+
+Passageiros vinculados (multi-seleção; pelo menos 1).
+
+Descrição (texto curto para aparecer no card-resumo).
+
+Observações internas (não vai para o cliente).
+
+Validações comuns:
+
+Preço ≥ Custo (se <, exibir alerta de margem negativa e exigir confirmação).
+
+Comissão não pode deixar lucro do item negativo (alerta).
+
+Quantidade impacta total do item (custo/preço/comissão × qty).
+
+3) Campos Específicos por Tipo
+A) Aéreo
+
+PNR/Localizador (texto).
+
+Cia(s) Aérea(s) (lista).
+
+Trechos: origem, destino, data/hora, voo, franquia de bagagem por passageiro.
+
+Tarifa/Regra tarifária: classe, remarcação, reembolso, no-show.
+
+Assentos/SSR (opcional).
+
+Taxas (embarque/DU/serviço).
+
+B) Hotel / Resort / Flat
+
+Estabelecimento (nome).
+
+Check-in / Check-out.
+
+Regime (café, MP, PC, All Inclusive).
+
+Categoria/Tipo de Apartamento.
+
+Rooming list (hóspedes por quarto).
+
+Política de cancelamento/no-show.
+
+Taxas locais/resort fee (se houver).
+
+C) Transfer / Locação
+
+Tipo (privado/compartilhado/locação).
+
+Origem/Destino.
+
+Data/Hora (ida e retorno, se aplicável).
+
+Capacidade e bagagens.
+
+Janela de espera / tolerância.
+
+Política de alteração/cancelamento.
+
+D) Pacote
+
+Composição (checklist: aéreo, hotel, transfer, ingressos, seguro, taxas).
+
+Datas (in/out, duração).
+
+Políticas (alteração/cancelamento).
+
+Inclusões/Exclusões (texto estruturado).
+
+E) Ingresso / Experiência
+
+Evento/Parque/Atividade.
+
+Data/slot/turno.
+
+Restrições etárias ou documentais.
+
+Política de reembolso.
+
+F) Seguro Viagem
+
+Seguradora/Plano.
+
+Período de vigência (início/fim).
+
+Coberturas principais (assistência médica, bagagem, etc.).
+
+Elegibilidade (faixa etária, preexistência se aplicável).
+
+G) Taxa
+
+Tipo da taxa (DU, serviço, embarque, taxa local etc.).
+
+Base de cálculo (por passageiro, por reserva, por diária).
+
+Observação (aparece no voucher/contrato se necessário).
+
+4) Card-Resumo do Item (após salvar modal)
+
+Mostrar: Tipo, Descrição, Fornecedor, Qtd, Custo Unit., Preço Unit., Comissão, Totais.
+
+Ações: Editar (reabre modal com dados), Remover, Duplicar (acelera lançamento).
+
+Cálculos mostrados em tempo real:
+
+Total Custo = custo unit. × qty
+
+Total Venda = preço unit. × qty
+
+Comissão: em R$ (se for %) converter e exibir o valor.
+
+Lucro do item = Total Venda – Total Custo – Comissão (se comissão por item)
+
+Sinalização visual: margem negativa (badge de alerta).
+
+5) Integrações e Regras (sem lógica visível ao usuário)
+
+Nada de Financeiro agora: este passo apenas prepara dados. A geração de recebíveis/comissões/pagar fornecedor acontece na confirmação da venda (em outra etapa).
+
+Moeda: se diferente de BRL, marcar taxa a preencher na confirmação (somente exibir bandeira/label aqui).
+
+Vinculação a passageiros: manter no item para possibilitar split de pagamento por passageiro na etapa de pagamento.
+
+6) UX e Consistência
+
+Sem dropdown de “Tipo de Serviço” nesta área. A escolha é exclusivamente via ícones.
+
+Modais pequenos → grandes conforme o tipo (Aéreo e Pacote tendem a ter mais campos).
+
+Placeholders claros e exemplos (ex.: “Ex: Voo GRU–MAD”).
+
+Erros e avisos: inline, com texto objetivo.
+
+Acessibilidade: navegação por teclado completa; rótulos e descrição para leitores de tela.
+
+Mobile/Responsivo: grade de ícones em 2–3 colunas; modais com rolagem interna e botões sempre visíveis.
+
+7) Critérios de Aceite (QA)
+
+A grade de ícones substitui o dropdown; clique no ícone abre o modal correto.
+
+Cada modal possui campos específicos do tipo + campos comuns, com validações.
+
+Ao salvar, o item aparece em card-resumo com totais calculados e ações Editar/Remover/Duplicar.
+
+Margem negativa exibe alerta visual e mensagem explicativa.
+
+É possível adicionar múltiplos itens de tipos diferentes na mesma venda.
+
+Nada é enviado ao Financeiro nesta etapa (apenas dados preparados).
+
+Todos os textos/labels estão em PT-BR, com tooltips úteis.
+
+8) Decisões rápidas (antes de implementar)
+
+Comissão por item será R$ ou %? (fixar padrão e manter em todos os modais)
+
+Exibir taxas (DU/serviço/embarque) dentro do item Aéreo/Hotel ou como Taxa separada? (definir e padronizar)
+
+Campos obrigatórios mínimos por tipo (especificar no Figma/brief curto para evitar retrabalho).

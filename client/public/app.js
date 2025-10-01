@@ -51,7 +51,7 @@ async function carregarDashboard() {
   try {
     const [vendasRes, pessoasRes, fornecedoresRes] = await Promise.all([
       fetch(`${API_URL}/vendas`),
-      fetch(`${API_URL}/clientes`),
+      fetch(`${API_URL}/pessoas`),
       fetch(`${API_URL}/fornecedores`)
     ]);
 
@@ -220,7 +220,7 @@ function gerarFormularioItem(tipo) {
       <div class="form-group">
         <label>Vincular Passageiros *</label>
         <select id="item-passageiros" multiple style="min-height: 100px;" required>
-          ${passageiros.map(p => `<option value="${p.id}">${p.nome}</option>`).join('')}
+          ${pessoas.map(p => `<option value="${p.id}">${p.nome}</option>`).join('')}
         </select>
         <small style="color: #a0aec0;">Segure Ctrl (ou Cmd) para selecionar múltiplos</small>
       </div>
@@ -1540,7 +1540,7 @@ async function carregarVendas() {
 
 async function carregarPessoas() {
   try {
-    const response = await fetch(`${API_URL}/clientes`);
+    const response = await fetch(`${API_URL}/pessoas`);
     const pessoas = await response.json();
     
     const container = document.getElementById('pessoas-list');
@@ -1683,6 +1683,10 @@ function mostrarFormPassageiro() {
   fecharModal('modal-passageiro');
   document.getElementById('modal-passageiro').style.display = 'flex';
 }
+
+window.mostrarFormPessoa = function() {
+  document.getElementById('modal-cliente').style.display = 'flex';
+};
 
 function fecharModal(modalId) {
   document.getElementById(modalId).style.display = 'none';

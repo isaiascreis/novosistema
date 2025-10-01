@@ -1084,4 +1084,242 @@ router.delete('/contas-pagar/:id', async (req, res) => {
   }
 });
 
+router.get('/:vendaId/comissoes', async (req, res) => {
+  try {
+    const { vendaId } = req.params;
+    
+    const result = await db.pool.query(`
+      SELECT vc.*, 
+             p.nome as beneficiario_nome,
+             cp.status as status_pagamento,
+             cp.data_pagamento
+      FROM venda_comissoes vc
+      LEFT JOIN pessoas p ON vc.beneficiario_id = p.id
+      LEFT JOIN contas_pagar cp ON vc.conta_pagar_id = cp.id
+      WHERE vc.venda_id = $1
+      ORDER BY vc.created_at DESC
+    `, [vendaId]);
+    
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/:vendaId/comissoes', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    
+    const { vendaId } = req.params;
+    const {
+      beneficiario_id,
+      tipo_beneficiario,
+      tipo_valor,
+      valor_fixo,
+      valor_percentual,
+      base_calculo,
+      data_previsao_pagamento,
+      observacoes
+    } = req.body;
+    
+    let valorCalculado = 0;
+    if (tipo_valor === 'fixo') {
+      valorCalculado = parseFloat(valor_fixo) || 0;
+    } else if (tipo_valor === 'percentual') {
+      const baseCalc = parseFloat(base_calculo) || 0;
+      const perc = parseFloat(valor_percentual) || 0;
+      valorCalculado = (baseCalc * perc) / 100;
+    }
+    
+    const vendaResult = await client.query('SELECT numero_venda FROM vendas WHERE id = $1', [vendaId]);
+    if (vendaResult.rows.length === 0) {
+      throw new Error('Venda não encontrada');
+    }
+    const numeroVenda = vendaResult.rows[0].numero_venda;
+    
+    const beneficiarioResult = await client.query('SELECT nome FROM pessoas WHERE id = $1', [beneficiario_id]);
+    const beneficiarioNome = beneficiarioResult.rows[0]?.nome || 'Beneficiário';
+    
+    const contaPagarResult = await client.query(`
+      INSERT INTO contas_pagar (
+        venda_id, tipo_origem, valor, data_vencimento, status, descricao
+      ) VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING id
+    `, [
+      vendaId,
+      'agencia_vendedor',
+      valorCalculado,
+      data_previsao_pagamento,
+      'pendente',
+      `Comissão ${tipo_beneficiario} - ${beneficiarioNome} - Venda ${numeroVenda}`
+    ]);
+    
+    const contaPagarId = contaPagarResult.rows[0].id;
+    
+    const comissaoResult = await client.query(`
+      INSERT INTO venda_comissoes (
+        venda_id, beneficiario_id, tipo_beneficiario, tipo_valor,
+        valor_fixo, valor_percentual, valor_calculado, base_calculo,
+        data_previsao_pagamento, conta_pagar_id, observacoes
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      RETURNING *
+    `, [
+      vendaId,
+      beneficiario_id,
+      tipo_beneficiario,
+      tipo_valor,
+      tipo_valor === 'fixo' ? valor_fixo : null,
+      tipo_valor === 'percentual' ? valor_percentual : null,
+      valorCalculado,
+      tipo_valor === 'percentual' ? base_calculo : null,
+      data_previsao_pagamento,
+      contaPagarId,
+      observacoes
+    ]);
+    
+    await client.query('COMMIT');
+    
+    const beneficiarioData = await client.query('SELECT nome FROM pessoas WHERE id = $1', [beneficiario_id]);
+    const comissao = {
+      ...comissaoResult.rows[0],
+      beneficiario_nome: beneficiarioData.rows[0]?.nome,
+      status_pagamento: 'pendente'
+    };
+    
+    res.status(201).json(comissao);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
+router.put('/comissoes/:id', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    
+    const { id } = req.params;
+    const {
+      beneficiario_id,
+      tipo_beneficiario,
+      tipo_valor,
+      valor_fixo,
+      valor_percentual,
+      base_calculo,
+      data_previsao_pagamento,
+      observacoes
+    } = req.body;
+    
+    let valorCalculado = 0;
+    if (tipo_valor === 'fixo') {
+      valorCalculado = parseFloat(valor_fixo) || 0;
+    } else if (tipo_valor === 'percentual') {
+      const baseCalc = parseFloat(base_calculo) || 0;
+      const perc = parseFloat(valor_percentual) || 0;
+      valorCalculado = (baseCalc * perc) / 100;
+    }
+    
+    const comissaoAtual = await client.query('SELECT * FROM venda_comissoes WHERE id = $1', [id]);
+    if (comissaoAtual.rows.length === 0) {
+      throw new Error('Comissão não encontrada');
+    }
+    
+    const contaPagarId = comissaoAtual.rows[0].conta_pagar_id;
+    const vendaId = comissaoAtual.rows[0].venda_id;
+    
+    const vendaResult = await client.query('SELECT numero_venda FROM vendas WHERE id = $1', [vendaId]);
+    const numeroVenda = vendaResult.rows[0]?.numero_venda || '';
+    
+    const beneficiarioResult = await client.query('SELECT nome FROM pessoas WHERE id = $1', [beneficiario_id]);
+    const beneficiarioNome = beneficiarioResult.rows[0]?.nome || 'Beneficiário';
+    
+    if (contaPagarId) {
+      await client.query(`
+        UPDATE contas_pagar 
+        SET valor = $1, data_vencimento = $2, descricao = $3
+        WHERE id = $4
+      `, [
+        valorCalculado,
+        data_previsao_pagamento,
+        `Comissão ${tipo_beneficiario} - ${beneficiarioNome} - Venda ${numeroVenda}`,
+        contaPagarId
+      ]);
+    }
+    
+    const result = await client.query(`
+      UPDATE venda_comissoes 
+      SET beneficiario_id = $1, tipo_beneficiario = $2, tipo_valor = $3,
+          valor_fixo = $4, valor_percentual = $5, valor_calculado = $6,
+          base_calculo = $7, data_previsao_pagamento = $8, observacoes = $9,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = $10
+      RETURNING *
+    `, [
+      beneficiario_id,
+      tipo_beneficiario,
+      tipo_valor,
+      tipo_valor === 'fixo' ? valor_fixo : null,
+      tipo_valor === 'percentual' ? valor_percentual : null,
+      valorCalculado,
+      tipo_valor === 'percentual' ? base_calculo : null,
+      data_previsao_pagamento,
+      observacoes,
+      id
+    ]);
+    
+    await client.query('COMMIT');
+    
+    const beneficiarioData = await client.query('SELECT nome FROM pessoas WHERE id = $1', [beneficiario_id]);
+    const comissao = {
+      ...result.rows[0],
+      beneficiario_nome: beneficiarioData.rows[0]?.nome
+    };
+    
+    res.json(comissao);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
+router.delete('/comissoes/:id', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    
+    const { id } = req.params;
+    
+    const comissaoResult = await client.query(
+      'SELECT conta_pagar_id FROM venda_comissoes WHERE id = $1',
+      [id]
+    );
+    
+    if (comissaoResult.rows.length === 0) {
+      throw new Error('Comissão não encontrada');
+    }
+    
+    const contaPagarId = comissaoResult.rows[0].conta_pagar_id;
+    
+    if (contaPagarId) {
+      await client.query('DELETE FROM contas_pagar WHERE id = $1', [contaPagarId]);
+    }
+    
+    await client.query('DELETE FROM venda_comissoes WHERE id = $1', [id]);
+    
+    await client.query('COMMIT');
+    
+    res.json({ message: 'Comissão excluída com sucesso' });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = router;

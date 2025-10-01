@@ -3324,11 +3324,7 @@ async function carregarUsuarios() {
     const cargoEmojis = {
       'vendedor': '💼',
       'supervisor': '👔',
-      'gerente': '🎯',
-      'diretor': '👑',
-      'analista': '📊',
-      'assistente': '🤝',
-      'outro': '👤'
+      'diretor': '👑'
     };
     
     container.innerHTML = `

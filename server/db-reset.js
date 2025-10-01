@@ -38,7 +38,7 @@ const resetDatabase = async () => {
       CREATE TABLE usuarios (
         id SERIAL PRIMARY KEY,
         nome VARCHAR(255) NOT NULL,
-        cargo VARCHAR(50) NOT NULL CHECK (cargo IN ('vendedor', 'supervisor', 'gerente', 'diretor', 'analista', 'assistente', 'outro')),
+        cargo VARCHAR(50) NOT NULL CHECK (cargo IN ('vendedor', 'supervisor', 'diretor')),
         email VARCHAR(255),
         telefone VARCHAR(50),
         cpf VARCHAR(14),
@@ -441,7 +441,7 @@ const resetDatabase = async () => {
       VALUES 
         ('João Silva', 'vendedor', 'joao.silva@agencia.com', '(11) 98765-4321', 5.00),
         ('Maria Santos', 'supervisor', 'maria.santos@agencia.com', '(11) 98765-1234', 3.00),
-        ('Pedro Costa', 'gerente', 'pedro.costa@agencia.com', '(11) 98765-5678', 2.00);
+        ('Pedro Costa', 'diretor', 'pedro.costa@agencia.com', '(11) 98765-5678', 2.00);
     `);
 
     await client.query(`

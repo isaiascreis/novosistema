@@ -34,7 +34,7 @@ router.get('/:id', async (req, res) => {
 
 router.post('/', [
   body('nome').notEmpty().withMessage('Nome é obrigatório'),
-  body('cargo').isIn(['vendedor', 'supervisor', 'gerente', 'diretor', 'analista', 'assistente', 'outro']).withMessage('Cargo inválido'),
+  body('cargo').isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo inválido'),
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -59,7 +59,7 @@ router.post('/', [
 
 router.put('/:id', [
   body('nome').optional().notEmpty().withMessage('Nome não pode ser vazio'),
-  body('cargo').optional().isIn(['vendedor', 'supervisor', 'gerente', 'diretor', 'analista', 'assistente', 'outro']).withMessage('Cargo inválido'),
+  body('cargo').optional().isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo inválido'),
 ], async (req, res) => {
   try {
     const errors = validationResult(req);

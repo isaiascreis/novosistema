@@ -1257,11 +1257,16 @@
       </div>
       <form id="novo-lancamento-form">
         <div class="form-group">
-          <label>Tipo de Pagamento *</label>
-          <select id="novo-tipo-pagamento" onchange="atualizarCamposFornecedor()" required>
+          <label>Tipo de Lançamento *</label>
+          <select id="novo-tipo-lancamento" onchange="atualizarCamposLancamento()" required>
             <option value="">Selecione...</option>
-            <option value="agencia">Pagamento para Agência</option>
-            <option value="fornecedor">Pagamento para Fornecedor</option>
+            <optgroup label="A Receber (Cliente paga)">
+              <option value="receber_cliente_agencia">Cliente → Agência</option>
+            </optgroup>
+            <optgroup label="A Pagar (Você paga)">
+              <option value="pagar_agencia_fornecedor">Agência → Fornecedor</option>
+              <option value="pagar_agencia_vendedor">Agência → Vendedor</option>
+            </optgroup>
           </select>
         </div>
 
@@ -1271,6 +1276,12 @@
             <option value="">Selecione o fornecedor...</option>
           </select>
           <small style="color: #718096; font-size: 12px;">Apenas fornecedores com itens nesta venda</small>
+        </div>
+
+        <div id="campo-vendedor" class="form-group" style="display: none;">
+          <label>Vendedor *</label>
+          <input type="text" id="novo-vendedor" placeholder="ID ou nome do vendedor">
+          <small style="color: #718096; font-size: 12px;">ID do vendedor que receberá a comissão</small>
         </div>
 
         <div class="form-group">
@@ -1284,19 +1295,8 @@
             <input type="date" id="novo-vencimento" required>
           </div>
           <div class="form-group">
-            <label>Valor Total (R$) *</label>
-            <input type="number" id="novo-valor" step="0.01" min="0.01" required placeholder="0.00" onchange="calcularValorAberto()">
-          </div>
-        </div>
-
-        <div class="grid">
-          <div class="form-group">
-            <label>Valor Liquidado (R$)</label>
-            <input type="number" id="novo-valor-liquidado" step="0.01" min="0" value="0" placeholder="0.00" onchange="calcularValorAberto()">
-          </div>
-          <div class="form-group">
-            <label>Valor em Aberto (R$)</label>
-            <input type="number" id="novo-valor-aberto" step="0.01" min="0" readonly placeholder="0.00" style="background: #f7fafc;">
+            <label>Valor (R$) *</label>
+            <input type="number" id="novo-valor" step="0.01" min="0.01" required placeholder="0.00">
           </div>
         </div>
 

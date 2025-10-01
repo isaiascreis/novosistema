@@ -1889,16 +1889,15 @@ window.abrirModalNovoLancamento = async function() {
     return;
   }
   
-  document.getElementById('novo-tipo-pagamento').value = '';
+  document.getElementById('novo-tipo-lancamento').value = '';
   document.getElementById('novo-descricao').value = '';
   document.getElementById('novo-valor').value = '';
-  document.getElementById('novo-valor-liquidado').value = '0';
-  document.getElementById('novo-valor-aberto').value = '';
   document.getElementById('novo-vencimento').value = '';
   document.getElementById('novo-data-pagamento').value = '';
   document.getElementById('novo-observacao').value = '';
   
   document.getElementById('campo-fornecedor').style.display = 'none';
+  document.getElementById('campo-vendedor').style.display = 'none';
   
   await carregarFornecedoresVenda();
   
@@ -1941,16 +1940,22 @@ window.calcularValorAberto = function() {
   document.getElementById('novo-valor-aberto').value = valorAberto.toFixed(2);
 };
 
-window.atualizarCamposFornecedor = function() {
-  const tipo = document.getElementById('novo-tipo-pagamento').value;
+window.atualizarCamposLancamento = function() {
+  const tipo = document.getElementById('novo-tipo-lancamento').value;
   const campoFornecedor = document.getElementById('campo-fornecedor');
+  const campoVendedor = document.getElementById('campo-vendedor');
   
-  if (tipo === 'fornecedor') {
+  campoFornecedor.style.display = 'none';
+  campoVendedor.style.display = 'none';
+  document.getElementById('novo-fornecedor').required = false;
+  document.getElementById('novo-vendedor').required = false;
+  
+  if (tipo === 'pagar_agencia_fornecedor') {
     campoFornecedor.style.display = 'block';
     document.getElementById('novo-fornecedor').required = true;
-  } else {
-    campoFornecedor.style.display = 'none';
-    document.getElementById('novo-fornecedor').required = false;
+  } else if (tipo === 'pagar_agencia_vendedor') {
+    campoVendedor.style.display = 'block';
+    document.getElementById('novo-vendedor').required = true;
   }
 };
 
@@ -2015,54 +2020,93 @@ window.excluirLancamento = async function(tipo, id) {
 document.getElementById('novo-lancamento-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   
-  const tipoPagamento = document.getElementById('novo-tipo-pagamento').value;
+  const tipoLancamento = document.getElementById('novo-tipo-lancamento').value;
   const descricao = document.getElementById('novo-descricao').value;
   const valor = parseFloat(document.getElementById('novo-valor').value);
-  const valorLiquidado = parseFloat(document.getElementById('novo-valor-liquidado').value) || 0;
   const vencimento = document.getElementById('novo-vencimento').value;
   const dataPagamento = document.getElementById('novo-data-pagamento').value;
   const observacao = document.getElementById('novo-observacao').value;
   const fornecedorId = document.getElementById('novo-fornecedor').value;
+  const vendedorId = document.getElementById('novo-vendedor').value;
   
   if (!vendaAtualId) {
     alert('Erro: Nenhuma venda selecionada');
     return;
   }
   
-  if (tipoPagamento === 'fornecedor' && !fornecedorId) {
+  if (tipoLancamento === 'pagar_agencia_fornecedor' && !fornecedorId) {
     alert('Selecione um fornecedor');
     return;
   }
   
-  const body = {
-    venda_id: vendaAtualId,
-    tipo_pagamento: tipoPagamento,
-    fornecedor_id: tipoPagamento === 'fornecedor' ? fornecedorId : null,
-    valor: valor,
-    valor_liquidado: valorLiquidado,
-    data_vencimento: vencimento,
-    data_pagamento: dataPagamento || null,
-    descricao: descricao,
-    observacao: observacao
-  };
+  if (tipoLancamento === 'pagar_agencia_vendedor' && !vendedorId) {
+    alert('Informe o ID do vendedor');
+    return;
+  }
+  
+  let endpoint, body;
+  
+  if (tipoLancamento === 'receber_cliente_agencia') {
+    endpoint = '/vendas/contas-receber';
+    body = {
+      venda_id: vendaAtualId,
+      tipo_origem: 'cliente_agencia',
+      valor: valor,
+      data_vencimento: vencimento,
+      descricao: descricao,
+      observacao: observacao,
+      status: dataPagamento ? 'recebido' : 'pendente'
+    };
+    if (dataPagamento) {
+      body.data_recebimento = dataPagamento;
+    }
+  } else if (tipoLancamento === 'pagar_agencia_fornecedor') {
+    endpoint = '/vendas/contas-pagar';
+    body = {
+      venda_id: vendaAtualId,
+      fornecedor_id: fornecedorId,
+      tipo_origem: 'agencia_fornecedor',
+      valor: valor,
+      data_vencimento: vencimento,
+      descricao: descricao,
+      status: dataPagamento ? 'pago' : 'pendente'
+    };
+    if (dataPagamento) {
+      body.data_pagamento = dataPagamento;
+    }
+  } else if (tipoLancamento === 'pagar_agencia_vendedor') {
+    endpoint = '/vendas/contas-pagar';
+    body = {
+      venda_id: vendaAtualId,
+      vendedor_id: parseInt(vendedorId),
+      tipo_origem: 'agencia_vendedor',
+      valor: valor,
+      data_vencimento: vencimento,
+      descricao: descricao,
+      status: dataPagamento ? 'pago' : 'pendente'
+    };
+    if (dataPagamento) {
+      body.data_pagamento = dataPagamento;
+    }
+  }
   
   try {
-    const response = await fetch('/api/vendas/lancamentos', {
+    const response = await fetch(`${API_URL}${endpoint}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
     
     if (response.ok) {
-      alert('Lançamento criado com sucesso!');
+      mostrarAlerta('Lançamento criado com sucesso!', 'success');
       fecharModal('modal-novo-lancamento');
       carregarLancamentosVenda();
     } else {
       const error = await response.json();
-      alert(`Erro ao criar lançamento: ${error.error}`);
+      mostrarAlerta(`Erro ao criar lançamento: ${error.error}`, 'error');
     }
   } catch (error) {
-    alert(`Erro ao criar lançamento: ${error.message}`);
+    mostrarAlerta(`Erro ao criar lançamento: ${error.message}`, 'error');
   }
 });
 

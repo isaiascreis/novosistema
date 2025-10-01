@@ -217,12 +217,25 @@ function gerarFormularioItem(tipo) {
 
     <div class="modal-section">
       <div class="modal-section-title">👥 Passageiros</div>
-      <div class="form-group">
-        <label>Vincular Passageiros *</label>
-        <select id="item-passageiros" multiple style="min-height: 100px;" required>
-          ${pessoas.map(p => `<option value="${p.id}">${p.nome}</option>`).join('')}
-        </select>
-        <small style="color: #a0aec0;">Segure Ctrl (ou Cmd) para selecionar múltiplos</small>
+      <div class="passengers-section">
+        <div class="passengers-header">
+          <span style="font-size: 13px; color: #4a5568; font-weight: 500;">Selecione os passageiros</span>
+          <button type="button" class="btn btn-primary btn-sm" onclick="mostrarFormPessoa()" style="padding: 4px 10px; font-size: 12px;">
+            + Cadastrar
+          </button>
+        </div>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-passageiros" placeholder="Buscar pessoa por nome..." oninput="filtrarPassageiros()">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <select id="item-passageiros" multiple style="min-height: 120px; border-color: #cbd5e0;" required>
+            ${pessoas.map(p => `<option value="${p.id}" class="passageiro-option">${p.nome}</option>`).join('')}
+          </select>
+          <small style="color: #718096; font-size: 12px; margin-top: 6px; display: block;">
+            💡 Dica: Segure Ctrl (Cmd no Mac) para selecionar múltiplos passageiros
+          </small>
+        </div>
       </div>
     </div>
   `;
@@ -1688,6 +1701,25 @@ window.mostrarFormPessoa = function() {
   document.getElementById('modal-cliente').style.display = 'flex';
 };
 
+window.filtrarPassageiros = function() {
+  const searchInput = document.getElementById('search-passageiros');
+  const select = document.getElementById('item-passageiros');
+  
+  if (!searchInput || !select) return;
+  
+  const searchTerm = searchInput.value.toLowerCase().trim();
+  const options = select.querySelectorAll('option');
+  
+  options.forEach(option => {
+    const text = option.textContent.toLowerCase();
+    if (text.includes(searchTerm)) {
+      option.style.display = '';
+    } else {
+      option.style.display = 'none';
+    }
+  });
+};
+
 function fecharModal(modalId) {
   document.getElementById(modalId).style.display = 'none';
 }
@@ -1699,7 +1731,7 @@ window.verDetalhes = function(vendaId) {
 document.getElementById('cliente-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   
-  const clienteData = {
+  const pessoaData = {
     nome: document.getElementById('cliente-nome').value,
     email: document.getElementById('cliente-email').value,
     telefone: document.getElementById('cliente-telefone').value,
@@ -1708,21 +1740,36 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
   };
 
   try {
-    const response = await fetch(`${API_URL}/clientes`, {
+    const response = await fetch(`${API_URL}/pessoas`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(clienteData)
+      body: JSON.stringify(pessoaData)
     });
 
     if (response.ok) {
-      alert('Cliente cadastrado com sucesso!');
+      const novaPessoa = await response.json();
+      alert('Pessoa cadastrada com sucesso!');
       document.getElementById('cliente-form').reset();
       fecharModal('modal-cliente');
-      carregarClientes();
-      carregarDadosFormulario();
+      
+      await carregarDadosFormulario();
+      
+      const clienteSelect = document.getElementById('cliente-select');
+      if (clienteSelect) {
+        clienteSelect.value = novaPessoa.id;
+      }
+      
+      const itemPassageirosSelect = document.getElementById('item-passageiros');
+      if (itemPassageirosSelect) {
+        const novaOption = document.createElement('option');
+        novaOption.value = novaPessoa.id;
+        novaOption.textContent = novaPessoa.nome;
+        novaOption.className = 'passageiro-option';
+        itemPassageirosSelect.appendChild(novaOption);
+      }
     }
   } catch (error) {
-    alert('Erro ao cadastrar cliente: ' + error.message);
+    alert('Erro ao cadastrar pessoa: ' + error.message);
   }
 });
 

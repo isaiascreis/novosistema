@@ -245,6 +245,50 @@ function gerarFormularioItem(tipo) {
         </select>
       </div>
 
+      <div class="modal-section" style="background: #f7fafc; border-radius: 8px; padding: 16px; margin: 16px 0;">
+        <div class="form-group">
+          <label style="font-weight: 600; color: #2d3748;">💳 Forma de Liquidação *</label>
+          <select id="item-forma-liquidacao" onchange="toggleOrigemComissao()" required>
+            <option value="via_agencia">Via Agência (cliente paga agência, agência paga fornecedor)</option>
+            <option value="direto">Direto (cliente paga fornecedor, agência recebe comissão)</option>
+            <option value="misto">Misto (cliente paga parte p/ agência e parte p/ fornecedor)</option>
+          </select>
+        </div>
+
+        <div id="origem-comissao-container" style="display: none;">
+          <div class="form-group">
+            <label style="font-weight: 600; color: #2d3748;">💰 Origem da Comissão *</label>
+            <select id="item-origem-comissao">
+              <option value="fornecedor">Paga pelo Fornecedor (fornecedor repassa comissão à agência)</option>
+              <option value="cliente">Paga pelo Cliente (cliente paga fee/taxa de serviço à agência)</option>
+            </select>
+            <small style="color: #718096; display: block; margin-top: 4px;">
+              Define quem paga a comissão da agência neste item
+            </small>
+          </div>
+        </div>
+
+        <div id="misto-config-container" style="display: none;">
+          <div class="form-group">
+            <label style="font-weight: 600; color: #2d3748;">📊 Divisão no Misto</label>
+            <div class="grid-2" style="margin-top: 8px;">
+              <div class="form-group">
+                <label>Valor p/ Agência (R$)</label>
+                <input type="number" id="item-valor-agencia-misto" step="0.01" min="0" placeholder="0.00" onchange="calcularMistoPercentual()">
+              </div>
+              <div class="form-group">
+                <label>Valor Direto p/ Fornecedor (R$)</label>
+                <input type="number" id="item-valor-direto-misto" step="0.01" min="0" placeholder="0.00" onchange="calcularMistoPercentual()">
+              </div>
+            </div>
+            <small style="color: #718096; display: block; margin-top: 4px;">
+              💡 Ou informe o percentual que vai para a agência:
+            </small>
+            <input type="number" id="item-percentual-misto" step="0.01" min="0" max="100" placeholder="Ex: 20 (20% vai p/ agência)" onchange="calcularMistoValores()" style="width: 200px; margin-top: 6px;">
+          </div>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="form-group">
           <label>💸 Custo (pago ao fornecedor) *</label>
@@ -956,6 +1000,53 @@ window.calcularTotaisModal = function() {
   calcularLucroModal();
 };
 
+window.toggleOrigemComissao = function() {
+  const formaLiquidacao = document.getElementById('item-forma-liquidacao')?.value;
+  const origemContainer = document.getElementById('origem-comissao-container');
+  const mistoContainer = document.getElementById('misto-config-container');
+  
+  if (formaLiquidacao === 'direto') {
+    origemContainer.style.display = 'block';
+    mistoContainer.style.display = 'none';
+  } else if (formaLiquidacao === 'misto') {
+    origemContainer.style.display = 'block';
+    mistoContainer.style.display = 'block';
+  } else {
+    origemContainer.style.display = 'none';
+    mistoContainer.style.display = 'none';
+  }
+};
+
+window.calcularMistoPercentual = function() {
+  const valorAgencia = parseFloat(document.getElementById('item-valor-agencia-misto')?.value) || 0;
+  const valorDireto = parseFloat(document.getElementById('item-valor-direto-misto')?.value) || 0;
+  const total = valorAgencia + valorDireto;
+  
+  if (total > 0) {
+    const percentual = (valorAgencia / total) * 100;
+    const percentualInput = document.getElementById('item-percentual-misto');
+    if (percentualInput) {
+      percentualInput.value = percentual.toFixed(2);
+    }
+  }
+};
+
+window.calcularMistoValores = function() {
+  const percentual = parseFloat(document.getElementById('item-percentual-misto')?.value) || 0;
+  const venda = parseFloat(document.getElementById('item-preco')?.value) || 0;
+  
+  if (percentual > 0 && venda > 0) {
+    const valorAgencia = (venda * percentual) / 100;
+    const valorDireto = venda - valorAgencia;
+    
+    const valorAgenciaInput = document.getElementById('item-valor-agencia-misto');
+    const valorDiretoInput = document.getElementById('item-valor-direto-misto');
+    
+    if (valorAgenciaInput) valorAgenciaInput.value = valorAgencia.toFixed(2);
+    if (valorDiretoInput) valorDiretoInput.value = valorDireto.toFixed(2);
+  }
+};
+
 window.adicionarTrecho = function() {
   const container = document.getElementById('trechos-container');
   const novoTrecho = document.createElement('div');
@@ -1076,7 +1167,13 @@ window.salvarItem = function() {
     preco_venda_unitario: parseFloat(document.getElementById('item-preco').value),
     comissao: 0,
     passageiros: passageirosSelecionados,
-    observacoes: document.getElementById('item-observacoes').value
+    observacoes: document.getElementById('item-observacoes').value,
+    
+    forma_liquidacao: document.getElementById('item-forma-liquidacao')?.value || 'via_agencia',
+    origem_comissao: document.getElementById('item-origem-comissao')?.value || 'fornecedor',
+    percentual_misto: (() => { const v = parseFloat(document.getElementById('item-percentual-misto')?.value); return Number.isNaN(v) ? null : v; })(),
+    valor_agencia_misto: (() => { const v = parseFloat(document.getElementById('item-valor-agencia-misto')?.value); return Number.isNaN(v) ? null : v; })(),
+    valor_direto_misto: (() => { const v = parseFloat(document.getElementById('item-valor-direto-misto')?.value); return Number.isNaN(v) ? null : v; })()
   };
 
   switch(tipo) {
@@ -1328,6 +1425,27 @@ window.editarItem = function(index) {
     document.getElementById('item-custo').value = item.custo_unitario;
     document.getElementById('item-preco').value = item.preco_venda_unitario;
     document.getElementById('item-observacoes').value = item.observacoes || '';
+    
+    if (document.getElementById('item-forma-liquidacao')) {
+      document.getElementById('item-forma-liquidacao').value = item.forma_liquidacao || 'via_agencia';
+      toggleOrigemComissao();
+    }
+    
+    if (document.getElementById('item-origem-comissao')) {
+      document.getElementById('item-origem-comissao').value = item.origem_comissao || 'fornecedor';
+    }
+    
+    if (document.getElementById('item-percentual-misto')) {
+      document.getElementById('item-percentual-misto').value = (item.percentual_misto !== null && item.percentual_misto !== undefined) ? item.percentual_misto : '';
+    }
+    
+    if (document.getElementById('item-valor-agencia-misto')) {
+      document.getElementById('item-valor-agencia-misto').value = (item.valor_agencia_misto !== null && item.valor_agencia_misto !== undefined) ? item.valor_agencia_misto : '';
+    }
+    
+    if (document.getElementById('item-valor-direto-misto')) {
+      document.getElementById('item-valor-direto-misto').value = (item.valor_direto_misto !== null && item.valor_direto_misto !== undefined) ? item.valor_direto_misto : '';
+    }
     
     const passageirosSelect = document.getElementById('item-passageiros');
     Array.from(passageirosSelect.options).forEach(opt => {

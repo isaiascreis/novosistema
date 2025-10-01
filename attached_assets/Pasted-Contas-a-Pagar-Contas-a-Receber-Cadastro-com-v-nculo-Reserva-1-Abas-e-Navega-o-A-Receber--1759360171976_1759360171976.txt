@@ -1,0 +1,87 @@
+Contas a Pagar / Contas a Receber — Cadastro (com vínculo à Reserva)
+1) Abas e Navegação
+
+A Receber (Cliente → Agência)
+
+A Pagar (Agência → Fornecedor)
+Cada aba tem Listagem + Formulário (novo/editar) + Registro de pagamento/recebimento no mesmo fluxo.
+
+2) Campos do Lançamento (comuns às duas abas)
+
+Categoria (Plano de Contas) obrigatório
+
+Subcategoria (quando existir na árvore)
+
+Centro de Custo (opcional, mas recomendável)
+
+Valor Total obrigatório
+
+Data de Vencimento obrigatório
+
+Descrição/Histórico (exibe no extrato e relatórios)
+
+Pessoa:
+
+A Receber → Cliente/Pagante
+
+A Pagar → Fornecedor
+
+Reserva vinculada (opcional): selecionar Venda/Reserva (e, se aplicável, Item).
+
+Regra: se houver vínculo, o lançamento aparece no Extrato da Reserva.
+
+Anexos (nota, boleto, comprovantes, PDF)
+
+Status: PENDENTE / VENCIDO / PARCIAL / LIQUIDADO / CANCELADO
+
+Observação: Categoria/Subcategoria vêm do Plano de Contas (analítica); bloquear salvar sem conta mapeada.
+
+3) Ações por Lançamento
+3.1 Registrar Pagamento/Recebimento
+
+Data de Pagamento/Recebimento obrigatório
+
+Valor Pago/Recebido obrigatório (aceitar parcial):
+
+Se < Valor em Aberto → atualizar Saldo em Aberto (= total – soma dos pagamentos) e status PARCIAL
+
+Se = Valor em Aberto → status LIQUIDADO
+
+Forma: PIX, Cartão, Boleto (Santander/Multicrédito), Transferência, Dinheiro
+
+Conta Bancária (obrigatório para entradas/saídas que impactam caixa)
+
+Tarifa/MDR (se houver) → registra como ajuste financeiro (conta contábil padrão)
+
+Comprovante: NSU/E2E/Linha digitável + upload
+
+Observações
+
+Ao registrar pagamento/recebimento, gerar movimento no Extrato da Conta (Receita/Despesa) e deixar pronto para conciliação.
+
+3.2 Editar / Cancelar
+
+Editar campos enquanto não liquidado (log de alterações).
+
+Cancelar exige motivo; o lançamento deixa de impactar relatórios (fica visível como cancelado).
+
+4) Listagens
+Colunas (ambas as abas)
+
+Pessoa (Cliente/Fornecedor)
+
+Reserva (se vinculada)
+
+Categoria/Subcategoria
+
+Vencimento
+
+Valor Total
+
+Pago/Recebido (acumulado)
+
+Saldo em Aberto
+
+Status (PENDENTE/VENCIDO/PARCIAL/LIQUIDADO/CANCELADO)
+
+Ações (Pagar/Receber, Editar, Anexos, Cancelar)

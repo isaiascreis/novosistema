@@ -31,6 +31,7 @@ const resetDatabase = async () => {
     await client.query(`DROP TABLE IF EXISTS usuarios CASCADE`);
     await client.query(`DROP TABLE IF EXISTS vendedores CASCADE`);
     await client.query(`DROP TABLE IF EXISTS canais_venda CASCADE`);
+    await client.query(`DROP TABLE IF EXISTS categorias_plano_contas CASCADE`);
     await client.query(`DROP TABLE IF EXISTS contas_bancarias CASCADE`);
     await client.query(`DROP TABLE IF EXISTS moedas CASCADE`);
 
@@ -393,11 +394,15 @@ const resetDatabase = async () => {
         venda_id INTEGER REFERENCES vendas(id),
         venda_item_id INTEGER REFERENCES venda_itens(id),
         parcela_id INTEGER REFERENCES parcelas(id),
+        pessoa_id INTEGER REFERENCES pessoas(id),
         vendedor_id INTEGER REFERENCES vendedores(id),
         conta_bancaria_id INTEGER REFERENCES contas_bancarias(id),
+        categoria_id INTEGER REFERENCES categorias_plano_contas(id),
+        centro_custo VARCHAR(100),
         tipo VARCHAR(50) DEFAULT 'recebimento' CHECK (tipo IN ('recebimento', 'comissao', 'informativo')),
         tipo_origem VARCHAR(50) DEFAULT 'cliente_agencia' CHECK (tipo_origem IN ('cliente_agencia', 'agencia_fornecedor', 'fornecedor_agencia', 'cliente_fornecedor')),
         valor DECIMAL(10,2),
+        saldo_em_aberto DECIMAL(10,2),
         data_vencimento DATE,
         data_recebimento DATE,
         data_pagamento DATE,
@@ -405,11 +410,14 @@ const resetDatabase = async () => {
         pagamento_metadata JSONB,
         comprovante_url TEXT,
         usuario_baixa VARCHAR(100),
-        status VARCHAR(50) DEFAULT 'pendente' CHECK (status IN ('pendente', 'recebido', 'parcial', 'cancelado')),
+        status VARCHAR(50) DEFAULT 'pendente' CHECK (status IN ('pendente', 'vencido', 'parcial', 'liquidado', 'cancelado')),
         comprovante_anexado BOOLEAN DEFAULT false,
         descricao TEXT,
         observacao TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        anexos JSONB,
+        motivo_cancelamento TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
 
@@ -422,18 +430,25 @@ const resetDatabase = async () => {
         vendedor_id INTEGER REFERENCES vendedores(id),
         venda_item_id INTEGER REFERENCES venda_itens(id),
         conta_bancaria_id INTEGER REFERENCES contas_bancarias(id),
+        categoria_id INTEGER REFERENCES categorias_plano_contas(id),
+        centro_custo VARCHAR(100),
         tipo_origem VARCHAR(50) DEFAULT 'agencia_fornecedor' CHECK (tipo_origem IN ('agencia_fornecedor', 'fornecedor_agencia', 'agencia_vendedor')),
         valor DECIMAL(10,2),
+        saldo_em_aberto DECIMAL(10,2),
         data_vencimento DATE,
         data_pagamento DATE,
         metodo_pagamento VARCHAR(20) CHECK (metodo_pagamento IN ('pix', 'cartao', 'boleto', 'dinheiro', 'transferencia', 'outro')),
         pagamento_metadata JSONB,
         comprovante_url TEXT,
         usuario_baixa VARCHAR(100),
-        status VARCHAR(50) DEFAULT 'pendente' CHECK (status IN ('pendente', 'pago', 'parcial', 'cancelado')),
+        status VARCHAR(50) DEFAULT 'pendente' CHECK (status IN ('pendente', 'vencido', 'parcial', 'liquidado', 'cancelado')),
         comprovante_anexado BOOLEAN DEFAULT false,
         descricao TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        observacao TEXT,
+        anexos JSONB,
+        motivo_cancelamento TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
 

@@ -1784,11 +1784,16 @@ function abrirModalPagamento(tipo, conta) {
 }
 
 window.abrirModalNovoLancamento = function() {
+  console.log('=== abrirModalNovoLancamento CHAMADA ===');
+  console.log('vendaAtualId:', vendaAtualId);
+  
   if (!vendaAtualId) {
+    console.error('ERRO: vendaAtualId não definido!');
     alert('Erro: Nenhuma venda selecionada');
     return;
   }
   
+  console.log('Limpando campos do formulário...');
   document.getElementById('novo-tipo-lancamento').value = '';
   document.getElementById('novo-descricao').value = '';
   document.getElementById('novo-valor').value = '';
@@ -1799,8 +1804,12 @@ window.abrirModalNovoLancamento = function() {
   
   document.getElementById('campos-receber').style.display = 'none';
   
+  console.log('Abrindo modal...');
   document.getElementById('modal-novo-lancamento').style.display = 'flex';
+  console.log('Modal aberto com sucesso!');
 };
+
+console.log('✓ window.abrirModalNovoLancamento registrada:', typeof window.abrirModalNovoLancamento);
 
 function atualizarCamposNovoLancamento() {
   const tipo = document.getElementById('novo-tipo-lancamento').value;

@@ -1478,7 +1478,7 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
   }
 
   const passageirosSelecionados = Array.from(document.getElementById('passageiros-select').selectedOptions)
-    .map(opt => ({ passageiro_id: parseInt(opt.value) }));
+    .map(opt => ({ pessoa_id: parseInt(opt.value) }));
 
   const vendedorId = document.getElementById('vendedor-select').value;
   const canalId = document.getElementById('canal-select').value;
@@ -1486,7 +1486,7 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
   const validadeProposta = document.getElementById('validade-proposta').value;
 
   const vendaData = {
-    cliente_id: parseInt(document.getElementById('cliente-select').value),
+    pagante_id: parseInt(document.getElementById('cliente-select').value),
     vendedor_id: vendedorId ? parseInt(vendedorId) : null,
     canal_venda_id: canalId ? parseInt(canalId) : null,
     moeda_base_id: moedaId ? parseInt(moedaId) : null,

@@ -651,6 +651,7 @@ router.post('/lancamentos', async (req, res) => {
       venda_id,
       tipo_pagamento,
       fornecedor_id,
+      vendedor_id,
       valor,
       valor_liquidado,
       data_vencimento,
@@ -666,7 +667,10 @@ router.post('/lancamentos', async (req, res) => {
       return res.status(400).json({ error: 'Fornecedor é obrigatório para pagamentos a fornecedores' });
     }
 
-    const valorLiq = parseFloat(valor_liquidado) || 0;
+    if (tipo_pagamento === 'vendedor' && !vendedor_id) {
+      return res.status(400).json({ error: 'Vendedor é obrigatório para pagamentos a vendedores' });
+    }
+
     const valorTotal = parseFloat(valor);
     
     let status;
@@ -676,15 +680,30 @@ router.post('/lancamentos', async (req, res) => {
       status = 'pendente';
     }
 
+    let tipoOrigem;
+    let fornecedorFinal = null;
+    let vendedorFinal = null;
+
+    if (tipo_pagamento === 'fornecedor') {
+      tipoOrigem = 'agencia_fornecedor';
+      fornecedorFinal = fornecedor_id;
+    } else if (tipo_pagamento === 'vendedor') {
+      tipoOrigem = 'agencia_vendedor';
+      vendedorFinal = vendedor_id;
+    } else {
+      tipoOrigem = 'agencia_fornecedor';
+    }
+
     const result = await client.query(
       `INSERT INTO contas_pagar 
-        (venda_id, fornecedor_id, tipo_origem, valor, data_vencimento, data_pagamento, descricao, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        (venda_id, fornecedor_id, vendedor_id, tipo_origem, valor, data_vencimento, data_pagamento, descricao, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
       [
         venda_id,
-        tipo_pagamento === 'fornecedor' ? fornecedor_id : null,
-        tipo_pagamento,
+        fornecedorFinal,
+        vendedorFinal,
+        tipoOrigem,
         valorTotal,
         data_vencimento,
         data_pagamento || null,

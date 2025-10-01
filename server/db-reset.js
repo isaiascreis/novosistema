@@ -21,6 +21,7 @@ const resetDatabase = async () => {
     await client.query(`DROP TABLE IF EXISTS venda_itens CASCADE`);
     await client.query(`DROP TABLE IF EXISTS venda_status_historico CASCADE`);
     await client.query(`DROP TABLE IF EXISTS vendas CASCADE`);
+    await client.query(`DROP TABLE IF EXISTS fornecedor_servicos CASCADE`);
     await client.query(`DROP TABLE IF EXISTS fornecedores CASCADE`);
     await client.query(`DROP TABLE IF EXISTS pessoas CASCADE`);
     await client.query(`DROP TABLE IF EXISTS passageiros CASCADE`);
@@ -108,11 +109,25 @@ const resetDatabase = async () => {
       CREATE TABLE fornecedores (
         id SERIAL PRIMARY KEY,
         nome VARCHAR(255) NOT NULL,
-        tipo VARCHAR(50),
         contato VARCHAR(255),
         comissao_padrao DECIMAL(5,2),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
+    `);
+
+    await client.query(`
+      CREATE TABLE fornecedor_servicos (
+        id SERIAL PRIMARY KEY,
+        fornecedor_id INTEGER REFERENCES fornecedores(id) ON DELETE CASCADE,
+        tipo_servico VARCHAR(50) NOT NULL,
+        comissao_especifica DECIMAL(5,2),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(fornecedor_id, tipo_servico)
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX idx_fornecedor_servicos_tipo ON fornecedor_servicos(tipo_servico);
     `);
 
     await client.query(`
@@ -385,9 +400,17 @@ const resetDatabase = async () => {
     `);
 
     await client.query(`
-      INSERT INTO fornecedores (nome, tipo, comissao_padrao) 
+      INSERT INTO fornecedores (nome, comissao_padrao) 
       VALUES 
-        ('Fornecedor Padrão', 'geral', 5.00);
+        ('Fornecedor Padrão', 5.00);
+    `);
+
+    await client.query(`
+      INSERT INTO fornecedor_servicos (fornecedor_id, tipo_servico, comissao_especifica) 
+      VALUES 
+        (1, 'Hotel', 5.00),
+        (1, 'Aéreo', 7.00),
+        (1, 'Transfer', 10.00);
     `);
 
     await client.query('COMMIT');

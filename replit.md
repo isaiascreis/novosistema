@@ -8,24 +8,115 @@ Preferred communication style: Simple, everyday language.
 
 # Recent Changes (2025-10-01)
 
-**Sprint: Interface de Lançamento de Itens - CONCLUÍDO**
+**Sprint: EXPANSÃO MASSIVA DOS MODAIS - NÍVEL PROFISSIONAL COMPLETO**
 
-Nova interface moderna e intuitiva para adicionar itens à venda:
-- **Grade de Ícones**: Substituiu dropdown por cards visuais com ícones para cada tipo (✈️ Aéreo, 🏨 Hotel, 🚐 Transfer, 📦 Pacote, 🎫 Ingresso, 🛡️ Seguro, 💰 Taxa)
-- **Modais Dinâmicos por Tipo**: Modal único que adapta campos conforme o serviço selecionado
-- **Campos Específicos Completos**:
-  - Aéreo: PNR/Localizador, cia aérea, trechos/voos, franquia bagagem, classe/tarifa, regras/penalidades
-  - Hotel: Nome hotel, check-in/out, regime hospedagem, tipo apartamento, rooming list
-  - Transfer: Tipo (privativo/compartilhado/locação), origem/destino, data/hora serviço
-  - Pacote: Composição (checkboxes), inclusões, exclusões
-  - Ingresso: Tipo, local/experiência, data
-  - Seguro: Seguradora/plano, vigência início/fim, coberturas
-  - Taxa: Tipo (DU/serviço/embarque/local)
-- **Campos Comuns**: Fornecedor, quantidade, moeda, custo unitário, preço venda, comissão fornecedor, passageiros vinculados, observações
-- **Validações em Tempo Real**: Alertas visuais para margem negativa (preço < custo) e lucro negativo (comissão consome margem)
-- **Cards de Resumo**: Exibição visual de itens com totais calculados (custo, venda, lucro) e indicadores de margem
-- **Ações Completas**: Editar (reabre modal preenchido), Duplicar (clona item), Remover (com confirmação)
-- **Integração Backend**: Array `itensVenda` envia todos campos específicos via POST /api/vendas
+Todos os modais expandidos para o nível máximo de detalhamento profissional:
+
+**✈️ Modal Aéreo - Expandido:**
+- **Identificação**: PNR/Localizador, cia aérea, family tarifária, classe de reserva, bilhetes eletrônicos (múltiplos)
+- **Múltiplos Trechos Dinâmicos**: Sistema completo adicionar/remover trechos (mínimo 1 obrigatório)
+  - Origem/Destino IATA, nº voo, data/hora partida/chegada, duração auto-calculada
+  - Função `adicionarTrecho()` e `removerTrecho()` com validação
+- **Franquias Detalhadas**: Bagagem de mão (qtd/peso/dim), porão (qtd/peso), excesso
+- **Assentos/Serviços**: Seleção assentos, SSR (refeições, assistência), preferências
+- **Tarifas Completas**: Base, taxas (DU/YR/YQ/outros), valor total, serviços EMD
+- **Políticas**: Cancelamento, alteração, reembolso, no-show, penalidades detalhadas
+- **Observações para Voucher**: Instruções específicas para passageiros
+
+**🏨 Modal Hotel - Expandido:**
+- **Identificação**: Nome, cidade/UF, localizador, categoria (estrelas)
+- **Estadia Completa**: Check-in/out com cálculo automático de noites (`calcularNoites()`)
+- **Acomodação**: Regime (café/meia pensão/all inclusive), tipo quarto, qtd apartamentos
+- **Rooming List**: Nome hóspede, tipo cama, extras (cama extra, berço)
+- **Amenidades**: Wi-Fi, café manhã, estacionamento, piscina, academia, spa, transfer
+- **Políticas**: Cancelamento, no-show, check-in antecipado, late checkout
+- **Taxas Locais**: Taxa resort fee, turismo, city tax
+- **Inclusões/Instruções**: Café manhã, jantar, transfer, check-in
+
+**🚐 Modal Transfer/Locação - Separado e Expandido:**
+- **Toggle Dinâmico**: Sistema `toggleTipoTransfer()` alterna campos transfer/locação
+- **Transfer Privativo/Compartilhado**:
+  - Tipo, veículo, capacidade passageiros/bagagens
+  - Origem/destino endereços, data/hora, janela espera
+  - Voo relacionado, nome motorista/empresa
+  - Extras (cadeirinha, Wi-Fi, água), observações
+- **Locação de Veículo**:
+  - Retirada/devolução (local/data/hora)
+  - Categoria, modelo, KM livre/limitada
+  - Condutor adicional, idade mínima
+  - Seguros (básico/completo/terceiros), franquias
+  - Combustível, políticas específicas
+- **Políticas**: Cancelamento para ambos os tipos
+
+**📦 Modal Pacote - Expandido:**
+- **Identificação**: Nome, operadora, código OS, destinos múltiplos
+- **Período**: Data início/fim com cálculo de noites
+- **Composição Detalhada**: Checkboxes para aéreo, hotel, transfer, passeios, refeições, seguro
+- **Inclusões/Exclusões**: Detalhamento completo do que está/não está incluído
+- **Regime**: All inclusive, meia pensão, só café
+- **Passeios**: Lista detalhada de atividades incluídas
+- **Tabela de Preços**: SGL/DBL/TRPL/CHD, valores por ocupação
+- **Upgrades/Opcionais**: Disponíveis, custos adicionais
+- **Políticas**: Cancelamento, alteração
+
+**🎫 Modal Ingresso - Expandido:**
+- **Identificação**: Evento/local, categoria/setor, tipo ticket
+- **Tipos**: Inteira, meia-entrada, infantil, sênior, cortesia
+- **Agendamento**: Data evento, horário/slot, duração
+- **Validação**: Código voucher, local retirada, instruções acesso
+- **Restrições**: Idade mínima, altura, documentos necessários
+- **Políticas**: Cancelamento, alteração, troca
+
+**🛡️ Modal Seguro - Expandido:**
+- **Identificação**: Seguradora, nome plano, apólice, área cobertura
+- **Vigência Detalhada**: Início/fim com cálculo de dias, por passageiro
+- **Coberturas Completas**: Médica, bagagem, odontológica, outras, valores
+- **Franquias**: Por tipo de cobertura
+- **Elegibilidade**: Idade, pré-existências, exclusões
+- **Atendimento 24h**: Telefones, app/WhatsApp, instruções acionamento
+- **Observações**: Documentos necessários, procedimentos
+
+**💰 Modal Taxa - Expandido:**
+- **Tipo Específico**: DU, serviço, embarque, turística, resort fee, outras
+- **Base de Cálculo**: Por passageiro/reserva/noite/quarto/trecho com seleção
+- **Cálculo Automático**: Função `calcularQuantidadeTaxa()` ajusta quantidade baseada na base
+- **Incidência**: Vínculo a item específico, comissionável (sim/não)
+- **Exibição**: Nome personalizado, observações
+
+**Campos Comuns Expandidos (Todos os Modais):**
+- Upload de anexos (contratos, vouchers, etc.)
+- Fornecedor, quantidade, moeda, custo unitário, preço venda
+- Comissão fornecedor (% ou valor fixo)
+- Passageiros vinculados (múltipla seleção)
+- Observações gerais e específicas
+
+**Funções Auxiliares Implementadas:**
+- `adicionarTrecho()`: Adiciona trechos dinâmicos ao aéreo
+- `removerTrecho(btn)`: Remove trecho com validação (mínimo 1)
+- `calcularNoites()`: Calcula noites hotel/pacote automaticamente
+- `toggleTipoTransfer()`: Alterna campos transfer/locação
+- `calcularQuantidadeTaxa()`: Ajusta quantidade baseada na base de cálculo
+
+**Função salvarItem() COMPLETAMENTE ATUALIZADA:**
+- Captura TODOS os campos expandidos de cada tipo
+- Coleta array de trechos múltiplos (aéreo)
+- Diferencia transfer de locação dinamicamente
+- Salva composição do pacote como objeto
+- Persiste tabelas de preço por ocupação
+- Serializa todos campos específicos e anexos
+
+**Integração Backend:**
+- Frontend envia estrutura completa via `itensVenda` array
+- Próxima etapa: Atualizar backend para persistir campos expandidos
+
+**Sprint: Interface de Lançamento de Itens - BASE**
+
+Interface moderna com grade de ícones:
+- **Grade de Ícones**: Cards visuais com ícones para cada tipo
+- **Modais Dinâmicos**: Modal adapta campos por tipo selecionado
+- **Validações em Tempo Real**: Alertas margem/lucro negativo
+- **Cards de Resumo**: Totais calculados com indicadores
+- **Ações Completas**: Editar, Duplicar, Remover
 
 **Sprint: Módulo de Vendas Avançado - BASE COMPLETA**
 

@@ -1955,7 +1955,34 @@ window.atualizarCamposFornecedor = function() {
 };
 
 window.editarLancamento = async function(tipo, id) {
-  alert('Funcionalidade de edição em desenvolvimento');
+  try {
+    const endpoint = tipo === 'receber' 
+      ? `${API_URL}/vendas/contas-receber/${id}`
+      : `${API_URL}/vendas/contas-pagar/${id}`;
+    
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/${tipo === 'receber' ? 'contas-receber' : 'contas-pagar'}`);
+    if (!response.ok) throw new Error('Erro ao carregar lançamentos');
+    
+    const lancamentos = await response.json();
+    const lancamento = lancamentos.find(l => l.id === id);
+    
+    if (!lancamento) {
+      mostrarAlerta('Lançamento não encontrado', 'error');
+      return;
+    }
+    
+    document.getElementById('editar-lancamento-id').value = id;
+    document.getElementById('editar-lancamento-tipo').value = tipo;
+    document.getElementById('editar-descricao').value = lancamento.descricao || '';
+    document.getElementById('editar-valor').value = lancamento.valor || '';
+    document.getElementById('editar-vencimento').value = lancamento.data_vencimento || '';
+    document.getElementById('editar-data-pagamento').value = lancamento.data_pagamento || lancamento.data_recebimento || '';
+    document.getElementById('editar-status').value = lancamento.status || 'pendente';
+    
+    document.getElementById('modal-editar-lancamento').style.display = 'flex';
+  } catch (error) {
+    mostrarAlerta('Erro ao carregar dados do lançamento: ' + error.message, 'error');
+  }
 };
 
 window.excluirLancamento = async function(tipo, id) {
@@ -2036,6 +2063,49 @@ document.getElementById('novo-lancamento-form').addEventListener('submit', async
     }
   } catch (error) {
     alert(`Erro ao criar lançamento: ${error.message}`);
+  }
+});
+
+document.getElementById('editar-lancamento-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const id = document.getElementById('editar-lancamento-id').value;
+  const tipo = document.getElementById('editar-lancamento-tipo').value;
+  const descricao = document.getElementById('editar-descricao').value;
+  const valor = parseFloat(document.getElementById('editar-valor').value);
+  const vencimento = document.getElementById('editar-vencimento').value;
+  const dataPagamento = document.getElementById('editar-data-pagamento').value;
+  const status = document.getElementById('editar-status').value;
+  
+  const body = {
+    descricao,
+    valor,
+    data_vencimento: vencimento,
+    data_pagamento: dataPagamento || null,
+    status
+  };
+  
+  try {
+    const endpoint = tipo === 'receber' 
+      ? `${API_URL}/vendas/contas-receber/${id}`
+      : `${API_URL}/vendas/contas-pagar/${id}`;
+    
+    const response = await fetch(endpoint, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    
+    if (response.ok) {
+      mostrarAlerta('Lançamento atualizado com sucesso!', 'success');
+      fecharModal('modal-editar-lancamento');
+      await carregarLancamentosVenda();
+    } else {
+      const error = await response.json();
+      mostrarAlerta(`Erro ao atualizar lançamento: ${error.error}`, 'error');
+    }
+  } catch (error) {
+    mostrarAlerta(`Erro ao atualizar lançamento: ${error.message}`, 'error');
   }
 });
 

@@ -722,6 +722,29 @@ router.post('/lancamentos', async (req, res) => {
   }
 });
 
+router.put('/contas-receber/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { descricao, valor, data_vencimento, status } = req.body;
+    
+    const result = await db.pool.query(
+      `UPDATE contas_receber 
+       SET descricao = $1, valor = $2, data_vencimento = $3, status = $4
+       WHERE id = $5
+       RETURNING *`,
+      [descricao, valor, data_vencimento, status || 'pendente', id]
+    );
+    
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Lançamento não encontrado' });
+    }
+    
+    res.json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.delete('/contas-receber/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -736,6 +759,29 @@ router.delete('/contas-receber/:id', async (req, res) => {
     }
     
     res.json({ message: 'Lançamento excluído com sucesso', lancamento: result.rows[0] });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.put('/contas-pagar/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { descricao, valor, data_vencimento, data_pagamento, status } = req.body;
+    
+    const result = await db.pool.query(
+      `UPDATE contas_pagar 
+       SET descricao = $1, valor = $2, data_vencimento = $3, data_pagamento = $4, status = $5
+       WHERE id = $6
+       RETURNING *`,
+      [descricao, valor, data_vencimento, data_pagamento || null, status || 'pendente', id]
+    );
+    
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Lançamento não encontrado' });
+    }
+    
+    res.json(result.rows[0]);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

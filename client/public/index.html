@@ -1314,6 +1314,55 @@
     </div>
   </div>
 
+  <!-- Modal Editar Lançamento -->
+  <div id="modal-editar-lancamento" class="modal">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Editar Lançamento</h2>
+        <span class="close" onclick="fecharModal('modal-editar-lancamento')">&times;</span>
+      </div>
+      <form id="editar-lancamento-form">
+        <input type="hidden" id="editar-lancamento-id">
+        <input type="hidden" id="editar-lancamento-tipo">
+
+        <div class="form-group">
+          <label>Descrição *</label>
+          <input type="text" id="editar-descricao" required placeholder="Ex: Pagamento Hotel XYZ">
+        </div>
+
+        <div class="grid">
+          <div class="form-group">
+            <label>Valor Total (R$) *</label>
+            <input type="number" id="editar-valor" step="0.01" min="0.01" required placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label>Data de Vencimento *</label>
+            <input type="date" id="editar-vencimento" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Data do Pagamento</label>
+          <input type="date" id="editar-data-pagamento">
+          <small style="color: #718096; font-size: 12px;">Deixe em branco se ainda não foi pago</small>
+        </div>
+
+        <div class="form-group">
+          <label>Status</label>
+          <select id="editar-status">
+            <option value="pendente">Pendente</option>
+            <option value="pago">Pago</option>
+            <option value="recebido">Recebido</option>
+            <option value="parcial">Parcial</option>
+            <option value="cancelado">Cancelado</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Lançamento de Pagamento -->
   <div id="modal-pagamento" class="modal">
     <div class="modal-content" style="max-width: 600px;">

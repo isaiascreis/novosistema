@@ -608,7 +608,6 @@ router.post('/contas-pagar', async (req, res) => {
       valor,
       data_vencimento,
       descricao,
-      observacao,
       status
     } = req.body;
 
@@ -618,8 +617,8 @@ router.post('/contas-pagar', async (req, res) => {
 
     const result = await client.query(
       `INSERT INTO contas_pagar 
-        (venda_id, fornecedor_id, vendedor_id, tipo_origem, valor, data_vencimento, descricao, observacao, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        (venda_id, fornecedor_id, vendedor_id, tipo_origem, valor, data_vencimento, descricao, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
       [
         venda_id,
@@ -629,7 +628,6 @@ router.post('/contas-pagar', async (req, res) => {
         valor,
         data_vencimento,
         descricao || '',
-        observacao || null,
         status || 'pendente'
       ]
     );
@@ -657,8 +655,7 @@ router.post('/lancamentos', async (req, res) => {
       valor_liquidado,
       data_vencimento,
       data_pagamento,
-      descricao,
-      observacao
+      descricao
     } = req.body;
 
     if (!venda_id || !tipo_pagamento || !valor || !data_vencimento) {
@@ -684,8 +681,8 @@ router.post('/lancamentos', async (req, res) => {
 
     const result = await client.query(
       `INSERT INTO contas_pagar 
-        (venda_id, fornecedor_id, tipo_origem, valor, data_vencimento, data_pagamento, descricao, observacao, status, comprovante_anexado, valor_liquidado, valor_aberto)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        (venda_id, fornecedor_id, tipo_origem, valor, data_vencimento, data_pagamento, descricao, status, comprovante_anexado, valor_liquidado, valor_aberto)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING *`,
       [
         venda_id,
@@ -695,7 +692,6 @@ router.post('/lancamentos', async (req, res) => {
         data_vencimento,
         data_pagamento || null,
         descricao || '',
-        observacao || null,
         status,
         false,
         valorLiq,

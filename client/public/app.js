@@ -34,7 +34,7 @@ let itemAdicionandoAVenda = false;
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -66,6 +66,8 @@ window.showPage = function(pageName) {
     carregarUsuarios();
   } else if (pageName === 'contas-bancarias') {
     carregarContasBancarias();
+  } else if (pageName === 'plano-contas') {
+    carregarCategorias();
   } else if (pageName === 'nova-venda') {
     carregarDadosFormulario();
     itensVenda = [];
@@ -3940,6 +3942,211 @@ window.verExtrato = async function(contaId) {
     document.body.insertAdjacentHTML('beforeend', modalHtml);
   } catch (error) {
     alert('Erro ao carregar extrato: ' + error.message);
+  }
+};
+
+async function carregarCategorias() {
+  try {
+    const response = await fetch(`${API_URL}/categorias-plano-contas`);
+    const categorias = await response.json();
+    
+    const listDiv = document.getElementById('categorias-list');
+    
+    if (categorias.length === 0) {
+      listDiv.innerHTML = '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma categoria cadastrada ainda.</p>';
+      return;
+    }
+    
+    const categoriasReceita = categorias.filter(c => c.tipo === 'receita');
+    const categoriasDespesa = categorias.filter(c => c.tipo === 'despesa');
+    
+    const renderizarArvore = (cats, nivel = 1) => {
+      const categoriasNivel = cats.filter(c => c.nivel === nivel);
+      let html = '';
+      
+      categoriasNivel.forEach(cat => {
+        const indentacao = '&nbsp;'.repeat((cat.nivel - 1) * 4);
+        const filhas = cats.filter(c => c.categoria_pai_id === cat.id);
+        const temFilhas = filhas.length > 0;
+        
+        html += `
+          <div style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: ${nivel === 1 ? '#f7fafc' : 'white'};">
+            <div style="flex: 1;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                ${indentacao}
+                <span style="font-weight: ${nivel === 1 ? '600' : '500'}; color: #2d3748; font-size: ${nivel === 1 ? '15px' : '14px'};">
+                  ${cat.codigo} - ${cat.descricao}
+                </span>
+                ${temFilhas ? `<span style="color: #a0aec0; font-size: 12px;">(${cat.total_subcategorias} subcategorias)</span>` : ''}
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-secondary btn-sm" onclick="editarCategoria(${cat.id})" title="Editar">✏️</button>
+              ${!temFilhas ? `<button class="btn btn-secondary btn-sm" onclick="excluirCategoria(${cat.id})" title="Excluir">🗑️</button>` : ''}
+            </div>
+          </div>
+        `;
+        
+        if (temFilhas) {
+          html += renderizarArvore(cats, nivel + 1);
+        }
+      });
+      
+      return html;
+    };
+    
+    listDiv.innerHTML = `
+      <div style="margin-bottom: 32px;">
+        <div style="background: #e6fffa; padding: 12px 16px; border-left: 4px solid #38b2ac; margin-bottom: 8px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #38b2ac; margin: 0;">💰 RECEITAS</h3>
+        </div>
+        ${categoriasReceita.length > 0 ? renderizarArvore(categoriasReceita) : '<p style="padding: 20px; color: #a0aec0;">Nenhuma categoria de receita cadastrada</p>'}
+      </div>
+      
+      <div>
+        <div style="background: #fff5f5; padding: 12px 16px; border-left: 4px solid #e53e3e; margin-bottom: 8px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #e53e3e; margin: 0;">💸 DESPESAS</h3>
+        </div>
+        ${categoriasDespesa.length > 0 ? renderizarArvore(categoriasDespesa) : '<p style="padding: 20px; color: #a0aec0;">Nenhuma categoria de despesa cadastrada</p>'}
+      </div>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar categorias:', error);
+    document.getElementById('categorias-list').innerHTML = '<p style="color: #e53e3e; text-align: center; padding: 40px;">Erro ao carregar categorias.</p>';
+  }
+}
+
+window.mostrarFormCategoria = async function() {
+  const categoriasRes = await fetch(`${API_URL}/categorias-plano-contas`);
+  const categorias = await categoriasRes.json();
+  
+  const modalHtml = `
+    <div id="modal-categoria" class="modal" style="display: flex;">
+      <div class="modal-content" style="max-width: 600px;">
+        <div class="modal-header">
+          <h2 class="modal-title">Nova Categoria</h2>
+          <span class="close" onclick="fecharModal('modal-categoria')">&times;</span>
+        </div>
+        <form id="categoria-form" onsubmit="salvarCategoria(event)">
+          <input type="hidden" id="categoria-id">
+          
+          <div class="form-group">
+            <label>Código *</label>
+            <input type="text" id="categoria-codigo" required placeholder="Ex: 3.01">
+            <small style="color: #718096; font-size: 12px;">Use números separados por ponto para hierarquia (ex: 3.01, 4.01.01)</small>
+          </div>
+          
+          <div class="form-group">
+            <label>Descrição *</label>
+            <input type="text" id="categoria-descricao" required placeholder="Ex: SERVIÇOS INCLUÍDOS">
+          </div>
+          
+          <div class="form-group">
+            <label>Tipo *</label>
+            <select id="categoria-tipo" required>
+              <option value="">Selecione...</option>
+              <option value="receita">Receita</option>
+              <option value="despesa">Despesa</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Categoria Pai (opcional)</label>
+            <select id="categoria-pai">
+              <option value="">Nenhuma (categoria raiz)</option>
+              ${categorias.map(c => `
+                <option value="${c.id}">${c.codigo} - ${c.descricao}</option>
+              `).join('')}
+            </select>
+            <small style="color: #718096; font-size: 12px;">Selecione para criar uma subcategoria</small>
+          </div>
+          
+          <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+            <button type="button" class="btn btn-secondary" onclick="fecharModal('modal-categoria')">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Salvar Categoria</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+};
+
+window.salvarCategoria = async function(event) {
+  event.preventDefault();
+  
+  const id = document.getElementById('categoria-id').value;
+  const data = {
+    codigo: document.getElementById('categoria-codigo').value,
+    descricao: document.getElementById('categoria-descricao').value.toUpperCase(),
+    tipo: document.getElementById('categoria-tipo').value,
+    categoria_pai_id: document.getElementById('categoria-pai').value || null
+  };
+  
+  try {
+    const url = id ? `${API_URL}/categorias-plano-contas/${id}` : `${API_URL}/categorias-plano-contas`;
+    const method = id ? 'PUT' : 'POST';
+    
+    const response = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    
+    if (response.ok) {
+      alert(id ? 'Categoria atualizada com sucesso!' : 'Categoria cadastrada com sucesso!');
+      fecharModal('modal-categoria');
+      carregarCategorias();
+    } else {
+      const error = await response.json();
+      alert('Erro ao salvar categoria: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    alert('Erro ao salvar categoria: ' + error.message);
+  }
+};
+
+window.editarCategoria = async function(id) {
+  try {
+    const response = await fetch(`${API_URL}/categorias-plano-contas/${id}`);
+    const categoria = await response.json();
+    
+    await mostrarFormCategoria();
+    
+    setTimeout(() => {
+      document.getElementById('categoria-id').value = categoria.id;
+      document.getElementById('categoria-codigo').value = categoria.codigo;
+      document.getElementById('categoria-descricao').value = categoria.descricao;
+      document.getElementById('categoria-tipo').value = categoria.tipo;
+      document.getElementById('categoria-pai').value = categoria.categoria_pai_id || '';
+      
+      document.querySelector('#modal-categoria .modal-title').textContent = 'Editar Categoria';
+    }, 100);
+  } catch (error) {
+    alert('Erro ao carregar categoria: ' + error.message);
+  }
+};
+
+window.excluirCategoria = async function(id) {
+  if (!confirm('Deseja realmente excluir esta categoria?')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/categorias-plano-contas/${id}`, {
+      method: 'DELETE'
+    });
+    
+    if (response.ok) {
+      alert('Categoria excluída com sucesso!');
+      carregarCategorias();
+    } else {
+      const error = await response.json();
+      alert('Erro ao excluir categoria: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    alert('Erro ao excluir categoria: ' + error.message);
   }
 };
 

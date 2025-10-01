@@ -856,6 +856,10 @@
           <span class="nav-icon">🏦</span>
           <span>Contas Bancárias</span>
         </div>
+        <div class="nav-item" onclick="showPage('plano-contas')">
+          <span class="nav-icon">📊</span>
+          <span>Plano de Contas/DRE</span>
+        </div>
       </div>
     </aside>
 
@@ -1219,6 +1223,21 @@
             <button class="btn btn-primary btn-sm" onclick="mostrarFormContaBancaria()">+ Nova Conta</button>
           </div>
           <div id="contas-bancarias-list" class="loading">Carregando contas...</div>
+        </div>
+      </div>
+
+      <div id="plano-contas-page" class="page-hidden">
+        <div class="header">
+          <h1>📊 Plano de Contas / DRE</h1>
+          <p>Gerencie as categorias de receitas e despesas</p>
+        </div>
+
+        <div class="content-card">
+          <div class="card-header">
+            <h2 class="card-title">Categorias do Plano de Contas</h2>
+            <button class="btn btn-primary btn-sm" onclick="mostrarFormCategoria()">+ Nova Categoria</button>
+          </div>
+          <div id="categorias-list" class="loading">Carregando categorias...</div>
         </div>
       </div>
 

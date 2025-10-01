@@ -116,6 +116,28 @@ const resetDatabase = async () => {
     `);
 
     await client.query(`
+      CREATE TABLE categorias_plano_contas (
+        id SERIAL PRIMARY KEY,
+        codigo VARCHAR(20) NOT NULL UNIQUE,
+        descricao VARCHAR(255) NOT NULL,
+        tipo VARCHAR(20) NOT NULL CHECK (tipo IN ('receita', 'despesa')),
+        categoria_pai_id INTEGER REFERENCES categorias_plano_contas(id) ON DELETE SET NULL,
+        nivel INTEGER DEFAULT 1,
+        ativo BOOLEAN DEFAULT true,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX idx_categorias_tipo ON categorias_plano_contas(tipo);
+    `);
+
+    await client.query(`
+      CREATE INDEX idx_categorias_pai ON categorias_plano_contas(categoria_pai_id);
+    `);
+
+    await client.query(`
       CREATE TABLE pessoas (
         id SERIAL PRIMARY KEY,
         nome VARCHAR(255) NOT NULL,
@@ -503,6 +525,33 @@ const resetDatabase = async () => {
         (1, 'Hotel', 5.00),
         (1, 'Aéreo', 7.00),
         (1, 'Transfer', 10.00);
+    `);
+
+    await client.query(`
+      INSERT INTO categorias_plano_contas (codigo, descricao, tipo, categoria_pai_id, nivel) 
+      VALUES 
+        ('3', 'RECEITA OPERACIONAL BRUTA', 'receita', NULL, 1),
+        ('3.01', 'SERVIÇOS INCLUÍDOS', 'receita', 1, 2),
+        ('3.02', 'RECEITA OPERACIONAL LÍQUIDA', 'receita', NULL, 1),
+        
+        ('4', 'DESPESAS', 'despesa', NULL, 1),
+        ('4.01', 'DESPESAS SERVIÇOS', 'despesa', 4, 2),
+        ('4.01.01', 'COMISSÕES - NÃO FUNCIONÁRIOS', 'despesa', 5, 3),
+        ('4.01.02', 'FORNECEDORES DE PASSEIOS', 'despesa', 5, 3),
+        ('4.01.06', 'TRANSPORTES', 'despesa', 5, 3),
+        ('4.01.07', 'GUIAS', 'despesa', 5, 3),
+        ('4.01.08', 'RESTAURANTES', 'despesa', 5, 3),
+        ('4.01.11', 'HOTÉIS', 'despesa', 5, 3),
+        ('4.01.12', 'HOTÉIS FAZENDA', 'despesa', 5, 3),
+        ('4.01.13', 'SEGUROS', 'despesa', 5, 3),
+        
+        ('4.02', 'DESPESAS EMISSIVO', 'despesa', 4, 2),
+        ('4.02.01', 'PASSAGENS AÉREAS', 'despesa', 14, 3),
+        
+        ('4.03', 'DESPESAS COM FUNCIONÁRIOS', 'despesa', 4, 2),
+        ('4.03.09', 'INSS', 'despesa', 16, 3),
+        ('4.03.10', 'FGTS', 'despesa', 16, 3),
+        ('4.03.13', 'ALIMENTAÇÃO', 'despesa', 16, 3);
     `);
 
     await client.query('COMMIT');

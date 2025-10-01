@@ -20,6 +20,7 @@ const usuariosRoutes = require('./routes/usuarios');
 const canaisRoutes = require('./routes/canais');
 const moedasRoutes = require('./routes/moedas');
 const contasBancariasRoutes = require('./routes/contas-bancarias');
+const categoriasPlanoContasRoutes = require('./routes/categorias-plano-contas');
 
 app.use('/api/pessoas', pessoasRoutes);
 app.use('/api/vendas', vendasRoutes);
@@ -31,6 +32,7 @@ app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/canais', canaisRoutes);
 app.use('/api/moedas', moedasRoutes);
 app.use('/api/contas-bancarias', contasBancariasRoutes);
+app.use('/api/categorias-plano-contas', categoriasPlanoContasRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'API funcionando corretamente' });

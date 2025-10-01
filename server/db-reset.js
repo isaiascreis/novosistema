@@ -27,6 +27,7 @@ const resetDatabase = async () => {
     await client.query(`DROP TABLE IF EXISTS pessoas CASCADE`);
     await client.query(`DROP TABLE IF EXISTS passageiros CASCADE`);
     await client.query(`DROP TABLE IF EXISTS clientes CASCADE`);
+    await client.query(`DROP TABLE IF EXISTS usuario_cargos CASCADE`);
     await client.query(`DROP TABLE IF EXISTS usuarios CASCADE`);
     await client.query(`DROP TABLE IF EXISTS vendedores CASCADE`);
     await client.query(`DROP TABLE IF EXISTS canais_venda CASCADE`);
@@ -47,6 +48,21 @@ const resetDatabase = async () => {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
+    `);
+
+    await client.query(`
+      CREATE TABLE usuario_cargos (
+        id SERIAL PRIMARY KEY,
+        usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        cargo VARCHAR(50) NOT NULL CHECK (cargo IN ('vendedor', 'supervisor', 'diretor')),
+        comissao_percentual DECIMAL(5,2) DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(usuario_id, cargo)
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX idx_usuario_cargos_usuario ON usuario_cargos(usuario_id);
     `);
 
     await client.query(`
@@ -442,6 +458,11 @@ const resetDatabase = async () => {
         ('João Silva', 'vendedor', 'joao.silva@agencia.com', '(11) 98765-4321', 5.00),
         ('Maria Santos', 'supervisor', 'maria.santos@agencia.com', '(11) 98765-1234', 3.00),
         ('Pedro Costa', 'diretor', 'pedro.costa@agencia.com', '(11) 98765-5678', 2.00);
+    `);
+
+    await client.query(`
+      INSERT INTO usuario_cargos (usuario_id, cargo, comissao_percentual)
+      SELECT id, cargo, comissao_percentual FROM usuarios;
     `);
 
     await client.query(`

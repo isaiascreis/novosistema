@@ -3100,6 +3100,56 @@ async function carregarComissoesVenda() {
 
 let comissaoEditandoId = null;
 
+window.carregarCargosUsuario = function() {
+  const beneficiarioSelect = document.getElementById('comissao-beneficiario');
+  const cargoContainer = document.getElementById('comissao-cargo-container');
+  const cargoSelect = document.getElementById('comissao-cargo');
+  
+  if (!beneficiarioSelect.value) {
+    cargoContainer.style.display = 'none';
+    cargoSelect.innerHTML = '<option value="">Selecione o cargo...</option>';
+    return;
+  }
+  
+  const selectedOption = beneficiarioSelect.options[beneficiarioSelect.selectedIndex];
+  const cargos = JSON.parse(selectedOption.dataset.cargos || '[]');
+  
+  if (cargos.length === 0) {
+    cargoContainer.style.display = 'none';
+    return;
+  }
+  
+  cargoSelect.innerHTML = '<option value="">Selecione o cargo...</option>';
+  cargos.forEach(c => {
+    const option = document.createElement('option');
+    option.value = c.cargo;
+    option.dataset.comissao = c.comissao_percentual;
+    option.textContent = `${c.cargo.charAt(0).toUpperCase() + c.cargo.slice(1)} (${c.comissao_percentual}% padrão)`;
+    cargoSelect.appendChild(option);
+  });
+  
+  cargoContainer.style.display = 'block';
+  
+  if (cargos.length === 1) {
+    cargoSelect.value = cargos[0].cargo;
+    atualizarComissaoPadrao();
+  }
+};
+
+window.atualizarComissaoPadrao = function() {
+  const cargoSelect = document.getElementById('comissao-cargo');
+  const percentualInput = document.getElementById('comissao-percentual');
+  
+  if (cargoSelect.value) {
+    const selectedOption = cargoSelect.options[cargoSelect.selectedIndex];
+    const comissaoPadrao = selectedOption.dataset.comissao || 0;
+    if (percentualInput && !percentualInput.value) {
+      percentualInput.value = comissaoPadrao;
+      calcularValorComissao();
+    }
+  }
+};
+
 window.abrirModalNovaComissao = async function() {
   comissaoEditandoId = null;
   
@@ -3118,11 +3168,24 @@ window.abrirModalNovaComissao = async function() {
         
         <form id="form-comissao">
           <div class="form-group">
-            <label>Beneficiário (Vendedor/Supervisor) *</label>
-            <select id="comissao-beneficiario" required>
+            <label>Beneficiário (Funcionário) *</label>
+            <select id="comissao-beneficiario" onchange="carregarCargosUsuario()" required>
               <option value="">Selecione...</option>
-              ${usuarios.map(u => `<option value="${u.id}">${u.nome} - ${u.cargo.charAt(0).toUpperCase() + u.cargo.slice(1)}</option>`).join('')}
+              ${usuarios.map(u => {
+                const cargosText = u.cargos && u.cargos.length > 0 
+                  ? u.cargos.map(c => c.cargo).join(', ')
+                  : u.cargo;
+                return `<option value="${u.id}" data-cargos='${JSON.stringify(u.cargos || [])}'>${u.nome} (${cargosText})</option>`;
+              }).join('')}
             </select>
+          </div>
+          
+          <div class="form-group" id="comissao-cargo-container" style="display: none;">
+            <label>Cargo para esta comissão *</label>
+            <select id="comissao-cargo" onchange="atualizarComissaoPadrao()" required>
+              <option value="">Selecione o cargo...</option>
+            </select>
+            <small style="color: #718096; font-size: 12px;">Selecione qual cargo está recebendo esta comissão</small>
           </div>
           
           <div class="form-group">
@@ -3211,8 +3274,11 @@ async function salvarComissao(e) {
   e.preventDefault();
   
   const tipoValor = document.getElementById('comissao-tipo-valor').value;
+  const cargoSelect = document.getElementById('comissao-cargo');
+  
   const data = {
     usuario_id: parseInt(document.getElementById('comissao-beneficiario').value),
+    cargo: cargoSelect.value || null,
     tipo_valor: tipoValor,
     data_previsao_pagamento: document.getElementById('comissao-data-previsao').value,
     observacoes: document.getElementById('comissao-observacoes').value
@@ -3267,6 +3333,14 @@ window.editarComissao = async function(id) {
   document.querySelector('#modal-comissao h2').textContent = 'Editar Comissão';
   
   document.getElementById('comissao-beneficiario').value = comissao.usuario_id;
+  carregarCargosUsuario();
+  
+  if (comissao.cargo) {
+    setTimeout(() => {
+      document.getElementById('comissao-cargo').value = comissao.cargo;
+    }, 100);
+  }
+  
   document.getElementById('comissao-tipo-valor').value = comissao.tipo_valor;
   document.getElementById('comissao-data-previsao').value = comissao.data_previsao_pagamento;
   document.getElementById('comissao-observacoes').value = comissao.observacoes || '';
@@ -3332,27 +3406,31 @@ async function carregarUsuarios() {
         <thead>
           <tr>
             <th>Nome</th>
-            <th>Cargo</th>
+            <th>Cargos</th>
             <th>Email</th>
             <th>Telefone</th>
-            <th>Comissão %</th>
             <th>Ações</th>
           </tr>
         </thead>
         <tbody>
-          ${usuarios.map(u => `
-            <tr>
-              <td>${u.nome}</td>
-              <td>${cargoEmojis[u.cargo] || '👤'} ${u.cargo.charAt(0).toUpperCase() + u.cargo.slice(1)}</td>
-              <td>${u.email || '-'}</td>
-              <td>${u.telefone || '-'}</td>
-              <td>${u.comissao_percentual || 0}%</td>
-              <td>
-                <button class="btn btn-sm btn-secondary" onclick="editarUsuario(${u.id})">Editar</button>
-                <button class="btn btn-sm btn-danger" onclick="excluirUsuario(${u.id})">Excluir</button>
-              </td>
-            </tr>
-          `).join('')}
+          ${usuarios.map(u => {
+            const cargosDisplay = u.cargos && u.cargos.length > 0 
+              ? u.cargos.map(c => `${cargoEmojis[c.cargo] || '👤'} ${c.cargo.charAt(0).toUpperCase() + c.cargo.slice(1)} (${c.comissao_percentual}%)`).join('<br>')
+              : `${cargoEmojis[u.cargo] || '👤'} ${u.cargo.charAt(0).toUpperCase() + u.cargo.slice(1)}`;
+            
+            return `
+              <tr>
+                <td>${u.nome}</td>
+                <td>${cargosDisplay}</td>
+                <td>${u.email || '-'}</td>
+                <td>${u.telefone || '-'}</td>
+                <td>
+                  <button class="btn btn-sm btn-secondary" onclick="editarUsuario(${u.id})">Editar</button>
+                  <button class="btn btn-sm btn-danger" onclick="excluirUsuario(${u.id})">Excluir</button>
+                </td>
+              </tr>
+            `;
+          }).join('')}
         </tbody>
       </table>
     `;
@@ -3362,9 +3440,30 @@ async function carregarUsuarios() {
   }
 }
 
+function toggleCargoComissao(checkbox) {
+  const cargo = checkbox.dataset.cargo;
+  const comissaoInput = document.querySelector(`.cargo-comissao[data-cargo="${cargo}"]`);
+  if (checkbox.checked) {
+    comissaoInput.disabled = false;
+    comissaoInput.focus();
+  } else {
+    comissaoInput.disabled = true;
+    comissaoInput.value = '';
+  }
+}
+
 function mostrarFormUsuario() {
   document.getElementById('usuario-id').value = '';
   document.getElementById('usuario-form').reset();
+  
+  document.querySelectorAll('.cargo-checkbox').forEach(cb => {
+    cb.checked = false;
+  });
+  document.querySelectorAll('.cargo-comissao').forEach(input => {
+    input.disabled = true;
+    input.value = '';
+  });
+  
   document.getElementById('modal-usuario-titulo').textContent = 'Novo Usuário';
   document.getElementById('modal-usuario').style.display = 'flex';
 }
@@ -3374,19 +3473,34 @@ async function salvarUsuario(event) {
   
   const id = document.getElementById('usuario-id').value;
   const nome = document.getElementById('usuario-nome').value;
-  const cargo = document.getElementById('usuario-cargo').value;
   const cpf = document.getElementById('usuario-cpf').value;
   const email = document.getElementById('usuario-email').value;
   const telefone = document.getElementById('usuario-telefone').value;
-  const comissao_percentual = document.getElementById('usuario-comissao').value;
+  
+  const cargos = [];
+  document.querySelectorAll('.cargo-checkbox:checked').forEach(checkbox => {
+    const cargo = checkbox.value;
+    const comissaoInput = document.querySelector(`.cargo-comissao[data-cargo="${cargo}"]`);
+    const comissao = comissaoInput.value ? parseFloat(comissaoInput.value) : 0;
+    cargos.push({ cargo, comissao_percentual: comissao });
+  });
+  
+  if (cargos.length === 0) {
+    alert('Selecione pelo menos um cargo para o usuário');
+    return;
+  }
+  
+  const cargoPrincipal = cargos[0].cargo;
+  const comissaoPrincipal = cargos[0].comissao_percentual;
   
   const data = {
     nome,
-    cargo,
+    cargo: cargoPrincipal,
+    comissao_percentual: comissaoPrincipal,
+    cargos,
     cpf: cpf || null,
     email: email || null,
-    telefone: telefone || null,
-    comissao_percentual: comissao_percentual ? parseFloat(comissao_percentual) : 0
+    telefone: telefone || null
   };
   
   try {
@@ -3419,11 +3533,29 @@ async function editarUsuario(id) {
     
     document.getElementById('usuario-id').value = usuario.id;
     document.getElementById('usuario-nome').value = usuario.nome;
-    document.getElementById('usuario-cargo').value = usuario.cargo;
     document.getElementById('usuario-cpf').value = usuario.cpf || '';
     document.getElementById('usuario-email').value = usuario.email || '';
     document.getElementById('usuario-telefone').value = usuario.telefone || '';
-    document.getElementById('usuario-comissao').value = usuario.comissao_percentual || 0;
+    
+    document.querySelectorAll('.cargo-checkbox').forEach(cb => {
+      cb.checked = false;
+    });
+    document.querySelectorAll('.cargo-comissao').forEach(input => {
+      input.disabled = true;
+      input.value = '';
+    });
+    
+    if (usuario.cargos && usuario.cargos.length > 0) {
+      usuario.cargos.forEach(cargoItem => {
+        const checkbox = document.querySelector(`.cargo-checkbox[value="${cargoItem.cargo}"]`);
+        const comissaoInput = document.querySelector(`.cargo-comissao[data-cargo="${cargoItem.cargo}"]`);
+        if (checkbox) {
+          checkbox.checked = true;
+          comissaoInput.disabled = false;
+          comissaoInput.value = cargoItem.comissao_percentual || 0;
+        }
+      });
+    }
     
     document.getElementById('modal-usuario-titulo').textContent = 'Editar Usuário';
     document.getElementById('modal-usuario').style.display = 'flex';

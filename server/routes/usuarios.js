@@ -5,10 +5,19 @@ const db = require('../db');
 
 router.get('/', async (req, res) => {
   try {
-    const result = await db.query(
+    const usuarios = await db.query(
       'SELECT * FROM usuarios WHERE ativo = true ORDER BY nome'
     );
-    res.json(result.rows);
+    
+    for (let usuario of usuarios.rows) {
+      const cargos = await db.query(
+        'SELECT cargo, comissao_percentual FROM usuario_cargos WHERE usuario_id = $1 ORDER BY cargo',
+        [usuario.id]
+      );
+      usuario.cargos = cargos.rows;
+    }
+    
+    res.json(usuarios.rows);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -26,7 +35,14 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Usuário não encontrado' });
     }
     
-    res.json(result.rows[0]);
+    const usuario = result.rows[0];
+    const cargos = await db.query(
+      'SELECT cargo, comissao_percentual FROM usuario_cargos WHERE usuario_id = $1 ORDER BY cargo',
+      [id]
+    );
+    usuario.cargos = cargos.rows;
+    
+    res.json(usuario);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -34,43 +50,82 @@ router.get('/:id', async (req, res) => {
 
 router.post('/', [
   body('nome').notEmpty().withMessage('Nome é obrigatório'),
-  body('cargo').isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo inválido'),
+  body('cargo').isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo principal inválido'),
+  body('cargos').optional().isArray().withMessage('Cargos deve ser um array'),
+  body('cargos.*.cargo').isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo inválido'),
 ], async (req, res) => {
+  const client = await db.pool.connect();
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { nome, cargo, email, telefone, cpf, comissao_percentual } = req.body;
+    await client.query('BEGIN');
+
+    const { nome, cargo, cargos, email, telefone, cpf, comissao_percentual } = req.body;
     
-    const result = await db.query(
+    const result = await client.query(
       `INSERT INTO usuarios (nome, cargo, email, telefone, cpf, comissao_percentual) 
        VALUES ($1, $2, $3, $4, $5, $6) 
        RETURNING *`,
       [nome, cargo, email || null, telefone || null, cpf || null, comissao_percentual || 0]
     );
     
-    res.status(201).json(result.rows[0]);
+    const usuario = result.rows[0];
+    
+    if (cargos && cargos.length > 0) {
+      for (let cargoItem of cargos) {
+        await client.query(
+          `INSERT INTO usuario_cargos (usuario_id, cargo, comissao_percentual) 
+           VALUES ($1, $2, $3)
+           ON CONFLICT (usuario_id, cargo) DO NOTHING`,
+          [usuario.id, cargoItem.cargo, cargoItem.comissao_percentual || 0]
+        );
+      }
+    } else {
+      await client.query(
+        `INSERT INTO usuario_cargos (usuario_id, cargo, comissao_percentual) 
+         VALUES ($1, $2, $3)`,
+        [usuario.id, cargo, comissao_percentual || 0]
+      );
+    }
+    
+    const cargosResult = await client.query(
+      'SELECT cargo, comissao_percentual FROM usuario_cargos WHERE usuario_id = $1 ORDER BY cargo',
+      [usuario.id]
+    );
+    usuario.cargos = cargosResult.rows;
+    
+    await client.query('COMMIT');
+    res.status(201).json(usuario);
   } catch (error) {
+    await client.query('ROLLBACK');
     res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
   }
 });
 
 router.put('/:id', [
   body('nome').optional().notEmpty().withMessage('Nome não pode ser vazio'),
   body('cargo').optional().isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo inválido'),
+  body('cargos').optional().isArray().withMessage('Cargos deve ser um array'),
+  body('cargos.*.cargo').isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo inválido'),
 ], async (req, res) => {
+  const client = await db.pool.connect();
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       return res.status(400).json({ errors: errors.array() });
     }
 
+    await client.query('BEGIN');
+
     const { id } = req.params;
-    const { nome, cargo, email, telefone, cpf, comissao_percentual, ativo } = req.body;
+    const { nome, cargo, cargos, email, telefone, cpf, comissao_percentual, ativo } = req.body;
     
-    const result = await db.query(
+    const result = await client.query(
       `UPDATE usuarios 
        SET nome = COALESCE($1, nome),
            cargo = COALESCE($2, cargo),
@@ -86,12 +141,39 @@ router.put('/:id', [
     );
     
     if (result.rows.length === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Usuário não encontrado' });
     }
     
-    res.json(result.rows[0]);
+    const usuario = result.rows[0];
+    
+    if (cargos && cargos.length > 0) {
+      await client.query('DELETE FROM usuario_cargos WHERE usuario_id = $1', [id]);
+      
+      for (let cargoItem of cargos) {
+        await client.query(
+          `INSERT INTO usuario_cargos (usuario_id, cargo, comissao_percentual) 
+           VALUES ($1, $2, $3)
+           ON CONFLICT (usuario_id, cargo) DO UPDATE 
+           SET comissao_percentual = $3`,
+          [id, cargoItem.cargo, cargoItem.comissao_percentual || 0]
+        );
+      }
+    }
+    
+    const cargosResult = await client.query(
+      'SELECT cargo, comissao_percentual FROM usuario_cargos WHERE usuario_id = $1 ORDER BY cargo',
+      [id]
+    );
+    usuario.cargos = cargosResult.rows;
+    
+    await client.query('COMMIT');
+    res.json(usuario);
   } catch (error) {
+    await client.query('ROLLBACK');
     res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
   }
 });
 

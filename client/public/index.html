@@ -1258,20 +1258,32 @@
           <label>Nome *</label>
           <input type="text" id="usuario-nome" required>
         </div>
-        <div class="grid">
-          <div class="form-group">
-            <label>Cargo *</label>
-            <select id="usuario-cargo" required>
-              <option value="">Selecione...</option>
-              <option value="vendedor">Vendedor</option>
-              <option value="supervisor">Supervisor</option>
-              <option value="diretor">Diretor</option>
-            </select>
+        <div class="form-group">
+          <label>Cargos * <small style="color: #718096;">(selecione um ou mais)</small></label>
+          <div style="background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 12px;">
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" class="cargo-checkbox" value="vendedor" data-cargo="vendedor" onchange="toggleCargoComissao(this)">
+                <span>💼 Vendedor</span>
+                <input type="number" class="cargo-comissao" data-cargo="vendedor" step="0.01" min="0" max="100" placeholder="Comissão %" style="margin-left: auto; width: 120px; padding: 4px 8px;" disabled>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" class="cargo-checkbox" value="supervisor" data-cargo="supervisor" onchange="toggleCargoComissao(this)">
+                <span>👔 Supervisor</span>
+                <input type="number" class="cargo-comissao" data-cargo="supervisor" step="0.01" min="0" max="100" placeholder="Comissão %" style="margin-left: auto; width: 120px; padding: 4px 8px;" disabled>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" class="cargo-checkbox" value="diretor" data-cargo="diretor" onchange="toggleCargoComissao(this)">
+                <span>👑 Diretor</span>
+                <input type="number" class="cargo-comissao" data-cargo="diretor" step="0.01" min="0" max="100" placeholder="Comissão %" style="margin-left: auto; width: 120px; padding: 4px 8px;" disabled>
+              </label>
+            </div>
           </div>
-          <div class="form-group">
-            <label>CPF</label>
-            <input type="text" id="usuario-cpf" placeholder="000.000.000-00">
-          </div>
+          <input type="hidden" id="usuario-cargo" value="vendedor">
+        </div>
+        <div class="form-group">
+          <label>CPF</label>
+          <input type="text" id="usuario-cpf" placeholder="000.000.000-00">
         </div>
         <div class="grid">
           <div class="form-group">
@@ -1283,10 +1295,7 @@
             <input type="tel" id="usuario-telefone" placeholder="(00) 00000-0000">
           </div>
         </div>
-        <div class="form-group">
-          <label>Comissão Padrão (%)</label>
-          <input type="number" id="usuario-comissao" step="0.01" min="0" max="100" placeholder="Ex: 5.00">
-        </div>
+        <input type="hidden" id="usuario-comissao" value="0">
         <button type="submit" class="btn btn-primary">Salvar Usuário</button>
       </form>
     </div>

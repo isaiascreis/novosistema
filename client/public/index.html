@@ -1149,27 +1149,53 @@
           <label>Nome *</label>
           <input type="text" id="fornecedor-nome" required>
         </div>
-        <div class="grid">
-          <div class="form-group">
-            <label>Tipo</label>
-            <select id="fornecedor-tipo">
-              <option value="hotel">Hotel</option>
-              <option value="aerea">Companhia Aérea</option>
-              <option value="transfer">Transfer</option>
-              <option value="receptivo">Receptivo</option>
-              <option value="seguro">Seguro Viagem</option>
-              <option value="outros">Outros</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Comissão Padrão (%)</label>
-            <input type="number" id="fornecedor-comissao" step="0.01" min="0" max="100">
+
+        <div class="form-group">
+          <label>Tipos de Serviço Atendidos *</label>
+          <small style="color: #718096; font-size: 12px; display: block; margin-bottom: 8px;">Selecione ao menos um tipo de serviço</small>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 10px; background: #f7fafc; border-radius: 4px;">
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" class="servico-checkbox" value="Aéreo" style="cursor: pointer;">
+              <span>✈️ Aéreo</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" class="servico-checkbox" value="Hotel" style="cursor: pointer;">
+              <span>🏨 Hotel</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" class="servico-checkbox" value="Transfer" style="cursor: pointer;">
+              <span>🚗 Transfer</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" class="servico-checkbox" value="Pacote" style="cursor: pointer;">
+              <span>📦 Pacote</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" class="servico-checkbox" value="Ingresso" style="cursor: pointer;">
+              <span>🎫 Ingresso</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" class="servico-checkbox" value="Seguro Viagem" style="cursor: pointer;">
+              <span>🛡️ Seguro Viagem</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" class="servico-checkbox" value="Taxa" style="cursor: pointer;">
+              <span>💰 Taxa</span>
+            </label>
           </div>
         </div>
+
+        <div class="form-group">
+          <label>Comissão Padrão (%)</label>
+          <small style="color: #718096; font-size: 12px; display: block; margin-bottom: 4px;">Usada quando não houver comissão específica para o serviço</small>
+          <input type="number" id="fornecedor-comissao" step="0.01" min="0" max="100" placeholder="Ex: 5.00">
+        </div>
+
         <div class="form-group">
           <label>Contato</label>
-          <input type="text" id="fornecedor-contato">
+          <input type="text" id="fornecedor-contato" placeholder="Email, telefone ou observações">
         </div>
+
         <button type="submit" class="btn btn-primary">Salvar Fornecedor</button>
       </form>
     </div>

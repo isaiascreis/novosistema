@@ -12,7 +12,7 @@ router.get('/', async (req, res) => {
         COALESCE((
           SELECT SUM(cr.valor) 
           FROM contas_receber cr 
-          WHERE cr.conta_bancaria_id = cb.id AND cr.status = 'pago'
+          WHERE cr.conta_bancaria_id = cb.id AND cr.status = 'recebido'
         ), 0) -
         COALESCE((
           SELECT SUM(cp.valor) 
@@ -39,7 +39,7 @@ router.get('/:id', async (req, res) => {
         COALESCE((
           SELECT SUM(cr.valor) 
           FROM contas_receber cr 
-          WHERE cr.conta_bancaria_id = cb.id AND cr.status = 'pago'
+          WHERE cr.conta_bancaria_id = cb.id AND cr.status = 'recebido'
         ), 0) -
         COALESCE((
           SELECT SUM(cp.valor) 
@@ -75,12 +75,16 @@ router.get('/:id/extrato', async (req, res) => {
       return res.status(404).json({ error: 'Conta bancária não encontrada' });
     }
     
-    let whereClause = 'WHERE conta_bancaria_id = $1 AND status = $2';
-    let params = [id, 'pago'];
+    let whereClauseReceitas = 'WHERE conta_bancaria_id = $1 AND status = $2';
+    let whereClauseDespesas = 'WHERE conta_bancaria_id = $1 AND status = $2';
+    let paramsReceitas = [id, 'recebido'];
+    let paramsDespesas = [id, 'pago'];
     
     if (data_inicio && data_fim) {
-      whereClause += ' AND data_pagamento BETWEEN $3 AND $4';
-      params.push(data_inicio, data_fim);
+      whereClauseReceitas += ' AND data_recebimento BETWEEN $3 AND $4';
+      whereClauseDespesas += ' AND data_pagamento BETWEEN $3 AND $4';
+      paramsReceitas.push(data_inicio, data_fim);
+      paramsDespesas.push(data_inicio, data_fim);
     }
     
     const receitas = await db.pool.query(
@@ -90,13 +94,13 @@ router.get('/:id/extrato', async (req, res) => {
         descricao,
         valor,
         data_vencimento,
-        data_pagamento,
+        data_recebimento as data_pagamento,
         venda_id,
-        dados_pagamento
+        pagamento_metadata as dados_pagamento
       FROM contas_receber
-      ${whereClause}
-      ORDER BY data_pagamento, id`,
-      params
+      ${whereClauseReceitas}
+      ORDER BY data_recebimento, id`,
+      paramsReceitas
     );
     
     const despesas = await db.pool.query(
@@ -108,11 +112,11 @@ router.get('/:id/extrato', async (req, res) => {
         data_vencimento,
         data_pagamento,
         venda_id,
-        dados_pagamento
+        pagamento_metadata as dados_pagamento
       FROM contas_pagar
-      ${whereClause}
+      ${whereClauseDespesas}
       ORDER BY data_pagamento, id`,
-      params
+      paramsDespesas
     );
     
     const movimentacoes = [...receitas.rows, ...despesas.rows]

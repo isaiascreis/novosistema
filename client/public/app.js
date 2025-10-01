@@ -193,6 +193,21 @@ window.fecharModalItem = function() {
 };
 
 function gerarFormularioItem(tipo) {
+  const tipoParaServico = {
+    aereo: 'Aéreo',
+    hotel: 'Hotel',
+    transfer: 'Transfer',
+    pacote: 'Pacote',
+    ingresso: 'Ingresso',
+    seguro: 'Seguro Viagem',
+    taxa: 'Taxa'
+  };
+  
+  const tipoServico = tipoParaServico[tipo];
+  const fornecedoresFiltrados = fornecedores.filter(f => 
+    f.servicos && f.servicos.some(s => s.tipo_servico === tipoServico)
+  );
+  
   const camposComuns = `
     <div class="modal-section">
       <div class="modal-section-title">📝 Dados do Serviço</div>
@@ -200,8 +215,9 @@ function gerarFormularioItem(tipo) {
         <label>Fornecedor *</label>
         <select id="item-fornecedor" required>
           <option value="">Selecione o fornecedor</option>
-          ${fornecedores.map(f => `<option value="${f.id}">${f.nome}</option>`).join('')}
+          ${fornecedoresFiltrados.map(f => `<option value="${f.id}">${f.nome}</option>`).join('')}
         </select>
+        ${fornecedoresFiltrados.length === 0 ? '<small style="color: #e53e3e; font-size: 12px;">⚠️ Nenhum fornecedor atende este tipo de serviço. <a href="#" onclick="showPage(\'fornecedores\'); return false;">Cadastre um fornecedor</a></small>' : ''}
       </div>
       <div class="form-group">
         <label>Descrição do Serviço *</label>

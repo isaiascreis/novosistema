@@ -1743,6 +1743,115 @@ function fecharModal(modalId) {
   document.getElementById(modalId).style.display = 'none';
 }
 
+function atualizarCamposPagamento() {
+  const metodo = document.getElementById('pagamento-metodo').value;
+  
+  document.getElementById('campos-pix').style.display = 'none';
+  document.getElementById('campos-cartao').style.display = 'none';
+  document.getElementById('campos-boleto').style.display = 'none';
+  
+  if (metodo === 'pix') {
+    document.getElementById('campos-pix').style.display = 'block';
+  } else if (metodo === 'cartao') {
+    document.getElementById('campos-cartao').style.display = 'block';
+  } else if (metodo === 'boleto') {
+    document.getElementById('campos-boleto').style.display = 'block';
+  }
+}
+
+function abrirModalPagamento(tipo, conta) {
+  document.getElementById('pagamento-tipo').value = tipo;
+  document.getElementById('pagamento-conta-id').value = conta.id;
+  document.getElementById('pagamento-descricao').value = conta.descricao || '';
+  document.getElementById('pagamento-valor').value = `R$ ${parseFloat(conta.valor).toFixed(2)}`;
+  document.getElementById('pagamento-data').value = new Date().toISOString().split('T')[0];
+  
+  document.getElementById('pagamento-metodo').value = '';
+  document.getElementById('pagamento-observacao').value = '';
+  document.getElementById('pagamento-comprovante').value = '';
+  
+  document.getElementById('pix-chave').value = '';
+  document.getElementById('pix-e2e').value = '';
+  document.getElementById('pix-banco').value = '';
+  document.getElementById('cartao-bandeira').value = '';
+  document.getElementById('cartao-nsu').value = '';
+  document.getElementById('cartao-mdr').value = '';
+  document.getElementById('boleto-codigo').value = '';
+  document.getElementById('boleto-banco').value = '';
+  
+  atualizarCamposPagamento();
+  document.getElementById('modal-pagamento').style.display = 'flex';
+}
+
+document.getElementById('pagamento-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const tipo = document.getElementById('pagamento-tipo').value;
+  const contaId = document.getElementById('pagamento-conta-id').value;
+  const metodo = document.getElementById('pagamento-metodo').value;
+  const data = document.getElementById('pagamento-data').value;
+  const observacao = document.getElementById('pagamento-observacao').value;
+  const comprovanteUrl = document.getElementById('pagamento-comprovante').value;
+  
+  let metadata = {};
+  
+  if (metodo === 'pix') {
+    metadata = {
+      chave_pix: document.getElementById('pix-chave').value,
+      e2e_id: document.getElementById('pix-e2e').value,
+      banco: document.getElementById('pix-banco').value
+    };
+  } else if (metodo === 'cartao') {
+    metadata = {
+      bandeira: document.getElementById('cartao-bandeira').value,
+      nsu: document.getElementById('cartao-nsu').value,
+      mdr: document.getElementById('cartao-mdr').value
+    };
+  } else if (metodo === 'boleto') {
+    metadata = {
+      codigo_boleto: document.getElementById('boleto-codigo').value,
+      banco: document.getElementById('boleto-banco').value
+    };
+  }
+  
+  const endpoint = tipo === 'receber' 
+    ? `/api/vendas/contas-receber/${contaId}/pagamento`
+    : `/api/vendas/contas-pagar/${contaId}/pagamento`;
+  
+  const campo_data = tipo === 'receber' ? 'data_recebimento' : 'data_pagamento';
+  
+  const body = {
+    [campo_data]: data,
+    metodo_pagamento: metodo,
+    pagamento_metadata: metadata,
+    observacao: observacao,
+    usuario_baixa: 'sistema'
+  };
+  
+  if (comprovanteUrl) {
+    body.comprovante_url = comprovanteUrl;
+  }
+  
+  try {
+    const response = await fetch(endpoint, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    
+    if (response.ok) {
+      alert('Pagamento lançado com sucesso!');
+      fecharModal('modal-pagamento');
+      carregarLancamentosVenda();
+    } else {
+      const error = await response.json();
+      alert(`Erro ao lançar pagamento: ${error.error}`);
+    }
+  } catch (error) {
+    alert(`Erro ao lançar pagamento: ${error.message}`);
+  }
+});
+
 let vendaAtualId = null;
 
 window.trocarAba = function(aba) {
@@ -1946,13 +2055,23 @@ window.carregarLancamentosVenda = async function() {
       const tr = document.createElement('tr');
       tr.style.borderBottom = '1px solid #e2e8f0';
       tr.style.background = r.tipo === 'informativo' ? '#fffbeb' : 'white';
+      
+      const statusBadge = getStatusBadge(r.status);
+      const metodoInfo = r.metodo_pagamento ? `<br><small style="color: #718096;">${getMetodoPagamentoLabel(r.metodo_pagamento)}</small>` : '';
+      const dataRecebimento = r.data_recebimento ? new Date(r.data_recebimento).toLocaleDateString('pt-BR') : '-';
+      
+      const acaoBtn = (r.status === 'pendente' && r.tipo !== 'informativo') 
+        ? `<button onclick='abrirModalPagamento("receber", ${JSON.stringify(r).replace(/'/g, "&apos;")})' style="padding: 4px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">💰 Lançar</button>`
+        : '-';
+      
       tr.innerHTML = `
         <td style="padding: 12px;">${getTipoOrigemLabel(r.tipo_origem)} ${r.tipo === 'informativo' ? '(Informativo)' : ''}</td>
         <td style="padding: 12px;">${r.descricao || '-'}</td>
         <td style="padding: 12px;">${r.data_vencimento ? new Date(r.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
-        <td style="padding: 12px;">-</td>
-        <td style="padding: 12px;">${r.status || 'Pendente'}</td>
+        <td style="padding: 12px;">${dataRecebimento}</td>
+        <td style="padding: 12px;">${statusBadge}${metodoInfo}</td>
         <td style="padding: 12px; text-align: right; font-weight: 600; color: #48bb78;">R$ ${parseFloat(r.valor || 0).toFixed(2)}</td>
+        <td style="padding: 12px; text-align: center;">${acaoBtn}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -1962,19 +2081,29 @@ window.carregarLancamentosVenda = async function() {
       
       const tr = document.createElement('tr');
       tr.style.borderBottom = '1px solid #e2e8f0';
+      
+      const statusBadge = getStatusBadge(p.status);
+      const metodoInfo = p.metodo_pagamento ? `<br><small style="color: #718096;">${getMetodoPagamentoLabel(p.metodo_pagamento)}</small>` : '';
+      const dataPagamento = p.data_pagamento ? new Date(p.data_pagamento).toLocaleDateString('pt-BR') : '-';
+      
+      const acaoBtn = p.status === 'pendente'
+        ? `<button onclick='abrirModalPagamento("pagar", ${JSON.stringify(p).replace(/'/g, "&apos;")})' style="padding: 4px 12px; background: #f56565; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">💳 Lançar</button>`
+        : '-';
+      
       tr.innerHTML = `
         <td style="padding: 12px;">${getTipoOrigemLabel(p.tipo_origem)}</td>
         <td style="padding: 12px;">${p.descricao || '-'}</td>
         <td style="padding: 12px;">${p.data_vencimento ? new Date(p.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
-        <td style="padding: 12px;">-</td>
-        <td style="padding: 12px;">${p.status || 'Pendente'}</td>
+        <td style="padding: 12px;">${dataPagamento}</td>
+        <td style="padding: 12px;">${statusBadge}${metodoInfo}</td>
         <td style="padding: 12px; text-align: right; font-weight: 600; color: #f56565;">- R$ ${parseFloat(p.valor || 0).toFixed(2)}</td>
+        <td style="padding: 12px; text-align: center;">${acaoBtn}</td>
       `;
       tbody.appendChild(tr);
     });
     
     if (receber.length === 0 && pagar.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" style="padding: 24px; text-align: center; color: #718096;">Nenhum lançamento financeiro encontrado. A venda precisa estar confirmada para gerar lançamentos.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="padding: 24px; text-align: center; color: #718096;">Nenhum lançamento financeiro encontrado. A venda precisa estar confirmada para gerar lançamentos.</td></tr>';
     }
     
     const saldo = totalReceber - totalPagar;
@@ -1997,6 +2126,31 @@ function getTipoOrigemLabel(tipoOrigem) {
     'agencia_vendedor': 'Agência → Vendedor'
   };
   return labels[tipoOrigem] || tipoOrigem;
+}
+
+function getStatusBadge(status) {
+  const statusConfig = {
+    'pendente': { label: 'Pendente', color: '#f59e0b', bg: '#fef3c7' },
+    'recebido': { label: 'Recebido', color: '#10b981', bg: '#d1fae5' },
+    'pago': { label: 'Pago', color: '#10b981', bg: '#d1fae5' },
+    'parcial': { label: 'Parcial', color: '#3b82f6', bg: '#dbeafe' },
+    'cancelado': { label: 'Cancelado', color: '#ef4444', bg: '#fee2e2' }
+  };
+  
+  const config = statusConfig[status] || { label: status, color: '#6b7280', bg: '#f3f4f6' };
+  return `<span style="display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; background: ${config.bg}; color: ${config.color};">${config.label}</span>`;
+}
+
+function getMetodoPagamentoLabel(metodo) {
+  const metodos = {
+    'pix': 'PIX',
+    'cartao': 'Cartão',
+    'boleto': 'Boleto',
+    'dinheiro': 'Dinheiro',
+    'transferencia': 'Transferência',
+    'outro': 'Outro'
+  };
+  return metodos[metodo] || metodo;
 }
 
 function formatarStatus(status) {

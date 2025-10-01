@@ -1127,6 +1127,118 @@
     </div>
   </div>
 
+  <!-- Modal Lançamento de Pagamento -->
+  <div id="modal-pagamento" class="modal">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Lançar Pagamento</h2>
+        <span class="close" onclick="fecharModal('modal-pagamento')">&times;</span>
+      </div>
+      <form id="pagamento-form">
+        <input type="hidden" id="pagamento-tipo">
+        <input type="hidden" id="pagamento-conta-id">
+        
+        <div class="form-group">
+          <label>Descrição</label>
+          <input type="text" id="pagamento-descricao" readonly style="background: #f7fafc;">
+        </div>
+
+        <div class="grid">
+          <div class="form-group">
+            <label>Valor</label>
+            <input type="text" id="pagamento-valor" readonly style="background: #f7fafc;">
+          </div>
+          <div class="form-group">
+            <label>Data do Pagamento *</label>
+            <input type="date" id="pagamento-data" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Método de Pagamento *</label>
+          <select id="pagamento-metodo" onchange="atualizarCamposPagamento()" required>
+            <option value="">Selecione...</option>
+            <option value="pix">PIX</option>
+            <option value="cartao">Cartão</option>
+            <option value="boleto">Boleto</option>
+            <option value="dinheiro">Dinheiro</option>
+            <option value="transferencia">Transferência</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+
+        <!-- Campos PIX -->
+        <div id="campos-pix" style="display: none;">
+          <div class="form-group">
+            <label>Chave PIX</label>
+            <input type="text" id="pix-chave" placeholder="Email, CPF, CNPJ ou telefone">
+          </div>
+          <div class="grid">
+            <div class="form-group">
+              <label>ID E2E</label>
+              <input type="text" id="pix-e2e" placeholder="E12345678...">
+            </div>
+            <div class="form-group">
+              <label>Banco</label>
+              <input type="text" id="pix-banco">
+            </div>
+          </div>
+        </div>
+
+        <!-- Campos Cartão -->
+        <div id="campos-cartao" style="display: none;">
+          <div class="grid">
+            <div class="form-group">
+              <label>Bandeira</label>
+              <select id="cartao-bandeira">
+                <option value="">Selecione...</option>
+                <option value="visa">Visa</option>
+                <option value="mastercard">Mastercard</option>
+                <option value="elo">Elo</option>
+                <option value="amex">American Express</option>
+                <option value="hipercard">Hipercard</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>NSU</label>
+              <input type="text" id="cartao-nsu" placeholder="Número do comprovante">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>MDR (Taxa %)</label>
+            <input type="number" id="cartao-mdr" step="0.01" min="0" max="100" placeholder="Ex: 2.5">
+          </div>
+        </div>
+
+        <!-- Campos Boleto -->
+        <div id="campos-boleto" style="display: none;">
+          <div class="grid">
+            <div class="form-group">
+              <label>Código do Boleto</label>
+              <input type="text" id="boleto-codigo" placeholder="Linha digitável">
+            </div>
+            <div class="form-group">
+              <label>Banco</label>
+              <input type="text" id="boleto-banco">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Observação</label>
+          <textarea id="pagamento-observacao" rows="3" placeholder="Informações adicionais sobre o pagamento"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>URL do Comprovante (opcional)</label>
+          <input type="url" id="pagamento-comprovante" placeholder="https://...">
+        </div>
+
+        <button type="submit" class="btn btn-primary">Lançar Pagamento</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Detalhes da Venda -->
   <div id="modal-detalhes-venda" class="modal-overlay" style="display: none;">
     <div class="modal-detalhes-content" style="max-width: 1200px; width: 95%; max-height: 90vh; overflow-y: auto; background: white; border-radius: 8px; margin: 20px auto;">
@@ -1183,12 +1295,13 @@
               <table id="tabela-lancamentos" style="width: 100%; border-collapse: collapse;">
                 <thead>
                   <tr style="background: #f7fafc; border-bottom: 2px solid #e2e8f0;">
-                    <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Forma de Pagamento</th>
-                    <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Informações</th>
-                    <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Vencimento ⚠️</th>
-                    <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Conta</th>
-                    <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Movimentação</th>
+                    <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Fluxo</th>
+                    <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Descrição</th>
+                    <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Vencimento</th>
+                    <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Receb./Pgto.</th>
+                    <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Status</th>
                     <th style="padding: 12px; text-align: right; font-weight: 600; color: #4a5568; font-size: 13px;">Valor</th>
+                    <th style="padding: 12px; text-align: center; font-weight: 600; color: #4a5568; font-size: 13px;">Ação</th>
                   </tr>
                 </thead>
                 <tbody id="tbody-lancamentos">

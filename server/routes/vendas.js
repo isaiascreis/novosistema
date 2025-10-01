@@ -530,4 +530,128 @@ router.get('/:id/contas-pagar', async (req, res) => {
   }
 });
 
+router.patch('/contas-receber/:id/pagamento', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const { id } = req.params;
+    const {
+      data_recebimento,
+      metodo_pagamento,
+      pagamento_metadata,
+      comprovante_url,
+      observacao,
+      usuario_baixa
+    } = req.body;
+
+    const contaAtual = await client.query('SELECT * FROM contas_receber WHERE id = $1', [id]);
+    if (contaAtual.rows.length === 0) {
+      return res.status(404).json({ error: 'Conta a receber não encontrada' });
+    }
+
+    if (contaAtual.rows[0].status === 'recebido') {
+      return res.status(400).json({ error: 'Esta conta já foi recebida' });
+    }
+
+    if (!metodo_pagamento) {
+      return res.status(400).json({ error: 'Método de pagamento é obrigatório' });
+    }
+
+    const result = await client.query(
+      `UPDATE contas_receber 
+       SET data_recebimento = $1, 
+           metodo_pagamento = $2, 
+           pagamento_metadata = $3,
+           comprovante_url = $4,
+           comprovante_anexado = $5,
+           observacao = COALESCE($6, observacao),
+           usuario_baixa = $7,
+           status = 'recebido'
+       WHERE id = $8 
+       RETURNING *`,
+      [
+        data_recebimento || new Date().toISOString().split('T')[0],
+        metodo_pagamento,
+        pagamento_metadata ? JSON.stringify(pagamento_metadata) : null,
+        comprovante_url,
+        comprovante_url ? true : false,
+        observacao,
+        usuario_baixa || 'sistema',
+        id
+      ]
+    );
+
+    await client.query('COMMIT');
+    res.json(result.rows[0]);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
+router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const { id } = req.params;
+    const {
+      data_pagamento,
+      metodo_pagamento,
+      pagamento_metadata,
+      comprovante_url,
+      observacao,
+      usuario_baixa
+    } = req.body;
+
+    const contaAtual = await client.query('SELECT * FROM contas_pagar WHERE id = $1', [id]);
+    if (contaAtual.rows.length === 0) {
+      return res.status(404).json({ error: 'Conta a pagar não encontrada' });
+    }
+
+    if (contaAtual.rows[0].status === 'pago') {
+      return res.status(400).json({ error: 'Esta conta já foi paga' });
+    }
+
+    if (!metodo_pagamento) {
+      return res.status(400).json({ error: 'Método de pagamento é obrigatório' });
+    }
+
+    const result = await client.query(
+      `UPDATE contas_pagar 
+       SET data_pagamento = $1, 
+           metodo_pagamento = $2, 
+           pagamento_metadata = $3,
+           comprovante_url = $4,
+           comprovante_anexado = $5,
+           observacao = COALESCE($6, observacao),
+           usuario_baixa = $7,
+           status = 'pago'
+       WHERE id = $8 
+       RETURNING *`,
+      [
+        data_pagamento || new Date().toISOString().split('T')[0],
+        metodo_pagamento,
+        pagamento_metadata ? JSON.stringify(pagamento_metadata) : null,
+        comprovante_url,
+        comprovante_url ? true : false,
+        observacao,
+        usuario_baixa || 'sistema',
+        id
+      ]
+    );
+
+    await client.query('COMMIT');
+    res.json(result.rows[0]);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = router;

@@ -1,8 +1,7 @@
 const API_URL = '/api';
 
-let clientes = [];
+let pessoas = [];
 let fornecedores = [];
-let passageiros = [];
 let formasPagamento = [];
 let vendedores = [];
 let canais = [];
@@ -13,7 +12,7 @@ let itemEditandoIndex = null;
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'clientes', 'fornecedores', 'passageiros'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'pessoas', 'fornecedores'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -37,12 +36,10 @@ window.showPage = function(pageName) {
     carregarDashboard();
   } else if (pageName === 'vendas') {
     carregarVendas();
-  } else if (pageName === 'clientes') {
-    carregarClientes();
+  } else if (pageName === 'pessoas') {
+    carregarPessoas();
   } else if (pageName === 'fornecedores') {
     carregarFornecedores();
-  } else if (pageName === 'passageiros') {
-    carregarPassageiros();
   } else if (pageName === 'nova-venda') {
     carregarDadosFormulario();
     itensVenda = [];

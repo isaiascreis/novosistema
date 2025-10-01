@@ -6,11 +6,11 @@ const { body, validationResult } = require('express-validator');
 router.get('/', async (req, res) => {
   try {
     const result = await db.query(`
-      SELECT v.*, c.nome as cliente_nome, vend.nome as vendedor_nome, cv.nome as canal_nome,
+      SELECT v.*, p.nome as pagante_nome, vend.nome as vendedor_nome, cv.nome as canal_nome,
         (SELECT COUNT(*) FROM venda_itens WHERE venda_id = v.id) as total_itens,
-        (SELECT COUNT(*) FROM venda_passageiros WHERE venda_id = v.id) as total_passageiros
+        (SELECT COUNT(DISTINCT pessoa_id) FROM venda_pessoas WHERE venda_id = v.id AND papel IN ('passageiro', 'pagante_passageiro')) as total_passageiros
       FROM vendas v
-      LEFT JOIN clientes c ON v.cliente_id = c.id
+      LEFT JOIN pessoas p ON v.pagante_id = p.id
       LEFT JOIN vendedores vend ON v.vendedor_id = vend.id
       LEFT JOIN canais_venda cv ON v.canal_venda_id = cv.id
       ORDER BY v.id DESC
@@ -24,10 +24,10 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const venda = await db.query(`
-      SELECT v.*, c.nome as cliente_nome, c.email as cliente_email,
+      SELECT v.*, p.nome as pagante_nome, p.email as pagante_email,
         vend.nome as vendedor_nome, cv.nome as canal_nome, m.codigo as moeda_codigo, m.simbolo as moeda_simbolo
       FROM vendas v
-      LEFT JOIN clientes c ON v.cliente_id = c.id
+      LEFT JOIN pessoas p ON v.pagante_id = p.id
       LEFT JOIN vendedores vend ON v.vendedor_id = vend.id
       LEFT JOIN canais_venda cv ON v.canal_venda_id = cv.id
       LEFT JOIN moedas m ON v.moeda_base_id = m.id
@@ -47,17 +47,17 @@ router.get('/:id', async (req, res) => {
     `, [req.params.id]);
 
     const passageiros = await db.query(`
-      SELECT p.*, vp.is_titular
-      FROM passageiros p
-      INNER JOIN venda_passageiros vp ON p.id = vp.passageiro_id
-      WHERE vp.venda_id = $1
+      SELECT p.*, vp.papel
+      FROM pessoas p
+      INNER JOIN venda_pessoas vp ON p.id = vp.pessoa_id
+      WHERE vp.venda_id = $1 AND vp.papel IN ('passageiro', 'pagante_passageiro')
     `, [req.params.id]);
 
     const pagamentos = await db.query(`
-      SELECT vp.*, fp.nome as forma_pagamento_nome, p.nome as passageiro_nome
+      SELECT vp.*, fp.nome as forma_pagamento_nome, p.nome as pessoa_nome
       FROM venda_pagamentos vp
       LEFT JOIN formas_pagamento fp ON vp.forma_pagamento_id = fp.id
-      LEFT JOIN passageiros p ON vp.passageiro_id = p.id
+      LEFT JOIN pessoas p ON vp.pessoa_id = p.id
       WHERE vp.venda_id = $1
     `, [req.params.id]);
 
@@ -133,9 +133,10 @@ const calcularTotaisVenda = async (itens, descontoPercentual = 0, descontoValor 
 };
 
 router.post('/', [
-  body('cliente_id').isInt().withMessage('Cliente é obrigatório'),
+  body('pagante_id').isInt().withMessage('Pagante é obrigatório'),
   body('tipo').notEmpty().withMessage('Tipo de viagem é obrigatório'),
-  body('itens').isArray({ min: 1 }).withMessage('Pelo menos um item é necessário')
+  body('itens').isArray({ min: 1 }).withMessage('Pelo menos um item é necessário'),
+  body('passageiros').isArray({ min: 1 }).withMessage('Pelo menos um passageiro é necessário')
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -147,7 +148,7 @@ router.post('/', [
     await client.query('BEGIN');
 
     const { 
-      cliente_id, vendedor_id, canal_venda_id, tipo, data_viagem, moeda_base_id,
+      pagante_id, vendedor_id, canal_venda_id, tipo, data_viagem, moeda_base_id,
       itens, passageiros, observacoes, validade_proposta,
       desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor
     } = req.body;
@@ -157,13 +158,13 @@ router.post('/', [
 
     const vendaResult = await client.query(
       `INSERT INTO vendas (
-        numero_venda, data_venda, cliente_id, vendedor_id, canal_venda_id, tipo, data_viagem, moeda_base_id,
+        numero_venda, data_venda, pagante_id, vendedor_id, canal_venda_id, tipo, data_viagem, moeda_base_id,
         subtotal, total_custo, markup_valor, markup_percentual,
         desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, total_venda, 
         validade_proposta, observacoes, status
       ) VALUES ($1, CURRENT_TIMESTAMP, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) RETURNING *`,
       [
-        numeroVenda, cliente_id, vendedor_id, canal_venda_id, tipo, data_viagem, moeda_base_id || 1,
+        numeroVenda, pagante_id, vendedor_id, canal_venda_id, tipo, data_viagem, moeda_base_id || 1,
         totais.subtotal, totais.totalCusto, totais.markup_valor, totais.markup_percentual,
         desconto_percentual || 0, totais.desconto_valor, totais.fee_agencia, totais.acrescimo_valor, totais.total_venda,
         validade_proposta, observacoes, 'cotacao'
@@ -212,12 +213,27 @@ router.post('/', [
       }
     }
 
+    await client.query(
+      'INSERT INTO venda_pessoas (venda_id, pessoa_id, papel) VALUES ($1, $2, $3)',
+      [vendaId, pagante_id, 'pagante']
+    );
+
     if (passageiros && passageiros.length > 0) {
       for (const pass of passageiros) {
-        await client.query(
-          'INSERT INTO venda_passageiros (venda_id, passageiro_id, is_titular) VALUES ($1, $2, $3)',
-          [vendaId, pass.passageiro_id, pass.is_titular || false]
-        );
+        const paganteEhPassageiro = pass.pessoa_id === pagante_id;
+        const papel = paganteEhPassageiro ? 'pagante_passageiro' : 'passageiro';
+        
+        if (paganteEhPassageiro) {
+          await client.query(
+            'UPDATE venda_pessoas SET papel = $1 WHERE venda_id = $2 AND pessoa_id = $3',
+            ['pagante_passageiro', vendaId, pagante_id]
+          );
+        } else {
+          await client.query(
+            'INSERT INTO venda_pessoas (venda_id, pessoa_id, papel) VALUES ($1, $2, $3)',
+            [vendaId, pass.pessoa_id, papel]
+          );
+        }
       }
     }
 

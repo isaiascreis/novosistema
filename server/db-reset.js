@@ -16,11 +16,13 @@ const resetDatabase = async () => {
     await client.query(`DROP TABLE IF EXISTS parcelas CASCADE`);
     await client.query(`DROP TABLE IF EXISTS venda_pagamentos CASCADE`);
     await client.query(`DROP TABLE IF EXISTS formas_pagamento CASCADE`);
+    await client.query(`DROP TABLE IF EXISTS venda_pessoas CASCADE`);
     await client.query(`DROP TABLE IF EXISTS venda_passageiros CASCADE`);
     await client.query(`DROP TABLE IF EXISTS venda_itens CASCADE`);
     await client.query(`DROP TABLE IF EXISTS venda_status_historico CASCADE`);
     await client.query(`DROP TABLE IF EXISTS vendas CASCADE`);
     await client.query(`DROP TABLE IF EXISTS fornecedores CASCADE`);
+    await client.query(`DROP TABLE IF EXISTS pessoas CASCADE`);
     await client.query(`DROP TABLE IF EXISTS passageiros CASCADE`);
     await client.query(`DROP TABLE IF EXISTS clientes CASCADE`);
     await client.query(`DROP TABLE IF EXISTS vendedores CASCADE`);
@@ -64,30 +66,42 @@ const resetDatabase = async () => {
     `);
 
     await client.query(`
-      CREATE TABLE clientes (
+      CREATE TABLE pessoas (
         id SERIAL PRIMARY KEY,
         nome VARCHAR(255) NOT NULL,
+        cpf_cnpj VARCHAR(20),
+        data_nascimento DATE,
+        sexo VARCHAR(20),
         email VARCHAR(255),
         telefone VARCHAR(50),
-        cpf_cnpj VARCHAR(20),
         endereco TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        
+        passaporte_numero VARCHAR(50),
+        passaporte_validade DATE,
+        passaporte_pais VARCHAR(100),
+        vistos TEXT,
+        rg VARCHAR(20),
+        
+        preferencias_bagagem TEXT,
+        preferencias_assento TEXT,
+        preferencias_alimentacao TEXT,
+        preferencias_assistencia TEXT,
+        programas_fidelidade JSONB,
+        
+        is_corporativo BOOLEAN DEFAULT false,
+        razao_social VARCHAR(255),
+        cnpj_empresa VARCHAR(20),
+        contrato TEXT,
+        aprovadores TEXT,
+        
+        observacoes TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
 
     await client.query(`
-      CREATE TABLE passageiros (
-        id SERIAL PRIMARY KEY,
-        nome VARCHAR(255) NOT NULL,
-        cpf VARCHAR(14),
-        rg VARCHAR(20),
-        passaporte VARCHAR(50),
-        data_nascimento DATE,
-        email VARCHAR(255),
-        telefone VARCHAR(50),
-        preferencias TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );
+      CREATE INDEX idx_pessoas_cpf_cnpj ON pessoas(cpf_cnpj);
     `);
 
     await client.query(`
@@ -106,7 +120,7 @@ const resetDatabase = async () => {
         id SERIAL PRIMARY KEY,
         numero_venda VARCHAR(50) UNIQUE NOT NULL,
         data_venda TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        cliente_id INTEGER REFERENCES clientes(id),
+        pagante_id INTEGER REFERENCES pessoas(id),
         vendedor_id INTEGER REFERENCES vendedores(id),
         canal_venda_id INTEGER REFERENCES canais_venda(id),
         status VARCHAR(50) DEFAULT 'cotacao',
@@ -156,45 +170,28 @@ const resetDatabase = async () => {
         total_custo DECIMAL(10,2),
         total_venda DECIMAL(10,2),
         comissao_fornecedor DECIMAL(10,2) DEFAULT 0,
-        
-        cia_aerea VARCHAR(100),
-        localizador_pnr VARCHAR(50),
-        voos TEXT,
-        franquia_bagagem VARCHAR(100),
-        classe_tarifa VARCHAR(50),
-        regras_penalidades TEXT,
-        
-        nome_hotel VARCHAR(255),
-        data_checkin DATE,
-        data_checkout DATE,
-        regime_hospedagem VARCHAR(100),
-        tipo_apto VARCHAR(100),
-        rooming_list TEXT,
-        
-        tipo_terrestre VARCHAR(100),
-        origem VARCHAR(255),
-        destino VARCHAR(255),
-        data_servico DATE,
-        hora_servico TIME,
-        
-        tipo_ingresso VARCHAR(255),
-        local_experiencia VARCHAR(255),
-        data_ingresso DATE,
-        
-        tipo_taxa VARCHAR(100),
+        passageiros_vinculados JSONB,
+        campos_especificos JSONB,
+        anexos JSONB,
+        observacoes TEXT,
         
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
 
     await client.query(`
-      CREATE TABLE venda_passageiros (
+      CREATE TABLE venda_pessoas (
         id SERIAL PRIMARY KEY,
         venda_id INTEGER REFERENCES vendas(id) ON DELETE CASCADE,
-        passageiro_id INTEGER REFERENCES passageiros(id),
-        is_titular BOOLEAN DEFAULT false,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        pessoa_id INTEGER REFERENCES pessoas(id),
+        papel VARCHAR(50) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(venda_id, pessoa_id, papel)
       );
+    `);
+
+    await client.query(`
+      CREATE INDEX idx_venda_pessoas_papel ON venda_pessoas(papel);
     `);
 
     await client.query(`
@@ -217,7 +214,7 @@ const resetDatabase = async () => {
         venda_id INTEGER REFERENCES vendas(id) ON DELETE CASCADE,
         forma_pagamento_id INTEGER REFERENCES formas_pagamento(id),
         tipo VARCHAR(50) DEFAULT 'total',
-        passageiro_id INTEGER REFERENCES passageiros(id),
+        pessoa_id INTEGER REFERENCES pessoas(id),
         numero_parcelas INTEGER DEFAULT 1,
         valor_bruto DECIMAL(10,2),
         taxa_aplicada DECIMAL(10,2) DEFAULT 0,
@@ -329,8 +326,15 @@ const resetDatabase = async () => {
         ('Vendedor Padrão', 'vendedor@example.com', 5.00);
     `);
 
+    await client.query(`
+      INSERT INTO fornecedores (nome, tipo, comissao_padrao) 
+      VALUES 
+        ('Fornecedor Padrão', 'geral', 5.00);
+    `);
+
     await client.query('COMMIT');
     console.log('✅ Banco de dados resetado e recriado com sucesso!');
+    console.log('🔄 Nova estrutura: PESSOAS unificadas (Clientes + Passageiros)');
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('❌ Erro ao resetar banco:', error);

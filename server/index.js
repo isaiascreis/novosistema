@@ -10,20 +10,18 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../client/public')));
 
-const clientesRoutes = require('./routes/clientes');
+const pessoasRoutes = require('./routes/pessoas');
 const vendasRoutes = require('./routes/vendas');
 const fornecedoresRoutes = require('./routes/fornecedores');
-const passageirosRoutes = require('./routes/passageiros');
 const pagamentosRoutes = require('./routes/pagamentos');
 const documentosRoutes = require('./routes/documentos');
 const vendedoresRoutes = require('./routes/vendedores');
 const canaisRoutes = require('./routes/canais');
 const moedasRoutes = require('./routes/moedas');
 
-app.use('/api/clientes', clientesRoutes);
+app.use('/api/pessoas', pessoasRoutes);
 app.use('/api/vendas', vendasRoutes);
 app.use('/api/fornecedores', fornecedoresRoutes);
-app.use('/api/passageiros', passageirosRoutes);
 app.use('/api/pagamentos', pagamentosRoutes);
 app.use('/api/documentos', documentosRoutes);
 app.use('/api/vendedores', vendedoresRoutes);

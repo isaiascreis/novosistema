@@ -1641,12 +1641,22 @@ async function carregarFornecedores() {
       return;
     }
 
+    const icones = {
+      'Aéreo': '✈️',
+      'Hotel': '🏨',
+      'Transfer': '🚗',
+      'Pacote': '📦',
+      'Ingresso': '🎫',
+      'Seguro Viagem': '🛡️',
+      'Taxa': '💰'
+    };
+
     container.innerHTML = `
       <table>
         <thead>
           <tr>
             <th>Nome</th>
-            <th>Tipo</th>
+            <th>Tipos de Serviço</th>
             <th>Contato</th>
             <th>Comissão Padrão</th>
             <th>Ações</th>
@@ -1656,7 +1666,19 @@ async function carregarFornecedores() {
           ${fornecedores.map(f => `
             <tr>
               <td style="font-weight: 500;">${f.nome}</td>
-              <td style="text-transform: capitalize;">${f.tipo || '-'}</td>
+              <td>
+                <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                  ${f.servicos && f.servicos.length > 0 
+                    ? f.servicos.map(s => {
+                        const comissaoInfo = s.comissao_especifica 
+                          ? ` (${s.comissao_especifica}%)` 
+                          : '';
+                        return `<span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 3px 8px; border-radius: 12px; font-size: 11px; white-space: nowrap;">${icones[s.tipo_servico] || ''} ${s.tipo_servico}${comissaoInfo}</span>`;
+                      }).join('')
+                    : '<span style="color: #a0aec0; font-size: 12px;">-</span>'
+                  }
+                </div>
+              </td>
               <td>${f.contato || '-'}</td>
               <td>${f.comissao_padrao || 0}%</td>
               <td>

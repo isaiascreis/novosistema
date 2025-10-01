@@ -2,7 +2,9 @@
 
 This ERP system is tailored for travel agencies, primarily focusing on the "Módulo de Vendas" (Sales Module). It manages the entire sales lifecycle, encompassing client and supplier management, passenger details, payment processing, and document generation. The system is a full-stack web application designed to handle travel package sales, including multi-item sales, passenger assignments, installment payments, and PDF document creation. Its business vision is to streamline travel sales operations, enhancing efficiency and accuracy for travel agencies.
 
-**Recent Additions (October 2025):** Comprehensive financial liquidation system with three scenarios (Via Agência, Direto, Misto), detailed payment method metadata (PIX/Cartão/Boleto), and per-item liquidation configuration.
+**Recent Additions (October 2025):** 
+- Comprehensive financial liquidation system with three scenarios (Via Agência, Direto, Misto)
+- **Payment Posting System (Oct 1, 2025):** Individual payment recording with method-specific metadata (PIX: chave/e2e/banco, Cartão: bandeira/nsu/mdr, Boleto: código/banco), JSONB storage for flexibility, and duplicate-posting protection. Updates existing financial entries rather than creating new ones.
 
 # User Preferences
 
@@ -19,6 +21,12 @@ Preferred communication style: Simple, everyday language.
 **Technology Stack:** Node.js with Express.js, employing a RESTful API design. It features modular route organization, PostgreSQL database interaction via the `pg` driver, environment-based configuration with `dotenv`, and input validation using `express-validator`.
 
 **API Structure:** The API includes endpoints for `clientes`, `vendas`, `fornecedores`, `passageiros`, `pagamentos`, `documentos`, and `health`.
+
+**Payment Posting Endpoints:**
+- `PATCH /api/vendas/contas-receber/:id/pagamento` - Record receipt with payment method metadata
+- `PATCH /api/vendas/contas-pagar/:id/pagamento` - Record payment with payment method metadata
+- Both endpoints validate existing status to prevent duplicate posting
+- Support for PIX, Cartão, Boleto, Dinheiro, Transferência, and Outro payment methods
 
 **Key Design Decisions:**
 - **Transaction Management:** Critical operations use database transactions for data consistency.

@@ -29,6 +29,7 @@ let moedas = [];
 let itemCount = 0;
 let itensVenda = [];
 let itemEditandoIndex = null;
+let itemEditandoId = null;
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
@@ -210,6 +211,7 @@ window.fecharModalItem = function() {
   const modal = document.getElementById('modal-item');
   modal.style.display = 'none';
   itemEditandoIndex = null;
+  itemEditandoId = null;
 };
 
 function gerarFormularioItem(tipo) {
@@ -1356,6 +1358,11 @@ window.salvarItem = function() {
       break;
   }
 
+  if (itemEditandoId) {
+    salvarItemEditado(itemEditandoId, item);
+    return;
+  }
+
   if (itemEditandoIndex !== null) {
     itensVenda[itemEditandoIndex] = item;
     itemEditandoIndex = null;
@@ -1366,6 +1373,31 @@ window.salvarItem = function() {
   renderizarItensResumo();
   fecharModalItem();
 };
+
+async function salvarItemEditado(itemId, item) {
+  try {
+    const response = await fetch(`${API_URL}/vendas/itens/${itemId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(item)
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao atualizar item');
+    }
+    
+    mostrarAlerta('Item atualizado com sucesso!', 'success');
+    itemEditandoId = null;
+    fecharModalItem();
+    
+    await verDetalhes(vendaAtualId);
+    trocarAba('itens');
+    
+  } catch (error) {
+    mostrarAlerta('Erro ao atualizar item: ' + error.message, 'error');
+  }
+}
 
 function renderizarItensResumo() {
   const container = document.getElementById('itens-resumo-container');
@@ -2560,7 +2592,109 @@ window.fecharModalVisualizarItem = function() {
 };
 
 window.editarItem = async function(itemId) {
-  alert('Função de editar item será implementada em breve.');
+  if (!vendaAtualId) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}`);
+    if (!response.ok) throw new Error('Erro ao carregar venda');
+    
+    const venda = await response.json();
+    const item = venda.itens.find(i => i.id === itemId);
+    
+    if (!item) {
+      alert('Item não encontrado');
+      return;
+    }
+    
+    const tipoModal = item.tipo_servico;
+    
+    abrirModalItem(tipoModal);
+    
+    itemEditandoId = itemId;
+    
+    setTimeout(() => {
+      document.getElementById('item-fornecedor').value = item.fornecedor_id || '';
+      document.getElementById('item-descricao').value = item.descricao || '';
+      document.getElementById('item-moeda').value = item.moeda_id || 1;
+      document.getElementById('item-custo').value = item.custo_unitario || 0;
+      document.getElementById('item-preco').value = item.preco_venda_unitario || 0;
+      document.getElementById('item-observacoes').value = item.observacoes || '';
+      
+      const selectPassageiros = document.getElementById('item-passageiros');
+      const passageirosVinculados = item.passageiros_vinculados || item.passageiros || [];
+      Array.from(selectPassageiros.options).forEach(option => {
+        option.selected = passageirosVinculados.includes(parseInt(option.value));
+      });
+      
+      if (document.getElementById('item-forma-liquidacao')) {
+        document.getElementById('item-forma-liquidacao').value = item.forma_liquidacao || 'via_agencia';
+      }
+      if (document.getElementById('item-origem-comissao')) {
+        document.getElementById('item-origem-comissao').value = item.origem_comissao || 'fornecedor';
+      }
+      
+      switch(item.tipo_servico) {
+        case 'aereo':
+          if (document.getElementById('item-cia-aerea')) document.getElementById('item-cia-aerea').value = item.cia_aerea || '';
+          if (document.getElementById('item-localizador')) document.getElementById('item-localizador').value = item.localizador_pnr || '';
+          if (document.getElementById('item-franquia-bagagem')) document.getElementById('item-franquia-bagagem').value = item.franquia_bagagem || '';
+          if (document.getElementById('item-classe-tarifa')) document.getElementById('item-classe-tarifa').value = item.classe_tarifa || '';
+          
+          const voos = item.voos || item.trechos || [];
+          if (voos.length > 0 && document.getElementById('voos-container')) {
+            const voosContainer = document.getElementById('voos-container');
+            voosContainer.innerHTML = '';
+            voos.forEach(voo => {
+              adicionarTrecho(voo);
+            });
+          }
+          break;
+          
+        case 'hotel':
+          if (document.getElementById('item-nome-hotel')) document.getElementById('item-nome-hotel').value = item.nome_hotel || '';
+          if (document.getElementById('item-checkin')) document.getElementById('item-checkin').value = item.data_checkin || '';
+          if (document.getElementById('item-checkout')) document.getElementById('item-checkout').value = item.data_checkout || '';
+          if (document.getElementById('item-regime')) document.getElementById('item-regime').value = item.regime_hospedagem || '';
+          if (document.getElementById('item-tipo-apto')) document.getElementById('item-tipo-apto').value = item.tipo_apto || '';
+          break;
+          
+        case 'transfer':
+          if (document.getElementById('item-tipo-terrestre')) document.getElementById('item-tipo-terrestre').value = item.tipo_terrestre || '';
+          if (document.getElementById('item-origem')) document.getElementById('item-origem').value = item.origem || '';
+          if (document.getElementById('item-destino')) document.getElementById('item-destino').value = item.destino || '';
+          if (document.getElementById('item-data-servico')) document.getElementById('item-data-servico').value = item.data_servico || '';
+          if (document.getElementById('item-hora-servico')) document.getElementById('item-hora-servico').value = item.hora_servico || '';
+          break;
+          
+        case 'pacote':
+          if (document.getElementById('item-descricao-pacote')) document.getElementById('item-descricao-pacote').value = item.descricao_pacote || '';
+          break;
+          
+        case 'ingresso':
+          if (document.getElementById('item-tipo-ingresso')) document.getElementById('item-tipo-ingresso').value = item.tipo_ingresso || '';
+          if (document.getElementById('item-local-experiencia')) document.getElementById('item-local-experiencia').value = item.local_experiencia || '';
+          if (document.getElementById('item-data-ingresso')) document.getElementById('item-data-ingresso').value = item.data_ingresso || '';
+          break;
+          
+        case 'seguro':
+          if (document.getElementById('item-tipo-seguro')) document.getElementById('item-tipo-seguro').value = item.tipo_seguro || '';
+          if (document.getElementById('item-cobertura')) document.getElementById('item-cobertura').value = item.cobertura || '';
+          break;
+          
+        case 'taxa':
+          if (document.getElementById('item-tipo-taxa')) document.getElementById('item-tipo-taxa').value = item.tipo_taxa || '';
+          break;
+      }
+      
+      const modalTitle = document.getElementById('modal-item-title');
+      if (modalTitle) {
+        modalTitle.innerHTML = modalTitle.innerHTML.replace('Serviço', 'Editar Serviço');
+      }
+    }, 100);
+    
+  } catch (error) {
+    alert('Erro ao carregar item para edição: ' + error.message);
+  }
 };
 
 window.confirmarVenda = async function() {

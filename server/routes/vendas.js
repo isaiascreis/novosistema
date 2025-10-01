@@ -396,6 +396,127 @@ router.put('/:id', async (req, res) => {
   }
 });
 
+router.put('/itens/:id', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const itemAtual = await client.query('SELECT venda_id FROM venda_itens WHERE id = $1', [req.params.id]);
+    
+    if (itemAtual.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Item não encontrado' });
+    }
+
+    const vendaId = itemAtual.rows[0].venda_id;
+    const item = req.body;
+
+    const quantidade = item.quantidade || 1;
+    const custoUnitario = parseFloat(item.custo_unitario) || 0;
+    const precoVendaUnitario = parseFloat(item.preco_venda_unitario) || 0;
+    const totalCustoItem = custoUnitario * quantidade;
+    const totalVendaItem = precoVendaUnitario * quantidade;
+    const margemPercentual = custoUnitario > 0 ? ((precoVendaUnitario - custoUnitario) / custoUnitario * 100) : 0;
+
+    let tipoServico = item.tipo_servico;
+    const tipoNormalizacao = {
+      'hospedagem': 'hotel',
+      'terrestre': 'transfer'
+    };
+    if (tipoNormalizacao[tipoServico]) {
+      tipoServico = tipoNormalizacao[tipoServico];
+    }
+
+    const camposEspecificos = {};
+    switch(tipoServico) {
+      case 'aereo':
+        camposEspecificos.cia_aerea = item.cia_aerea;
+        camposEspecificos.localizador_pnr = item.localizador_pnr;
+        camposEspecificos.voos = item.voos || item.trechos;
+        camposEspecificos.franquia_bagagem = item.franquia_bagagem;
+        camposEspecificos.classe_tarifa = item.classe_tarifa;
+        camposEspecificos.regras_penalidades = item.regras_penalidades;
+        break;
+      case 'hotel':
+        camposEspecificos.nome_hotel = item.nome_hotel;
+        camposEspecificos.data_checkin = item.data_checkin;
+        camposEspecificos.data_checkout = item.data_checkout;
+        camposEspecificos.regime_hospedagem = item.regime_hospedagem;
+        camposEspecificos.tipo_apto = item.tipo_apto;
+        camposEspecificos.rooming_list = item.rooming_list;
+        break;
+      case 'transfer':
+        camposEspecificos.tipo_terrestre = item.tipo_terrestre;
+        camposEspecificos.origem = item.origem;
+        camposEspecificos.destino = item.destino;
+        camposEspecificos.data_servico = item.data_servico;
+        camposEspecificos.hora_servico = item.hora_servico;
+        break;
+      case 'pacote':
+        camposEspecificos.descricao_pacote = item.descricao_pacote;
+        break;
+      case 'ingresso':
+        camposEspecificos.tipo_ingresso = item.tipo_ingresso;
+        camposEspecificos.local_experiencia = item.local_experiencia;
+        camposEspecificos.data_ingresso = item.data_ingresso;
+        break;
+      case 'seguro':
+        camposEspecificos.tipo_seguro = item.tipo_seguro;
+        camposEspecificos.cobertura = item.cobertura;
+        break;
+      case 'taxa':
+        camposEspecificos.tipo_taxa = item.tipo_taxa;
+        break;
+    }
+
+    await client.query(
+      `UPDATE venda_itens SET
+        tipo_servico = $1, descricao = $2, fornecedor_id = $3, moeda_id = $4, quantidade = $5,
+        custo_unitario = $6, margem_percentual = $7, preco_venda_unitario = $8,
+        total_custo = $9, total_venda = $10, comissao_fornecedor = $11,
+        campos_especificos = $12, passageiros_vinculados = $13, observacoes = $14,
+        forma_liquidacao = $15, origem_comissao = $16, percentual_misto = $17, 
+        valor_agencia_misto = $18, valor_direto_misto = $19,
+        updated_at = CURRENT_TIMESTAMP
+       WHERE id = $20`,
+      [
+        item.tipo_servico, item.descricao, item.fornecedor_id, item.moeda_id, quantidade,
+        custoUnitario, margemPercentual.toFixed(2), precoVendaUnitario,
+        totalCustoItem, totalVendaItem, item.comissao || 0,
+        JSON.stringify(camposEspecificos), JSON.stringify(item.passageiros || []), item.observacoes || null,
+        item.forma_liquidacao || 'via_agencia', item.origem_comissao || 'fornecedor',
+        item.percentual_misto, item.valor_agencia_misto, item.valor_direto_misto,
+        req.params.id
+      ]
+    );
+
+    const vendaAtual = await client.query('SELECT moeda_base_id, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor FROM vendas WHERE id = $1', [vendaId]);
+    const venda = vendaAtual.rows[0];
+    
+    const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1', [vendaId]);
+    const totais = await calcularTotaisVenda(itens.rows, venda.desconto_percentual, venda.desconto_valor, venda.fee_agencia, venda.acrescimo_valor, venda.moeda_base_id);
+
+    await client.query(
+      `UPDATE vendas SET 
+        subtotal = $1, total_custo = $2, markup_valor = $3, markup_percentual = $4,
+        desconto_valor = $5, total_venda = $6, updated_at = CURRENT_TIMESTAMP 
+       WHERE id = $7`,
+      [
+        totais.subtotal, totais.totalCusto, totais.markup_valor, totais.markup_percentual,
+        totais.desconto_valor, totais.total_venda, vendaId
+      ]
+    );
+
+    await client.query('COMMIT');
+    res.json({ success: true, message: 'Item atualizado com sucesso' });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
 router.get('/:id/contas-receber', async (req, res) => {
   try {
     const result = await db.query(`

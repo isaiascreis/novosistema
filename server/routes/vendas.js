@@ -668,21 +668,18 @@ router.post('/lancamentos', async (req, res) => {
 
     const valorLiq = parseFloat(valor_liquidado) || 0;
     const valorTotal = parseFloat(valor);
-    const valorAb = valorTotal - valorLiq;
     
     let status;
-    if (valorLiq >= valorTotal) {
+    if (data_pagamento) {
       status = 'pago';
-    } else if (valorLiq > 0) {
-      status = 'parcial';
     } else {
       status = 'pendente';
     }
 
     const result = await client.query(
       `INSERT INTO contas_pagar 
-        (venda_id, fornecedor_id, tipo_origem, valor, data_vencimento, data_pagamento, descricao, status, comprovante_anexado, valor_liquidado, valor_aberto)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        (venda_id, fornecedor_id, tipo_origem, valor, data_vencimento, data_pagamento, descricao, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
       [
         venda_id,
@@ -692,10 +689,7 @@ router.post('/lancamentos', async (req, res) => {
         data_vencimento,
         data_pagamento || null,
         descricao || '',
-        status,
-        false,
-        valorLiq,
-        valorAb
+        status
       ]
     );
 

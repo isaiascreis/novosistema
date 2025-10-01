@@ -1,0 +1,141 @@
+Aba “Financeiro da Venda” — Regras por Cenário
+Parâmetros do exemplo
+
+Valor da venda (cliente): R$ 1.000,00
+
+Custo do fornecedor: R$ 800,00
+
+Comissão/fee da agência (margem): R$ 200,00
+
+Moeda: BRL (fixar taxa se houver multi-moeda)
+
+Em cada item da venda deve existir:
+Forma de liquidação do item = [Via Agência] [Direto com Fornecedor] [Misto]
+Origem da comissão/fee (quando aplicável) = [Paga pelo Cliente] [Paga pelo Fornecedor].
+
+Campos obrigatórios por parcela (recebível/pagável)
+
+Origem (Cliente→Agência | Agência→Fornecedor | Cliente→Fornecedor [Informativo] | Fornecedor→Agência [Comissão])
+
+Vinculação (venda, item/fornecedor, passageiro – se split)
+
+Forma de pagamento (PIX | Cartão | Boleto Santander | Boleto Multicrédito | Dinheiro)
+
+Valor bruto, taxas/descontos (ex.: MDR, tarifa boleto), valor líquido
+
+Vencimento, status (PENDENTE/RECEBIDO/PAGO/PARCIAL/COMPROVADO)
+
+Conta/Caixa (para o que afeta a agência)
+
+Comprovante/NSU/E2E/Nosso Número (conforme método)
+
+Observações
+
+CENÁRIO 1 — Cliente paga o FORNECEDOR e a agência recebe comissão
+
+Use quando o cliente paga tudo direto ao fornecedor e a agência não intermedia o valor principal.
+
+1A) Comissão paga pelo FORNECEDOR (padrão de operadoras)
+
+Gerar: Recebível Fornecedor→Agência = R$ 200,00
+
+Origem: Fornecedor (comissão).
+
+Vencimento conforme política do fornecedor.
+
+Informativo (não caixa da agência): Cliente→Fornecedor = R$ 1.000,00 (parcelas/forma conforme combinado).
+
+Saldo em Aberto (Agência): considera apenas R$ 200,00.
+
+Conciliação: entrada na conta da agência (PIX/transferência do fornecedor) liquida o recebível.
+
+1B) Comissão paga pelo CLIENTE (fee de serviço ao cliente)
+
+Gerar: Recebível Cliente→Agência = R$ 200,00
+
+Informativo: Cliente→Fornecedor = R$ 800,00 (se o fornecedor cobrar só o custo) ou R$ 1.000,00 (se a comissão estiver embutida e o fornecedor repassa depois — alinhar regra).
+
+Saldo em Aberto (Agência): considera R$ 200,00 apenas.
+
+Conciliação: baixa do recebível do cliente (PIX/Cartão/Boleto).
+
+Regra de produto: habilitar no item os toggles
+• Liquidação = Direto com Fornecedor
+• Origem da comissão = Cliente ou Fornecedor
+
+CENÁRIO 2 — Cliente paga a AGÊNCIA e a agência paga o FORNECEDOR
+
+Clássico “via agência”.
+
+Gerar:
+
+Recebível Cliente→Agência = R$ 1.000,00 (parcelas/forma)
+
+Pagável Agência→Fornecedor = R$ 800,00 (parcelas/forma)
+
+Resultado: margem R$ 200,00 (receita bruta – custo).
+
+Saldo em Aberto (Agência) = (1.000,00 recebíveis – recebidos) + (800,00 pagáveis – pagos).
+
+Conciliação:
+
+Entradas do cliente baixam o Recebível.
+
+Saídas ao fornecedor baixam o Pagável.
+
+CENÁRIO 3 — MISTO (cliente paga parte à AGÊNCIA e parte ao FORNECEDOR)
+
+Use quando o cliente paga duas pontas.
+
+Exemplo típico:
+
+Cliente→Fornecedor = R$ 800,00 (custo) – Informativo
+
+Cliente→Agência = R$ 200,00 (fee/comissão da agência) – Recebível
+
+Alternativas (configurar por item):
+
+Divisão por valor fixo (ex.: 800/200) ou por percentual.
+
+Saldo em Aberto (Agência): considera somente o que envolve caixa da agência (R$ 200,00 neste exemplo).
+
+Conciliação: baixa apenas o que entrou na agência; o pagamento direto ao fornecedor deve ter comprovante marcado como COMPROVADO.
+
+Formas de pagamento – regras de registro e conciliação
+PIX
+
+Campos: Chave/E2E, data/hora, banco, valor recebido.
+
+Conciliação: casar por valor + data ±1 dia + E2E.
+
+Observação: recepção imediata; permitir troco/tarifa zero.
+
+Cartão
+
+Campos: Bandeira, NSU/Aut, Parcelas, MDR %/fixo, Liquidação (D+X), Gateway/Adquirente.
+
+Exibir Valor Bruto x Valor Líquido (após MDR).
+
+Conciliação: por arquivo da adquirente ou extrato D+X.
+
+Boleto
+
+Carteira: Santander ou Multicrédito (obrigatório).
+
+Campos: Linha digitável, Nosso Número, Tarifa, Status (EMITIDO/REGISTRADO/BAIXADO/PROTESTADO/LIQUIDADO).
+
+Conciliação: via retorno bancário (CNAB) ou import CSV; baixa automática quando liquidado.
+
+Observação: mostrar tarifa e líquido para caixa.
+
+Cada parcela guarda seu método; permitir mistura (ex.: entrada via PIX, saldo no cartão).
+
+Cálculo do Saldo em Aberto (Agência)
+
+A receber (cliente + comissões de fornecedor) = Σ Recebíveis da agência (Cliente→Agência + Fornecedor→Agência) pendentes
+
+A pagar (fornecedores) = Σ Pagáveis pendentes
+
+Saldo em Aberto (Geral da Agência) = A receber – A pagar
+
+Não incluir valores Cliente→Fornecedor (Direto) no saldo da agência (apenas informativo)

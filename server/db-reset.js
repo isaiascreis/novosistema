@@ -175,6 +175,12 @@ const resetDatabase = async () => {
         anexos JSONB,
         observacoes TEXT,
         
+        forma_liquidacao VARCHAR(50) DEFAULT 'via_agencia' CHECK (forma_liquidacao IN ('via_agencia', 'direto', 'misto')),
+        origem_comissao VARCHAR(50) DEFAULT 'fornecedor' CHECK (origem_comissao IN ('cliente', 'fornecedor')),
+        percentual_misto DECIMAL(5,2),
+        valor_agencia_misto DECIMAL(10,2),
+        valor_direto_misto DECIMAL(10,2),
+        
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
@@ -232,15 +238,51 @@ const resetDatabase = async () => {
       CREATE TABLE parcelas (
         id SERIAL PRIMARY KEY,
         venda_pagamento_id INTEGER REFERENCES venda_pagamentos(id) ON DELETE CASCADE,
+        venda_id INTEGER REFERENCES vendas(id),
+        venda_item_id INTEGER REFERENCES venda_itens(id),
+        pessoa_origem_id INTEGER REFERENCES pessoas(id),
+        pessoa_destino_id INTEGER REFERENCES pessoas(id),
+        fornecedor_id INTEGER REFERENCES fornecedores(id),
+        
+        tipo_origem VARCHAR(50) DEFAULT 'cliente_agencia' CHECK (tipo_origem IN ('cliente_agencia', 'agencia_fornecedor', 'fornecedor_agencia', 'cliente_fornecedor')),
         numero_parcela INTEGER,
         tipo VARCHAR(50) DEFAULT 'parcela',
-        valor DECIMAL(10,2),
+        
+        valor_bruto DECIMAL(10,2),
+        valor_taxas DECIMAL(10,2) DEFAULT 0,
+        valor_liquido DECIMAL(10,2),
+        
         data_vencimento DATE,
         data_pagamento DATE,
         status VARCHAR(50) DEFAULT 'pendente',
-        forma_recebimento VARCHAR(100),
+        
+        forma_pagamento VARCHAR(100),
+        conta_caixa VARCHAR(100),
+        
+        pix_chave VARCHAR(255),
+        pix_e2e VARCHAR(255),
+        pix_banco VARCHAR(100),
+        
+        cartao_bandeira VARCHAR(50),
+        cartao_nsu VARCHAR(100),
+        cartao_mdr_percentual DECIMAL(5,2),
+        cartao_mdr_valor DECIMAL(10,2),
+        cartao_parcelas INTEGER,
+        cartao_liquidacao_dias INTEGER,
+        cartao_gateway VARCHAR(100),
+        
+        boleto_carteira VARCHAR(50),
+        boleto_linha_digitavel VARCHAR(255),
+        boleto_nosso_numero VARCHAR(100),
+        boleto_tarifa DECIMAL(10,2),
+        boleto_status VARCHAR(50),
+        
         comprovante_path VARCHAR(255),
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        comprovante_anexado BOOLEAN DEFAULT false,
+        observacoes TEXT,
+        
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
 
@@ -266,10 +308,12 @@ const resetDatabase = async () => {
         parcela_id INTEGER REFERENCES parcelas(id),
         vendedor_id INTEGER REFERENCES vendedores(id),
         tipo VARCHAR(50) DEFAULT 'recebimento',
+        tipo_origem VARCHAR(50) DEFAULT 'cliente_agencia' CHECK (tipo_origem IN ('cliente_agencia', 'agencia_fornecedor', 'fornecedor_agencia', 'cliente_fornecedor')),
         valor DECIMAL(10,2),
         data_vencimento DATE,
         data_recebimento DATE,
         status VARCHAR(50) DEFAULT 'pendente',
+        comprovante_anexado BOOLEAN DEFAULT false,
         observacao TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
@@ -279,12 +323,15 @@ const resetDatabase = async () => {
       CREATE TABLE contas_pagar (
         id SERIAL PRIMARY KEY,
         venda_id INTEGER REFERENCES vendas(id),
+        parcela_id INTEGER REFERENCES parcelas(id),
         fornecedor_id INTEGER REFERENCES fornecedores(id),
         venda_item_id INTEGER REFERENCES venda_itens(id),
+        tipo_origem VARCHAR(50) DEFAULT 'agencia_fornecedor' CHECK (tipo_origem IN ('cliente_agencia', 'agencia_fornecedor', 'fornecedor_agencia', 'cliente_fornecedor')),
         valor DECIMAL(10,2),
         data_vencimento DATE,
         data_pagamento DATE,
         status VARCHAR(50) DEFAULT 'pendente',
+        comprovante_anexado BOOLEAN DEFAULT false,
         descricao TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );

@@ -27,11 +27,27 @@ const resetDatabase = async () => {
     await client.query(`DROP TABLE IF EXISTS pessoas CASCADE`);
     await client.query(`DROP TABLE IF EXISTS passageiros CASCADE`);
     await client.query(`DROP TABLE IF EXISTS clientes CASCADE`);
+    await client.query(`DROP TABLE IF EXISTS usuarios CASCADE`);
     await client.query(`DROP TABLE IF EXISTS vendedores CASCADE`);
     await client.query(`DROP TABLE IF EXISTS canais_venda CASCADE`);
     await client.query(`DROP TABLE IF EXISTS moedas CASCADE`);
 
     console.log('✅ Tabelas antigas removidas com sucesso!');
+
+    await client.query(`
+      CREATE TABLE usuarios (
+        id SERIAL PRIMARY KEY,
+        nome VARCHAR(255) NOT NULL,
+        cargo VARCHAR(50) NOT NULL CHECK (cargo IN ('vendedor', 'supervisor', 'gerente', 'diretor', 'analista', 'assistente', 'outro')),
+        email VARCHAR(255),
+        telefone VARCHAR(50),
+        cpf VARCHAR(14),
+        comissao_percentual DECIMAL(5,2) DEFAULT 0,
+        ativo BOOLEAN DEFAULT true,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
 
     await client.query(`
       CREATE TABLE vendedores (
@@ -368,8 +384,7 @@ const resetDatabase = async () => {
       CREATE TABLE venda_comissoes (
         id SERIAL PRIMARY KEY,
         venda_id INTEGER REFERENCES vendas(id) ON DELETE CASCADE,
-        beneficiario_id INTEGER REFERENCES pessoas(id),
-        tipo_beneficiario VARCHAR(50) DEFAULT 'vendedor' CHECK (tipo_beneficiario IN ('vendedor', 'supervisor', 'outro')),
+        usuario_id INTEGER REFERENCES usuarios(id),
         tipo_valor VARCHAR(20) DEFAULT 'percentual' CHECK (tipo_valor IN ('fixo', 'percentual')),
         valor_fixo DECIMAL(10,2),
         valor_percentual DECIMAL(5,2),
@@ -388,7 +403,7 @@ const resetDatabase = async () => {
     `);
 
     await client.query(`
-      CREATE INDEX idx_venda_comissoes_beneficiario ON venda_comissoes(beneficiario_id);
+      CREATE INDEX idx_venda_comissoes_usuario ON venda_comissoes(usuario_id);
     `);
 
     await client.query(`
@@ -419,6 +434,14 @@ const resetDatabase = async () => {
         ('Cartão de Débito', 'a_vista', 1.99, 0, false, 1),
         ('Boleto', 'a_vista', 0, 3.50, false, 1),
         ('Transferência Bancária', 'a_vista', 0, 0, false, 1);
+    `);
+
+    await client.query(`
+      INSERT INTO usuarios (nome, cargo, email, telefone, comissao_percentual) 
+      VALUES 
+        ('João Silva', 'vendedor', 'joao.silva@agencia.com', '(11) 98765-4321', 5.00),
+        ('Maria Santos', 'supervisor', 'maria.santos@agencia.com', '(11) 98765-1234', 3.00),
+        ('Pedro Costa', 'gerente', 'pedro.costa@agencia.com', '(11) 98765-5678', 2.00);
     `);
 
     await client.query(`

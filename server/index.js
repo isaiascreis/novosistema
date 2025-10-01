@@ -16,6 +16,7 @@ const fornecedoresRoutes = require('./routes/fornecedores');
 const pagamentosRoutes = require('./routes/pagamentos');
 const documentosRoutes = require('./routes/documentos');
 const vendedoresRoutes = require('./routes/vendedores');
+const usuariosRoutes = require('./routes/usuarios');
 const canaisRoutes = require('./routes/canais');
 const moedasRoutes = require('./routes/moedas');
 
@@ -25,6 +26,7 @@ app.use('/api/fornecedores', fornecedoresRoutes);
 app.use('/api/pagamentos', pagamentosRoutes);
 app.use('/api/documentos', documentosRoutes);
 app.use('/api/vendedores', vendedoresRoutes);
+app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/canais', canaisRoutes);
 app.use('/api/moedas', moedasRoutes);
 

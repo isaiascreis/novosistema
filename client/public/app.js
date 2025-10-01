@@ -1783,6 +1783,90 @@ function abrirModalPagamento(tipo, conta) {
   document.getElementById('modal-pagamento').style.display = 'flex';
 }
 
+window.abrirModalNovoLancamento = function() {
+  if (!vendaAtualId) {
+    alert('Erro: Nenhuma venda selecionada');
+    return;
+  }
+  
+  document.getElementById('novo-tipo-lancamento').value = '';
+  document.getElementById('novo-descricao').value = '';
+  document.getElementById('novo-valor').value = '';
+  document.getElementById('novo-vencimento').value = '';
+  document.getElementById('novo-tipo-origem').value = '';
+  document.getElementById('novo-tipo-recebimento').value = 'recebimento';
+  document.getElementById('novo-observacao').value = '';
+  
+  document.getElementById('campos-receber').style.display = 'none';
+  
+  document.getElementById('modal-novo-lancamento').style.display = 'flex';
+};
+
+function atualizarCamposNovoLancamento() {
+  const tipo = document.getElementById('novo-tipo-lancamento').value;
+  
+  if (tipo === 'receber') {
+    document.getElementById('campos-receber').style.display = 'block';
+  } else {
+    document.getElementById('campos-receber').style.display = 'none';
+  }
+}
+
+document.getElementById('novo-lancamento-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const tipo = document.getElementById('novo-tipo-lancamento').value;
+  const descricao = document.getElementById('novo-descricao').value;
+  const valor = parseFloat(document.getElementById('novo-valor').value);
+  const vencimento = document.getElementById('novo-vencimento').value;
+  const tipoOrigem = document.getElementById('novo-tipo-origem').value;
+  const observacao = document.getElementById('novo-observacao').value;
+  
+  if (!vendaAtualId) {
+    alert('Erro: Nenhuma venda selecionada');
+    return;
+  }
+  
+  const body = {
+    venda_id: vendaAtualId,
+    tipo_origem: tipoOrigem,
+    valor: valor,
+    data_vencimento: vencimento,
+    descricao: descricao,
+    observacao: observacao,
+    status: 'pendente'
+  };
+  
+  let endpoint = '';
+  
+  if (tipo === 'receber') {
+    const tipoRecebimento = document.getElementById('novo-tipo-recebimento').value;
+    body.tipo = tipoRecebimento;
+    endpoint = '/api/vendas/contas-receber';
+  } else if (tipo === 'pagar') {
+    endpoint = '/api/vendas/contas-pagar';
+  }
+  
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    
+    if (response.ok) {
+      alert('Lançamento criado com sucesso!');
+      fecharModal('modal-novo-lancamento');
+      carregarLancamentosVenda();
+    } else {
+      const error = await response.json();
+      alert(`Erro ao criar lançamento: ${error.error}`);
+    }
+  } catch (error) {
+    alert(`Erro ao criar lançamento: ${error.message}`);
+  }
+});
+
 document.getElementById('pagamento-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   
@@ -2103,7 +2187,7 @@ window.carregarLancamentosVenda = async function() {
     });
     
     if (receber.length === 0 && pagar.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" style="padding: 24px; text-align: center; color: #718096;">Nenhum lançamento financeiro encontrado. A venda precisa estar confirmada para gerar lançamentos.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="padding: 24px; text-align: center; color: #718096;">Nenhum lançamento financeiro encontrado. Clique no botão "+ Novo Lançamento" para criar.</td></tr>';
     }
     
     const saldo = totalReceber - totalPagar;

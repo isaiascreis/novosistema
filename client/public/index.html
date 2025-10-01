@@ -1127,6 +1127,73 @@
     </div>
   </div>
 
+  <!-- Modal Novo Lançamento -->
+  <div id="modal-novo-lancamento" class="modal">
+    <div class="modal-content" style="max-width: 700px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Novo Lançamento Financeiro</h2>
+        <span class="close" onclick="fecharModal('modal-novo-lancamento')">&times;</span>
+      </div>
+      <form id="novo-lancamento-form">
+        <div class="form-group">
+          <label>Tipo de Lançamento *</label>
+          <select id="novo-tipo-lancamento" onchange="atualizarCamposNovoLancamento()" required>
+            <option value="">Selecione...</option>
+            <option value="receber">Conta a Receber</option>
+            <option value="pagar">Conta a Pagar</option>
+          </select>
+        </div>
+
+        <div class="grid">
+          <div class="form-group">
+            <label>Descrição *</label>
+            <input type="text" id="novo-descricao" required placeholder="Ex: Cliente → Agência: Hotel XYZ">
+          </div>
+          <div class="form-group">
+            <label>Valor (R$) *</label>
+            <input type="number" id="novo-valor" step="0.01" min="0.01" required placeholder="0.00">
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="form-group">
+            <label>Data de Vencimento *</label>
+            <input type="date" id="novo-vencimento" required>
+          </div>
+          <div class="form-group">
+            <label>Tipo de Fluxo *</label>
+            <select id="novo-tipo-origem" required>
+              <option value="">Selecione...</option>
+              <option value="cliente_agencia">Cliente → Agência</option>
+              <option value="agencia_fornecedor">Agência → Fornecedor</option>
+              <option value="fornecedor_agencia">Fornecedor → Agência</option>
+              <option value="cliente_fornecedor">Cliente → Fornecedor</option>
+              <option value="agencia_vendedor">Agência → Vendedor</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="campos-receber" style="display: none;">
+          <div class="form-group">
+            <label>Tipo de Recebimento</label>
+            <select id="novo-tipo-recebimento">
+              <option value="recebimento">Recebimento</option>
+              <option value="comissao">Comissão</option>
+              <option value="informativo">Informativo</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Observação</label>
+          <textarea id="novo-observacao" rows="2" placeholder="Informações adicionais"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Criar Lançamento</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Lançamento de Pagamento -->
   <div id="modal-pagamento" class="modal">
     <div class="modal-content" style="max-width: 600px;">
@@ -1266,7 +1333,7 @@
             <button onclick="confirmarVenda()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
               ✓ Confirmar Venda
             </button>
-            <p style="margin-top: 8px; font-size: 14px; color: #718096;">Confirmar a venda irá gerar automaticamente os lançamentos financeiros.</p>
+            <p style="margin-top: 8px; font-size: 14px; color: #718096;">Após confirmar, você pode criar os lançamentos financeiros manualmente na aba "Lançamentos Financeiros".</p>
           </div>
           <div id="conteudo-info"></div>
         </div>
@@ -1282,12 +1349,9 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
               <h3 style="font-size: 16px; font-weight: 600; color: #2d3748;">Pagamentos</h3>
               <div style="display: flex; gap: 12px; align-items: center;">
-                <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #4a5568;">
-                  <input type="checkbox" id="mostrar-excluidos" onchange="carregarLancamentosVenda()" style="width: 16px; height: 16px;">
-                  Mostrar Excluídos
-                </label>
-                <button class="btn btn-sm" onclick="editarLancamento()" style="padding: 6px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px;">✏️ Editar</button>
-                <button class="btn btn-sm" onclick="excluirLancamento()" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px;">🗑️ Excluir</button>
+                <button onclick="abrirModalNovoLancamento()" style="padding: 8px 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                  <span style="font-size: 18px;">+</span> Novo Lançamento
+                </button>
               </div>
             </div>
             

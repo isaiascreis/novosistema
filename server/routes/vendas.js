@@ -526,4 +526,100 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
   }
 });
 
+router.post('/contas-receber', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const {
+      venda_id,
+      tipo,
+      tipo_origem,
+      valor,
+      data_vencimento,
+      descricao,
+      observacao,
+      status
+    } = req.body;
+
+    if (!venda_id || !tipo_origem || !valor || !data_vencimento) {
+      return res.status(400).json({ error: 'Campos obrigatórios faltando' });
+    }
+
+    const result = await client.query(
+      `INSERT INTO contas_receber 
+        (venda_id, tipo, tipo_origem, valor, data_vencimento, descricao, observacao, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING *`,
+      [
+        venda_id,
+        tipo || 'recebimento',
+        tipo_origem,
+        valor,
+        data_vencimento,
+        descricao || '',
+        observacao || null,
+        status || 'pendente'
+      ]
+    );
+
+    await client.query('COMMIT');
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
+router.post('/contas-pagar', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const {
+      venda_id,
+      fornecedor_id,
+      vendedor_id,
+      tipo_origem,
+      valor,
+      data_vencimento,
+      descricao,
+      observacao,
+      status
+    } = req.body;
+
+    if (!venda_id || !tipo_origem || !valor || !data_vencimento) {
+      return res.status(400).json({ error: 'Campos obrigatórios faltando' });
+    }
+
+    const result = await client.query(
+      `INSERT INTO contas_pagar 
+        (venda_id, fornecedor_id, vendedor_id, tipo_origem, valor, data_vencimento, descricao, observacao, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING *`,
+      [
+        venda_id,
+        fornecedor_id || null,
+        vendedor_id || null,
+        tipo_origem,
+        valor,
+        data_vencimento,
+        descricao || '',
+        observacao || null,
+        status || 'pendente'
+      ]
+    );
+
+    await client.query('COMMIT');
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = router;

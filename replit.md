@@ -2,6 +2,8 @@
 
 This ERP system is tailored for travel agencies, primarily focusing on the "Módulo de Vendas" (Sales Module). It manages the entire sales lifecycle, encompassing client and supplier management, passenger details, payment processing, and document generation. The system is a full-stack web application designed to handle travel package sales, including multi-item sales, passenger assignments, installment payments, and PDF document creation. Its business vision is to streamline travel sales operations, enhancing efficiency and accuracy for travel agencies.
 
+**Recent Additions (October 2025):** Comprehensive financial liquidation system with three scenarios (Via Agência, Direto, Misto), detailed payment method metadata (PIX/Cartão/Boleto), and per-item liquidation configuration.
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -21,7 +23,12 @@ Preferred communication style: Simple, everyday language.
 **Key Design Decisions:**
 - **Transaction Management:** Critical operations use database transactions for data consistency.
 - **Automated Calculations:** Sales totals, markup, fees, and discounts are calculated automatically.
-- **Financial Integration:** Automatically generates accounts receivable and payable based on the sales workflow.
+- **Financial Integration:** Automatically generates accounts receivable and payable based on the sales workflow and liquidation scenarios.
+- **Liquidation Scenarios:** Three payment flows per item:
+  1. **Via Agência:** Cliente → Agência → Fornecedor (agency intermediates all payments)
+  2. **Direto:** Cliente → Fornecedor directly (agency receives commission only)
+  3. **Misto:** Split payment (partial via agency, partial direct)
+- **Zero-Value Preservation:** All numeric inputs use Number.isNaN() checks to correctly handle legitimate zero values (0%, 0.00).
 - **Status Workflow:** Implements a state machine for the sales lifecycle (Quotation → Proposal Sent → Order → Confirmed → In Travel → Completed → Canceled/Refunded).
 - **Validation:** Utilizes `express-validator` for robust input validation.
 - **Error Handling:** Centralized error responses with appropriate HTTP status codes.
@@ -30,7 +37,7 @@ Preferred communication style: Simple, everyday language.
 
 **Database:** PostgreSQL, accessed via the `pg` driver with connection pooling. The schema is normalized and relational, supporting complex travel sales scenarios.
 
-**Core Tables:** Key tables include `clientes`, `passageiros`, `fornecedores`, `vendas`, `venda_itens`, `venda_passageiros`, `venda_status_historico`, `venda_pagamentos`, `formas_pagamento`, `parcelas`, `documentos`, `contas_receber`, and `contas_pagar`. This design supports multiple items, passengers, and flexible payment structures.
+**Core Tables:** Key tables include `clientes`, `passageiros`, `fornecedores`, `vendas`, `venda_itens` (with liquidation config: forma_liquidacao, origem_comissao, percentual_misto, valor_agencia_misto, valor_direto_misto), `venda_passageiros`, `venda_status_historico`, `venda_pagamentos`, `formas_pagamento`, `parcelas` (with detailed payment metadata), `documentos`, `contas_receber`, and `contas_pagar`. This design supports multiple items, passengers, flexible payment structures, and three liquidation scenarios with split payments.
 
 # External Dependencies
 

@@ -197,8 +197,9 @@ router.post('/', [
             nome_hotel, data_checkin, data_checkout, regime_hospedagem, tipo_apto, rooming_list,
             tipo_terrestre, origem, destino, data_servico, hora_servico,
             tipo_ingresso, local_experiencia, data_ingresso,
-            tipo_taxa
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33)`,
+            tipo_taxa,
+            forma_liquidacao, origem_comissao, percentual_misto, valor_agencia_misto, valor_direto_misto
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38)`,
           [
             vendaId, item.tipo_servico, item.descricao, item.fornecedor_id, item.moeda_id || moeda_base_id || 1, quantidade,
             custoUnitario, margemPercentual.toFixed(2), precoVendaUnitario,
@@ -207,7 +208,9 @@ router.post('/', [
             item.nome_hotel, item.data_checkin, item.data_checkout, item.regime_hospedagem, item.tipo_apto, item.rooming_list,
             item.tipo_terrestre, item.origem, item.destino, item.data_servico, item.hora_servico,
             item.tipo_ingresso, item.local_experiencia, item.data_ingresso,
-            item.tipo_taxa
+            item.tipo_taxa,
+            item.forma_liquidacao || 'via_agencia', item.origem_comissao || 'fornecedor', 
+            item.percentual_misto, item.valor_agencia_misto, item.valor_direto_misto
           ]
         );
       }
@@ -286,63 +289,128 @@ router.put('/:id/status', [
 
     if (status === 'confirmada' && statusAnterior !== 'confirmada') {
       const contasExistentes = await client.query(
-        'SELECT id FROM contas_receber WHERE venda_id = $1 AND tipo = $2',
-        [req.params.id, 'recebimento']
+        'SELECT id FROM contas_receber WHERE venda_id = $1',
+        [req.params.id]
       );
 
       if (contasExistentes.rows.length === 0) {
-        const parcelas = await client.query(`
-          SELECT p.id, p.valor, p.data_vencimento, p.tipo
-          FROM parcelas p
-          INNER JOIN venda_pagamentos vp ON p.venda_pagamento_id = vp.id
-          WHERE vp.venda_id = $1
-        `, [req.params.id]);
-
-        if (parcelas.rows.length > 0) {
-          for (const parcela of parcelas.rows) {
-            await client.query(
-              `INSERT INTO contas_receber (venda_id, parcela_id, tipo, valor, data_vencimento, status)
-               VALUES ($1, $2, $3, $4, $5, $6)`,
-              [req.params.id, parcela.id, 'recebimento', parcela.valor, parcela.data_vencimento, 'pendente']
-            );
-          }
-        } else {
-          const venda = await client.query('SELECT total_venda, data_viagem FROM vendas WHERE id = $1', [req.params.id]);
-          await client.query(
-            `INSERT INTO contas_receber (venda_id, tipo, valor, data_vencimento, status)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [req.params.id, 'recebimento', venda.rows[0].total_venda, venda.rows[0].data_viagem, 'pendente']
-          );
-        }
-
-        if (vendedorId) {
-          const vendedor = await client.query('SELECT comissao_percentual FROM vendedores WHERE id = $1', [vendedorId]);
-          const venda = await client.query('SELECT total_venda, data_viagem FROM vendas WHERE id = $1', [req.params.id]);
-          
-          if (vendedor.rows.length > 0 && vendedor.rows[0].comissao_percentual > 0) {
-            const valorComissao = venda.rows[0].total_venda * (vendedor.rows[0].comissao_percentual / 100);
-            await client.query(
-              `INSERT INTO contas_receber (venda_id, vendedor_id, tipo, valor, data_vencimento, status, observacao)
-               VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-              [req.params.id, vendedorId, 'comissao', valorComissao, venda.rows[0].data_viagem, 'pendente', 'Comissão do vendedor']
-            );
-          }
-        }
+        const venda = await client.query('SELECT data_viagem FROM vendas WHERE id = $1', [req.params.id]);
+        const dataVencimento = venda.rows[0].data_viagem;
 
         const itens = await client.query(`
-          SELECT id, fornecedor_id, total_custo, descricao
+          SELECT id, fornecedor_id, total_venda, total_custo, descricao, comissao_fornecedor,
+                 forma_liquidacao, origem_comissao, percentual_misto, valor_agencia_misto, valor_direto_misto
           FROM venda_itens
           WHERE venda_id = $1 AND fornecedor_id IS NOT NULL
         `, [req.params.id]);
 
-        const venda = await client.query('SELECT data_viagem FROM vendas WHERE id = $1', [req.params.id]);
-        
         for (const item of itens.rows) {
-          await client.query(
-            `INSERT INTO contas_pagar (venda_id, fornecedor_id, venda_item_id, valor, data_vencimento, status, descricao)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [req.params.id, item.fornecedor_id, item.id, item.total_custo, venda.rows[0].data_viagem, 'pendente', item.descricao]
-          );
+          const formaLiquidacao = item.forma_liquidacao || 'via_agencia';
+          const origemComissao = item.origem_comissao || 'fornecedor';
+          const totalVenda = parseFloat(item.total_venda) || 0;
+          const totalCusto = parseFloat(item.total_custo) || 0;
+          const comissaoFornecedor = parseFloat(item.comissao_fornecedor) || 0;
+
+          if (formaLiquidacao === 'via_agencia') {
+            if (totalVenda > 0) {
+              await client.query(
+                `INSERT INTO contas_receber (venda_id, venda_item_id, tipo, tipo_origem, valor, data_vencimento, status, descricao)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [req.params.id, item.id, 'recebimento', 'cliente_agencia', totalVenda, dataVencimento, 'pendente', `Cliente → Agência: ${item.descricao}`]
+              );
+            }
+
+            if (totalCusto > 0) {
+              await client.query(
+                `INSERT INTO contas_pagar (venda_id, fornecedor_id, venda_item_id, tipo_origem, valor, data_vencimento, status, descricao)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [req.params.id, item.fornecedor_id, item.id, 'agencia_fornecedor', totalCusto, dataVencimento, 'pendente', `Agência → Fornecedor: ${item.descricao}`]
+              );
+            }
+
+          } else if (formaLiquidacao === 'direto') {
+            if (comissaoFornecedor > 0) {
+              if (origemComissao === 'cliente') {
+                await client.query(
+                  `INSERT INTO contas_receber (venda_id, venda_item_id, tipo, tipo_origem, valor, data_vencimento, status, descricao)
+                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                  [req.params.id, item.id, 'comissao', 'cliente_agencia', comissaoFornecedor, dataVencimento, 'pendente', `Comissão Cliente → Agência: ${item.descricao}`]
+                );
+              } else {
+                await client.query(
+                  `INSERT INTO contas_receber (venda_id, venda_item_id, tipo, tipo_origem, valor, data_vencimento, status, descricao)
+                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                  [req.params.id, item.id, 'comissao', 'fornecedor_agencia', comissaoFornecedor, dataVencimento, 'pendente', `Comissão Fornecedor → Agência: ${item.descricao}`]
+                );
+              }
+            }
+
+            if (totalVenda > 0) {
+              await client.query(
+                `INSERT INTO contas_receber (venda_id, venda_item_id, tipo, tipo_origem, valor, data_vencimento, status, descricao)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [req.params.id, item.id, 'informativo', 'cliente_fornecedor', totalVenda, dataVencimento, 'informativo', `Pagamento Direto Cliente → Fornecedor: ${item.descricao}`]
+              );
+            }
+
+          } else if (formaLiquidacao === 'misto') {
+            const valorAgencia = parseFloat(item.valor_agencia_misto) || 0;
+            const valorDireto = parseFloat(item.valor_direto_misto) || 0;
+            const percentual = parseFloat(item.percentual_misto) || 0;
+
+            if (valorAgencia > 0) {
+              await client.query(
+                `INSERT INTO contas_receber (venda_id, venda_item_id, tipo, tipo_origem, valor, data_vencimento, status, descricao)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [req.params.id, item.id, 'recebimento', 'cliente_agencia', valorAgencia, dataVencimento, 'pendente', `Cliente → Agência (${percentual}%): ${item.descricao}`]
+              );
+
+              const custoProRata = totalCusto * (percentual / 100);
+              if (custoProRata > 0) {
+                await client.query(
+                  `INSERT INTO contas_pagar (venda_id, fornecedor_id, venda_item_id, tipo_origem, valor, data_vencimento, status, descricao)
+                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                  [req.params.id, item.fornecedor_id, item.id, 'agencia_fornecedor', custoProRata, dataVencimento, 'pendente', `Agência → Fornecedor (${percentual}%): ${item.descricao}`]
+                );
+              }
+            }
+
+            if (valorDireto > 0) {
+              await client.query(
+                `INSERT INTO contas_receber (venda_id, venda_item_id, tipo, tipo_origem, valor, data_vencimento, status, descricao)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [req.params.id, item.id, 'informativo', 'cliente_fornecedor', valorDireto, dataVencimento, 'informativo', `Pagamento Direto Cliente → Fornecedor (${100 - percentual}%): ${item.descricao}`]
+              );
+            }
+
+            if (origemComissao === 'cliente' && comissaoFornecedor > 0) {
+              await client.query(
+                `INSERT INTO contas_receber (venda_id, venda_item_id, tipo, tipo_origem, valor, data_vencimento, status, descricao)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [req.params.id, item.id, 'comissao', 'cliente_agencia', comissaoFornecedor, dataVencimento, 'pendente', `Comissão Cliente → Agência: ${item.descricao}`]
+              );
+            } else if (origemComissao === 'fornecedor' && comissaoFornecedor > 0) {
+              await client.query(
+                `INSERT INTO contas_receber (venda_id, venda_item_id, tipo, tipo_origem, valor, data_vencimento, status, descricao)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [req.params.id, item.id, 'comissao', 'fornecedor_agencia', comissaoFornecedor, dataVencimento, 'pendente', `Comissão Fornecedor → Agência: ${item.descricao}`]
+              );
+            }
+          }
+        }
+
+        if (vendedorId) {
+          const vendedor = await client.query('SELECT comissao_percentual FROM vendedores WHERE id = $1', [vendedorId]);
+          const vendaTotal = await client.query('SELECT total_venda FROM vendas WHERE id = $1', [req.params.id]);
+          
+          if (vendedor.rows.length > 0 && vendedor.rows[0].comissao_percentual > 0) {
+            const valorComissao = vendaTotal.rows[0].total_venda * (vendedor.rows[0].comissao_percentual / 100);
+            await client.query(
+              `INSERT INTO contas_pagar (venda_id, vendedor_id, tipo_origem, valor, data_vencimento, status, descricao)
+               VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+              [req.params.id, vendedorId, 'agencia_vendedor', valorComissao, dataVencimento, 'pendente', 'Comissão do vendedor']
+            );
+          }
         }
       }
     }

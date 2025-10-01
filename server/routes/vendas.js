@@ -622,4 +622,73 @@ router.post('/contas-pagar', async (req, res) => {
   }
 });
 
+router.post('/lancamentos', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const {
+      venda_id,
+      tipo_pagamento,
+      fornecedor_id,
+      valor,
+      valor_liquidado,
+      data_vencimento,
+      data_pagamento,
+      descricao,
+      observacao
+    } = req.body;
+
+    if (!venda_id || !tipo_pagamento || !valor || !data_vencimento) {
+      return res.status(400).json({ error: 'Campos obrigatórios faltando' });
+    }
+
+    if (tipo_pagamento === 'fornecedor' && !fornecedor_id) {
+      return res.status(400).json({ error: 'Fornecedor é obrigatório para pagamentos a fornecedores' });
+    }
+
+    const valorLiq = parseFloat(valor_liquidado) || 0;
+    const valorTotal = parseFloat(valor);
+    const valorAb = valorTotal - valorLiq;
+    
+    let status;
+    if (valorLiq >= valorTotal) {
+      status = 'pago';
+    } else if (valorLiq > 0) {
+      status = 'parcial';
+    } else {
+      status = 'pendente';
+    }
+
+    const result = await client.query(
+      `INSERT INTO contas_pagar 
+        (venda_id, fornecedor_id, tipo_origem, valor, data_vencimento, data_pagamento, descricao, observacao, status, comprovante_anexado, valor_liquidado, valor_aberto)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+       RETURNING *`,
+      [
+        venda_id,
+        tipo_pagamento === 'fornecedor' ? fornecedor_id : null,
+        tipo_pagamento,
+        valorTotal,
+        data_vencimento,
+        data_pagamento || null,
+        descricao || '',
+        observacao || null,
+        status,
+        false,
+        valorLiq,
+        valorAb
+      ]
+    );
+
+    await client.query('COMMIT');
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = router;

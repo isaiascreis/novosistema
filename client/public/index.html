@@ -1024,13 +1024,14 @@
                   <table id="tabela-lancamentos" style="width: 100%; border-collapse: collapse;">
                     <thead>
                       <tr style="background: #f7fafc; border-bottom: 2px solid #e2e8f0;">
-                        <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Fluxo</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Tipo</th>
                         <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Descrição</th>
                         <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Vencimento</th>
-                        <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Receb./Pgto.</th>
+                        <th style="padding: 12px; text-align: right; font-weight: 600; color: #4a5568; font-size: 13px;">Valor Total</th>
+                        <th style="padding: 12px; text-align: right; font-weight: 600; color: #4a5568; font-size: 13px;">Liquidado</th>
+                        <th style="padding: 12px; text-align: right; font-weight: 600; color: #4a5568; font-size: 13px;">Em Aberto</th>
                         <th style="padding: 12px; text-align: left; font-weight: 600; color: #4a5568; font-size: 13px;">Status</th>
-                        <th style="padding: 12px; text-align: right; font-weight: 600; color: #4a5568; font-size: 13px;">Valor</th>
-                        <th style="padding: 12px; text-align: center; font-weight: 600; color: #4a5568; font-size: 13px;">Ação</th>
+                        <th style="padding: 12px; text-align: center; font-weight: 600; color: #4a5568; font-size: 13px;">Comprovante</th>
                       </tr>
                     </thead>
                     <tbody id="tbody-lancamentos">
@@ -1219,23 +1220,25 @@
       </div>
       <form id="novo-lancamento-form">
         <div class="form-group">
-          <label>Tipo de Lançamento *</label>
-          <select id="novo-tipo-lancamento" onchange="atualizarCamposNovoLancamento()" required>
+          <label>Tipo de Pagamento *</label>
+          <select id="novo-tipo-pagamento" onchange="atualizarCamposFornecedor()" required>
             <option value="">Selecione...</option>
-            <option value="receber">Conta a Receber</option>
-            <option value="pagar">Conta a Pagar</option>
+            <option value="agencia">Pagamento para Agência</option>
+            <option value="fornecedor">Pagamento para Fornecedor</option>
           </select>
         </div>
 
-        <div class="grid">
-          <div class="form-group">
-            <label>Descrição *</label>
-            <input type="text" id="novo-descricao" required placeholder="Ex: Cliente → Agência: Hotel XYZ">
-          </div>
-          <div class="form-group">
-            <label>Valor (R$) *</label>
-            <input type="number" id="novo-valor" step="0.01" min="0.01" required placeholder="0.00">
-          </div>
+        <div id="campo-fornecedor" class="form-group" style="display: none;">
+          <label>Fornecedor *</label>
+          <select id="novo-fornecedor">
+            <option value="">Selecione o fornecedor...</option>
+          </select>
+          <small style="color: #718096; font-size: 12px;">Apenas fornecedores com itens nesta venda</small>
+        </div>
+
+        <div class="form-group">
+          <label>Descrição *</label>
+          <input type="text" id="novo-descricao" required placeholder="Ex: Pagamento Hotel XYZ">
         </div>
 
         <div class="grid">
@@ -1244,27 +1247,26 @@
             <input type="date" id="novo-vencimento" required>
           </div>
           <div class="form-group">
-            <label>Tipo de Fluxo *</label>
-            <select id="novo-tipo-origem" required>
-              <option value="">Selecione...</option>
-              <option value="cliente_agencia">Cliente → Agência</option>
-              <option value="agencia_fornecedor">Agência → Fornecedor</option>
-              <option value="fornecedor_agencia">Fornecedor → Agência</option>
-              <option value="cliente_fornecedor">Cliente → Fornecedor</option>
-              <option value="agencia_vendedor">Agência → Vendedor</option>
-            </select>
+            <label>Valor Total (R$) *</label>
+            <input type="number" id="novo-valor" step="0.01" min="0.01" required placeholder="0.00" onchange="calcularValorAberto()">
           </div>
         </div>
 
-        <div id="campos-receber" style="display: none;">
+        <div class="grid">
           <div class="form-group">
-            <label>Tipo de Recebimento</label>
-            <select id="novo-tipo-recebimento">
-              <option value="recebimento">Recebimento</option>
-              <option value="comissao">Comissão</option>
-              <option value="informativo">Informativo</option>
-            </select>
+            <label>Valor Liquidado (R$)</label>
+            <input type="number" id="novo-valor-liquidado" step="0.01" min="0" value="0" placeholder="0.00" onchange="calcularValorAberto()">
           </div>
+          <div class="form-group">
+            <label>Valor em Aberto (R$)</label>
+            <input type="number" id="novo-valor-aberto" step="0.01" min="0" readonly placeholder="0.00" style="background: #f7fafc;">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Data do Pagamento</label>
+          <input type="date" id="novo-data-pagamento">
+          <small style="color: #718096; font-size: 12px;">Preencha quando o pagamento for efetuado</small>
         </div>
 
         <div class="form-group">

@@ -1783,72 +1783,114 @@ function abrirModalPagamento(tipo, conta) {
   document.getElementById('modal-pagamento').style.display = 'flex';
 }
 
-window.abrirModalNovoLancamento = function() {
+window.abrirModalNovoLancamento = async function() {
   if (!vendaAtualId) {
     alert('Erro: Nenhuma venda selecionada');
     return;
   }
   
-  document.getElementById('novo-tipo-lancamento').value = '';
+  document.getElementById('novo-tipo-pagamento').value = '';
   document.getElementById('novo-descricao').value = '';
   document.getElementById('novo-valor').value = '';
+  document.getElementById('novo-valor-liquidado').value = '0';
+  document.getElementById('novo-valor-aberto').value = '';
   document.getElementById('novo-vencimento').value = '';
-  document.getElementById('novo-tipo-origem').value = '';
-  document.getElementById('novo-tipo-recebimento').value = 'recebimento';
+  document.getElementById('novo-data-pagamento').value = '';
   document.getElementById('novo-observacao').value = '';
   
-  document.getElementById('campos-receber').style.display = 'none';
+  document.getElementById('campo-fornecedor').style.display = 'none';
+  
+  await carregarFornecedoresVenda();
   
   document.getElementById('modal-novo-lancamento').style.display = 'flex';
 };
 
-function atualizarCamposNovoLancamento() {
-  const tipo = document.getElementById('novo-tipo-lancamento').value;
-  
-  if (tipo === 'receber') {
-    document.getElementById('campos-receber').style.display = 'block';
-  } else {
-    document.getElementById('campos-receber').style.display = 'none';
+async function carregarFornecedoresVenda() {
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}`);
+    if (!response.ok) throw new Error('Erro ao carregar venda');
+    
+    const venda = await response.json();
+    const fornecedorSelect = document.getElementById('novo-fornecedor');
+    fornecedorSelect.innerHTML = '<option value="">Selecione o fornecedor...</option>';
+    
+    const fornecedoresUnicos = new Map();
+    if (venda.itens) {
+      venda.itens.forEach(item => {
+        if (item.fornecedor_id && item.fornecedor_nome) {
+          fornecedoresUnicos.set(item.fornecedor_id, item.fornecedor_nome);
+        }
+      });
+    }
+    
+    fornecedoresUnicos.forEach((nome, id) => {
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = nome;
+      fornecedorSelect.appendChild(option);
+    });
+  } catch (error) {
+    console.error('Erro ao carregar fornecedores:', error);
   }
 }
+
+window.calcularValorAberto = function() {
+  const valorTotal = parseFloat(document.getElementById('novo-valor').value) || 0;
+  const valorLiquidado = parseFloat(document.getElementById('novo-valor-liquidado').value) || 0;
+  const valorAberto = Math.max(0, valorTotal - valorLiquidado);
+  document.getElementById('novo-valor-aberto').value = valorAberto.toFixed(2);
+};
+
+window.atualizarCamposFornecedor = function() {
+  const tipo = document.getElementById('novo-tipo-pagamento').value;
+  const campoFornecedor = document.getElementById('campo-fornecedor');
+  
+  if (tipo === 'fornecedor') {
+    campoFornecedor.style.display = 'block';
+    document.getElementById('novo-fornecedor').required = true;
+  } else {
+    campoFornecedor.style.display = 'none';
+    document.getElementById('novo-fornecedor').required = false;
+  }
+};
+
 
 document.getElementById('novo-lancamento-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   
-  const tipo = document.getElementById('novo-tipo-lancamento').value;
+  const tipoPagamento = document.getElementById('novo-tipo-pagamento').value;
   const descricao = document.getElementById('novo-descricao').value;
   const valor = parseFloat(document.getElementById('novo-valor').value);
+  const valorLiquidado = parseFloat(document.getElementById('novo-valor-liquidado').value) || 0;
   const vencimento = document.getElementById('novo-vencimento').value;
-  const tipoOrigem = document.getElementById('novo-tipo-origem').value;
+  const dataPagamento = document.getElementById('novo-data-pagamento').value;
   const observacao = document.getElementById('novo-observacao').value;
+  const fornecedorId = document.getElementById('novo-fornecedor').value;
   
   if (!vendaAtualId) {
     alert('Erro: Nenhuma venda selecionada');
+    return;
+  }
+  
+  if (tipoPagamento === 'fornecedor' && !fornecedorId) {
+    alert('Selecione um fornecedor');
     return;
   }
   
   const body = {
     venda_id: vendaAtualId,
-    tipo_origem: tipoOrigem,
+    tipo_pagamento: tipoPagamento,
+    fornecedor_id: tipoPagamento === 'fornecedor' ? fornecedorId : null,
     valor: valor,
+    valor_liquidado: valorLiquidado,
     data_vencimento: vencimento,
+    data_pagamento: dataPagamento || null,
     descricao: descricao,
-    observacao: observacao,
-    status: 'pendente'
+    observacao: observacao
   };
   
-  let endpoint = '';
-  
-  if (tipo === 'receber') {
-    const tipoRecebimento = document.getElementById('novo-tipo-recebimento').value;
-    body.tipo = tipoRecebimento;
-    endpoint = '/api/vendas/contas-receber';
-  } else if (tipo === 'pagar') {
-    endpoint = '/api/vendas/contas-pagar';
-  }
-  
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch('/api/vendas/lancamentos', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
@@ -2155,27 +2197,26 @@ window.carregarLancamentosVenda = async function() {
       tr.style.borderBottom = '1px solid #e2e8f0';
       
       const statusBadge = getStatusBadge(p.status);
-      const metodoInfo = p.metodo_pagamento ? `<br><small style="color: #718096;">${getMetodoPagamentoLabel(p.metodo_pagamento)}</small>` : '';
-      const dataPagamento = p.data_pagamento ? new Date(p.data_pagamento).toLocaleDateString('pt-BR') : '-';
-      
-      const acaoBtn = p.status === 'pendente'
-        ? `<button onclick='abrirModalPagamento("pagar", ${JSON.stringify(p).replace(/'/g, "&apos;")})' style="padding: 4px 12px; background: #f56565; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">💳 Lançar</button>`
-        : '-';
+      const valorLiquidado = parseFloat(p.valor_liquidado || 0);
+      const valorAberto = parseFloat(p.valor_aberto || p.valor || 0);
+      const tipoLabel = p.tipo_origem === 'agencia' ? 'Agência' : (p.fornecedor_nome || 'Fornecedor');
+      const comprovante = p.comprovante_anexado ? '📎' : '-';
       
       tr.innerHTML = `
-        <td style="padding: 12px;">${getTipoOrigemLabel(p.tipo_origem)}</td>
+        <td style="padding: 12px;">${tipoLabel}</td>
         <td style="padding: 12px;">${p.descricao || '-'}</td>
         <td style="padding: 12px;">${p.data_vencimento ? new Date(p.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
-        <td style="padding: 12px;">${dataPagamento}</td>
-        <td style="padding: 12px;">${statusBadge}${metodoInfo}</td>
-        <td style="padding: 12px; text-align: right; font-weight: 600; color: #f56565;">- R$ ${parseFloat(p.valor || 0).toFixed(2)}</td>
-        <td style="padding: 12px; text-align: center;">${acaoBtn}</td>
+        <td style="padding: 12px; text-align: right; font-weight: 600;">R$ ${parseFloat(p.valor || 0).toFixed(2)}</td>
+        <td style="padding: 12px; text-align: right; color: #48bb78;">R$ ${valorLiquidado.toFixed(2)}</td>
+        <td style="padding: 12px; text-align: right; color: #f56565;">R$ ${valorAberto.toFixed(2)}</td>
+        <td style="padding: 12px;">${statusBadge}</td>
+        <td style="padding: 12px; text-align: center;">${comprovante}</td>
       `;
       tbody.appendChild(tr);
     });
     
     if (receber.length === 0 && pagar.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" style="padding: 24px; text-align: center; color: #718096;">Nenhum lançamento financeiro encontrado. Clique no botão "+ Novo Lançamento" para criar.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" style="padding: 24px; text-align: center; color: #718096;">Nenhum lançamento financeiro encontrado. Clique no botão "+ Novo Lançamento" para criar.</td></tr>';
     }
     
     const saldo = totalReceber - totalPagar;

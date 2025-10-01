@@ -196,18 +196,12 @@ function gerarFormularioItem(tipo) {
   const camposComuns = `
     <div class="modal-section">
       <div class="modal-section-title">📝 Dados do Serviço</div>
-      <div class="grid-2">
-        <div class="form-group">
-          <label>Fornecedor *</label>
-          <select id="item-fornecedor" required>
-            <option value="">Selecione o fornecedor</option>
-            ${fornecedores.map(f => `<option value="${f.id}">${f.nome}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Quantidade</label>
-          <input type="number" id="item-quantidade" value="1" min="1" onchange="calcularTotaisModal()">
-        </div>
+      <div class="form-group">
+        <label>Fornecedor *</label>
+        <select id="item-fornecedor" required>
+          <option value="">Selecione o fornecedor</option>
+          ${fornecedores.map(f => `<option value="${f.id}">${f.nome}</option>`).join('')}
+        </select>
       </div>
       <div class="form-group">
         <label>Descrição do Serviço *</label>
@@ -229,7 +223,7 @@ function gerarFormularioItem(tipo) {
           <input type="text" id="search-passageiros" placeholder="Buscar pessoa por nome..." oninput="filtrarPassageiros()">
         </div>
         <div class="form-group" style="margin-bottom: 0;">
-          <select id="item-passageiros" multiple style="min-height: 120px; border-color: #cbd5e0;" required>
+          <select id="item-passageiros" multiple style="min-height: 120px; border-color: #cbd5e0;" required onchange="calcularLucroModal()">
             ${pessoas.map(p => `<option value="${p.id}" class="passageiro-option">${p.nome}</option>`).join('')}
           </select>
           <small style="color: #718096; font-size: 12px; margin-top: 6px; display: block;">
@@ -242,38 +236,38 @@ function gerarFormularioItem(tipo) {
 
   const camposFinanceiros = `
     <div class="modal-section">
-      <div class="modal-section-title">💰 Fornecedor & Custos</div>
-      <div class="grid-3">
-        <div class="form-group">
-          <label>Moeda</label>
-          <select id="item-moeda">
-            ${moedas.map(m => `<option value="${m.id}" ${m.is_base ? 'selected' : ''}>${m.simbolo} ${m.codigo}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Custo Unitário *</label>
-          <input type="number" id="item-custo" step="0.01" min="0" required onchange="calcularTotaisModal()">
-        </div>
-        <div class="form-group">
-          <label>Comissão Fornecedor</label>
-          <input type="number" id="item-comissao-fornecedor" step="0.01" min="0" value="0" onchange="calcularTotaisModal()">
-        </div>
+      <div class="modal-section-title">💰 Valores (por pessoa)</div>
+      
+      <div class="form-group">
+        <label>Moeda</label>
+        <select id="item-moeda">
+          ${moedas.map(m => `<option value="${m.id}" ${m.is_base ? 'selected' : ''}>${m.simbolo} ${m.codigo}</option>`).join('')}
+        </select>
       </div>
-    </div>
 
-    <div class="modal-section">
-      <div class="modal-section-title">💵 Preço & Comissão</div>
       <div class="grid-2">
         <div class="form-group">
-          <label>Preço de Venda Unitário *</label>
-          <input type="number" id="item-preco" step="0.01" min="0" required onchange="calcularTotaisModal()">
+          <label>💸 Custo (pago ao fornecedor) *</label>
+          <input type="number" id="item-custo" step="0.01" min="0" required onchange="calcularLucroModal()" placeholder="0.00">
         </div>
         <div class="form-group">
-          <label>Total do Item</label>
-          <input type="text" id="item-total" readonly style="background: #f7fafc; font-weight: 600;">
+          <label>💵 Venda (cobrado do cliente) *</label>
+          <input type="number" id="item-preco" step="0.01" min="0" required onchange="calcularLucroModal()" placeholder="0.00">
         </div>
       </div>
-      <div id="alerta-margem"></div>
+
+      <div style="background: #f0fff4; border: 2px solid #48bb78; border-radius: 8px; padding: 16px; margin-top: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-weight: 600; color: #22543d; font-size: 15px;">💰 Lucro por pessoa:</span>
+          <span id="lucro-por-pessoa" style="font-size: 20px; font-weight: 700; color: #22543d;">R$ 0,00</span>
+        </div>
+        <div style="margin-top: 8px; font-size: 13px; color: #2d3748;">
+          <span style="font-weight: 500;">Total do item:</span>
+          <span id="item-total" style="font-weight: 600; margin-left: 8px;">R$ 0,00</span>
+        </div>
+      </div>
+      
+      <div id="alerta-margem" style="margin-top: 12px;"></div>
     </div>
 
     <div class="modal-section">
@@ -1017,40 +1011,53 @@ function gerarFormularioItem(tipo) {
   return camposComuns + camposEspecificos + camposFinanceiros;
 }
 
-window.calcularTotaisModal = function() {
-  const quantidade = parseFloat(document.getElementById('item-quantidade')?.value) || 1;
+window.calcularLucroModal = function() {
   const custo = parseFloat(document.getElementById('item-custo')?.value) || 0;
-  const preco = parseFloat(document.getElementById('item-preco')?.value) || 0;
-  const comissao = parseFloat(document.getElementById('item-comissao-fornecedor')?.value) || 0;
-
-  const totalCusto = custo * quantidade;
-  const totalVenda = preco * quantidade;
-  const totalComissao = comissao * quantidade;
-  const lucro = totalVenda - totalCusto - totalComissao;
-
+  const venda = parseFloat(document.getElementById('item-preco')?.value) || 0;
+  
+  const passageirosSelect = document.getElementById('item-passageiros');
+  const numPassageiros = passageirosSelect ? passageirosSelect.selectedOptions.length : 1;
+  
+  const lucroPorPessoa = venda - custo;
+  const totalItem = venda * numPassageiros;
+  
+  const lucroEl = document.getElementById('lucro-por-pessoa');
+  if (lucroEl) {
+    const cor = lucroPorPessoa >= 0 ? '#22543d' : '#742a2a';
+    const bg = lucroPorPessoa >= 0 ? '#f0fff4' : '#fff5f5';
+    lucroEl.textContent = `R$ ${lucroPorPessoa.toFixed(2).replace('.', ',')}`;
+    lucroEl.style.color = cor;
+    lucroEl.parentElement.parentElement.style.background = bg;
+    lucroEl.parentElement.parentElement.style.borderColor = lucroPorPessoa >= 0 ? '#48bb78' : '#fc8181';
+  }
+  
   const totalEl = document.getElementById('item-total');
   if (totalEl) {
-    totalEl.value = `R$ ${totalVenda.toFixed(2)}`;
+    totalEl.textContent = `R$ ${totalItem.toFixed(2).replace('.', ',')}`;
   }
-
+  
   const alertaEl = document.getElementById('alerta-margem');
   if (alertaEl) {
-    if (preco < custo) {
+    if (lucroPorPessoa < 0) {
       alertaEl.innerHTML = `
-        <div class="alerta-margem">
-          ⚠️ Atenção: O preço de venda é menor que o custo! Margem negativa.
+        <div style="background: #fff5f5; border-left: 4px solid #fc8181; padding: 12px; border-radius: 6px; color: #742a2a;">
+          <strong>⚠️ Atenção:</strong> O valor de venda é menor que o custo! Você terá prejuízo de R$ ${Math.abs(lucroPorPessoa).toFixed(2).replace('.', ',')} por pessoa.
         </div>
       `;
-    } else if (lucro < 0) {
+    } else if (lucroPorPessoa === 0) {
       alertaEl.innerHTML = `
-        <div class="alerta-margem">
-          ⚠️ Atenção: A comissão está deixando o lucro do item negativo!
+        <div style="background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px; border-radius: 6px; color: #78350f;">
+          <strong>💡 Informação:</strong> Este serviço está sendo vendido pelo preço de custo (sem lucro).
         </div>
       `;
     } else {
       alertaEl.innerHTML = '';
     }
   }
+};
+
+window.calcularTotaisModal = function() {
+  calcularLucroModal();
 };
 
 window.adicionarTrecho = function() {
@@ -1167,11 +1174,11 @@ window.salvarItem = function() {
     descricao: descricao,
     fornecedor_id: parseInt(fornecedorId),
     fornecedor_nome: fornecedores.find(f => f.id == fornecedorId)?.nome,
-    quantidade: parseInt(document.getElementById('item-quantidade').value),
+    quantidade: passageirosSelecionados.length,
     moeda_id: parseInt(document.getElementById('item-moeda').value),
     custo_unitario: parseFloat(document.getElementById('item-custo').value),
     preco_venda_unitario: parseFloat(document.getElementById('item-preco').value),
-    comissao: parseFloat(document.getElementById('item-comissao-fornecedor').value) || 0,
+    comissao: 0,
     passageiros: passageirosSelecionados,
     observacoes: document.getElementById('item-observacoes').value
   };
@@ -1420,12 +1427,10 @@ window.editarItem = function(index) {
   
   setTimeout(() => {
     document.getElementById('item-fornecedor').value = item.fornecedor_id;
-    document.getElementById('item-quantidade').value = item.quantidade;
     document.getElementById('item-descricao').value = item.descricao;
     document.getElementById('item-moeda').value = item.moeda_id;
     document.getElementById('item-custo').value = item.custo_unitario;
     document.getElementById('item-preco').value = item.preco_venda_unitario;
-    document.getElementById('item-comissao-fornecedor').value = item.comissao || 0;
     document.getElementById('item-observacoes').value = item.observacoes || '';
     
     const passageirosSelect = document.getElementById('item-passageiros');
@@ -1433,7 +1438,7 @@ window.editarItem = function(index) {
       opt.selected = item.passageiros.includes(parseInt(opt.value));
     });
 
-    calcularTotaisModal();
+    calcularLucroModal();
   }, 100);
 };
 

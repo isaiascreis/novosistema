@@ -1862,6 +1862,13 @@ window.verDetalhes = async function(vendaId) {
         </div>`
       : '<p style="color: #718096;">Sem histórico de status.</p>';
     
+    const confirmarVendaContainer = document.getElementById('confirmar-venda-container');
+    if (venda.status === 'cotacao' && venda.itens && venda.itens.length > 0) {
+      confirmarVendaContainer.style.display = 'block';
+    } else {
+      confirmarVendaContainer.style.display = 'none';
+    }
+    
     const modal = document.getElementById('modal-detalhes-venda');
     modal.style.display = 'flex';
     modal.style.alignItems = 'flex-start';
@@ -1879,6 +1886,39 @@ window.verDetalhes = async function(vendaId) {
     
   } catch (error) {
     alert('Erro ao carregar detalhes da venda: ' + error.message);
+  }
+};
+
+window.confirmarVenda = async function() {
+  if (!vendaAtualId) return;
+  
+  if (!confirm('Deseja confirmar esta venda? Os lançamentos financeiros serão gerados automaticamente.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        status: 'confirmada',
+        observacao: 'Venda confirmada',
+        usuario: 'sistema'
+      })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao confirmar venda');
+    }
+    
+    mostrarAlerta('Venda confirmada com sucesso! Lançamentos financeiros gerados.', 'success');
+    
+    await verDetalhes(vendaAtualId);
+    trocarAba('lancamentos');
+    
+  } catch (error) {
+    mostrarAlerta('Erro ao confirmar venda: ' + error.message, 'error');
   }
 };
 

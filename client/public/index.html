@@ -313,6 +313,79 @@
       margin-bottom: 8px;
     }
 
+    .passageiros-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin-top: 4px;
+      max-height: 200px;
+      overflow-y: auto;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      z-index: 1000;
+    }
+
+    .passageiro-resultado-item {
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: background 0.15s;
+      border-bottom: 1px solid #f7fafc;
+    }
+
+    .passageiro-resultado-item:last-child {
+      border-bottom: none;
+    }
+
+    .passageiro-resultado-item:hover {
+      background: #f7fafc;
+    }
+
+    .passageiros-selecionados {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .passageiro-selecionado-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #f7fafc;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      transition: all 0.15s;
+    }
+
+    .passageiro-selecionado-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .passageiro-selecionado-item:hover {
+      background: #edf2f7;
+    }
+
+    .btn-remover-passageiro {
+      background: transparent;
+      border: none;
+      color: #e53e3e;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 16px;
+      line-height: 1;
+      transition: all 0.15s;
+    }
+
+    .btn-remover-passageiro:hover {
+      background: #fff5f5;
+      color: #c53030;
+    }
+
     .form-group {
       margin-bottom: 20px;
     }

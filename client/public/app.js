@@ -208,6 +208,9 @@ window.abrirModalItem = function(tipo) {
   modal.style.display = 'flex';
   
   modal.dataset.tipo = tipo;
+  
+  passageirosSelecionados = [];
+  atualizarListaPassageirosSelecionados();
 };
 
 window.fecharModalItem = function() {
@@ -250,18 +253,22 @@ function gerarFormularioItem(tipo) {
             + Cadastrar
           </button>
         </div>
-        <div class="search-box">
+        <div class="search-box" style="position: relative;">
           <span class="search-icon">🔍</span>
-          <input type="text" id="search-passageiros" placeholder="Buscar pessoa por nome..." oninput="filtrarPassageiros()">
+          <input type="text" id="search-passageiros" placeholder="Buscar pessoa por nome..." oninput="buscarPassageiros()" autocomplete="off">
+          <div id="passageiros-resultados" class="passageiros-dropdown" style="display: none;"></div>
         </div>
-        <div class="form-group" style="margin-bottom: 0;">
-          <select id="item-passageiros" multiple style="min-height: 120px; border-color: #cbd5e0;" required onchange="calcularLucroModal()">
-            ${pessoas.map(p => `<option value="${p.id}" class="passageiro-option">${p.nome}</option>`).join('')}
-          </select>
-          <small style="color: #718096; font-size: 12px; margin-top: 6px; display: block;">
-            💡 Dica: Segure Ctrl (Cmd no Mac) para selecionar múltiplos passageiros
-          </small>
+        
+        <div id="passageiros-selecionados-container" style="margin-top: 16px;">
+          <div style="font-size: 13px; color: #4a5568; font-weight: 500; margin-bottom: 8px;">Passageiros selecionados:</div>
+          <div id="passageiros-selecionados-lista" class="passageiros-selecionados" style="min-height: 60px;">
+            <div style="color: #a0aec0; text-align: center; padding: 20px; font-size: 13px;">
+              Nenhum passageiro selecionado
+            </div>
+          </div>
         </div>
+        
+        <input type="hidden" id="item-passageiros" required>
       </div>
     </div>
   `;
@@ -943,8 +950,7 @@ window.calcularLucroModal = function() {
   const custo = parseFloat(document.getElementById('item-custo')?.value) || 0;
   const venda = parseFloat(document.getElementById('item-preco')?.value) || 0;
   
-  const passageirosSelect = document.getElementById('item-passageiros');
-  const numPassageiros = passageirosSelect ? passageirosSelect.selectedOptions.length : 1;
+  const numPassageiros = passageirosSelecionados.length || 1;
   
   const lucroPorPessoa = venda - custo;
   const totalItem = venda * numPassageiros;
@@ -1090,9 +1096,9 @@ window.salvarItem = function() {
 
   const fornecedorId = document.getElementById('item-fornecedor').value;
   const descricao = document.getElementById('item-descricao').value;
-  const passageirosSelecionados = Array.from(document.getElementById('item-passageiros').selectedOptions).map(opt => parseInt(opt.value));
+  const passageirosIds = document.getElementById('item-passageiros').value.split(',').filter(id => id).map(id => parseInt(id));
 
-  if (!fornecedorId || !descricao || passageirosSelecionados.length === 0) {
+  if (!fornecedorId || !descricao || passageirosIds.length === 0) {
     alert('Por favor, preencha todos os campos obrigatórios!');
     return;
   }
@@ -1102,12 +1108,12 @@ window.salvarItem = function() {
     descricao: descricao,
     fornecedor_id: parseInt(fornecedorId),
     fornecedor_nome: fornecedores.find(f => f.id == fornecedorId)?.nome,
-    quantidade: passageirosSelecionados.length,
+    quantidade: passageirosIds.length,
     moeda_id: parseInt(document.getElementById('item-moeda').value),
     custo_unitario: parseFloat(document.getElementById('item-custo').value),
     preco_venda_unitario: parseFloat(document.getElementById('item-preco').value),
     comissao: 0,
-    passageiros: passageirosSelecionados,
+    passageiros: passageirosIds,
     observacoes: document.getElementById('item-observacoes').value,
     
     forma_liquidacao: 'via_agencia',
@@ -1774,24 +1780,93 @@ window.mostrarFormPessoa = function() {
   document.getElementById('modal-cliente').style.display = 'flex';
 };
 
-window.filtrarPassageiros = function() {
+let passageirosSelecionados = [];
+
+window.buscarPassageiros = function() {
   const searchInput = document.getElementById('search-passageiros');
-  const select = document.getElementById('item-passageiros');
+  const resultadosDiv = document.getElementById('passageiros-resultados');
   
-  if (!searchInput || !select) return;
+  if (!searchInput || !resultadosDiv) return;
   
   const searchTerm = searchInput.value.toLowerCase().trim();
-  const options = select.querySelectorAll('option');
   
-  options.forEach(option => {
-    const text = option.textContent.toLowerCase();
-    if (text.includes(searchTerm)) {
-      option.style.display = '';
-    } else {
-      option.style.display = 'none';
-    }
-  });
+  if (searchTerm.length < 2) {
+    resultadosDiv.style.display = 'none';
+    return;
+  }
+  
+  const pessoasFiltradas = pessoas.filter(p => 
+    p.nome.toLowerCase().includes(searchTerm) && 
+    !passageirosSelecionados.some(ps => ps.id === p.id)
+  );
+  
+  if (pessoasFiltradas.length === 0) {
+    resultadosDiv.innerHTML = '<div class="passageiro-resultado-item" style="color: #a0aec0; cursor: default;">Nenhum resultado encontrado</div>';
+    resultadosDiv.style.display = 'block';
+    return;
+  }
+  
+  resultadosDiv.innerHTML = pessoasFiltradas.map(p => `
+    <div class="passageiro-resultado-item" onclick="adicionarPassageiro(${p.id}, '${p.nome.replace(/'/g, "\\'")}')">
+      <span>👤 ${p.nome}</span>
+    </div>
+  `).join('');
+  
+  resultadosDiv.style.display = 'block';
 };
+
+window.adicionarPassageiro = function(id, nome) {
+  if (passageirosSelecionados.some(p => p.id === id)) return;
+  
+  passageirosSelecionados.push({ id, nome });
+  atualizarListaPassageirosSelecionados();
+  
+  document.getElementById('search-passageiros').value = '';
+  document.getElementById('passageiros-resultados').style.display = 'none';
+  
+  calcularLucroModal();
+};
+
+window.removerPassageiro = function(id) {
+  passageirosSelecionados = passageirosSelecionados.filter(p => p.id !== id);
+  atualizarListaPassageirosSelecionados();
+  calcularLucroModal();
+};
+
+function atualizarListaPassageirosSelecionados() {
+  const listaDiv = document.getElementById('passageiros-selecionados-lista');
+  const hiddenInput = document.getElementById('item-passageiros');
+  
+  if (passageirosSelecionados.length === 0) {
+    listaDiv.innerHTML = `
+      <div style="color: #a0aec0; text-align: center; padding: 20px; font-size: 13px;">
+        Nenhum passageiro selecionado
+      </div>
+    `;
+    hiddenInput.value = '';
+    return;
+  }
+  
+  listaDiv.innerHTML = passageirosSelecionados.map(p => `
+    <div class="passageiro-selecionado-item">
+      <span>👤 ${p.nome}</span>
+      <button type="button" class="btn-remover-passageiro" onclick="removerPassageiro(${p.id})" title="Remover">
+        ✕
+      </button>
+    </div>
+  `).join('');
+  
+  hiddenInput.value = passageirosSelecionados.map(p => p.id).join(',');
+}
+
+document.addEventListener('click', function(e) {
+  const resultadosDiv = document.getElementById('passageiros-resultados');
+  const searchInput = document.getElementById('search-passageiros');
+  
+  if (resultadosDiv && searchInput && !e.target.closest('.search-box')) {
+    resultadosDiv.style.display = 'none';
+  }
+});
 
 function fecharModal(modalId) {
   document.getElementById(modalId).style.display = 'none';
@@ -2626,11 +2701,12 @@ window.editarItem = async function(itemId) {
       document.getElementById('item-preco').value = item.preco_venda_unitario || 0;
       document.getElementById('item-observacoes').value = item.observacoes || '';
       
-      const selectPassageiros = document.getElementById('item-passageiros');
       const passageirosVinculados = item.passageiros_vinculados || item.passageiros || [];
-      Array.from(selectPassageiros.options).forEach(option => {
-        option.selected = passageirosVinculados.includes(parseInt(option.value));
-      });
+      passageirosSelecionados = passageirosVinculados.map(id => {
+        const pessoa = pessoas.find(p => p.id === id);
+        return pessoa ? { id: pessoa.id, nome: pessoa.nome } : null;
+      }).filter(p => p !== null);
+      atualizarListaPassageirosSelecionados();
       
       switch(item.tipo_servico) {
         case 'aereo':

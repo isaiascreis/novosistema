@@ -203,8 +203,17 @@ router.post('/', [
         const totalVendaItem = precoVendaUnitario * quantidade;
         const margemPercentual = custoUnitario > 0 ? ((precoVendaUnitario - custoUnitario) / custoUnitario * 100) : 0;
 
+        let tipoServico = item.tipo_servico;
+        const tipoNormalizacao = {
+          'hospedagem': 'hotel',
+          'terrestre': 'transfer'
+        };
+        if (tipoNormalizacao[tipoServico]) {
+          tipoServico = tipoNormalizacao[tipoServico];
+        }
+
         const camposEspecificos = {};
-        switch(item.tipo_servico) {
+        switch(tipoServico) {
           case 'aereo':
             camposEspecificos.cia_aerea = item.cia_aerea;
             camposEspecificos.localizador_pnr = item.localizador_pnr;
@@ -213,7 +222,7 @@ router.post('/', [
             camposEspecificos.classe_tarifa = item.classe_tarifa;
             camposEspecificos.regras_penalidades = item.regras_penalidades;
             break;
-          case 'hospedagem':
+          case 'hotel':
             camposEspecificos.nome_hotel = item.nome_hotel;
             camposEspecificos.data_checkin = item.data_checkin;
             camposEspecificos.data_checkout = item.data_checkout;
@@ -221,17 +230,24 @@ router.post('/', [
             camposEspecificos.tipo_apto = item.tipo_apto;
             camposEspecificos.rooming_list = item.rooming_list;
             break;
-          case 'terrestre':
+          case 'transfer':
             camposEspecificos.tipo_terrestre = item.tipo_terrestre;
             camposEspecificos.origem = item.origem;
             camposEspecificos.destino = item.destino;
             camposEspecificos.data_servico = item.data_servico;
             camposEspecificos.hora_servico = item.hora_servico;
             break;
+          case 'pacote':
+            camposEspecificos.descricao_pacote = item.descricao_pacote;
+            break;
           case 'ingresso':
             camposEspecificos.tipo_ingresso = item.tipo_ingresso;
             camposEspecificos.local_experiencia = item.local_experiencia;
             camposEspecificos.data_ingresso = item.data_ingresso;
+            break;
+          case 'seguro':
+            camposEspecificos.tipo_seguro = item.tipo_seguro;
+            camposEspecificos.cobertura = item.cobertura;
             break;
           case 'taxa':
             camposEspecificos.tipo_taxa = item.tipo_taxa;

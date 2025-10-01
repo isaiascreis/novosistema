@@ -1784,16 +1784,11 @@ function abrirModalPagamento(tipo, conta) {
 }
 
 window.abrirModalNovoLancamento = function() {
-  console.log('=== abrirModalNovoLancamento CHAMADA ===');
-  console.log('vendaAtualId:', vendaAtualId);
-  
   if (!vendaAtualId) {
-    console.error('ERRO: vendaAtualId não definido!');
     alert('Erro: Nenhuma venda selecionada');
     return;
   }
   
-  console.log('Limpando campos do formulário...');
   document.getElementById('novo-tipo-lancamento').value = '';
   document.getElementById('novo-descricao').value = '';
   document.getElementById('novo-valor').value = '';
@@ -1804,12 +1799,8 @@ window.abrirModalNovoLancamento = function() {
   
   document.getElementById('campos-receber').style.display = 'none';
   
-  console.log('Abrindo modal...');
   document.getElementById('modal-novo-lancamento').style.display = 'flex';
-  console.log('Modal aberto com sucesso!');
 };
-
-console.log('✓ window.abrirModalNovoLancamento registrada:', typeof window.abrirModalNovoLancamento);
 
 function atualizarCamposNovoLancamento() {
   const tipo = document.getElementById('novo-tipo-lancamento').value;
@@ -2071,20 +2062,8 @@ window.verDetalhes = async function(vendaId) {
       confirmarVendaContainer.style.display = 'none';
     }
     
-    const modal = document.getElementById('modal-detalhes-venda');
-    modal.style.display = 'flex';
-    modal.style.alignItems = 'flex-start';
-    modal.style.justifyContent = 'center';
-    modal.style.position = 'fixed';
-    modal.style.top = '0';
-    modal.style.left = '0';
-    modal.style.width = '100%';
-    modal.style.height = '100%';
-    modal.style.background = 'rgba(0,0,0,0.5)';
-    modal.style.zIndex = '1000';
-    modal.style.overflow = 'auto';
-    
     trocarAba('info');
+    showPage('detalhes-venda');
     
   } catch (error) {
     alert('Erro ao carregar detalhes da venda: ' + error.message);
@@ -2094,7 +2073,7 @@ window.verDetalhes = async function(vendaId) {
 window.confirmarVenda = async function() {
   if (!vendaAtualId) return;
   
-  if (!confirm('Deseja confirmar esta venda? Os lançamentos financeiros serão gerados automaticamente.')) {
+  if (!confirm('Deseja confirmar esta venda? Após confirmar, você poderá criar os lançamentos financeiros manualmente.')) {
     return;
   }
   

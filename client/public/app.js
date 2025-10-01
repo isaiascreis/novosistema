@@ -1,5 +1,25 @@
 const API_URL = '/api';
 
+const TIPO_SERVICO_MAP = {
+  'Aéreo': 'aereo',
+  'Hotel': 'hotel',
+  'Transfer': 'transfer',
+  'Pacote': 'pacote',
+  'Ingresso': 'ingresso',
+  'Seguro Viagem': 'seguro',
+  'Taxa': 'taxa'
+};
+
+const TIPO_MODAL_TO_SERVICO = {
+  'aereo': 'Aéreo',
+  'hotel': 'Hotel',
+  'transfer': 'Transfer',
+  'pacote': 'Pacote',
+  'ingresso': 'Ingresso',
+  'seguro': 'Seguro Viagem',
+  'taxa': 'Taxa'
+};
+
 let pessoas = [];
 let fornecedores = [];
 let formasPagamento = [];
@@ -193,17 +213,7 @@ window.fecharModalItem = function() {
 };
 
 function gerarFormularioItem(tipo) {
-  const tipoParaServico = {
-    aereo: 'Aéreo',
-    hotel: 'Hotel',
-    transfer: 'Transfer',
-    pacote: 'Pacote',
-    ingresso: 'Ingresso',
-    seguro: 'Seguro Viagem',
-    taxa: 'Taxa'
-  };
-  
-  const tipoServico = tipoParaServico[tipo];
+  const tipoServico = TIPO_MODAL_TO_SERVICO[tipo];
   const fornecedoresFiltrados = fornecedores.filter(f => 
     f.servicos && f.servicos.some(s => s.tipo_servico === tipoServico)
   );

@@ -162,8 +162,14 @@ router.post('/', [
       desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor
     } = req.body;
     
+    const itensArray = Array.isArray(itens) ? itens : [];
+    
+    if (itensArray.length === 0) {
+      return res.status(400).json({ error: 'Adicione pelo menos um item à venda' });
+    }
+    
     const numeroVenda = `VND-${Date.now()}`;
-    const totais = await calcularTotaisVenda(itens, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, moeda_base_id || 1);
+    const totais = await calcularTotaisVenda(itensArray, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, moeda_base_id || 1);
 
     const vendaResult = await client.query(
       `INSERT INTO vendas (
@@ -188,8 +194,8 @@ router.post('/', [
       [vendaId, 'cotacao', 'Venda criada', 'sistema']
     );
 
-    if (itens && itens.length > 0) {
-      for (const item of itens) {
+    if (itensArray && itensArray.length > 0) {
+      for (const item of itensArray) {
         const quantidade = item.quantidade || 1;
         const custoUnitario = parseFloat(item.custo_unitario) || 0;
         const precoVendaUnitario = parseFloat(item.preco_venda_unitario) || 0;

@@ -7,6 +7,7 @@ This ERP system is tailored for travel agencies, primarily focusing on the "Mód
 - **Payment Posting System (Oct 1, 2025):** Individual payment recording with method-specific metadata (PIX: chave/e2e/banco, Cartão: bandeira/nsu/mdr, Boleto: código/banco), JSONB storage for flexibility, and duplicate-posting protection. Updates existing financial entries rather than creating new ones.
 - **Manual Financial Entries (Oct 1, 2025):** Financial entries (contas_receber/contas_pagar) are NOT created automatically when a sale is confirmed. They must be created manually by the user via "+ Novo Lançamento" button.
 - **UI Redesign (Oct 1, 2025):** Sale details now open as a full page instead of modal. Modal system is reserved only for auxiliary actions (create financial entries, post payments, add items/passengers).
+- **Multi-Service Supplier System (Oct 1, 2025):** Suppliers can now belong to multiple service types (Aéreo, Hotel, Transfer, Pacote, Ingresso, Seguro Viagem, Taxa) with optional service-specific commission rates. Item modals filter suppliers to show only those that provide the selected service type.
 
 # User Preferences
 

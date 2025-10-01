@@ -2270,6 +2270,50 @@ window.trocarAba = function(aba) {
   }
 };
 
+function criarResumoServicos(itens) {
+  const servicosPorTipo = {};
+  
+  itens.forEach(item => {
+    const tipo = item.tipo_servico || 'Não especificado';
+    if (!servicosPorTipo[tipo]) {
+      servicosPorTipo[tipo] = [];
+    }
+    servicosPorTipo[tipo].push(item);
+  });
+  
+  return Object.entries(servicosPorTipo).map(([tipo, items]) => `
+    <div style="margin-bottom: 12px;">
+      <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">
+        ${tipo} (${items.length} ${items.length === 1 ? 'item' : 'itens'})
+      </div>
+      <div style="font-size: 12px; color: #718096; padding-left: 12px;">
+        ${items.map(i => `• ${i.descricao}`).join('<br>')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function calcularPeriodoViagem(itens) {
+  if (!itens || itens.length === 0) return null;
+  
+  const datas = [];
+  itens.forEach(item => {
+    if (item.data_inicio) datas.push(new Date(item.data_inicio));
+    if (item.data_fim) datas.push(new Date(item.data_fim));
+  });
+  
+  if (datas.length === 0) return null;
+  
+  const dataMinima = new Date(Math.min(...datas));
+  const dataMaxima = new Date(Math.max(...datas));
+  
+  if (dataMinima.getTime() === dataMaxima.getTime()) {
+    return dataMinima.toLocaleDateString('pt-BR');
+  }
+  
+  return `${dataMinima.toLocaleDateString('pt-BR')} até ${dataMaxima.toLocaleDateString('pt-BR')}`;
+}
+
 window.verDetalhes = async function(vendaId) {
   vendaAtualId = vendaId;
   
@@ -2280,6 +2324,8 @@ window.verDetalhes = async function(vendaId) {
     const venda = await response.json();
     
     document.getElementById('titulo-detalhes-venda').textContent = `Venda ${venda.numero_venda}`;
+    
+    const periodoViagem = calcularPeriodoViagem(venda.itens || []);
     
     const conteudoInfo = document.getElementById('conteudo-info');
     conteudoInfo.innerHTML = `
@@ -2299,6 +2345,42 @@ window.verDetalhes = async function(vendaId) {
         <div style="padding: 16px; background: #f7fafc; border-radius: 8px;">
           <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Data da Viagem</div>
           <div style="font-size: 16px; font-weight: 600; color: #2d3748;">${venda.data_viagem ? new Date(venda.data_viagem).toLocaleDateString('pt-BR') : 'N/A'}</div>
+        </div>
+      </div>
+      
+      <div style="margin-top: 24px;">
+        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">Passageiros</h3>
+        <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
+          ${venda.passageiros && venda.passageiros.length > 0 
+            ? venda.passageiros.map(p => `
+                <div style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
+                  <div style="font-weight: 600; color: #2d3748;">${p.nome}</div>
+                  <div style="font-size: 12px; color: #718096;">
+                    ${p.documento ? `${p.tipo_documento}: ${p.documento}` : 'Sem documento'}
+                  </div>
+                </div>
+              `).join('')
+            : '<p style="color: #718096; margin: 0;">Nenhum passageiro vinculado.</p>'
+          }
+        </div>
+      </div>
+      
+      <div style="margin-top: 24px;">
+        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">Resumo dos Serviços</h3>
+        <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
+          ${venda.itens && venda.itens.length > 0 
+            ? criarResumoServicos(venda.itens)
+            : '<p style="color: #718096; margin: 0;">Nenhum serviço contratado.</p>'
+          }
+        </div>
+      </div>
+      
+      <div style="margin-top: 24px;">
+        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">Período da Viagem</h3>
+        <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
+          <div style="font-size: 14px; color: #2d3748;">
+            ${periodoViagem || 'Período não definido'}
+          </div>
         </div>
       </div>
       
@@ -2330,7 +2412,7 @@ window.verDetalhes = async function(vendaId) {
       ? venda.itens.map(item => `
           <div style="padding: 16px; background: #f7fafc; border-radius: 8px; margin-bottom: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
-              <div>
+              <div style="flex: 1;">
                 <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">${item.descricao}</div>
                 <div style="font-size: 12px; color: #718096;">${item.fornecedor_nome || 'Sem fornecedor'} • ${item.tipo_servico}</div>
               </div>
@@ -2339,8 +2421,14 @@ window.verDetalhes = async function(vendaId) {
                 <div style="font-size: 12px; color: #718096;">Custo: R$ ${parseFloat(item.total_custo || 0).toFixed(2)}</div>
               </div>
             </div>
-            <div style="font-size: 12px; color: #4299e1;">
-              Liquidação: ${item.forma_liquidacao === 'via_agencia' ? 'Via Agência' : item.forma_liquidacao === 'direto' ? 'Direto' : 'Misto'}
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-size: 12px; color: #4299e1;">
+                Liquidação: ${item.forma_liquidacao === 'via_agencia' ? 'Via Agência' : item.forma_liquidacao === 'direto' ? 'Direto' : 'Misto'}
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button onclick="visualizarItem(${item.id})" style="padding: 6px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">👁️ Ver</button>
+                <button onclick="editarItem(${item.id})" style="padding: 6px 12px; background: #48bb78; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️ Editar</button>
+              </div>
             </div>
           </div>
         `).join('')
@@ -2372,6 +2460,107 @@ window.verDetalhes = async function(vendaId) {
   } catch (error) {
     alert('Erro ao carregar detalhes da venda: ' + error.message);
   }
+};
+
+window.visualizarItem = async function(itemId) {
+  if (!vendaAtualId) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}`);
+    if (!response.ok) throw new Error('Erro ao carregar venda');
+    
+    const venda = await response.json();
+    const item = venda.itens.find(i => i.id === itemId);
+    
+    if (!item) {
+      alert('Item não encontrado');
+      return;
+    }
+    
+    const modalHtml = `
+      <div id="modal-visualizar-item" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
+        <div style="background: white; padding: 24px; border-radius: 8px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 style="margin: 0; font-size: 20px; color: #2d3748;">Detalhes do Serviço</h2>
+            <button onclick="fecharModalVisualizarItem()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #718096;">&times;</button>
+          </div>
+          
+          <div style="display: grid; gap: 16px;">
+            <div style="padding: 12px; background: #f7fafc; border-radius: 4px;">
+              <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Descrição</div>
+              <div style="font-weight: 600; color: #2d3748;">${item.descricao}</div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div style="padding: 12px; background: #f7fafc; border-radius: 4px;">
+                <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Tipo de Serviço</div>
+                <div style="font-weight: 600; color: #2d3748;">${item.tipo_servico}</div>
+              </div>
+              
+              <div style="padding: 12px; background: #f7fafc; border-radius: 4px;">
+                <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Fornecedor</div>
+                <div style="font-weight: 600; color: #2d3748;">${item.fornecedor_nome || 'N/A'}</div>
+              </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div style="padding: 12px; background: #f7fafc; border-radius: 4px;">
+                <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Data Início</div>
+                <div style="font-weight: 600; color: #2d3748;">${item.data_inicio ? new Date(item.data_inicio).toLocaleDateString('pt-BR') : 'N/A'}</div>
+              </div>
+              
+              <div style="padding: 12px; background: #f7fafc; border-radius: 4px;">
+                <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Data Fim</div>
+                <div style="font-weight: 600; color: #2d3748;">${item.data_fim ? new Date(item.data_fim).toLocaleDateString('pt-BR') : 'N/A'}</div>
+              </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div style="padding: 12px; background: #f7fafc; border-radius: 4px;">
+                <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Total Venda</div>
+                <div style="font-weight: 600; color: #48bb78; font-size: 16px;">R$ ${parseFloat(item.total_venda || 0).toFixed(2)}</div>
+              </div>
+              
+              <div style="padding: 12px; background: #f7fafc; border-radius: 4px;">
+                <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Total Custo</div>
+                <div style="font-weight: 600; color: #e53e3e; font-size: 16px;">R$ ${parseFloat(item.total_custo || 0).toFixed(2)}</div>
+              </div>
+            </div>
+            
+            <div style="padding: 12px; background: #f7fafc; border-radius: 4px;">
+              <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Forma de Liquidação</div>
+              <div style="font-weight: 600; color: #2d3748;">${item.forma_liquidacao === 'via_agencia' ? 'Via Agência' : item.forma_liquidacao === 'direto' ? 'Direto' : 'Misto'}</div>
+            </div>
+            
+            ${item.observacoes ? `
+              <div style="padding: 12px; background: #f7fafc; border-radius: 4px;">
+                <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Observações Internas</div>
+                <div style="color: #2d3748;">${item.observacoes}</div>
+              </div>
+            ` : ''}
+          </div>
+          
+          <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+            <button onclick="fecharModalVisualizarItem()" style="padding: 10px 20px; background: #e2e8f0; color: #2d3748; border: none; border-radius: 4px; cursor: pointer; font-size: 14px;">Fechar</button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+  } catch (error) {
+    alert('Erro ao carregar item: ' + error.message);
+  }
+};
+
+window.fecharModalVisualizarItem = function() {
+  const modal = document.getElementById('modal-visualizar-item');
+  if (modal) modal.remove();
+};
+
+window.editarItem = async function(itemId) {
+  alert('Função de editar item será implementada em breve.');
 };
 
 window.confirmarVenda = async function() {

@@ -143,11 +143,11 @@ async function carregarDashboard() {
 
 async function carregarDadosFormulario() {
   try {
-    const [pessoasRes, fornecedoresRes, formasRes, vendedoresRes, canaisRes, moedasRes] = await Promise.all([
+    const [pessoasRes, fornecedoresRes, formasRes, usuariosRes, canaisRes, moedasRes] = await Promise.all([
       fetch(`${API_URL}/pessoas`),
       fetch(`${API_URL}/fornecedores`),
       fetch(`${API_URL}/pagamentos/formas`),
-      fetch(`${API_URL}/vendedores`),
+      fetch(`${API_URL}/usuarios`),
       fetch(`${API_URL}/canais`),
       fetch(`${API_URL}/moedas`)
     ]);
@@ -155,7 +155,7 @@ async function carregarDadosFormulario() {
     pessoas = await pessoasRes.json();
     fornecedores = await fornecedoresRes.json();
     formasPagamento = await formasRes.json();
-    vendedores = await vendedoresRes.json();
+    vendedores = await usuariosRes.json();
     canais = await canaisRes.json();
     moedas = await moedasRes.json();
 
@@ -165,7 +165,7 @@ async function carregarDadosFormulario() {
 
     const vendedorSelect = document.getElementById('vendedor-select');
     vendedorSelect.innerHTML = '<option value="">Selecione um vendedor</option>' +
-      vendedores.map(v => `<option value="${v.id}">${v.nome}</option>`).join('');
+      vendedores.map(v => `<option value="${v.id}">${v.nome} (${v.cargo || v.cargos?.map(c => c.cargo).join(', ') || 'sem cargo'})</option>`).join('');
 
     const canalSelect = document.getElementById('canal-select');
     canalSelect.innerHTML = '<option value="">Selecione o canal</option>' +

@@ -168,11 +168,6 @@ async function carregarDadosFormulario() {
     const moedaSelect = document.getElementById('moeda-select');
     moedaSelect.innerHTML = '<option value="">Selecione a moeda</option>' +
       moedas.map(m => `<option value="${m.id}">${m.simbolo} ${m.nome}</option>`).join('');
-
-    const passageirosSelect = document.getElementById('passageiros-select');
-    passageirosSelect.innerHTML = pessoas.map(p => 
-      `<option value="${p.id}">${p.nome}</option>`
-    ).join('');
   } catch (error) {
     console.error('Erro ao carregar dados:', error);
   }

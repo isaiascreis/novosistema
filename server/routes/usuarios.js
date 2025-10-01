@@ -50,8 +50,8 @@ router.get('/:id', async (req, res) => {
 
 router.post('/', [
   body('nome').notEmpty().withMessage('Nome é obrigatório'),
-  body('cargo').isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo principal inválido'),
-  body('cargos').optional().isArray().withMessage('Cargos deve ser um array'),
+  body('cargo').optional().isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo principal inválido'),
+  body('cargos').isArray({ min: 1 }).withMessage('Pelo menos um cargo deve ser selecionado'),
   body('cargos.*.cargo').isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo inválido'),
 ], async (req, res) => {
   const client = await db.pool.connect();
@@ -63,31 +63,26 @@ router.post('/', [
 
     await client.query('BEGIN');
 
-    const { nome, cargo, cargos, email, telefone, cpf, comissao_percentual } = req.body;
+    const { nome, cargos, email, telefone, cpf } = req.body;
+    
+    const cargoPrincipal = cargos[0].cargo;
+    const comissaoPrincipal = cargos[0].comissao_percentual || 0;
     
     const result = await client.query(
       `INSERT INTO usuarios (nome, cargo, email, telefone, cpf, comissao_percentual) 
        VALUES ($1, $2, $3, $4, $5, $6) 
        RETURNING *`,
-      [nome, cargo, email || null, telefone || null, cpf || null, comissao_percentual || 0]
+      [nome, cargoPrincipal, email || null, telefone || null, cpf || null, comissaoPrincipal]
     );
     
     const usuario = result.rows[0];
     
-    if (cargos && cargos.length > 0) {
-      for (let cargoItem of cargos) {
-        await client.query(
-          `INSERT INTO usuario_cargos (usuario_id, cargo, comissao_percentual) 
-           VALUES ($1, $2, $3)
-           ON CONFLICT (usuario_id, cargo) DO NOTHING`,
-          [usuario.id, cargoItem.cargo, cargoItem.comissao_percentual || 0]
-        );
-      }
-    } else {
+    for (let cargoItem of cargos) {
       await client.query(
         `INSERT INTO usuario_cargos (usuario_id, cargo, comissao_percentual) 
-         VALUES ($1, $2, $3)`,
-        [usuario.id, cargo, comissao_percentual || 0]
+         VALUES ($1, $2, $3)
+         ON CONFLICT (usuario_id, cargo) DO NOTHING`,
+        [usuario.id, cargoItem.cargo, cargoItem.comissao_percentual || 0]
       );
     }
     
@@ -109,8 +104,7 @@ router.post('/', [
 
 router.put('/:id', [
   body('nome').optional().notEmpty().withMessage('Nome não pode ser vazio'),
-  body('cargo').optional().isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo inválido'),
-  body('cargos').optional().isArray().withMessage('Cargos deve ser um array'),
+  body('cargos').optional().isArray({ min: 1 }).withMessage('Se fornecido, cargos deve ter pelo menos um item'),
   body('cargos.*.cargo').isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo inválido'),
 ], async (req, res) => {
   const client = await db.pool.connect();
@@ -123,7 +117,14 @@ router.put('/:id', [
     await client.query('BEGIN');
 
     const { id } = req.params;
-    const { nome, cargo, cargos, email, telefone, cpf, comissao_percentual, ativo } = req.body;
+    const { nome, cargos, email, telefone, cpf, ativo } = req.body;
+    
+    let updateData = { nome, email, telefone, cpf, ativo };
+    
+    if (cargos && cargos.length > 0) {
+      updateData.cargo = cargos[0].cargo;
+      updateData.comissao_percentual = cargos[0].comissao_percentual || 0;
+    }
     
     const result = await client.query(
       `UPDATE usuarios 
@@ -137,7 +138,7 @@ router.put('/:id', [
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $8
        RETURNING *`,
-      [nome, cargo, email, telefone, cpf, comissao_percentual, ativo, id]
+      [updateData.nome, updateData.cargo, updateData.email, updateData.telefone, updateData.cpf, updateData.comissao_percentual, updateData.ativo, id]
     );
     
     if (result.rows.length === 0) {

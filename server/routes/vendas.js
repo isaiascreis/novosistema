@@ -1115,6 +1115,7 @@ router.post('/:vendaId/comissoes', async (req, res) => {
     const { vendaId } = req.params;
     const {
       usuario_id,
+      cargo,
       tipo_valor,
       valor_fixo,
       valor_percentual,
@@ -1140,7 +1141,7 @@ router.post('/:vendaId/comissoes', async (req, res) => {
     
     const usuarioResult = await client.query('SELECT nome, cargo FROM usuarios WHERE id = $1', [usuario_id]);
     const usuarioNome = usuarioResult.rows[0]?.nome || 'Usuário';
-    const usuarioCargo = usuarioResult.rows[0]?.cargo || 'vendedor';
+    const cargoComissao = cargo || usuarioResult.rows[0]?.cargo || 'vendedor';
     
     const contaPagarResult = await client.query(`
       INSERT INTO contas_pagar (
@@ -1153,21 +1154,22 @@ router.post('/:vendaId/comissoes', async (req, res) => {
       valorCalculado,
       data_previsao_pagamento,
       'pendente',
-      `Comissão ${usuarioCargo} - ${usuarioNome} - Venda ${numeroVenda}`
+      `Comissão ${cargoComissao} - ${usuarioNome} - Venda ${numeroVenda}`
     ]);
     
     const contaPagarId = contaPagarResult.rows[0].id;
     
     const comissaoResult = await client.query(`
       INSERT INTO venda_comissoes (
-        venda_id, usuario_id, tipo_valor,
+        venda_id, usuario_id, cargo, tipo_valor,
         valor_fixo, valor_percentual, valor_calculado, base_calculo,
         data_previsao_pagamento, conta_pagar_id, observacoes
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       RETURNING *
     `, [
       vendaId,
       usuario_id,
+      cargoComissao,
       tipo_valor,
       tipo_valor === 'fixo' ? valor_fixo : null,
       tipo_valor === 'percentual' ? valor_percentual : null,
@@ -1205,6 +1207,7 @@ router.put('/comissoes/:id', async (req, res) => {
     const { id } = req.params;
     const {
       usuario_id,
+      cargo,
       tipo_valor,
       valor_fixo,
       valor_percentual,
@@ -1235,7 +1238,7 @@ router.put('/comissoes/:id', async (req, res) => {
     
     const usuarioResult = await client.query('SELECT nome, cargo FROM usuarios WHERE id = $1', [usuario_id]);
     const usuarioNome = usuarioResult.rows[0]?.nome || 'Usuário';
-    const usuarioCargo = usuarioResult.rows[0]?.cargo || 'vendedor';
+    const cargoComissao = cargo || usuarioResult.rows[0]?.cargo || 'vendedor';
     
     if (contaPagarId) {
       await client.query(`
@@ -1245,21 +1248,22 @@ router.put('/comissoes/:id', async (req, res) => {
       `, [
         valorCalculado,
         data_previsao_pagamento,
-        `Comissão ${usuarioCargo} - ${usuarioNome} - Venda ${numeroVenda}`,
+        `Comissão ${cargoComissao} - ${usuarioNome} - Venda ${numeroVenda}`,
         contaPagarId
       ]);
     }
     
     const result = await client.query(`
       UPDATE venda_comissoes 
-      SET usuario_id = $1, tipo_valor = $2,
-          valor_fixo = $3, valor_percentual = $4, valor_calculado = $5,
-          base_calculo = $6, data_previsao_pagamento = $7, observacoes = $8,
+      SET usuario_id = $1, cargo = $2, tipo_valor = $3,
+          valor_fixo = $4, valor_percentual = $5, valor_calculado = $6,
+          base_calculo = $7, data_previsao_pagamento = $8, observacoes = $9,
           updated_at = CURRENT_TIMESTAMP
-      WHERE id = $9
+      WHERE id = $10
       RETURNING *
     `, [
       usuario_id,
+      cargoComissao,
       tipo_valor,
       tipo_valor === 'fixo' ? valor_fixo : null,
       tipo_valor === 'percentual' ? valor_percentual : null,

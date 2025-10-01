@@ -39,7 +39,7 @@ const resetDatabase = async () => {
       CREATE TABLE usuarios (
         id SERIAL PRIMARY KEY,
         nome VARCHAR(255) NOT NULL,
-        cargo VARCHAR(50) NOT NULL CHECK (cargo IN ('vendedor', 'supervisor', 'diretor')),
+        cargo VARCHAR(50) CHECK (cargo IN ('vendedor', 'supervisor', 'diretor')),
         email VARCHAR(255),
         telefone VARCHAR(50),
         cpf VARCHAR(14),
@@ -401,6 +401,7 @@ const resetDatabase = async () => {
         id SERIAL PRIMARY KEY,
         venda_id INTEGER REFERENCES vendas(id) ON DELETE CASCADE,
         usuario_id INTEGER REFERENCES usuarios(id),
+        cargo VARCHAR(50) CHECK (cargo IN ('vendedor', 'supervisor', 'diretor')),
         tipo_valor VARCHAR(20) DEFAULT 'percentual' CHECK (tipo_valor IN ('fixo', 'percentual')),
         valor_fixo DECIMAL(10,2),
         valor_percentual DECIMAL(5,2),

@@ -3076,7 +3076,10 @@ async function carregarComissoesVenda() {
         <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px; background: #fafafa;">
           <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
             <div style="flex: 1;">
-              <div style="font-weight: 600; color: #2d3748; font-size: 15px; margin-bottom: 4px;">${comissao.beneficiario_nome}</div>
+              <div style="font-weight: 600; color: #2d3748; font-size: 15px; margin-bottom: 4px;">
+                ${comissao.beneficiario_nome}
+                ${comissao.cargo ? `<span style="font-size: 13px; color: #718096; font-weight: normal;"> (${comissao.cargo.charAt(0).toUpperCase() + comissao.cargo.slice(1)})</span>` : ''}
+              </div>
               <div style="font-size: 13px; color: #718096; margin-bottom: 8px;">${tipoLabel}</div>
               <div style="font-size: 14px; color: #4a5568; margin-bottom: 4px;"><strong>Valor:</strong> ${valorTexto}</div>
               <div style="font-size: 14px; color: #4a5568;"><strong>Previsão:</strong> ${comissao.data_previsao_pagamento ? new Date(comissao.data_previsao_pagamento).toLocaleDateString('pt-BR') : 'Não definida'}</div>

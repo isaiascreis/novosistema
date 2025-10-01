@@ -856,6 +856,10 @@
           <span class="nav-icon">🏦</span>
           <span>Contas Bancárias</span>
         </div>
+        <div class="nav-item" onclick="showPage('contas-receber-pagar')">
+          <span class="nav-icon">💰</span>
+          <span>Contas a Receber/Pagar</span>
+        </div>
         <div class="nav-item" onclick="showPage('plano-contas')">
           <span class="nav-icon">📊</span>
           <span>Plano de Contas/DRE</span>
@@ -1238,6 +1242,42 @@
             <button class="btn btn-primary btn-sm" onclick="mostrarFormCategoria()">+ Nova Categoria</button>
           </div>
           <div id="categorias-list" class="loading">Carregando categorias...</div>
+        </div>
+      </div>
+
+      <div id="contas-receber-pagar-page" class="page-hidden">
+        <div class="header">
+          <h1>💰 Contas a Receber / Pagar</h1>
+          <p>Gerencie as contas financeiras da agência</p>
+        </div>
+
+        <div class="tabs">
+          <div class="tab active" id="tab-receber" onclick="trocarAbaFinanceiro('receber')">
+            <span>📥 A Receber</span>
+          </div>
+          <div class="tab" id="tab-pagar" onclick="trocarAbaFinanceiro('pagar')">
+            <span>📤 A Pagar</span>
+          </div>
+        </div>
+
+        <div id="contas-receber-content" class="tab-content">
+          <div class="content-card">
+            <div class="card-header">
+              <h2 class="card-title">Contas a Receber</h2>
+              <button class="btn btn-primary btn-sm" onclick="mostrarFormContaReceber()">+ Novo Lançamento</button>
+            </div>
+            <div id="contas-receber-list" class="loading">Carregando contas...</div>
+          </div>
+        </div>
+
+        <div id="contas-pagar-content" class="tab-content" style="display: none;">
+          <div class="content-card">
+            <div class="card-header">
+              <h2 class="card-title">Contas a Pagar</h2>
+              <button class="btn btn-primary btn-sm" onclick="mostrarFormContaPagar()">+ Novo Lançamento</button>
+            </div>
+            <div id="contas-pagar-list" class="loading">Carregando contas...</div>
+          </div>
         </div>
       </div>
 
@@ -1681,6 +1721,19 @@
 
         <button type="submit" class="btn btn-primary">Lançar Pagamento</button>
       </form>
+    </div>
+  </div>
+
+  <div id="modal-generica" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title">Modal</h2>
+        <span class="close" onclick="fecharModalGenerica()">&times;</span>
+      </div>
+      <div class="modal-body">
+      </div>
+      <div class="modal-footer">
+      </div>
     </div>
   </div>
 

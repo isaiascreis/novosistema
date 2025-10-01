@@ -1,0 +1,637 @@
+const express = require('express');
+const router = express.Router();
+const db = require('../db');
+
+router.get('/contas-receber', async (req, res) => {
+  try {
+    const { status, venda_id } = req.query;
+    
+    let query = `
+      SELECT cr.*,
+        p.nome as pessoa_nome,
+        v.numero_venda as venda_codigo,
+        vi.descricao as item_descricao,
+        cb.nome as conta_bancaria_nome,
+        cat.descricao as categoria_descricao,
+        cat.codigo as categoria_codigo
+      FROM contas_receber cr
+      LEFT JOIN pessoas p ON cr.pessoa_id = p.id
+      LEFT JOIN vendas v ON cr.venda_id = v.id
+      LEFT JOIN venda_itens vi ON cr.venda_item_id = vi.id
+      LEFT JOIN contas_bancarias cb ON cr.conta_bancaria_id = cb.id
+      LEFT JOIN categorias_plano_contas cat ON cr.categoria_id = cat.id
+      WHERE 1=1
+    `;
+    
+    const params = [];
+    let paramIndex = 1;
+    
+    if (status) {
+      query += ` AND cr.status = $${paramIndex}`;
+      params.push(status);
+      paramIndex++;
+    }
+    
+    if (venda_id) {
+      query += ` AND cr.venda_id = $${paramIndex}`;
+      params.push(venda_id);
+      paramIndex++;
+    }
+    
+    query += ` ORDER BY cr.data_vencimento ASC, cr.id DESC`;
+    
+    const result = await db.pool.query(query, params);
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/contas-receber/:id', async (req, res) => {
+  try {
+    const result = await db.pool.query(`
+      SELECT cr.*,
+        p.nome as pessoa_nome,
+        p.cpf_cnpj as pessoa_cpf_cnpj,
+        p.email as pessoa_email,
+        p.telefone as pessoa_telefone,
+        v.numero_venda as venda_codigo,
+        vi.descricao as item_descricao,
+        cb.nome as conta_bancaria_nome,
+        cat.descricao as categoria_descricao,
+        cat.codigo as categoria_codigo
+      FROM contas_receber cr
+      LEFT JOIN pessoas p ON cr.pessoa_id = p.id
+      LEFT JOIN vendas v ON cr.venda_id = v.id
+      LEFT JOIN venda_itens vi ON cr.venda_item_id = vi.id
+      LEFT JOIN contas_bancarias cb ON cr.conta_bancaria_id = cb.id
+      LEFT JOIN categorias_plano_contas cat ON cr.categoria_id = cat.id
+      WHERE cr.id = $1
+    `, [req.params.id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Conta a receber não encontrada' });
+    }
+    
+    res.json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/contas-receber', async (req, res) => {
+  try {
+    const {
+      venda_id,
+      venda_item_id,
+      pessoa_id,
+      categoria_id,
+      centro_custo,
+      valor,
+      data_vencimento,
+      descricao,
+      observacao,
+      anexos
+    } = req.body;
+    
+    if (!categoria_id) {
+      return res.status(400).json({ error: 'Categoria é obrigatória' });
+    }
+    
+    if (!valor || valor <= 0) {
+      return res.status(400).json({ error: 'Valor deve ser maior que zero' });
+    }
+    
+    if (!data_vencimento) {
+      return res.status(400).json({ error: 'Data de vencimento é obrigatória' });
+    }
+    
+    const result = await db.pool.query(`
+      INSERT INTO contas_receber (
+        venda_id, venda_item_id, pessoa_id, categoria_id, centro_custo,
+        valor, saldo_em_aberto, data_vencimento, descricao, observacao, anexos, status
+      ) VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9, $10, 'pendente')
+      RETURNING *
+    `, [venda_id, venda_item_id, pessoa_id, categoria_id, centro_custo, valor, data_vencimento, descricao, observacao, JSON.stringify(anexos || [])]);
+    
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.put('/contas-receber/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      venda_id,
+      venda_item_id,
+      pessoa_id,
+      categoria_id,
+      centro_custo,
+      valor,
+      data_vencimento,
+      descricao,
+      observacao,
+      anexos
+    } = req.body;
+    
+    const contaAtual = await db.pool.query(
+      'SELECT * FROM contas_receber WHERE id = $1',
+      [id]
+    );
+    
+    if (contaAtual.rows.length === 0) {
+      return res.status(404).json({ error: 'Conta a receber não encontrada' });
+    }
+    
+    const conta = contaAtual.rows[0];
+    
+    if (conta.status === 'liquidado') {
+      return res.status(400).json({ error: 'Não é possível editar uma conta já liquidada' });
+    }
+    
+    const valorRecebido = parseFloat(conta.valor) - parseFloat(conta.saldo_em_aberto || conta.valor);
+    
+    if (valorRecebido > parseFloat(valor)) {
+      return res.status(400).json({ 
+        error: `Não é possível reduzir o valor para ${valor} pois já foram recebidos R$ ${valorRecebido.toFixed(2)}` 
+      });
+    }
+    
+    const novoSaldoAberto = parseFloat(valor) - valorRecebido;
+    let novoStatus = conta.status;
+    
+    if (Math.abs(novoSaldoAberto) < 0.01) {
+      novoStatus = 'liquidado';
+    } else if (valorRecebido > 0) {
+      novoStatus = 'parcial';
+    } else {
+      novoStatus = 'pendente';
+    }
+    
+    const result = await db.pool.query(`
+      UPDATE contas_receber SET
+        venda_id = $1, venda_item_id = $2, pessoa_id = $3, categoria_id = $4,
+        centro_custo = $5, valor = $6, saldo_em_aberto = $7, data_vencimento = $8,
+        descricao = $9, observacao = $10, anexos = $11, status = $12, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $13
+      RETURNING *
+    `, [venda_id, venda_item_id, pessoa_id, categoria_id, centro_custo, valor, novoSaldoAberto, data_vencimento, descricao, observacao, JSON.stringify(anexos || []), novoStatus, id]);
+    
+    res.json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.patch('/contas-receber/:id/recebimento', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    
+    const { id } = req.params;
+    const {
+      data_recebimento,
+      valor_recebido,
+      metodo_pagamento,
+      conta_bancaria_id,
+      pagamento_metadata,
+      comprovante_url,
+      observacao
+    } = req.body;
+    
+    if (!data_recebimento) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Data de recebimento é obrigatória' });
+    }
+    
+    if (!valor_recebido || valor_recebido <= 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Valor recebido deve ser maior que zero' });
+    }
+    
+    if (!metodo_pagamento) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Forma de pagamento é obrigatória' });
+    }
+    
+    const contaAtual = await client.query(
+      'SELECT * FROM contas_receber WHERE id = $1',
+      [id]
+    );
+    
+    if (contaAtual.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Conta a receber não encontrada' });
+    }
+    
+    const conta = contaAtual.rows[0];
+    
+    if (conta.status === 'liquidado') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Esta conta já foi liquidada' });
+    }
+    
+    if (conta.status === 'cancelado') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Não é possível receber uma conta cancelada' });
+    }
+    
+    const valorJaRecebido = parseFloat(conta.valor) - parseFloat(conta.saldo_em_aberto || conta.valor);
+    const novoSaldoAberto = parseFloat(conta.saldo_em_aberto || conta.valor) - parseFloat(valor_recebido);
+    
+    if (novoSaldoAberto < -0.01) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Valor recebido excede o saldo em aberto' });
+    }
+    
+    let novoStatus;
+    if (Math.abs(novoSaldoAberto) < 0.01) {
+      novoStatus = 'liquidado';
+    } else if (valorJaRecebido + parseFloat(valor_recebido) > 0) {
+      novoStatus = 'parcial';
+    } else {
+      novoStatus = conta.status;
+    }
+    
+    const updateResult = await client.query(`
+      UPDATE contas_receber SET
+        saldo_em_aberto = $1,
+        status = $2,
+        data_recebimento = $3,
+        metodo_pagamento = $4,
+        conta_bancaria_id = $5,
+        pagamento_metadata = $6,
+        comprovante_url = $7,
+        observacao = COALESCE($8, observacao),
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = $9
+      RETURNING *
+    `, [
+      Math.max(0, novoSaldoAberto),
+      novoStatus,
+      data_recebimento,
+      metodo_pagamento,
+      conta_bancaria_id,
+      JSON.stringify(pagamento_metadata || {}),
+      comprovante_url,
+      observacao,
+      id
+    ]);
+    
+    await client.query('COMMIT');
+    res.json(updateResult.rows[0]);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
+router.delete('/contas-receber/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { motivo_cancelamento } = req.body;
+    
+    if (!motivo_cancelamento) {
+      return res.status(400).json({ error: 'Motivo do cancelamento é obrigatório' });
+    }
+    
+    const result = await db.pool.query(`
+      UPDATE contas_receber SET
+        status = 'cancelado',
+        motivo_cancelamento = $1,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = $2
+      RETURNING *
+    `, [motivo_cancelamento, id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Conta a receber não encontrada' });
+    }
+    
+    res.json({ message: 'Conta a receber cancelada com sucesso', conta: result.rows[0] });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/contas-pagar', async (req, res) => {
+  try {
+    const { status, venda_id } = req.query;
+    
+    let query = `
+      SELECT cp.*,
+        f.nome as fornecedor_nome,
+        v.numero_venda as venda_codigo,
+        vi.descricao as item_descricao,
+        cb.nome as conta_bancaria_nome,
+        cat.descricao as categoria_descricao,
+        cat.codigo as categoria_codigo
+      FROM contas_pagar cp
+      LEFT JOIN fornecedores f ON cp.fornecedor_id = f.id
+      LEFT JOIN vendas v ON cp.venda_id = v.id
+      LEFT JOIN venda_itens vi ON cp.venda_item_id = vi.id
+      LEFT JOIN contas_bancarias cb ON cp.conta_bancaria_id = cb.id
+      LEFT JOIN categorias_plano_contas cat ON cp.categoria_id = cat.id
+      WHERE 1=1
+    `;
+    
+    const params = [];
+    let paramIndex = 1;
+    
+    if (status) {
+      query += ` AND cp.status = $${paramIndex}`;
+      params.push(status);
+      paramIndex++;
+    }
+    
+    if (venda_id) {
+      query += ` AND cp.venda_id = $${paramIndex}`;
+      params.push(venda_id);
+      paramIndex++;
+    }
+    
+    query += ` ORDER BY cp.data_vencimento ASC, cp.id DESC`;
+    
+    const result = await db.pool.query(query, params);
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/contas-pagar/:id', async (req, res) => {
+  try {
+    const result = await db.pool.query(`
+      SELECT cp.*,
+        f.nome as fornecedor_nome,
+        f.cnpj as fornecedor_cnpj,
+        f.email as fornecedor_email,
+        f.telefone as fornecedor_telefone,
+        v.numero_venda as venda_codigo,
+        vi.descricao as item_descricao,
+        cb.nome as conta_bancaria_nome,
+        cat.descricao as categoria_descricao,
+        cat.codigo as categoria_codigo
+      FROM contas_pagar cp
+      LEFT JOIN fornecedores f ON cp.fornecedor_id = f.id
+      LEFT JOIN vendas v ON cp.venda_id = v.id
+      LEFT JOIN venda_itens vi ON cp.venda_item_id = vi.id
+      LEFT JOIN contas_bancarias cb ON cp.conta_bancaria_id = cb.id
+      LEFT JOIN categorias_plano_contas cat ON cp.categoria_id = cat.id
+      WHERE cp.id = $1
+    `, [req.params.id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Conta a pagar não encontrada' });
+    }
+    
+    res.json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/contas-pagar', async (req, res) => {
+  try {
+    const {
+      venda_id,
+      venda_item_id,
+      fornecedor_id,
+      categoria_id,
+      centro_custo,
+      valor,
+      data_vencimento,
+      descricao,
+      observacao,
+      anexos
+    } = req.body;
+    
+    if (!categoria_id) {
+      return res.status(400).json({ error: 'Categoria é obrigatória' });
+    }
+    
+    if (!valor || valor <= 0) {
+      return res.status(400).json({ error: 'Valor deve ser maior que zero' });
+    }
+    
+    if (!data_vencimento) {
+      return res.status(400).json({ error: 'Data de vencimento é obrigatória' });
+    }
+    
+    const result = await db.pool.query(`
+      INSERT INTO contas_pagar (
+        venda_id, venda_item_id, fornecedor_id, categoria_id, centro_custo,
+        valor, saldo_em_aberto, data_vencimento, descricao, observacao, anexos, status
+      ) VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9, $10, 'pendente')
+      RETURNING *
+    `, [venda_id, venda_item_id, fornecedor_id, categoria_id, centro_custo, valor, data_vencimento, descricao, observacao, JSON.stringify(anexos || [])]);
+    
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.put('/contas-pagar/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      venda_id,
+      venda_item_id,
+      fornecedor_id,
+      categoria_id,
+      centro_custo,
+      valor,
+      data_vencimento,
+      descricao,
+      observacao,
+      anexos
+    } = req.body;
+    
+    const contaAtual = await db.pool.query(
+      'SELECT * FROM contas_pagar WHERE id = $1',
+      [id]
+    );
+    
+    if (contaAtual.rows.length === 0) {
+      return res.status(404).json({ error: 'Conta a pagar não encontrada' });
+    }
+    
+    const conta = contaAtual.rows[0];
+    
+    if (conta.status === 'liquidado') {
+      return res.status(400).json({ error: 'Não é possível editar uma conta já liquidada' });
+    }
+    
+    const valorPago = parseFloat(conta.valor) - parseFloat(conta.saldo_em_aberto || conta.valor);
+    
+    if (valorPago > parseFloat(valor)) {
+      return res.status(400).json({ 
+        error: `Não é possível reduzir o valor para ${valor} pois já foram pagos R$ ${valorPago.toFixed(2)}` 
+      });
+    }
+    
+    const novoSaldoAberto = parseFloat(valor) - valorPago;
+    let novoStatus = conta.status;
+    
+    if (Math.abs(novoSaldoAberto) < 0.01) {
+      novoStatus = 'liquidado';
+    } else if (valorPago > 0) {
+      novoStatus = 'parcial';
+    } else {
+      novoStatus = 'pendente';
+    }
+    
+    const result = await db.pool.query(`
+      UPDATE contas_pagar SET
+        venda_id = $1, venda_item_id = $2, fornecedor_id = $3, categoria_id = $4,
+        centro_custo = $5, valor = $6, saldo_em_aberto = $7, data_vencimento = $8,
+        descricao = $9, observacao = $10, anexos = $11, status = $12, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $13
+      RETURNING *
+    `, [venda_id, venda_item_id, fornecedor_id, categoria_id, centro_custo, valor, novoSaldoAberto, data_vencimento, descricao, observacao, JSON.stringify(anexos || []), novoStatus, id]);
+    
+    res.json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    
+    const { id } = req.params;
+    const {
+      data_pagamento,
+      valor_pago,
+      metodo_pagamento,
+      conta_bancaria_id,
+      pagamento_metadata,
+      comprovante_url,
+      observacao
+    } = req.body;
+    
+    if (!data_pagamento) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Data de pagamento é obrigatória' });
+    }
+    
+    if (!valor_pago || valor_pago <= 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Valor pago deve ser maior que zero' });
+    }
+    
+    if (!metodo_pagamento) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Forma de pagamento é obrigatória' });
+    }
+    
+    const contaAtual = await client.query(
+      'SELECT * FROM contas_pagar WHERE id = $1',
+      [id]
+    );
+    
+    if (contaAtual.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Conta a pagar não encontrada' });
+    }
+    
+    const conta = contaAtual.rows[0];
+    
+    if (conta.status === 'liquidado') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Esta conta já foi liquidada' });
+    }
+    
+    if (conta.status === 'cancelado') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Não é possível pagar uma conta cancelada' });
+    }
+    
+    const valorJaPago = parseFloat(conta.valor) - parseFloat(conta.saldo_em_aberto || conta.valor);
+    const novoSaldoAberto = parseFloat(conta.saldo_em_aberto || conta.valor) - parseFloat(valor_pago);
+    
+    if (novoSaldoAberto < -0.01) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Valor pago excede o saldo em aberto' });
+    }
+    
+    let novoStatus;
+    if (Math.abs(novoSaldoAberto) < 0.01) {
+      novoStatus = 'liquidado';
+    } else if (valorJaPago + parseFloat(valor_pago) > 0) {
+      novoStatus = 'parcial';
+    } else {
+      novoStatus = conta.status;
+    }
+    
+    const updateResult = await client.query(`
+      UPDATE contas_pagar SET
+        saldo_em_aberto = $1,
+        status = $2,
+        data_pagamento = $3,
+        metodo_pagamento = $4,
+        conta_bancaria_id = $5,
+        pagamento_metadata = $6,
+        comprovante_url = $7,
+        observacao = COALESCE($8, observacao),
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = $9
+      RETURNING *
+    `, [
+      Math.max(0, novoSaldoAberto),
+      novoStatus,
+      data_pagamento,
+      metodo_pagamento,
+      conta_bancaria_id,
+      JSON.stringify(pagamento_metadata || {}),
+      comprovante_url,
+      observacao,
+      id
+    ]);
+    
+    await client.query('COMMIT');
+    res.json(updateResult.rows[0]);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
+router.delete('/contas-pagar/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { motivo_cancelamento } = req.body;
+    
+    if (!motivo_cancelamento) {
+      return res.status(400).json({ error: 'Motivo do cancelamento é obrigatório' });
+    }
+    
+    const result = await db.pool.query(`
+      UPDATE contas_pagar SET
+        status = 'cancelado',
+        motivo_cancelamento = $1,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = $2
+      RETURNING *
+    `, [motivo_cancelamento, id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Conta a pagar não encontrada' });
+    }
+    
+    res.json({ message: 'Conta a pagar cancelada com sucesso', conta: result.rows[0] });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+module.exports = router;

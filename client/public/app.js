@@ -34,7 +34,7 @@ let itemAdicionandoAVenda = false;
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas', 'contas-receber-pagar'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -68,6 +68,8 @@ window.showPage = function(pageName) {
     carregarContasBancarias();
   } else if (pageName === 'plano-contas') {
     carregarCategorias();
+  } else if (pageName === 'contas-receber-pagar') {
+    carregarContasReceber();
   } else if (pageName === 'nova-venda') {
     carregarDadosFormulario();
     itensVenda = [];
@@ -4152,3 +4154,695 @@ window.excluirCategoria = async function(id) {
 
 carregarDashboard();
 carregarDadosFormulario();
+
+window.trocarAbaFinanceiro = function(aba) {
+  const tabReceber = document.getElementById('tab-receber');
+  const tabPagar = document.getElementById('tab-pagar');
+  const contentReceber = document.getElementById('contas-receber-content');
+  const contentPagar = document.getElementById('contas-pagar-content');
+  
+  if (aba === 'receber') {
+    tabReceber.classList.add('active');
+    tabPagar.classList.remove('active');
+    contentReceber.style.display = 'block';
+    contentPagar.style.display = 'none';
+    carregarContasReceber();
+  } else {
+    tabPagar.classList.add('active');
+    tabReceber.classList.remove('active');
+    contentPagar.style.display = 'block';
+    contentReceber.style.display = 'none';
+    carregarContasPagar();
+  }
+};
+
+async function carregarContasReceber() {
+  try {
+    const response = await fetch(`${API_URL}/financeiro/contas-receber`);
+    const contas = await response.json();
+    
+    const container = document.getElementById('contas-receber-list');
+    
+    if (contas.length === 0) {
+      container.innerHTML = '<p class="empty-state">Nenhuma conta a receber cadastrada</p>';
+      return;
+    }
+    
+    container.innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Reserva</th>
+            <th>Categoria</th>
+            <th>Vencimento</th>
+            <th>Valor Total</th>
+            <th>Recebido</th>
+            <th>Saldo</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${contas.map(conta => {
+            const valorRecebido = parseFloat(conta.valor || 0) - parseFloat(conta.saldo_em_aberto || conta.valor || 0);
+            const statusClass = conta.status === 'liquidado' ? 'badge-success' : 
+                                conta.status === 'parcial' ? 'badge-warning' :
+                                conta.status === 'cancelado' ? 'badge-error' : 'badge-info';
+            const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
+            
+            return `
+              <tr>
+                <td>${conta.pessoa_nome || '-'}</td>
+                <td>${conta.venda_codigo || '-'}</td>
+                <td>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</td>
+                <td>${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+                <td>R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                <td>R$ ${valorRecebido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                <td>R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                <td><span class="badge ${statusClass}">${statusText}</span></td>
+                <td>
+                  ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
+                    `<button class="btn btn-sm btn-success" onclick="mostrarFormRecebimento(${conta.id})">Receber</button>` : ''
+                  }
+                  ${conta.status === 'pendente' || conta.status === 'parcial' ? 
+                    `<button class="btn btn-sm btn-secondary" onclick="editarContaReceber(${conta.id})">Editar</button>` : ''
+                  }
+                  ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
+                    `<button class="btn btn-sm btn-danger" onclick="cancelarContaReceber(${conta.id})">Cancelar</button>` : ''
+                  }
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar contas a receber:', error);
+    document.getElementById('contas-receber-list').innerHTML = '<p class="error">Erro ao carregar contas a receber</p>';
+  }
+}
+
+async function carregarContasPagar() {
+  try {
+    const response = await fetch(`${API_URL}/financeiro/contas-pagar`);
+    const contas = await response.json();
+    
+    const container = document.getElementById('contas-pagar-list');
+    
+    if (contas.length === 0) {
+      container.innerHTML = '<p class="empty-state">Nenhuma conta a pagar cadastrada</p>';
+      return;
+    }
+    
+    container.innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Fornecedor</th>
+            <th>Reserva</th>
+            <th>Categoria</th>
+            <th>Vencimento</th>
+            <th>Valor Total</th>
+            <th>Pago</th>
+            <th>Saldo</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${contas.map(conta => {
+            const valorPago = parseFloat(conta.valor || 0) - parseFloat(conta.saldo_em_aberto || conta.valor || 0);
+            const statusClass = conta.status === 'liquidado' ? 'badge-success' : 
+                                conta.status === 'parcial' ? 'badge-warning' :
+                                conta.status === 'cancelado' ? 'badge-error' : 'badge-info';
+            const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
+            
+            return `
+              <tr>
+                <td>${conta.fornecedor_nome || '-'}</td>
+                <td>${conta.venda_codigo || '-'}</td>
+                <td>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</td>
+                <td>${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+                <td>R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                <td>R$ ${valorPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                <td>R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                <td><span class="badge ${statusClass}">${statusText}</span></td>
+                <td>
+                  ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
+                    `<button class="btn btn-sm btn-success" onclick="mostrarFormPagamento(${conta.id})">Pagar</button>` : ''
+                  }
+                  ${conta.status === 'pendente' || conta.status === 'parcial' ? 
+                    `<button class="btn btn-sm btn-secondary" onclick="editarContaPagar(${conta.id})">Editar</button>` : ''
+                  }
+                  ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
+                    `<button class="btn btn-sm btn-danger" onclick="cancelarContaPagar(${conta.id})">Cancelar</button>` : ''
+                  }
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar contas a pagar:', error);
+    document.getElementById('contas-pagar-list').innerHTML = '<p class="error">Erro ao carregar contas a pagar</p>';
+  }
+}
+
+window.mostrarFormContaReceber = async function() {
+  const modal = document.getElementById('modal-generica');
+  if (!modal) {
+    console.error('Modal genérica não encontrada');
+    return;
+  }
+  
+  try {
+    const [pessoasRes, vendasRes, categoriasRes, contasBancRes] = await Promise.all([
+      fetch(`${API_URL}/pessoas`),
+      fetch(`${API_URL}/vendas`),
+      fetch(`${API_URL}/categorias-plano-contas?tipo=receita`),
+      fetch(`${API_URL}/contas-bancarias`)
+    ]);
+    
+    const pessoas = await pessoasRes.json();
+    const vendas = await vendasRes.json();
+    const categorias = await categoriasRes.json();
+    const contasBanc = await contasBancRes.json();
+    
+    modal.querySelector('.modal-title').textContent = 'Nova Conta a Receber';
+    modal.querySelector('.modal-body').innerHTML = `
+      <form id="form-conta-receber">
+        <div class="form-group">
+          <label>Cliente/Pagante *</label>
+          <select id="cr-pessoa-id" required>
+            <option value="">Selecione...</option>
+            ${pessoas.map(p => `<option value="${p.id}">${p.nome}</option>`).join('')}
+          </select>
+        </div>
+        
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label>Reserva (opcional)</label>
+            <select id="cr-venda-id">
+              <option value="">Nenhuma</option>
+              ${vendas.map(v => `<option value="${v.id}">${v.codigo || 'Venda #' + v.id}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Centro de Custo</label>
+            <input type="text" id="cr-centro-custo">
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Categoria (Plano de Contas) *</label>
+          <select id="cr-categoria-id" required>
+            <option value="">Selecione...</option>
+            ${categorias.map(c => `<option value="${c.id}">${c.codigo} - ${c.descricao}</option>`).join('')}
+          </select>
+        </div>
+        
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label>Valor *</label>
+            <input type="number" id="cr-valor" step="0.01" required>
+          </div>
+          <div class="form-group">
+            <label>Data de Vencimento *</label>
+            <input type="date" id="cr-data-vencimento" required>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Descrição/Histórico *</label>
+          <textarea id="cr-descricao" rows="3" required></textarea>
+        </div>
+        
+        <div class="form-group">
+          <label>Observações</label>
+          <textarea id="cr-observacao" rows="2"></textarea>
+        </div>
+      </form>
+    `;
+    
+    const footer = modal.querySelector('.modal-footer');
+    footer.innerHTML = `
+      <button type="button" class="btn btn-secondary" onclick="fecharModalGenerica()">Cancelar</button>
+      <button type="button" class="btn btn-primary" onclick="salvarContaReceber()">Salvar</button>
+    `;
+    
+    modal.style.display = 'flex';
+  } catch (error) {
+    console.error('Erro ao carregar dados do formulário:', error);
+    alert('Erro ao carregar formulário');
+  }
+};
+
+window.salvarContaReceber = async function() {
+  const form = document.getElementById('form-conta-receber');
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+  
+  const dados = {
+    pessoa_id: document.getElementById('cr-pessoa-id').value,
+    venda_id: document.getElementById('cr-venda-id').value || null,
+    categoria_id: document.getElementById('cr-categoria-id').value,
+    centro_custo: document.getElementById('cr-centro-custo').value || null,
+    valor: parseFloat(document.getElementById('cr-valor').value),
+    data_vencimento: document.getElementById('cr-data-vencimento').value,
+    descricao: document.getElementById('cr-descricao').value,
+    observacao: document.getElementById('cr-observacao').value || null
+  };
+  
+  try {
+    const response = await fetch(`${API_URL}/financeiro/contas-receber`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dados)
+    });
+    
+    if (response.ok) {
+      alert('Conta a receber criada com sucesso!');
+      fecharModalGenerica();
+      carregarContasReceber();
+    } else {
+      const error = await response.json();
+      alert('Erro: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    console.error('Erro ao salvar conta a receber:', error);
+    alert('Erro ao salvar conta a receber');
+  }
+};
+
+window.mostrarFormContaPagar = async function() {
+  const modal = document.getElementById('modal-generica');
+  if (!modal) {
+    console.error('Modal genérica não encontrada');
+    return;
+  }
+  
+  try {
+    const [fornecedoresRes, vendasRes, categoriasRes] = await Promise.all([
+      fetch(`${API_URL}/fornecedores`),
+      fetch(`${API_URL}/vendas`),
+      fetch(`${API_URL}/categorias-plano-contas?tipo=despesa`)
+    ]);
+    
+    const fornecedores = await fornecedoresRes.json();
+    const vendas = await vendasRes.json();
+    const categorias = await categoriasRes.json();
+    
+    modal.querySelector('.modal-title').textContent = 'Nova Conta a Pagar';
+    modal.querySelector('.modal-body').innerHTML = `
+      <form id="form-conta-pagar">
+        <div class="form-group">
+          <label>Fornecedor *</label>
+          <select id="cp-fornecedor-id" required>
+            <option value="">Selecione...</option>
+            ${fornecedores.map(f => `<option value="${f.id}">${f.nome}</option>`).join('')}
+          </select>
+        </div>
+        
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label>Reserva (opcional)</label>
+            <select id="cp-venda-id">
+              <option value="">Nenhuma</option>
+              ${vendas.map(v => `<option value="${v.id}">${v.codigo || 'Venda #' + v.id}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Centro de Custo</label>
+            <input type="text" id="cp-centro-custo">
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Categoria (Plano de Contas) *</label>
+          <select id="cp-categoria-id" required>
+            <option value="">Selecione...</option>
+            ${categorias.map(c => `<option value="${c.id}">${c.codigo} - ${c.descricao}</option>`).join('')}
+          </select>
+        </div>
+        
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label>Valor *</label>
+            <input type="number" id="cp-valor" step="0.01" required>
+          </div>
+          <div class="form-group">
+            <label>Data de Vencimento *</label>
+            <input type="date" id="cp-data-vencimento" required>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Descrição/Histórico *</label>
+          <textarea id="cp-descricao" rows="3" required></textarea>
+        </div>
+        
+        <div class="form-group">
+          <label>Observações</label>
+          <textarea id="cp-observacao" rows="2"></textarea>
+        </div>
+      </form>
+    `;
+    
+    const footer = modal.querySelector('.modal-footer');
+    footer.innerHTML = `
+      <button type="button" class="btn btn-secondary" onclick="fecharModalGenerica()">Cancelar</button>
+      <button type="button" class="btn btn-primary" onclick="salvarContaPagar()">Salvar</button>
+    `;
+    
+    modal.style.display = 'flex';
+  } catch (error) {
+    console.error('Erro ao carregar dados do formulário:', error);
+    alert('Erro ao carregar formulário');
+  }
+};
+
+window.salvarContaPagar = async function() {
+  const form = document.getElementById('form-conta-pagar');
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+  
+  const dados = {
+    fornecedor_id: document.getElementById('cp-fornecedor-id').value,
+    venda_id: document.getElementById('cp-venda-id').value || null,
+    categoria_id: document.getElementById('cp-categoria-id').value,
+    centro_custo: document.getElementById('cp-centro-custo').value || null,
+    valor: parseFloat(document.getElementById('cp-valor').value),
+    data_vencimento: document.getElementById('cp-data-vencimento').value,
+    descricao: document.getElementById('cp-descricao').value,
+    observacao: document.getElementById('cp-observacao').value || null
+  };
+  
+  try {
+    const response = await fetch(`${API_URL}/financeiro/contas-pagar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dados)
+    });
+    
+    if (response.ok) {
+      alert('Conta a pagar criada com sucesso!');
+      fecharModalGenerica();
+      carregarContasPagar();
+    } else {
+      const error = await response.json();
+      alert('Erro: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    console.error('Erro ao salvar conta a pagar:', error);
+    alert('Erro ao salvar conta a pagar');
+  }
+};
+
+window.mostrarFormRecebimento = async function(contaId) {
+  const modal = document.getElementById('modal-generica');
+  if (!modal) return;
+  
+  try {
+    const [contaRes, contasBancRes] = await Promise.all([
+      fetch(`${API_URL}/financeiro/contas-receber/${contaId}`),
+      fetch(`${API_URL}/contas-bancarias`)
+    ]);
+    
+    const conta = await contaRes.json();
+    const contasBanc = await contasBancRes.json();
+    
+    modal.querySelector('.modal-title').textContent = 'Registrar Recebimento';
+    modal.querySelector('.modal-body').innerHTML = `
+      <div class="info-box">
+        <p><strong>Conta:</strong> ${conta.descricao}</p>
+        <p><strong>Valor Total:</strong> R$ ${parseFloat(conta.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</p>
+        <p><strong>Saldo em Aberto:</strong> R$ ${parseFloat(conta.saldo_em_aberto || conta.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</p>
+      </div>
+      
+      <form id="form-recebimento">
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label>Data de Recebimento *</label>
+            <input type="date" id="rec-data" value="${new Date().toISOString().split('T')[0]}" required>
+          </div>
+          <div class="form-group">
+            <label>Valor Recebido *</label>
+            <input type="number" id="rec-valor" step="0.01" max="${conta.saldo_em_aberto || conta.valor}" value="${conta.saldo_em_aberto || conta.valor}" required>
+          </div>
+        </div>
+        
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label>Forma de Pagamento *</label>
+            <select id="rec-metodo" required>
+              <option value="">Selecione...</option>
+              <option value="pix">PIX</option>
+              <option value="cartao">Cartão</option>
+              <option value="boleto">Boleto</option>
+              <option value="dinheiro">Dinheiro</option>
+              <option value="transferencia">Transferência</option>
+              <option value="outro">Outro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Conta Bancária *</label>
+            <select id="rec-conta-bancaria" required>
+              <option value="">Selecione...</option>
+              ${contasBanc.map(cb => `<option value="${cb.id}">${cb.nome}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Observações</label>
+          <textarea id="rec-obs" rows="2"></textarea>
+        </div>
+      </form>
+    `;
+    
+    modal.querySelector('.modal-footer').innerHTML = `
+      <button type="button" class="btn btn-secondary" onclick="fecharModalGenerica()">Cancelar</button>
+      <button type="button" class="btn btn-primary" onclick="salvarRecebimento(${contaId})">Registrar Recebimento</button>
+    `;
+    
+    modal.style.display = 'flex';
+  } catch (error) {
+    console.error('Erro ao carregar formulário de recebimento:', error);
+    alert('Erro ao carregar formulário');
+  }
+};
+
+window.salvarRecebimento = async function(contaId) {
+  const form = document.getElementById('form-recebimento');
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+  
+  const dados = {
+    data_recebimento: document.getElementById('rec-data').value,
+    valor_recebido: parseFloat(document.getElementById('rec-valor').value),
+    metodo_pagamento: document.getElementById('rec-metodo').value,
+    conta_bancaria_id: parseInt(document.getElementById('rec-conta-bancaria').value),
+    observacao: document.getElementById('rec-obs').value || null
+  };
+  
+  try {
+    const response = await fetch(`${API_URL}/financeiro/contas-receber/${contaId}/recebimento`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dados)
+    });
+    
+    if (response.ok) {
+      alert('Recebimento registrado com sucesso!');
+      fecharModalGenerica();
+      carregarContasReceber();
+    } else {
+      const error = await response.json();
+      alert('Erro: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    console.error('Erro ao registrar recebimento:', error);
+    alert('Erro ao registrar recebimento');
+  }
+};
+
+window.mostrarFormPagamento = async function(contaId) {
+  const modal = document.getElementById('modal-generica');
+  if (!modal) return;
+  
+  try {
+    const [contaRes, contasBancRes] = await Promise.all([
+      fetch(`${API_URL}/financeiro/contas-pagar/${contaId}`),
+      fetch(`${API_URL}/contas-bancarias`)
+    ]);
+    
+    const conta = await contaRes.json();
+    const contasBanc = await contasBancRes.json();
+    
+    modal.querySelector('.modal-title').textContent = 'Registrar Pagamento';
+    modal.querySelector('.modal-body').innerHTML = `
+      <div class="info-box">
+        <p><strong>Conta:</strong> ${conta.descricao}</p>
+        <p><strong>Valor Total:</strong> R$ ${parseFloat(conta.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</p>
+        <p><strong>Saldo em Aberto:</strong> R$ ${parseFloat(conta.saldo_em_aberto || conta.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</p>
+      </div>
+      
+      <form id="form-pagamento">
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label>Data de Pagamento *</label>
+            <input type="date" id="pag-data" value="${new Date().toISOString().split('T')[0]}" required>
+          </div>
+          <div class="form-group">
+            <label>Valor Pago *</label>
+            <input type="number" id="pag-valor" step="0.01" max="${conta.saldo_em_aberto || conta.valor}" value="${conta.saldo_em_aberto || conta.valor}" required>
+          </div>
+        </div>
+        
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label>Forma de Pagamento *</label>
+            <select id="pag-metodo" required>
+              <option value="">Selecione...</option>
+              <option value="pix">PIX</option>
+              <option value="cartao">Cartão</option>
+              <option value="boleto">Boleto</option>
+              <option value="dinheiro">Dinheiro</option>
+              <option value="transferencia">Transferência</option>
+              <option value="outro">Outro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Conta Bancária *</label>
+            <select id="pag-conta-bancaria" required>
+              <option value="">Selecione...</option>
+              ${contasBanc.map(cb => `<option value="${cb.id}">${cb.nome}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Observações</label>
+          <textarea id="pag-obs" rows="2"></textarea>
+        </div>
+      </form>
+    `;
+    
+    modal.querySelector('.modal-footer').innerHTML = `
+      <button type="button" class="btn btn-secondary" onclick="fecharModalGenerica()">Cancelar</button>
+      <button type="button" class="btn btn-primary" onclick="salvarPagamento(${contaId})">Registrar Pagamento</button>
+    `;
+    
+    modal.style.display = 'flex';
+  } catch (error) {
+    console.error('Erro ao carregar formulário de pagamento:', error);
+    alert('Erro ao carregar formulário');
+  }
+};
+
+window.salvarPagamento = async function(contaId) {
+  const form = document.getElementById('form-pagamento');
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+  
+  const dados = {
+    data_pagamento: document.getElementById('pag-data').value,
+    valor_pago: parseFloat(document.getElementById('pag-valor').value),
+    metodo_pagamento: document.getElementById('pag-metodo').value,
+    conta_bancaria_id: parseInt(document.getElementById('pag-conta-bancaria').value),
+    observacao: document.getElementById('pag-obs').value || null
+  };
+  
+  try {
+    const response = await fetch(`${API_URL}/financeiro/contas-pagar/${contaId}/pagamento`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dados)
+    });
+    
+    if (response.ok) {
+      alert('Pagamento registrado com sucesso!');
+      fecharModalGenerica();
+      carregarContasPagar();
+    } else {
+      const error = await response.json();
+      alert('Erro: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    console.error('Erro ao registrar pagamento:', error);
+    alert('Erro ao registrar pagamento');
+  }
+};
+
+window.cancelarContaReceber = async function(contaId) {
+  const motivo = prompt('Informe o motivo do cancelamento:');
+  if (!motivo) {
+    alert('É obrigatório informar o motivo do cancelamento');
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/financeiro/contas-receber/${contaId}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ motivo_cancelamento: motivo })
+    });
+    
+    if (response.ok) {
+      alert('Conta cancelada com sucesso!');
+      carregarContasReceber();
+    } else {
+      const error = await response.json();
+      alert('Erro: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    console.error('Erro ao cancelar conta:', error);
+    alert('Erro ao cancelar conta');
+  }
+};
+
+window.cancelarContaPagar = async function(contaId) {
+  const motivo = prompt('Informe o motivo do cancelamento:');
+  if (!motivo) {
+    alert('É obrigatório informar o motivo do cancelamento');
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/financeiro/contas-pagar/${contaId}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ motivo_cancelamento: motivo })
+    });
+    
+    if (response.ok) {
+      alert('Conta cancelada com sucesso!');
+      carregarContasPagar();
+    } else {
+      const error = await response.json();
+      alert('Erro: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    console.error('Erro ao cancelar conta:', error);
+    alert('Erro ao cancelar conta');
+  }
+};
+
+window.fecharModalGenerica = function() {
+  const modal = document.getElementById('modal-generica');
+  if (modal) {
+    modal.style.display = 'none';
+  }
+};

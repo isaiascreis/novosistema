@@ -30,6 +30,7 @@ let itemCount = 0;
 let itensVenda = [];
 let itemEditandoIndex = null;
 let itemEditandoId = null;
+let itemAdicionandoAVenda = false;
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
@@ -212,6 +213,7 @@ window.fecharModalItem = function() {
   modal.style.display = 'none';
   itemEditandoIndex = null;
   itemEditandoId = null;
+  itemAdicionandoAVenda = false;
 };
 
 function gerarFormularioItem(tipo) {
@@ -1363,6 +1365,11 @@ window.salvarItem = function() {
     return;
   }
 
+  if (itemAdicionandoAVenda) {
+    salvarNovoItemVenda(item);
+    return;
+  }
+
   if (itemEditandoIndex !== null) {
     itensVenda[itemEditandoIndex] = item;
     itemEditandoIndex = null;
@@ -1396,6 +1403,31 @@ async function salvarItemEditado(itemId, item) {
     
   } catch (error) {
     mostrarAlerta('Erro ao atualizar item: ' + error.message, 'error');
+  }
+}
+
+async function salvarNovoItemVenda(item) {
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/itens`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(item)
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao adicionar item');
+    }
+    
+    mostrarAlerta('Serviço adicionado com sucesso!', 'success');
+    itemAdicionandoAVenda = false;
+    fecharModalItem();
+    
+    await verDetalhes(vendaAtualId);
+    trocarAba('itens');
+    
+  } catch (error) {
+    mostrarAlerta('Erro ao adicionar serviço: ' + error.message, 'error');
   }
 }
 
@@ -2440,31 +2472,39 @@ window.verDetalhes = async function(vendaId) {
     `;
     
     const conteudoItens = document.getElementById('conteudo-itens');
-    conteudoItens.innerHTML = venda.itens && venda.itens.length > 0
-      ? venda.itens.map(item => `
-          <div style="padding: 16px; background: #f7fafc; border-radius: 8px; margin-bottom: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
-              <div style="flex: 1;">
-                <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">${item.descricao}</div>
-                <div style="font-size: 12px; color: #718096;">${item.fornecedor_nome || 'Sem fornecedor'} • ${item.tipo_servico}</div>
+    conteudoItens.innerHTML = `
+      <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
+        <button onclick="abrirMenuIncluirServico()" style="padding: 10px 20px; background: #4299e1; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 18px;">+</span> Incluir Serviço
+        </button>
+      </div>
+      ${venda.itens && venda.itens.length > 0
+        ? venda.itens.map(item => `
+            <div style="padding: 16px; background: #f7fafc; border-radius: 8px; margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                <div style="flex: 1;">
+                  <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">${item.descricao}</div>
+                  <div style="font-size: 12px; color: #718096;">${item.fornecedor_nome || 'Sem fornecedor'} • ${item.tipo_servico}</div>
+                </div>
+                <div style="text-align: right;">
+                  <div style="font-size: 16px; font-weight: 600; color: #48bb78;">R$ ${parseFloat(item.total_venda || 0).toFixed(2)}</div>
+                  <div style="font-size: 12px; color: #718096;">Custo: R$ ${parseFloat(item.total_custo || 0).toFixed(2)}</div>
+                </div>
               </div>
-              <div style="text-align: right;">
-                <div style="font-size: 16px; font-weight: 600; color: #48bb78;">R$ ${parseFloat(item.total_venda || 0).toFixed(2)}</div>
-                <div style="font-size: 12px; color: #718096;">Custo: R$ ${parseFloat(item.total_custo || 0).toFixed(2)}</div>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="font-size: 12px; color: #4299e1;">
+                  Liquidação: ${item.forma_liquidacao === 'via_agencia' ? 'Via Agência' : item.forma_liquidacao === 'direto' ? 'Direto' : 'Misto'}
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <button onclick="visualizarItem(${item.id})" style="padding: 6px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">👁️ Ver</button>
+                  <button onclick="editarItem(${item.id})" style="padding: 6px 12px; background: #48bb78; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️ Editar</button>
+                </div>
               </div>
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div style="font-size: 12px; color: #4299e1;">
-                Liquidação: ${item.forma_liquidacao === 'via_agencia' ? 'Via Agência' : item.forma_liquidacao === 'direto' ? 'Direto' : 'Misto'}
-              </div>
-              <div style="display: flex; gap: 8px;">
-                <button onclick="visualizarItem(${item.id})" style="padding: 6px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">👁️ Ver</button>
-                <button onclick="editarItem(${item.id})" style="padding: 6px 12px; background: #48bb78; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️ Editar</button>
-              </div>
-            </div>
-          </div>
-        `).join('')
-      : '<p style="color: #718096;">Nenhum item cadastrado.</p>';
+          `).join('')
+        : '<p style="color: #718096;">Nenhum item cadastrado.</p>'
+      }
+    `;
     
     const conteudoHistorico = document.getElementById('conteudo-historico');
     conteudoHistorico.innerHTML = venda.historico && venda.historico.length > 0
@@ -2590,6 +2630,86 @@ window.fecharModalVisualizarItem = function() {
   const modal = document.getElementById('modal-visualizar-item');
   if (modal) modal.remove();
 };
+
+window.abrirMenuIncluirServico = function() {
+  const menuHtml = `
+    <div id="menu-incluir-servico" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
+      <div style="background: white; padding: 24px; border-radius: 8px; max-width: 500px; width: 90%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <h2 style="margin: 0; font-size: 20px; color: #2d3748;">Selecione o Tipo de Serviço</h2>
+          <button onclick="fecharMenuIncluirServico()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #718096;">&times;</button>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+          <button onclick="incluirServicoVenda('aereo')" style="padding: 16px; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s;" onmouseover="this.style.borderColor='#4299e1'; this.style.background='#ebf8ff'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f7fafc'">
+            <div style="font-size: 24px; margin-bottom: 8px;">✈️</div>
+            <div style="font-weight: 600; color: #2d3748;">Aéreo</div>
+          </button>
+          
+          <button onclick="incluirServicoVenda('hotel')" style="padding: 16px; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s;" onmouseover="this.style.borderColor='#4299e1'; this.style.background='#ebf8ff'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f7fafc'">
+            <div style="font-size: 24px; margin-bottom: 8px;">🏨</div>
+            <div style="font-weight: 600; color: #2d3748;">Hotel</div>
+          </button>
+          
+          <button onclick="incluirServicoVenda('transfer')" style="padding: 16px; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s;" onmouseover="this.style.borderColor='#4299e1'; this.style.background='#ebf8ff'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f7fafc'">
+            <div style="font-size: 24px; margin-bottom: 8px;">🚐</div>
+            <div style="font-weight: 600; color: #2d3748;">Transfer</div>
+          </button>
+          
+          <button onclick="incluirServicoVenda('pacote')" style="padding: 16px; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s;" onmouseover="this.style.borderColor='#4299e1'; this.style.background='#ebf8ff'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f7fafc'">
+            <div style="font-size: 24px; margin-bottom: 8px;">📦</div>
+            <div style="font-weight: 600; color: #2d3748;">Pacote</div>
+          </button>
+          
+          <button onclick="incluirServicoVenda('ingresso')" style="padding: 16px; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s;" onmouseover="this.style.borderColor='#4299e1'; this.style.background='#ebf8ff'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f7fafc'">
+            <div style="font-size: 24px; margin-bottom: 8px;">🎫</div>
+            <div style="font-weight: 600; color: #2d3748;">Ingresso</div>
+          </button>
+          
+          <button onclick="incluirServicoVenda('seguro')" style="padding: 16px; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s;" onmouseover="this.style.borderColor='#4299e1'; this.style.background='#ebf8ff'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f7fafc'">
+            <div style="font-size: 24px; margin-bottom: 8px;">🛡️</div>
+            <div style="font-weight: 600; color: #2d3748;">Seguro</div>
+          </button>
+          
+          <button onclick="incluirServicoVenda('taxa')" style="padding: 16px; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s;" onmouseover="this.style.borderColor='#4299e1'; this.style.background='#ebf8ff'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f7fafc'">
+            <div style="font-size: 24px; margin-bottom: 8px;">💰</div>
+            <div style="font-weight: 600; color: #2d3748;">Taxa</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', menuHtml);
+};
+
+window.fecharMenuIncluirServico = function() {
+  const menu = document.getElementById('menu-incluir-servico');
+  if (menu) menu.remove();
+};
+
+window.incluirServicoVenda = async function(tipo) {
+  fecharMenuIncluirServico();
+  
+  itemAdicionandoAVenda = true;
+  
+  await carregarPassageirosVenda(vendaAtualId);
+  
+  abrirModalItem(tipo);
+};
+
+async function carregarPassageirosVenda(vendaId) {
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaId}`);
+    if (!response.ok) throw new Error('Erro ao carregar venda');
+    
+    const venda = await response.json();
+    passageiros = venda.passageiros || [];
+  } catch (error) {
+    console.error('Erro ao carregar passageiros:', error);
+    passageiros = [];
+  }
+}
 
 window.editarItem = async function(itemId) {
   if (!vendaAtualId) return;

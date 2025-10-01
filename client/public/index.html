@@ -707,17 +707,13 @@
 
       <div class="nav-section">
         <div class="nav-title">Cadastros</div>
-        <div class="nav-item" onclick="showPage('clientes')">
+        <div class="nav-item" onclick="showPage('pessoas')">
           <span class="nav-icon">👥</span>
-          <span>Clientes</span>
+          <span>Pessoas</span>
         </div>
         <div class="nav-item" onclick="showPage('fornecedores')">
           <span class="nav-icon">🏢</span>
           <span>Fornecedores</span>
-        </div>
-        <div class="nav-item" onclick="showPage('passageiros')">
-          <span class="nav-icon">🎫</span>
-          <span>Passageiros</span>
         </div>
       </div>
     </aside>
@@ -754,7 +750,7 @@
               <span class="metric-badge badge-info">+150%</span>
             </div>
             <div class="metric-value" id="total-clientes">0</div>
-            <div class="metric-label">Clientes</div>
+            <div class="metric-label">Pessoas</div>
           </div>
 
           <div class="metric-card">
@@ -918,20 +914,22 @@
         </div>
       </div>
 
-      <div id="clientes-page" class="page-hidden">
+      <div id="pessoas-page" class="page-hidden">
         <div class="header">
-          <h1>Clientes</h1>
-          <p>Gerencie os clientes cadastrados</p>
+          <h1>Pessoas</h1>
+          <p>Gerencie clientes e passageiros</p>
         </div>
 
         <div class="content-card">
           <div class="card-header">
-            <h2 class="card-title">Lista de Clientes</h2>
-            <button class="btn btn-primary btn-sm" onclick="mostrarFormCliente()">+ Novo Cliente</button>
+            <h2 class="card-title">Lista de Pessoas</h2>
+            <button class="btn btn-primary btn-sm" onclick="mostrarFormPessoa()">+ Nova Pessoa</button>
           </div>
-          <div id="clientes-list" class="loading">Carregando clientes...</div>
+          <div id="pessoas-list" class="loading">Carregando pessoas...</div>
         </div>
       </div>
+
+
 
       <div id="fornecedores-page" class="page-hidden">
         <div class="header">
@@ -947,23 +945,6 @@
           <div id="fornecedores-list" class="loading">Carregando fornecedores...</div>
         </div>
       </div>
-
-      <div id="passageiros-page" class="page-hidden">
-        <div class="header">
-          <h1>Passageiros</h1>
-          <p>Gerencie os passageiros cadastrados</p>
-        </div>
-
-        <div class="content-card">
-          <div class="card-header">
-            <h2 class="card-title">Lista de Passageiros</h2>
-            <button class="btn btn-primary btn-sm" onclick="mostrarFormPassageiro()">+ Novo Passageiro</button>
-          </div>
-          <div id="passageiros-list" class="loading">Carregando passageiros...</div>
-        </div>
-      </div>
-    </main>
-  </div>
 
   <div id="modal-item" class="modal-overlay" style="display: none;">
     <div class="modal-content">

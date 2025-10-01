@@ -49,14 +49,14 @@ window.showPage = function(pageName) {
 
 async function carregarDashboard() {
   try {
-    const [vendasRes, clientesRes, fornecedoresRes] = await Promise.all([
+    const [vendasRes, pessoasRes, fornecedoresRes] = await Promise.all([
       fetch(`${API_URL}/vendas`),
       fetch(`${API_URL}/clientes`),
       fetch(`${API_URL}/fornecedores`)
     ]);
 
     const vendas = await vendasRes.json();
-    const clientesData = await clientesRes.json();
+    const pessoasData = await pessoasRes.json();
     const fornecedoresData = await fornecedoresRes.json();
 
     document.getElementById('total-vendas').textContent = vendas.length;
@@ -64,7 +64,7 @@ async function carregarDashboard() {
     const valorTotal = vendas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0);
     document.getElementById('valor-total').textContent = `R$ ${valorTotal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
     
-    document.getElementById('total-clientes').textContent = clientesData.length;
+    document.getElementById('total-clientes').textContent = pessoasData.length;
     document.getElementById('total-fornecedores').textContent = fornecedoresData.length;
 
     const container = document.getElementById('vendas-recentes-list');
@@ -113,19 +113,17 @@ async function carregarDashboard() {
 
 async function carregarDadosFormulario() {
   try {
-    const [clientesRes, fornecedoresRes, passageirosRes, formasRes, vendedoresRes, canaisRes, moedasRes] = await Promise.all([
-      fetch(`${API_URL}/clientes`),
+    const [pessoasRes, fornecedoresRes, formasRes, vendedoresRes, canaisRes, moedasRes] = await Promise.all([
+      fetch(`${API_URL}/pessoas`),
       fetch(`${API_URL}/fornecedores`),
-      fetch(`${API_URL}/passageiros`),
       fetch(`${API_URL}/pagamentos/formas`),
       fetch(`${API_URL}/vendedores`),
       fetch(`${API_URL}/canais`),
       fetch(`${API_URL}/moedas`)
     ]);
 
-    clientes = await clientesRes.json();
+    pessoas = await pessoasRes.json();
     fornecedores = await fornecedoresRes.json();
-    passageiros = await passageirosRes.json();
     formasPagamento = await formasRes.json();
     vendedores = await vendedoresRes.json();
     canais = await canaisRes.json();
@@ -133,7 +131,7 @@ async function carregarDadosFormulario() {
 
     const clienteSelect = document.getElementById('cliente-select');
     clienteSelect.innerHTML = '<option value="">Selecione um cliente</option>' +
-      clientes.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+      pessoas.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
 
     const vendedorSelect = document.getElementById('vendedor-select');
     vendedorSelect.innerHTML = '<option value="">Selecione um vendedor</option>' +
@@ -148,7 +146,7 @@ async function carregarDadosFormulario() {
       moedas.map(m => `<option value="${m.id}">${m.simbolo} ${m.nome}</option>`).join('');
 
     const passageirosSelect = document.getElementById('passageiros-select');
-    passageirosSelect.innerHTML = passageiros.map(p => 
+    passageirosSelect.innerHTML = pessoas.map(p => 
       `<option value="${p.id}">${p.nome}</option>`
     ).join('');
   } catch (error) {
@@ -1540,14 +1538,14 @@ async function carregarVendas() {
   }
 }
 
-async function carregarClientes() {
+async function carregarPessoas() {
   try {
     const response = await fetch(`${API_URL}/clientes`);
-    const clientes = await response.json();
+    const pessoas = await response.json();
     
-    const container = document.getElementById('clientes-list');
+    const container = document.getElementById('pessoas-list');
     
-    if (clientes.length === 0) {
+    if (pessoas.length === 0) {
       container.innerHTML = '<p style="color: #a0aec0;">Nenhum cliente cadastrado ainda.</p>';
       return;
     }
@@ -1564,7 +1562,7 @@ async function carregarClientes() {
           </tr>
         </thead>
         <tbody>
-          ${clientes.map(c => `
+          ${pessoas.map(c => `
             <tr>
               <td style="font-weight: 500;">${c.nome}</td>
               <td>${c.email || '-'}</td>

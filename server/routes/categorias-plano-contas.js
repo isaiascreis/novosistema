@@ -95,13 +95,52 @@ router.put('/:id', [
     return res.status(400).json({ errors: errors.array() });
   }
 
+  const client = await db.pool.connect();
+
   try {
+    await client.query('BEGIN');
+    
     const { id } = req.params;
     const { codigo, descricao, tipo, categoria_pai_id } = req.body;
     
+    if (categoria_pai_id) {
+      const idNum = parseInt(id);
+      const categoriaPaiIdNum = parseInt(categoria_pai_id);
+      
+      if (idNum === categoriaPaiIdNum) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ 
+          error: 'Uma categoria não pode ser pai de si mesma' 
+        });
+      }
+      
+      async function isDescendente(categoriaId, possivelDescendenteId) {
+        if (parseInt(categoriaId) === parseInt(possivelDescendenteId)) {
+          return true;
+        }
+        const filhos = await client.query(
+          'SELECT id FROM categorias_plano_contas WHERE categoria_pai_id = $1',
+          [categoriaId]
+        );
+        for (const filho of filhos.rows) {
+          if (await isDescendente(filho.id, possivelDescendenteId)) {
+            return true;
+          }
+        }
+        return false;
+      }
+      
+      if (await isDescendente(id, categoria_pai_id)) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ 
+          error: 'Não é possível mover uma categoria para dentro de uma de suas subcategorias' 
+        });
+      }
+    }
+    
     let nivel = 1;
     if (categoria_pai_id) {
-      const paiResult = await db.pool.query(
+      const paiResult = await client.query(
         'SELECT nivel FROM categorias_plano_contas WHERE id = $1',
         [categoria_pai_id]
       );
@@ -110,7 +149,7 @@ router.put('/:id', [
       }
     }
 
-    const result = await db.pool.query(
+    const result = await client.query(
       `UPDATE categorias_plano_contas 
       SET codigo = $1, descricao = $2, tipo = $3, categoria_pai_id = $4, nivel = $5, updated_at = CURRENT_TIMESTAMP
       WHERE id = $6 
@@ -119,15 +158,38 @@ router.put('/:id', [
     );
 
     if (result.rows.length === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Categoria não encontrada' });
     }
 
+    async function atualizarNiveisFilhos(categoriaId, nivelPai) {
+      const filhos = await client.query(
+        'SELECT id FROM categorias_plano_contas WHERE categoria_pai_id = $1',
+        [categoriaId]
+      );
+      
+      for (const filho of filhos.rows) {
+        const novoNivel = nivelPai + 1;
+        await client.query(
+          'UPDATE categorias_plano_contas SET nivel = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+          [novoNivel, filho.id]
+        );
+        await atualizarNiveisFilhos(filho.id, novoNivel);
+      }
+    }
+
+    await atualizarNiveisFilhos(id, nivel);
+
+    await client.query('COMMIT');
     res.json(result.rows[0]);
   } catch (error) {
+    await client.query('ROLLBACK');
     if (error.code === '23505') {
       return res.status(400).json({ error: 'Código já existe' });
     }
     res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
   }
 });
 

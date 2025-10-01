@@ -4,8 +4,22 @@ const db = require('../db');
 
 router.get('/', async (req, res) => {
   try {
-    const result = await db.query('SELECT * FROM fornecedores ORDER BY id DESC');
-    res.json(result.rows);
+    const fornecedoresResult = await db.query('SELECT * FROM fornecedores ORDER BY id DESC');
+    
+    const fornecedoresComServicos = await Promise.all(
+      fornecedoresResult.rows.map(async (fornecedor) => {
+        const servicosResult = await db.query(
+          'SELECT tipo_servico, comissao_especifica FROM fornecedor_servicos WHERE fornecedor_id = $1',
+          [fornecedor.id]
+        );
+        return {
+          ...fornecedor,
+          servicos: servicosResult.rows
+        };
+      })
+    );
+    
+    res.json(fornecedoresComServicos);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

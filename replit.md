@@ -11,6 +11,8 @@ This ERP system is tailored for travel agencies, primarily focusing on the "Mód
 - **Manual Financial Entries (Oct 1, 2025):** Financial entries (contas_receber/contas_pagar) are NOT created automatically when a sale is confirmed. They must be created manually by the user via "+ Novo Lançamento" button.
 - **UI Redesign (Oct 1, 2025):** Sale details now open as a full page instead of modal. Modal system is reserved only for auxiliary actions (create financial entries, post payments, add items/passengers).
 - **Multi-Service Supplier System (Oct 1, 2025):** Suppliers can now belong to multiple service types (Aéreo, Hotel, Transfer, Pacote, Ingresso, Seguro Viagem, Taxa) with optional service-specific commission rates. Item modals filter suppliers to show only those that provide the selected service type.
+- **Bank Account Management (Oct 1, 2025):** Financial module with bank account cards displaying current balance and transaction history. Account statements (extrato) show daily summaries with chronological transactions. Balance calculation uses status='recebido' for revenues and status='pago' for expenses.
+- **Chart of Accounts/DRE (Oct 1, 2025):** Hierarchical categorias_plano_contas with automatic level calculation. Supports unlimited nesting with validations preventing self-parenting and circular dependencies. Recursive level updates maintain hierarchy integrity when categories are moved. Pre-populated with tourism industry revenue and expense categories.
 
 # User Preferences
 
@@ -26,7 +28,7 @@ Preferred communication style: Simple, everyday language.
 
 **Technology Stack:** Node.js with Express.js, employing a RESTful API design. It features modular route organization, PostgreSQL database interaction via the `pg` driver, environment-based configuration with `dotenv`, and input validation using `express-validator`.
 
-**API Structure:** The API includes endpoints for `clientes`, `vendas`, `fornecedores`, `passageiros`, `pagamentos`, `documentos`, and `health`.
+**API Structure:** The API includes endpoints for `clientes`, `vendas`, `fornecedores`, `passageiros`, `pagamentos`, `documentos`, `contas-bancarias`, `categorias-plano-contas`, and `health`.
 
 **Payment Posting Endpoints:**
 - `PATCH /api/vendas/contas-receber/:id/pagamento` - Record receipt with payment method metadata
@@ -40,6 +42,13 @@ Preferred communication style: Simple, everyday language.
 - `PUT /api/vendas/comissoes/:id` - Update commission and sync with contas_pagar
 - `DELETE /api/vendas/comissoes/:id` - Delete commission and remove contas_pagar entry
 - All operations use database transactions for data consistency
+
+**Chart of Accounts Endpoints:**
+- `GET /api/categorias-plano-contas` - List all account categories with hierarchical structure
+- `POST /api/categorias-plano-contas` - Create new category with automatic level calculation
+- `PUT /api/categorias-plano-contas/:id` - Update category with cycle prevention and recursive level updates
+- `DELETE /api/categorias-plano-contas/:id` - Soft delete (deactivate) category
+- Validations: self-parenting prevention, circular dependency detection, automatic child level recalculation
 
 **Key Design Decisions:**
 - **Transaction Management:** Critical operations use database transactions for data consistency.
@@ -58,7 +67,7 @@ Preferred communication style: Simple, everyday language.
 
 **Database:** PostgreSQL, accessed via the `pg` driver with connection pooling. The schema is normalized and relational, supporting complex travel sales scenarios.
 
-**Core Tables:** Key tables include `clientes`, `passageiros`, `fornecedores`, `usuarios` (employee management with three roles: Vendedor, Supervisor, Diretor; cargo field is nullable for backward compatibility), `usuario_cargos` (many-to-many relationship allowing employees to hold multiple roles with individual commission rates per role), `vendas`, `venda_itens` (with liquidation config: forma_liquidacao, origem_comissao, percentual_misto, valor_agencia_misto, valor_direto_misto), `venda_passageiros`, `venda_status_historico`, `venda_pagamentos`, `formas_pagamento`, `parcelas` (with detailed payment metadata), `documentos`, `contas_receber`, `contas_pagar`, and `venda_comissoes` (manages commissions with support for fixed and percentage values, automatic calculation, contas_pagar integration, and cargo field to track which role earned the commission). This design supports multiple items, passengers, flexible payment structures, three liquidation scenarios with split payments, multi-role employee management, and comprehensive commission management with role tracking.
+**Core Tables:** Key tables include `clientes`, `passageiros`, `fornecedores`, `usuarios` (employee management with three roles: Vendedor, Supervisor, Diretor; cargo field is nullable for backward compatibility), `usuario_cargos` (many-to-many relationship allowing employees to hold multiple roles with individual commission rates per role), `vendas`, `venda_itens` (with liquidation config: forma_liquidacao, origem_comissao, percentual_misto, valor_agencia_misto, valor_direto_misto), `venda_passageiros`, `venda_status_historico`, `venda_pagamentos`, `formas_pagamento`, `parcelas` (with detailed payment metadata), `documentos`, `contas_receber`, `contas_pagar`, `venda_comissoes` (manages commissions with support for fixed and percentage values, automatic calculation, contas_pagar integration, and cargo field to track which role earned the commission), `contas_bancarias` (bank accounts with balance tracking), and `categorias_plano_contas` (hierarchical chart of accounts with codigo, descricao, tipo [receita/despesa], categoria_pai_id for parent-child relationships, and nivel for hierarchy depth). This design supports multiple items, passengers, flexible payment structures, three liquidation scenarios with split payments, multi-role employee management, comprehensive commission management with role tracking, bank account management, and hierarchical financial categorization.
 
 # External Dependencies
 

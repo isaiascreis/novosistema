@@ -2387,11 +2387,32 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
 document.getElementById('fornecedor-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   
+  const checkboxes = document.querySelectorAll('.servico-checkbox:checked');
+  const tiposSelecionados = Array.from(checkboxes).map(cb => cb.value);
+  
+  if (tiposSelecionados.length === 0) {
+    alert('Selecione ao menos um tipo de serviço');
+    return;
+  }
+  
+  const comissoesEspecificas = [];
+  const inputsComissao = document.querySelectorAll('.comissao-especifica');
+  inputsComissao.forEach(input => {
+    const valor = parseFloat(input.value);
+    if (!isNaN(valor) && valor > 0) {
+      comissoesEspecificas.push({
+        tipo_servico: input.dataset.servico,
+        comissao: valor
+      });
+    }
+  });
+  
   const fornecedorData = {
     nome: document.getElementById('fornecedor-nome').value,
-    tipo: document.getElementById('fornecedor-tipo').value,
     contato: document.getElementById('fornecedor-contato').value,
-    comissao_padrao: parseFloat(document.getElementById('fornecedor-comissao').value)
+    comissao_padrao: parseFloat(document.getElementById('fornecedor-comissao').value) || 0,
+    tipos_servico: tiposSelecionados,
+    comissoes_especificas: comissoesEspecificas
   };
 
   try {
@@ -2407,6 +2428,9 @@ document.getElementById('fornecedor-form').addEventListener('submit', async (e) 
       fecharModal('modal-fornecedor');
       carregarFornecedores();
       carregarDadosFormulario();
+    } else {
+      const errorData = await response.json();
+      alert('Erro ao cadastrar fornecedor: ' + (errorData.error || 'Erro desconhecido'));
     }
   } catch (error) {
     alert('Erro ao cadastrar fornecedor: ' + error.message);

@@ -10,6 +10,7 @@ const resetDatabase = async () => {
   try {
     await client.query('BEGIN');
 
+    await client.query(`DROP TABLE IF EXISTS venda_comissoes CASCADE`);
     await client.query(`DROP TABLE IF EXISTS contas_pagar CASCADE`);
     await client.query(`DROP TABLE IF EXISTS contas_receber CASCADE`);
     await client.query(`DROP TABLE IF EXISTS documentos CASCADE`);
@@ -361,6 +362,33 @@ const resetDatabase = async () => {
         descricao TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
+    `);
+
+    await client.query(`
+      CREATE TABLE venda_comissoes (
+        id SERIAL PRIMARY KEY,
+        venda_id INTEGER REFERENCES vendas(id) ON DELETE CASCADE,
+        beneficiario_id INTEGER REFERENCES pessoas(id),
+        tipo_beneficiario VARCHAR(50) DEFAULT 'vendedor' CHECK (tipo_beneficiario IN ('vendedor', 'supervisor', 'outro')),
+        tipo_valor VARCHAR(20) DEFAULT 'percentual' CHECK (tipo_valor IN ('fixo', 'percentual')),
+        valor_fixo DECIMAL(10,2),
+        valor_percentual DECIMAL(5,2),
+        valor_calculado DECIMAL(10,2),
+        base_calculo DECIMAL(10,2),
+        data_previsao_pagamento DATE,
+        conta_pagar_id INTEGER REFERENCES contas_pagar(id),
+        observacoes TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX idx_venda_comissoes_venda ON venda_comissoes(venda_id);
+    `);
+
+    await client.query(`
+      CREATE INDEX idx_venda_comissoes_beneficiario ON venda_comissoes(beneficiario_id);
     `);
 
     await client.query(`

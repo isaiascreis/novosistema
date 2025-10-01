@@ -1191,6 +1191,14 @@
           <input type="number" id="fornecedor-comissao" step="0.01" min="0" max="100" placeholder="Ex: 5.00">
         </div>
 
+        <div id="comissoes-especificas" class="form-group" style="display: none;">
+          <label>Comissões Específicas por Serviço (opcional)</label>
+          <small style="color: #718096; font-size: 12px; display: block; margin-bottom: 8px;">Defina comissões diferentes por serviço. Deixe vazio para usar a comissão padrão</small>
+          <div id="comissoes-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; padding: 12px; background: #f7fafc; border-radius: 4px;">
+            <!-- Campos de comissões específicas serão inseridos aqui dinamicamente -->
+          </div>
+        </div>
+
         <div class="form-group">
           <label>Contato</label>
           <input type="text" id="fornecedor-contato" placeholder="Email, telefone ou observações">

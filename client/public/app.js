@@ -1709,6 +1709,58 @@ function mostrarFormCliente() {
 function mostrarFormFornecedor() {
   fecharModal('modal-fornecedor');
   document.getElementById('modal-fornecedor').style.display = 'flex';
+  
+  const checkboxes = document.querySelectorAll('.servico-checkbox');
+  checkboxes.forEach(checkbox => {
+    checkbox.checked = false;
+    checkbox.addEventListener('change', atualizarComissoesEspecificas);
+  });
+  
+  atualizarComissoesEspecificas();
+}
+
+function atualizarComissoesEspecificas() {
+  const checkboxes = document.querySelectorAll('.servico-checkbox:checked');
+  const servicosSelecionados = Array.from(checkboxes).map(cb => cb.value);
+  
+  const comissoesSection = document.getElementById('comissoes-especificas');
+  const comissoesGrid = document.getElementById('comissoes-grid');
+  
+  if (servicosSelecionados.length === 0) {
+    comissoesSection.style.display = 'none';
+    comissoesGrid.innerHTML = '';
+    return;
+  }
+  
+  comissoesSection.style.display = 'block';
+  
+  const icones = {
+    'Aéreo': '✈️',
+    'Hotel': '🏨',
+    'Transfer': '🚗',
+    'Pacote': '📦',
+    'Ingresso': '🎫',
+    'Seguro Viagem': '🛡️',
+    'Taxa': '💰'
+  };
+  
+  comissoesGrid.innerHTML = servicosSelecionados.map(servico => `
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <label style="font-size: 13px; font-weight: 500; color: #4A5568;">
+        ${icones[servico]} ${servico}
+      </label>
+      <input 
+        type="number" 
+        class="comissao-especifica" 
+        data-servico="${servico}"
+        step="0.01" 
+        min="0" 
+        max="100" 
+        placeholder="Ex: 5.00"
+        style="padding: 8px; border: 1px solid #E2E8F0; border-radius: 4px; font-size: 14px;"
+      >
+    </div>
+  `).join('');
 }
 
 function mostrarFormPassageiro() {

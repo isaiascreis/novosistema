@@ -1954,6 +1954,36 @@ window.atualizarCamposFornecedor = function() {
   }
 };
 
+window.editarLancamento = async function(tipo, id) {
+  alert('Funcionalidade de edição em desenvolvimento');
+};
+
+window.excluirLancamento = async function(tipo, id) {
+  if (!confirm('Deseja realmente excluir este lançamento?')) {
+    return;
+  }
+  
+  try {
+    const endpoint = tipo === 'receber' 
+      ? `${API_URL}/vendas/contas-receber/${id}`
+      : `${API_URL}/vendas/contas-pagar/${id}`;
+    
+    const response = await fetch(endpoint, {
+      method: 'DELETE'
+    });
+    
+    if (response.ok) {
+      mostrarAlerta('Lançamento excluído com sucesso!', 'success');
+      await carregarLancamentosVenda();
+    } else {
+      const error = await response.json();
+      mostrarAlerta('Erro ao excluir lançamento: ' + (error.error || 'Erro desconhecido'), 'error');
+    }
+  } catch (error) {
+    mostrarAlerta('Erro ao excluir lançamento: ' + error.message, 'error');
+  }
+};
+
 
 document.getElementById('novo-lancamento-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -2278,6 +2308,13 @@ window.carregarLancamentosVenda = async function() {
         ? `<button onclick='abrirModalPagamento("receber", ${JSON.stringify(r).replace(/'/g, "&apos;")})' style="padding: 4px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">💰 Lançar</button>`
         : '-';
       
+      const acoesHtml = r.tipo !== 'informativo' ? `
+        <div style="display: flex; gap: 6px; justify-content: center;">
+          <button onclick="editarLancamento('receber', ${r.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>
+          <button onclick="excluirLancamento('receber', ${r.id})" title="Excluir" style="padding: 4px 8px; background: #fee2e2; color: #e53e3e; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑️</button>
+        </div>
+      ` : '-';
+      
       tr.innerHTML = `
         <td style="padding: 12px;">${getTipoOrigemLabel(r.tipo_origem)} ${r.tipo === 'informativo' ? '(Informativo)' : ''}</td>
         <td style="padding: 12px;">${r.descricao || '-'}</td>
@@ -2286,6 +2323,7 @@ window.carregarLancamentosVenda = async function() {
         <td style="padding: 12px;">${statusBadge}${metodoInfo}</td>
         <td style="padding: 12px; text-align: right; font-weight: 600; color: #48bb78;">R$ ${parseFloat(r.valor || 0).toFixed(2)}</td>
         <td style="padding: 12px; text-align: center;">${acaoBtn}</td>
+        <td style="padding: 12px; text-align: center;">${acoesHtml}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -2302,6 +2340,13 @@ window.carregarLancamentosVenda = async function() {
       const tipoLabel = p.tipo_origem === 'agencia' ? 'Agência' : (p.fornecedor_nome || 'Fornecedor');
       const comprovante = p.comprovante_anexado ? '📎' : '-';
       
+      const acoesHtml = `
+        <div style="display: flex; gap: 6px; justify-content: center;">
+          <button onclick="editarLancamento('pagar', ${p.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>
+          <button onclick="excluirLancamento('pagar', ${p.id})" title="Excluir" style="padding: 4px 8px; background: #fee2e2; color: #e53e3e; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑️</button>
+        </div>
+      `;
+      
       tr.innerHTML = `
         <td style="padding: 12px;">${tipoLabel}</td>
         <td style="padding: 12px;">${p.descricao || '-'}</td>
@@ -2311,12 +2356,13 @@ window.carregarLancamentosVenda = async function() {
         <td style="padding: 12px; text-align: right; color: #f56565;">R$ ${valorAberto.toFixed(2)}</td>
         <td style="padding: 12px;">${statusBadge}</td>
         <td style="padding: 12px; text-align: center;">${comprovante}</td>
+        <td style="padding: 12px; text-align: center;">${acoesHtml}</td>
       `;
       tbody.appendChild(tr);
     });
     
     if (receber.length === 0 && pagar.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" style="padding: 24px; text-align: center; color: #718096;">Nenhum lançamento financeiro encontrado. Clique no botão "+ Novo Lançamento" para criar.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" style="padding: 24px; text-align: center; color: #718096;">Nenhum lançamento financeiro encontrado. Clique no botão "+ Novo Lançamento" para criar.</td></tr>';
     }
     
     const saldo = totalReceber - totalPagar;

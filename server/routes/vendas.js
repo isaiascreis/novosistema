@@ -722,4 +722,42 @@ router.post('/lancamentos', async (req, res) => {
   }
 });
 
+router.delete('/contas-receber/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const result = await db.pool.query(
+      'DELETE FROM contas_receber WHERE id = $1 RETURNING *',
+      [id]
+    );
+    
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Lançamento não encontrado' });
+    }
+    
+    res.json({ message: 'Lançamento excluído com sucesso', lancamento: result.rows[0] });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.delete('/contas-pagar/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const result = await db.pool.query(
+      'DELETE FROM contas_pagar WHERE id = $1 RETURNING *',
+      [id]
+    );
+    
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Lançamento não encontrado' });
+    }
+    
+    res.json({ message: 'Lançamento excluído com sucesso', lancamento: result.rows[0] });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

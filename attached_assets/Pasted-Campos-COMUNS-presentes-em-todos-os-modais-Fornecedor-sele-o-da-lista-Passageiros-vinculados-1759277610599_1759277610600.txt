@@ -1,0 +1,395 @@
+Campos COMUNS (presentes em todos os modais)
+
+Fornecedor* (seleção da lista)
+
+Passageiros vinculados* (1..n)
+
+Quantidade (default 1)
+
+Moeda do item (BRL default)
+
+Custo unitário* (≥ 0)
+
+Preço de venda unitário* (≥ 0)
+
+Comissão (R$ ou %, seguir padrão definido)
+
+Descrição curta (aparece no card-resumo)
+
+Observações internas (não vai para o cliente)
+
+Anexos (opcional: comprovantes, prints, PDFs)
+
+Validações comuns
+
+Preço < Custo → alerta de margem negativa (confirmação).
+
+Comissão não pode tornar o lucro do item negativo sem confirmação.
+
+Pelo menos 1 passageiro selecionado.
+
+1) Modal Aéreo
+
+Seções & Campos
+
+Identificação
+
+Localizador/PNR*
+
+Companhia(s) aérea(s)*
+
+Código/Family tarifária (ex.: Light, Plus)
+
+Classe de reserva (ex.: Y, J)
+
+Bilhete(s) eletrônicos por passageiro (opcional)
+
+Trechos (1..n)*
+Para cada trecho:
+
+Origem (IATA), Destino (IATA)
+
+Data/Hora de partida*, Data/Hora de chegada*
+
+Nº do voo*, Duração (auto), Conexão (auto)
+
+Franquia de bagagem (mão/porão) por passageiro
+
+Assentos/SSR (ex.: refeições especiais, cadeirante)
+
+Tarifas & Regras
+
+Tarifa base (por pax)
+
+Taxas (embarque, DU, YR/YQ detalhadas)
+
+No-show / Remarcação / Reembolso (políticas e multas)
+
+Serviços adicionais/EMD (bag extra, assento pago etc.)
+
+Financeiro do item (campos comuns + impostos se aplicável)
+
+Para o cliente (voucher)
+
+Observações ao passageiro (documentos, check-in, horários, franquia)
+
+Validações específicas
+
+Trecho de volta depois da ida.
+
+Tempo mínimo de conexão (alerta quando muito curto).
+
+Bagagem conforme tarifa selecionada.
+
+2) Modal Hotel / Resort / Flat
+
+Seções & Campos
+
+Identificação
+
+Hotel/Estabelecimento*
+
+Cidade/UF
+
+Localizador/Código da reserva
+
+Categoria (ex.: 4*)
+
+Estadia
+
+Check-in*, Check-out* → Noites (auto)
+
+Regime* (Café/MP/PC/All Inclusive)
+
+Tipo de quarto* (STD/LUXO/SUÍTE)
+
+Qtde de apartamentos*
+
+Rooming list* (hóspedes por quarto, idades de crianças)
+
+Cama extra/Berço (opcional)
+
+Políticas & Taxas
+
+Política de cancelamento/no-show*
+
+Taxas locais/Resort fee (valor e se é por diária/quarto)
+
+Inclusões/Benefícios
+
+Estacionamento, early/late check-in, upgrade, etc.
+
+Financeiro do item (campos comuns)
+
+Para o cliente (voucher)
+
+Instruções de check-in, docs, horários, contato do hotel.
+
+Validações específicas
+
+Check-out posterior ao check-in.
+
+Consistência entre hóspedes, tipo de quarto e capacidade.
+
+3) Modal Transfer / Locação
+
+A) Transfer
+
+Tipo & Operação
+
+Privado ou Compartilhado*
+
+Veículo (carro/van/ônibus), Capacidade
+
+Empresa/Motorista (opcional), Contato
+
+Trechos
+
+Origem* (endereço/ponto)
+
+Destino*
+
+Data/Hora de pick-up* (e retorno, se houver)
+
+Janela de espera / tolerância
+
+Voo de chegada/saída (se aplicável)
+
+Extras
+
+Cadeirinha, bagagem adicional, tempo de espera extra
+
+Políticas
+
+Alteração/cancelamento (multas/prazos)
+
+Financeiro do item (campos comuns)
+
+Para o cliente (voucher)
+
+Ponto de encontro, placa, telefone, instruções.
+
+Validações
+
+Horário de pick-up coerente com voo/rota.
+
+B) Locação
+
+Dados da Locação
+
+Categoria do veículo*
+
+Retirada* (local, data/hora)
+
+Devolução* (local, data/hora)
+
+KM livre? / Limites
+
+Condutor principal (idade mínima)
+
+Seguros & Franquias
+
+CDW/LDW/ALI etc., Franquia, Caução
+
+Políticas
+
+Combustível, adicionais, condutor extra
+
+Financeiro do item + Para o cliente (voucher)
+
+Validações
+
+Devolução posterior à retirada; restrições de idade/condutor.
+
+4) Modal Pacote
+
+Seções & Campos
+
+Identificação
+
+Nome do pacote*
+
+Operadora/Fornecedor*
+
+Código/OS do pacote
+
+Destino(s)*
+
+Período: Data inicial, Data final (ou noites)
+
+Composição
+
+Inclui: Aéreo, Hotel, Transfer, Ingressos, Seguro, Taxas (checkbox)
+
+Não inclui (texto estruturado)
+
+Regime (se aplicável), Passeios listados
+
+Políticas
+
+Cancelamento, remarcação, no-show
+
+Tabelas de preço
+
+Base por pessoa (SGL/DBL/TRPL/CHD)
+
+Upgrades (quarto, categoria aérea)
+
+Financeiro do item (campos comuns)
+
+Para o cliente (voucher)
+
+Resumo claro da composição e instruções.
+
+Validações
+
+Datas consistentes; pelo menos uma inclusão marcada.
+
+5) Modal Ingresso / Experiência
+
+Seções & Campos
+
+Identificação
+
+Evento/Parque/Atividade*
+
+Categoria/Setor (ex.: pista, VIP)
+
+Ticket: inteira/meia/infantil/sênior
+
+Agendamento
+
+Data*
+
+Horário/Slot*
+
+Duração (opcional)
+
+Restrições & Políticas
+
+Idade mínima, documentos exigidos
+
+Política de remarcação/cancelamento
+
+Códigos
+
+Voucher/E-ticket (se já disponível)
+
+Local de retirada (se físico)
+
+Financeiro do item + Para o cliente (instruções de acesso)
+
+Validações
+
+Capacidade/lotação por slot (se houver regra).
+
+6) Modal Seguro Viagem
+
+Seções & Campos
+
+Identificação
+
+Seguradora*, Plano*
+
+Nº da apólice/reserva (se houver)
+
+Destino(s) / área de cobertura
+
+Vigência
+
+Início*, Fim* (por passageiro, se diferentes)
+
+Dias cobertos (auto)
+
+Coberturas
+
+Assistência médica (valor), Bagagem, Odonto, Repatriação etc.
+
+Franquias/Carências
+
+Elegibilidade
+
+Idades dos passageiros, preexistências (observação)
+
+Canais de atendimento 24h
+
+Telefones/app/WhatsApp (mostra no voucher)
+
+Financeiro do item + Para o cliente (instruções de acionamento)
+
+Validações
+
+Vigência cobre toda a viagem; idades dentro do plano.
+
+7) Modal Taxa
+
+Seções & Campos
+
+Tipo de taxa*
+Ex.: DU, serviço da agência, taxa de embarque, taxa turística, resort fee.
+
+Base de cálculo*
+
+Por passageiro, por reserva, por noite, por quarto, por trecho
+
+Quantidade base (auto a partir da seleção, mas editável)
+
+Incidência
+
+Vincular a (opcional): item principal (aéreo/hotel/pacote)
+
+Comissionável? (sim/não)
+
+Financeiro do item (campos comuns)
+
+Para o cliente (exibição)
+
+Como a taxa aparecerá em proposta/contrato/voucher
+
+Validações
+
+Quantidade coerente com a base (ex.: noites x quartos).
+
+Cálculos a exibir dentro de cada modal (rodapé)
+
+Total Custo = custo unit. × quantidade
+
+Total Venda = preço unit. × quantidade
+
+Comissão (R$) (se % → converter)
+
+Lucro do item = Total Venda – Total Custo – Comissão
+
+Avisos: margem negativa, comissão acima do limite, dados faltantes
+
+Saída para o Card-Resumo (após “Salvar Item”)
+
+Tipo | Descrição | Fornecedor | Qtd | Preço unit. | Custo unit. | Comissão | Totais | Lucro
+
+Ações: Editar (reabre modal), Remover, Duplicar
+
+Badges: Moeda, Margem negativa, Falta documento, Política restritiva
+
+Critérios de Aceite (por tipo)
+
+Aéreo: permite múltiplos trechos, registra políticas de tarifa e franquias por pax.
+
+Hotel: gera noites automaticamente, rooming list por quarto, políticas e taxas locais.
+
+Transfer/Locação: horários e rotas claros; políticas e extras; vínculo com voo.
+
+Pacote: composição marcada, políticas unificadas, tabela por ocupação.
+
+Ingresso: slot de data/hora, categoria/ticket, restrições e instruções de acesso.
+
+Seguro: vigência cobre a viagem; coberturas principais; canal 24h no voucher.
+
+Taxa: base e incidência configuráveis; comissionável sim/não; vínculo a item.
+
+Observações finais
+
+Manter consistência de labels e obrigatoriedades entre modais.
+
+Placeholders claros com exemplos (ex.: “Ex: Voo GRU–MAD”).
+
+Todos os modais devem respeitar o padrão: Cancelar | Salvar Item, validações inline e mensagens objetivas.

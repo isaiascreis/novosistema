@@ -283,34 +283,112 @@ function gerarFormularioItem(tipo) {
     case 'aereo':
       camposEspecificos = `
         <div class="modal-section">
-          <div class="modal-section-title">✈️ Detalhes Aéreo</div>
+          <div class="modal-section-title">✈️ Identificação</div>
           <div class="grid-2">
             <div class="form-group">
-              <label>PNR/Localizador</label>
-              <input type="text" id="item-pnr" placeholder="Ex: ABC123">
+              <label>Localizador/PNR *</label>
+              <input type="text" id="item-pnr" placeholder="Ex: ABC123" required>
             </div>
             <div class="form-group">
-              <label>Cia(s) Aérea(s)</label>
-              <input type="text" id="item-cia" placeholder="Ex: LATAM, GOL">
+              <label>Companhia(s) Aérea(s) *</label>
+              <input type="text" id="item-cia" placeholder="Ex: LATAM, GOL" required>
             </div>
-          </div>
-          <div class="form-group">
-            <label>Trechos/Voos</label>
-            <textarea id="item-voos" rows="2" placeholder="Ex: GRU-MAD (TAM 1234), MAD-GRU (TAM 5678)"></textarea>
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label>Franquia Bagagem</label>
-              <input type="text" id="item-franquia" placeholder="Ex: 2x23kg">
+              <label>Código/Family Tarifária</label>
+              <input type="text" id="item-family" placeholder="Ex: Light, Plus">
             </div>
             <div class="form-group">
-              <label>Classe/Tarifa</label>
-              <input type="text" id="item-classe" placeholder="Ex: Econômica Premium">
+              <label>Classe de Reserva</label>
+              <input type="text" id="item-classe-reserva" placeholder="Ex: Y, J">
             </div>
           </div>
           <div class="form-group">
-            <label>Regras/Penalidades</label>
-            <textarea id="item-regras" rows="2" placeholder="Regras de remarcação, reembolso, no-show"></textarea>
+            <label>Bilhetes Eletrônicos (um por linha)</label>
+            <textarea id="item-bilhetes" rows="2" placeholder="Ex: 123-1234567890&#10;123-1234567891"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">✈️ Trechos/Voos *</div>
+          <div id="trechos-container">
+            <div class="trecho-item" style="border: 1px solid #e2e8f0; padding: 12px; border-radius: 6px; margin-bottom: 12px; position: relative;">
+              <button type="button" onclick="removerTrecho(this)" style="position: absolute; top: 8px; right: 8px; background: #fed7d7; color: #742a2a; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 14px;">✕ Remover</button>
+              <div class="grid-3">
+                <div class="form-group">
+                  <label>Origem (IATA)</label>
+                  <input type="text" class="trecho-origem" placeholder="Ex: GRU" maxlength="3">
+                </div>
+                <div class="form-group">
+                  <label>Destino (IATA)</label>
+                  <input type="text" class="trecho-destino" placeholder="Ex: MAD" maxlength="3">
+                </div>
+                <div class="form-group">
+                  <label>Nº do Voo</label>
+                  <input type="text" class="trecho-voo" placeholder="Ex: LA8010">
+                </div>
+              </div>
+              <div class="grid-3">
+                <div class="form-group">
+                  <label>Data/Hora Partida</label>
+                  <input type="datetime-local" class="trecho-partida">
+                </div>
+                <div class="form-group">
+                  <label>Data/Hora Chegada</label>
+                  <input type="datetime-local" class="trecho-chegada">
+                </div>
+                <div class="form-group">
+                  <label>Duração</label>
+                  <input type="text" class="trecho-duracao" placeholder="Ex: 10h30m" readonly style="background: #f7fafc;">
+                </div>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="adicionarTrecho()">+ Adicionar Trecho</button>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">🧳 Franquia de Bagagem</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Bagagem de Mão</label>
+              <input type="text" id="item-franquia-mao" placeholder="Ex: 1x10kg">
+            </div>
+            <div class="form-group">
+              <label>Bagagem de Porão</label>
+              <input type="text" id="item-franquia-porao" placeholder="Ex: 2x23kg">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Assentos/SSR</label>
+            <textarea id="item-assentos" rows="2" placeholder="Ex: Assentos 12A/12B - Refeição vegetariana"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">💰 Tarifas & Regras</div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Tarifa Base</label>
+              <input type="number" id="item-tarifa-base" step="0.01" placeholder="0.00">
+            </div>
+            <div class="form-group">
+              <label>Taxas (DU/YR/YQ)</label>
+              <input type="number" id="item-taxas-aereo" step="0.01" placeholder="0.00">
+            </div>
+            <div class="form-group">
+              <label>Serviços Adicionais/EMD</label>
+              <input type="number" id="item-emd" step="0.01" placeholder="0.00">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Políticas (No-show, Remarcação, Reembolso)</label>
+            <textarea id="item-politicas-aereo" rows="3" placeholder="Ex: No-show: perda total; Remarcação: taxa de R$ 200; Reembolso: 50% até 7 dias antes"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Observações ao Passageiro (para voucher)</label>
+            <textarea id="item-obs-passageiro-aereo" rows="2" placeholder="Ex: Apresentar-se 3h antes, documento original, check-in online disponível 48h antes"></textarea>
           </div>
         </div>
       `;
@@ -319,40 +397,100 @@ function gerarFormularioItem(tipo) {
     case 'hotel':
       camposEspecificos = `
         <div class="modal-section">
-          <div class="modal-section-title">🏨 Detalhes Hotel</div>
+          <div class="modal-section-title">🏨 Identificação</div>
           <div class="form-group">
-            <label>Nome do Hotel/Estabelecimento</label>
-            <input type="text" id="item-hotel-nome" placeholder="Ex: Hotel Paraíso">
+            <label>Hotel/Estabelecimento *</label>
+            <input type="text" id="item-hotel-nome" placeholder="Ex: Hotel Paraíso" required>
           </div>
-          <div class="grid-2">
+          <div class="grid-3">
             <div class="form-group">
-              <label>Check-in</label>
-              <input type="date" id="item-checkin">
+              <label>Cidade/UF</label>
+              <input type="text" id="item-cidade-uf" placeholder="Ex: Rio de Janeiro/RJ">
             </div>
             <div class="form-group">
-              <label>Check-out</label>
-              <input type="date" id="item-checkout">
+              <label>Localizador/Código Reserva</label>
+              <input type="text" id="item-localizador-hotel" placeholder="Ex: HTL123456">
+            </div>
+            <div class="form-group">
+              <label>Categoria</label>
+              <input type="text" id="item-categoria" placeholder="Ex: 4*, 5*">
             </div>
           </div>
-          <div class="grid-2">
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📅 Estadia</div>
+          <div class="grid-3">
             <div class="form-group">
-              <label>Regime de Hospedagem</label>
-              <select id="item-regime">
+              <label>Check-in *</label>
+              <input type="date" id="item-checkin" onchange="calcularNoites()" required>
+            </div>
+            <div class="form-group">
+              <label>Check-out *</label>
+              <input type="date" id="item-checkout" onchange="calcularNoites()" required>
+            </div>
+            <div class="form-group">
+              <label>Noites</label>
+              <input type="number" id="item-noites" readonly style="background: #f7fafc; font-weight: 600;">
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Regime *</label>
+              <select id="item-regime" required>
                 <option value="">Selecione</option>
                 <option value="cafe">Café da Manhã</option>
                 <option value="meia_pensao">Meia Pensão</option>
                 <option value="pensao_completa">Pensão Completa</option>
                 <option value="all_inclusive">All Inclusive</option>
+                <option value="sem_refeicao">Sem Refeição</option>
               </select>
             </div>
             <div class="form-group">
-              <label>Tipo de Apartamento</label>
-              <input type="text" id="item-tipo-apto" placeholder="Ex: Standard Duplo">
+              <label>Tipo de Quarto *</label>
+              <input type="text" id="item-tipo-apto" placeholder="Ex: Standard Duplo" required>
+            </div>
+            <div class="form-group">
+              <label>Qtd de Apartamentos *</label>
+              <input type="number" id="item-qtd-aptos" min="1" value="1" required>
             </div>
           </div>
           <div class="form-group">
-            <label>Rooming List</label>
-            <textarea id="item-rooming" rows="2" placeholder="Distribuição de hóspedes por quarto"></textarea>
+            <label>Rooming List *</label>
+            <textarea id="item-rooming" rows="3" placeholder="Ex: Quarto 1: João Silva + Maria Silva&#10;Quarto 2: Pedro Santos (Adulto) + Ana Santos (6 anos)" required></textarea>
+            <small style="color: #a0aec0;">Distribuição de hóspedes por quarto, incluindo idades de crianças</small>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Cama Extra</label>
+              <input type="text" id="item-cama-extra" placeholder="Ex: 1 cama extra no quarto 2">
+            </div>
+            <div class="form-group">
+              <label>Berço</label>
+              <input type="text" id="item-berco" placeholder="Ex: 1 berço no quarto 1">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📋 Políticas & Taxas</div>
+          <div class="form-group">
+            <label>Política de Cancelamento/No-show *</label>
+            <textarea id="item-politica-hotel" rows="3" placeholder="Ex: Cancelamento gratuito até 72h antes; No-show: cobrança de 1 diária" required></textarea>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Taxas Locais/Resort Fee</label>
+              <input type="text" id="item-taxas-hotel" placeholder="Ex: R$ 30/diária ou R$ 50/quarto">
+            </div>
+            <div class="form-group">
+              <label>Inclusões/Benefícios</label>
+              <input type="text" id="item-inclusoes-hotel" placeholder="Ex: Estacionamento, Wi-Fi, Upgrade cortesia">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Instruções de Check-in (para voucher)</label>
+            <textarea id="item-obs-passageiro-hotel" rows="2" placeholder="Ex: Apresentar-se às 14h, documento original + voucher, check-in antecipado sujeito à disponibilidade"></textarea>
           </div>
         </div>
       `;
@@ -361,34 +499,130 @@ function gerarFormularioItem(tipo) {
     case 'transfer':
       camposEspecificos = `
         <div class="modal-section">
-          <div class="modal-section-title">🚐 Detalhes Transfer</div>
+          <div class="modal-section-title">🚐 Tipo & Operação</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Tipo *</label>
+              <select id="item-tipo-transfer" onchange="toggleTipoTransfer()" required>
+                <option value="">Selecione</option>
+                <option value="transfer_privado">Transfer Privado</option>
+                <option value="transfer_compartilhado">Transfer Compartilhado</option>
+                <option value="locacao">Locação de Veículo</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Veículo/Categoria *</label>
+              <input type="text" id="item-veiculo" placeholder="Ex: Van, Carro Executivo, SUV" required>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Capacidade</label>
+              <input type="text" id="item-capacidade" placeholder="Ex: até 6 passageiros">
+            </div>
+            <div class="form-group">
+              <label>Empresa/Motorista</label>
+              <input type="text" id="item-empresa-motorista" placeholder="Ex: Transfer Premium - João">
+            </div>
+          </div>
+        </div>
+
+        <div id="transfer-section" class="modal-section">
+          <div class="modal-section-title">📍 Trechos</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Origem *</label>
+              <input type="text" id="item-origem" placeholder="Ex: Aeroporto GRU - Terminal 3" required>
+            </div>
+            <div class="form-group">
+              <label>Destino *</label>
+              <input type="text" id="item-destino" placeholder="Ex: Hotel Copacabana Palace" required>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Data Pick-up *</label>
+              <input type="date" id="item-data-servico" required>
+            </div>
+            <div class="form-group">
+              <label>Hora Pick-up *</label>
+              <input type="time" id="item-hora-servico" required>
+            </div>
+            <div class="form-group">
+              <label>Janela de Espera</label>
+              <input type="text" id="item-janela-espera" placeholder="Ex: 30min">
+            </div>
+          </div>
           <div class="form-group">
-            <label>Tipo de Transfer</label>
-            <select id="item-tipo-transfer">
-              <option value="privativo">Privativo</option>
-              <option value="compartilhado">Compartilhado</option>
-              <option value="locacao">Locação</option>
-            </select>
+            <label>Voo de Chegada/Saída (se aplicável)</label>
+            <input type="text" id="item-voo-relacionado" placeholder="Ex: LA8010 - Chegada 08:45">
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label>Origem</label>
-              <input type="text" id="item-origem" placeholder="Ex: Aeroporto GRU">
+              <label>Extras</label>
+              <input type="text" id="item-extras-transfer" placeholder="Ex: Cadeirinha, Bagagem extra">
             </div>
             <div class="form-group">
-              <label>Destino</label>
-              <input type="text" id="item-destino" placeholder="Ex: Hotel Centro">
+              <label>Contato</label>
+              <input type="text" id="item-contato-transfer" placeholder="Ex: +55 11 98888-8888">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Instruções para voucher</label>
+            <textarea id="item-obs-passageiro-transfer" rows="2" placeholder="Ex: Ponto de encontro: Portão 5, placa TRAVEL PREMIUM"></textarea>
+          </div>
+        </div>
+
+        <div id="locacao-section" class="modal-section" style="display:none;">
+          <div class="modal-section-title">🚗 Dados da Locação</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Retirada: Local *</label>
+              <input type="text" id="item-local-retirada" placeholder="Ex: Aeroporto GRU">
+            </div>
+            <div class="form-group">
+              <label>Devolução: Local *</label>
+              <input type="text" id="item-local-devolucao" placeholder="Ex: Aeroporto SDU">
             </div>
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label>Data do Serviço</label>
-              <input type="date" id="item-data-servico">
+              <label>Retirada: Data/Hora *</label>
+              <input type="datetime-local" id="item-datetime-retirada">
             </div>
             <div class="form-group">
-              <label>Hora</label>
-              <input type="time" id="item-hora-servico">
+              <label>Devolução: Data/Hora *</label>
+              <input type="datetime-local" id="item-datetime-devolucao">
             </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>KM Livre?</label>
+              <select id="item-km-livre">
+                <option value="sim">Sim</option>
+                <option value="nao">Não - Limite especificado</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Condutor Principal (idade mín.)</label>
+              <input type="text" id="item-condutor" placeholder="Ex: 25 anos">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Seguros & Franquias</label>
+            <textarea id="item-seguros-locacao" rows="2" placeholder="Ex: CDW/LDW incluído, Franquia R$ 3.000, Caução R$ 500"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Políticas</label>
+            <textarea id="item-politicas-locacao" rows="2" placeholder="Ex: Combustível: retirar e devolver cheio; Condutor adicional: R$ 50/dia"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📋 Políticas</div>
+          <div class="form-group">
+            <label>Alteração/Cancelamento</label>
+            <textarea id="item-politica-transfer" rows="2" placeholder="Ex: Cancelamento gratuito até 24h antes; Alteração de horário: sem custo com 12h de antecedência"></textarea>
           </div>
         </div>
       `;
@@ -397,9 +631,47 @@ function gerarFormularioItem(tipo) {
     case 'pacote':
       camposEspecificos = `
         <div class="modal-section">
-          <div class="modal-section-title">📦 Detalhes Pacote</div>
+          <div class="modal-section-title">📦 Identificação</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Nome do Pacote *</label>
+              <input type="text" id="item-nome-pacote" placeholder="Ex: Pacote Disney Completo" required>
+            </div>
+            <div class="form-group">
+              <label>Operadora/Fornecedor *</label>
+              <input type="text" id="item-operadora" placeholder="Ex: CVC, Decolar" required>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Código/OS do Pacote</label>
+              <input type="text" id="item-codigo-pacote" placeholder="Ex: PKG-2025-001">
+            </div>
+            <div class="form-group">
+              <label>Destino(s) *</label>
+              <input type="text" id="item-destinos" placeholder="Ex: Orlando, Miami" required>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Data Inicial *</label>
+              <input type="date" id="item-data-inicial" required>
+            </div>
+            <div class="form-group">
+              <label>Data Final *</label>
+              <input type="date" id="item-data-final" required>
+            </div>
+            <div class="form-group">
+              <label>Noites</label>
+              <input type="number" id="item-noites-pacote" placeholder="Auto" readonly style="background: #f7fafc;">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📋 Composição</div>
           <div class="form-group">
-            <label>Composição do Pacote</label>
+            <label>Inclui *</label>
             <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px;">
               <label style="display: flex; align-items: center; gap: 6px;">
                 <input type="checkbox" id="pacote-aereo"> Aéreo
@@ -416,15 +688,66 @@ function gerarFormularioItem(tipo) {
               <label style="display: flex; align-items: center; gap: 6px;">
                 <input type="checkbox" id="pacote-seguro"> Seguro
               </label>
+              <label style="display: flex; align-items: center; gap: 6px;">
+                <input type="checkbox" id="pacote-taxas"> Taxas
+              </label>
             </div>
           </div>
           <div class="form-group">
-            <label>Inclusões</label>
-            <textarea id="item-inclusoes" rows="3" placeholder="O que está incluído no pacote"></textarea>
+            <label>Inclusões (detalhadas)</label>
+            <textarea id="item-inclusoes" rows="3" placeholder="Ex: Passagem aérea ida/volta, 7 noites em hotel 4*, café da manhã, transfer aeroporto/hotel/aeroporto"></textarea>
           </div>
           <div class="form-group">
-            <label>Exclusões</label>
-            <textarea id="item-exclusoes" rows="2" placeholder="O que NÃO está incluído"></textarea>
+            <label>Não Inclui</label>
+            <textarea id="item-exclusoes" rows="2" placeholder="Ex: Refeições não mencionadas, despesas pessoais, gorjetas"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Regime (se aplicável)</label>
+            <select id="item-regime-pacote">
+              <option value="">Não aplicável</option>
+              <option value="cafe">Café da Manhã</option>
+              <option value="meia_pensao">Meia Pensão</option>
+              <option value="pensao_completa">Pensão Completa</option>
+              <option value="all_inclusive">All Inclusive</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Passeios Listados</label>
+            <textarea id="item-passeios" rows="2" placeholder="Ex: City tour, visita ao museu, cruzeiro noturno"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">💰 Tabela de Preços</div>
+          <div class="grid-4">
+            <div class="form-group">
+              <label>Base SGL</label>
+              <input type="number" id="item-base-sgl" step="0.01" placeholder="0.00">
+            </div>
+            <div class="form-group">
+              <label>Base DBL</label>
+              <input type="number" id="item-base-dbl" step="0.01" placeholder="0.00">
+            </div>
+            <div class="form-group">
+              <label>Base TRPL</label>
+              <input type="number" id="item-base-trpl" step="0.01" placeholder="0.00">
+            </div>
+            <div class="form-group">
+              <label>Base CHD</label>
+              <input type="number" id="item-base-chd" step="0.01" placeholder="0.00">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Upgrades Disponíveis</label>
+            <textarea id="item-upgrades" rows="2" placeholder="Ex: Upgrade quarto luxo: +R$ 500; Upgrade classe executiva: +R$ 2.000"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📋 Políticas</div>
+          <div class="form-group">
+            <label>Cancelamento, Remarcação, No-show</label>
+            <textarea id="item-politicas-pacote" rows="3" placeholder="Ex: Cancelamento até 30 dias: reembolso 80%; Entre 15-30 dias: 50%; Menos de 15 dias: sem reembolso"></textarea>
           </div>
         </div>
       `;
@@ -433,18 +756,81 @@ function gerarFormularioItem(tipo) {
     case 'ingresso':
       camposEspecificos = `
         <div class="modal-section">
-          <div class="modal-section-title">🎫 Detalhes Ingresso</div>
-          <div class="form-group">
-            <label>Tipo de Ingresso</label>
-            <input type="text" id="item-tipo-ingresso" placeholder="Ex: Ingresso Parque Temático">
+          <div class="modal-section-title">🎫 Identificação</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Evento/Parque/Atividade *</label>
+              <input type="text" id="item-local-experiencia" placeholder="Ex: Disney Magic Kingdom" required>
+            </div>
+            <div class="form-group">
+              <label>Categoria/Setor</label>
+              <input type="text" id="item-categoria-ingresso" placeholder="Ex: Pista, VIP, Camarote">
+            </div>
           </div>
           <div class="form-group">
-            <label>Local/Experiência</label>
-            <input type="text" id="item-local-experiencia" placeholder="Ex: Disney Magic Kingdom">
+            <label>Tipo de Ticket *</label>
+            <select id="item-tipo-ticket" required>
+              <option value="">Selecione</option>
+              <option value="inteira">Inteira</option>
+              <option value="meia">Meia</option>
+              <option value="infantil">Infantil</option>
+              <option value="senior">Sênior</option>
+              <option value="cortesia">Cortesia</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📅 Agendamento</div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Data *</label>
+              <input type="date" id="item-data-ingresso" required>
+            </div>
+            <div class="form-group">
+              <label>Horário/Slot *</label>
+              <input type="time" id="item-horario-ingresso" required>
+            </div>
+            <div class="form-group">
+              <label>Duração</label>
+              <input type="text" id="item-duracao-ingresso" placeholder="Ex: 3h">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📋 Restrições & Políticas</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Idade Mínima</label>
+              <input type="text" id="item-idade-minima" placeholder="Ex: 12 anos">
+            </div>
+            <div class="form-group">
+              <label>Documentos Exigidos</label>
+              <input type="text" id="item-docs-exigidos" placeholder="Ex: RG ou Passaporte">
+            </div>
           </div>
           <div class="form-group">
-            <label>Data do Ingresso</label>
-            <input type="date" id="item-data-ingresso">
+            <label>Política de Remarcação/Cancelamento</label>
+            <textarea id="item-politica-ingresso" rows="2" placeholder="Ex: Remarcação gratuita até 48h antes; Não reembolsável"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">🎟️ Códigos</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Voucher/E-ticket</label>
+              <input type="text" id="item-voucher-ingresso" placeholder="Ex: TICKET-123456">
+            </div>
+            <div class="form-group">
+              <label>Local de Retirada</label>
+              <input type="text" id="item-local-retirada-ingresso" placeholder="Ex: Bilheteria Principal">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Instruções de Acesso (para voucher)</label>
+            <textarea id="item-obs-passageiro-ingresso" rows="2" placeholder="Ex: Apresentar voucher impresso ou no celular na entrada principal"></textarea>
           </div>
         </div>
       `;
@@ -453,24 +839,95 @@ function gerarFormularioItem(tipo) {
     case 'seguro':
       camposEspecificos = `
         <div class="modal-section">
-          <div class="modal-section-title">🛡️ Detalhes Seguro</div>
-          <div class="form-group">
-            <label>Seguradora/Plano</label>
-            <input type="text" id="item-seguradora" placeholder="Ex: Assist Card - Plano Premium">
+          <div class="modal-section-title">🛡️ Identificação</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Seguradora *</label>
+              <input type="text" id="item-seguradora" placeholder="Ex: Assist Card, Travel Ace" required>
+            </div>
+            <div class="form-group">
+              <label>Plano *</label>
+              <input type="text" id="item-plano-seguro" placeholder="Ex: Premium 100, Mundial" required>
+            </div>
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label>Início Vigência</label>
-              <input type="date" id="item-vigencia-inicio">
+              <label>Nº da Apólice/Reserva</label>
+              <input type="text" id="item-apolice" placeholder="Ex: SEG-2025-123456">
             </div>
             <div class="form-group">
-              <label>Fim Vigência</label>
-              <input type="date" id="item-vigencia-fim">
+              <label>Destino(s)/Área de Cobertura</label>
+              <input type="text" id="item-area-cobertura" placeholder="Ex: Europa, América do Sul">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📅 Vigência</div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Início *</label>
+              <input type="date" id="item-vigencia-inicio" required>
+            </div>
+            <div class="form-group">
+              <label>Fim *</label>
+              <input type="date" id="item-vigencia-fim" required>
+            </div>
+            <div class="form-group">
+              <label>Dias Cobertos</label>
+              <input type="number" id="item-dias-cobertos" readonly style="background: #f7fafc;">
+            </div>
+          </div>
+          <small style="color: #a0aec0;">Vigência pode variar por passageiro. Ajustar individualmente se necessário.</small>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">🏥 Coberturas</div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Assistência Médica</label>
+              <input type="text" id="item-cobertura-medica" placeholder="Ex: USD 100.000">
+            </div>
+            <div class="form-group">
+              <label>Bagagem</label>
+              <input type="text" id="item-cobertura-bagagem" placeholder="Ex: USD 1.000">
+            </div>
+            <div class="form-group">
+              <label>Odonto</label>
+              <input type="text" id="item-cobertura-odonto" placeholder="Ex: USD 500">
             </div>
           </div>
           <div class="form-group">
-            <label>Coberturas Principais</label>
-            <textarea id="item-coberturas" rows="3" placeholder="Ex: Assistência médica USD 100k, bagagem USD 1k"></textarea>
+            <label>Outras Coberturas</label>
+            <textarea id="item-coberturas-outras" rows="2" placeholder="Ex: Repatriação, Cancelamento de viagem, Atraso de bagagem"></textarea>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Franquias/Carências</label>
+              <input type="text" id="item-franquias" placeholder="Ex: Sem franquia, Carência 48h">
+            </div>
+            <div class="form-group">
+              <label>Elegibilidade (idades/preexistências)</label>
+              <input type="text" id="item-elegibilidade" placeholder="Ex: Até 75 anos, exceto preexistências">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📞 Canais de Atendimento 24h</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Telefones</label>
+              <input type="text" id="item-telefones-24h" placeholder="Ex: +1 800 123 4567 (USA), +55 11 3000-1234 (BR)">
+            </div>
+            <div class="form-group">
+              <label>App/WhatsApp</label>
+              <input type="text" id="item-app-whatsapp" placeholder="Ex: App Assist Card, WhatsApp +1 305 123 4567">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Instruções de Acionamento (para voucher)</label>
+            <textarea id="item-obs-passageiro-seguro" rows="2" placeholder="Ex: Em caso de emergência, ligar imediatamente para central 24h. Não efetuar pagamentos sem autorização."></textarea>
           </div>
         </div>
       `;
@@ -479,15 +936,70 @@ function gerarFormularioItem(tipo) {
     case 'taxa':
       camposEspecificos = `
         <div class="modal-section">
-          <div class="modal-section-title">💰 Detalhes Taxa</div>
+          <div class="modal-section-title">💰 Tipo de Taxa</div>
           <div class="form-group">
-            <label>Tipo de Taxa</label>
-            <select id="item-tipo-taxa">
+            <label>Tipo de Taxa *</label>
+            <select id="item-tipo-taxa" required>
+              <option value="">Selecione</option>
               <option value="du">DU (Despesa Única)</option>
-              <option value="servico">Taxa de Serviço</option>
+              <option value="servico">Taxa de Serviço da Agência</option>
               <option value="embarque">Taxa de Embarque</option>
-              <option value="local">Taxa Local</option>
+              <option value="turistica">Taxa Turística</option>
+              <option value="resort">Resort Fee</option>
+              <option value="outros">Outros</option>
             </select>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📊 Base de Cálculo</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Base de Cálculo *</label>
+              <select id="item-base-calculo" onchange="calcularQuantidadeTaxa()" required>
+                <option value="">Selecione</option>
+                <option value="por_passageiro">Por Passageiro</option>
+                <option value="por_reserva">Por Reserva</option>
+                <option value="por_noite">Por Noite</option>
+                <option value="por_quarto">Por Quarto</option>
+                <option value="por_trecho">Por Trecho</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Quantidade Base</label>
+              <input type="number" id="item-qtd-base-taxa" min="1" value="1" placeholder="Auto">
+              <small style="color: #a0aec0;">Calculado automaticamente conforme a base</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">🔗 Incidência</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Vincular a Item Principal</label>
+              <select id="item-vinculo-taxa">
+                <option value="">Não vincular</option>
+                <option value="aereo">Item Aéreo</option>
+                <option value="hotel">Item Hotel</option>
+                <option value="pacote">Item Pacote</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Comissionável?</label>
+              <select id="item-comissionavel">
+                <option value="nao">Não</option>
+                <option value="sim">Sim</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📄 Exibição</div>
+          <div class="form-group">
+            <label>Como aparecerá no Voucher/Proposta</label>
+            <textarea id="item-exibicao-taxa" rows="2" placeholder="Ex: Taxa de serviço da agência - R$ 150 por pessoa"></textarea>
           </div>
         </div>
       `;
@@ -533,6 +1045,102 @@ window.calcularTotaisModal = function() {
   }
 };
 
+window.adicionarTrecho = function() {
+  const container = document.getElementById('trechos-container');
+  const novoTrecho = document.createElement('div');
+  novoTrecho.className = 'trecho-item';
+  novoTrecho.style.cssText = 'border: 1px solid #e2e8f0; padding: 12px; border-radius: 6px; margin-bottom: 12px; position: relative;';
+  novoTrecho.innerHTML = `
+    <button type="button" onclick="removerTrecho(this)" style="position: absolute; top: 8px; right: 8px; background: #fed7d7; color: #742a2a; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 14px;">✕ Remover</button>
+    <div class="grid-3">
+      <div class="form-group">
+        <label>Origem (IATA)</label>
+        <input type="text" class="trecho-origem" placeholder="Ex: GRU" maxlength="3">
+      </div>
+      <div class="form-group">
+        <label>Destino (IATA)</label>
+        <input type="text" class="trecho-destino" placeholder="Ex: MAD" maxlength="3">
+      </div>
+      <div class="form-group">
+        <label>Nº do Voo</label>
+        <input type="text" class="trecho-voo" placeholder="Ex: LA8010">
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="form-group">
+        <label>Data/Hora Partida</label>
+        <input type="datetime-local" class="trecho-partida">
+      </div>
+      <div class="form-group">
+        <label>Data/Hora Chegada</label>
+        <input type="datetime-local" class="trecho-chegada">
+      </div>
+      <div class="form-group">
+        <label>Duração</label>
+        <input type="text" class="trecho-duracao" placeholder="Ex: 10h30m" readonly style="background: #f7fafc;">
+      </div>
+    </div>
+  `;
+  container.appendChild(novoTrecho);
+};
+
+window.removerTrecho = function(btn) {
+  const container = document.getElementById('trechos-container');
+  const trechos = container.querySelectorAll('.trecho-item');
+  
+  if (trechos.length > 1) {
+    btn.parentElement.remove();
+  } else {
+    alert('É necessário manter pelo menos um trecho!');
+  }
+};
+
+window.calcularNoites = function() {
+  const checkin = document.getElementById('item-checkin')?.value;
+  const checkout = document.getElementById('item-checkout')?.value;
+  const noitesEl = document.getElementById('item-noites');
+  
+  if (checkin && checkout && noitesEl) {
+    const dataCheckin = new Date(checkin);
+    const dataCheckout = new Date(checkout);
+    const diffTime = Math.abs(dataCheckout - dataCheckin);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    noitesEl.value = diffDays;
+  }
+};
+
+window.toggleTipoTransfer = function() {
+  const tipo = document.getElementById('item-tipo-transfer')?.value;
+  const transferSection = document.getElementById('transfer-section');
+  const locacaoSection = document.getElementById('locacao-section');
+  
+  if (tipo === 'locacao') {
+    transferSection.style.display = 'none';
+    locacaoSection.style.display = 'block';
+  } else {
+    transferSection.style.display = 'block';
+    locacaoSection.style.display = 'none';
+  }
+};
+
+window.calcularQuantidadeTaxa = function() {
+  const base = document.getElementById('item-base-calculo')?.value;
+  const qtdEl = document.getElementById('item-qtd-base-taxa');
+  
+  if (base && qtdEl) {
+    switch(base) {
+      case 'por_passageiro':
+        qtdEl.value = passageiros.length || 1;
+        break;
+      case 'por_reserva':
+        qtdEl.value = 1;
+        break;
+      default:
+        qtdEl.value = 1;
+    }
+  }
+};
+
 window.salvarItem = function() {
   const modal = document.getElementById('modal-item');
   const tipo = modal.dataset.tipo;
@@ -564,33 +1172,153 @@ window.salvarItem = function() {
     case 'aereo':
       item.localizador_pnr = document.getElementById('item-pnr')?.value;
       item.cia_aerea = document.getElementById('item-cia')?.value;
-      item.voos = document.getElementById('item-voos')?.value;
-      item.franquia_bagagem = document.getElementById('item-franquia')?.value;
-      item.classe_tarifa = document.getElementById('item-classe')?.value;
-      item.regras_penalidades = document.getElementById('item-regras')?.value;
+      item.family_tarifaria = document.getElementById('item-family')?.value;
+      item.classe_reserva = document.getElementById('item-classe-reserva')?.value;
+      item.bilhetes_eletronicos = document.getElementById('item-bilhetes')?.value;
+      
+      const trechos = [];
+      document.querySelectorAll('.trecho-item').forEach(trechoEl => {
+        trechos.push({
+          origem: trechoEl.querySelector('.trecho-origem')?.value,
+          destino: trechoEl.querySelector('.trecho-destino')?.value,
+          numero_voo: trechoEl.querySelector('.trecho-voo')?.value,
+          data_partida: trechoEl.querySelector('.trecho-partida')?.value,
+          data_chegada: trechoEl.querySelector('.trecho-chegada')?.value
+        });
+      });
+      item.trechos = trechos;
+      
+      item.franquia_mao = document.getElementById('item-franquia-mao')?.value;
+      item.franquia_porao = document.getElementById('item-franquia-porao')?.value;
+      item.assentos_ssr = document.getElementById('item-assentos')?.value;
+      item.tarifa_base = document.getElementById('item-tarifa-base')?.value;
+      item.taxas_aereo = document.getElementById('item-taxas-aereo')?.value;
+      item.servicos_emd = document.getElementById('item-emd')?.value;
+      item.politicas_aereo = document.getElementById('item-politicas-aereo')?.value;
+      item.obs_passageiro = document.getElementById('item-obs-passageiro-aereo')?.value;
       break;
+      
     case 'hotel':
       item.nome_hotel = document.getElementById('item-hotel-nome')?.value;
+      item.cidade_uf = document.getElementById('item-cidade-uf')?.value;
+      item.localizador_hotel = document.getElementById('item-localizador-hotel')?.value;
+      item.categoria = document.getElementById('item-categoria')?.value;
       item.data_checkin = document.getElementById('item-checkin')?.value;
       item.data_checkout = document.getElementById('item-checkout')?.value;
+      item.noites = document.getElementById('item-noites')?.value;
       item.regime_hospedagem = document.getElementById('item-regime')?.value;
       item.tipo_apto = document.getElementById('item-tipo-apto')?.value;
+      item.qtd_apartamentos = document.getElementById('item-qtd-aptos')?.value;
       item.rooming_list = document.getElementById('item-rooming')?.value;
+      item.cama_extra = document.getElementById('item-cama-extra')?.value;
+      item.berco = document.getElementById('item-berco')?.value;
+      item.politica_hotel = document.getElementById('item-politica-hotel')?.value;
+      item.taxas_hotel = document.getElementById('item-taxas-hotel')?.value;
+      item.inclusoes_hotel = document.getElementById('item-inclusoes-hotel')?.value;
+      item.obs_passageiro = document.getElementById('item-obs-passageiro-hotel')?.value;
       break;
+      
     case 'transfer':
-      item.tipo_terrestre = document.getElementById('item-tipo-transfer')?.value;
-      item.origem = document.getElementById('item-origem')?.value;
-      item.destino = document.getElementById('item-destino')?.value;
-      item.data_servico = document.getElementById('item-data-servico')?.value;
-      item.hora_servico = document.getElementById('item-hora-servico')?.value;
+      item.tipo_transfer = document.getElementById('item-tipo-transfer')?.value;
+      item.veiculo = document.getElementById('item-veiculo')?.value;
+      item.capacidade = document.getElementById('item-capacidade')?.value;
+      item.empresa_motorista = document.getElementById('item-empresa-motorista')?.value;
+      
+      if (item.tipo_transfer === 'locacao') {
+        item.local_retirada = document.getElementById('item-local-retirada')?.value;
+        item.local_devolucao = document.getElementById('item-local-devolucao')?.value;
+        item.datetime_retirada = document.getElementById('item-datetime-retirada')?.value;
+        item.datetime_devolucao = document.getElementById('item-datetime-devolucao')?.value;
+        item.km_livre = document.getElementById('item-km-livre')?.value;
+        item.condutor = document.getElementById('item-condutor')?.value;
+        item.seguros_locacao = document.getElementById('item-seguros-locacao')?.value;
+        item.politicas_locacao = document.getElementById('item-politicas-locacao')?.value;
+      } else {
+        item.origem = document.getElementById('item-origem')?.value;
+        item.destino = document.getElementById('item-destino')?.value;
+        item.data_servico = document.getElementById('item-data-servico')?.value;
+        item.hora_servico = document.getElementById('item-hora-servico')?.value;
+        item.janela_espera = document.getElementById('item-janela-espera')?.value;
+        item.voo_relacionado = document.getElementById('item-voo-relacionado')?.value;
+        item.extras_transfer = document.getElementById('item-extras-transfer')?.value;
+        item.contato_transfer = document.getElementById('item-contato-transfer')?.value;
+        item.obs_passageiro = document.getElementById('item-obs-passageiro-transfer')?.value;
+      }
+      
+      item.politica_transfer = document.getElementById('item-politica-transfer')?.value;
       break;
+      
+    case 'pacote':
+      item.nome_pacote = document.getElementById('item-nome-pacote')?.value;
+      item.operadora = document.getElementById('item-operadora')?.value;
+      item.codigo_pacote = document.getElementById('item-codigo-pacote')?.value;
+      item.destinos = document.getElementById('item-destinos')?.value;
+      item.data_inicial = document.getElementById('item-data-inicial')?.value;
+      item.data_final = document.getElementById('item-data-final')?.value;
+      item.noites_pacote = document.getElementById('item-noites-pacote')?.value;
+      
+      item.composicao = {
+        aereo: document.getElementById('pacote-aereo')?.checked,
+        hotel: document.getElementById('pacote-hotel')?.checked,
+        transfer: document.getElementById('pacote-transfer')?.checked,
+        ingressos: document.getElementById('pacote-ingressos')?.checked,
+        seguro: document.getElementById('pacote-seguro')?.checked,
+        taxas: document.getElementById('pacote-taxas')?.checked
+      };
+      
+      item.inclusoes = document.getElementById('item-inclusoes')?.value;
+      item.exclusoes = document.getElementById('item-exclusoes')?.value;
+      item.regime_pacote = document.getElementById('item-regime-pacote')?.value;
+      item.passeios = document.getElementById('item-passeios')?.value;
+      item.base_sgl = document.getElementById('item-base-sgl')?.value;
+      item.base_dbl = document.getElementById('item-base-dbl')?.value;
+      item.base_trpl = document.getElementById('item-base-trpl')?.value;
+      item.base_chd = document.getElementById('item-base-chd')?.value;
+      item.upgrades = document.getElementById('item-upgrades')?.value;
+      item.politicas_pacote = document.getElementById('item-politicas-pacote')?.value;
+      break;
+      
     case 'ingresso':
-      item.tipo_ingresso = document.getElementById('item-tipo-ingresso')?.value;
       item.local_experiencia = document.getElementById('item-local-experiencia')?.value;
+      item.categoria_ingresso = document.getElementById('item-categoria-ingresso')?.value;
+      item.tipo_ticket = document.getElementById('item-tipo-ticket')?.value;
       item.data_ingresso = document.getElementById('item-data-ingresso')?.value;
+      item.horario_ingresso = document.getElementById('item-horario-ingresso')?.value;
+      item.duracao_ingresso = document.getElementById('item-duracao-ingresso')?.value;
+      item.idade_minima = document.getElementById('item-idade-minima')?.value;
+      item.docs_exigidos = document.getElementById('item-docs-exigidos')?.value;
+      item.politica_ingresso = document.getElementById('item-politica-ingresso')?.value;
+      item.voucher_ingresso = document.getElementById('item-voucher-ingresso')?.value;
+      item.local_retirada_ingresso = document.getElementById('item-local-retirada-ingresso')?.value;
+      item.obs_passageiro = document.getElementById('item-obs-passageiro-ingresso')?.value;
       break;
+      
+    case 'seguro':
+      item.seguradora = document.getElementById('item-seguradora')?.value;
+      item.plano_seguro = document.getElementById('item-plano-seguro')?.value;
+      item.apolice = document.getElementById('item-apolice')?.value;
+      item.area_cobertura = document.getElementById('item-area-cobertura')?.value;
+      item.vigencia_inicio = document.getElementById('item-vigencia-inicio')?.value;
+      item.vigencia_fim = document.getElementById('item-vigencia-fim')?.value;
+      item.dias_cobertos = document.getElementById('item-dias-cobertos')?.value;
+      item.cobertura_medica = document.getElementById('item-cobertura-medica')?.value;
+      item.cobertura_bagagem = document.getElementById('item-cobertura-bagagem')?.value;
+      item.cobertura_odonto = document.getElementById('item-cobertura-odonto')?.value;
+      item.coberturas_outras = document.getElementById('item-coberturas-outras')?.value;
+      item.franquias = document.getElementById('item-franquias')?.value;
+      item.elegibilidade = document.getElementById('item-elegibilidade')?.value;
+      item.telefones_24h = document.getElementById('item-telefones-24h')?.value;
+      item.app_whatsapp = document.getElementById('item-app-whatsapp')?.value;
+      item.obs_passageiro = document.getElementById('item-obs-passageiro-seguro')?.value;
+      break;
+      
     case 'taxa':
       item.tipo_taxa = document.getElementById('item-tipo-taxa')?.value;
+      item.base_calculo = document.getElementById('item-base-calculo')?.value;
+      item.qtd_base_taxa = document.getElementById('item-qtd-base-taxa')?.value;
+      item.vinculo_taxa = document.getElementById('item-vinculo-taxa')?.value;
+      item.comissionavel = document.getElementById('item-comissionavel')?.value;
+      item.exibicao_taxa = document.getElementById('item-exibicao-taxa')?.value;
       break;
   }
 

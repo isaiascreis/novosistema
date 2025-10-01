@@ -2440,6 +2440,37 @@ window.carregarLancamentosVenda = async function() {
     document.getElementById('saldo-lancamentos').style.color = saldo >= 0 ? '#48bb78' : '#f56565';
     document.getElementById('total-lancamentos').textContent = `R$ ${totalReceber.toFixed(2)}`;
     
+    const alertContainer = document.getElementById('lancamentos-alert-container');
+    if (alertContainer) {
+      if (saldo < 0 && Math.abs(totalReceber) < 0.01 && pagar.length > 0) {
+        alertContainer.innerHTML = `
+          <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 16px; margin-bottom: 20px; border-radius: 6px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span style="font-size: 24px;">⚠️</span>
+              <div>
+                <div style="font-weight: 600; color: #92400e; margin-bottom: 4px;">Lançamentos Incompletos</div>
+                <div style="color: #78350f; font-size: 14px;">Você cadastrou apenas pagamentos, mas não criou lançamentos de recebimento do cliente. Para equilibrar o saldo, clique em "+ Novo Lançamento" e crie uma conta <strong>A Receber</strong> com o valor que o cliente pagará.</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (saldo < 0 && totalReceber > 0) {
+        alertContainer.innerHTML = `
+          <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 16px; margin-bottom: 20px; border-radius: 6px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span style="font-size: 24px;">💡</span>
+              <div>
+                <div style="font-weight: 600; color: #92400e; margin-bottom: 4px;">Saldo Negativo</div>
+                <div style="color: #78350f; font-size: 14px;">O total a pagar é maior que o total a receber. Verifique se os valores estão corretos ou se falta criar algum lançamento.</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        alertContainer.innerHTML = '';
+      }
+    }
+    
   } catch (error) {
     console.error('Erro ao carregar lançamentos:', error);
     document.getElementById('tbody-lancamentos').innerHTML = '<tr><td colspan="6" style="padding: 24px; text-align: center; color: #f56565;">Erro ao carregar lançamentos financeiros.</td></tr>';

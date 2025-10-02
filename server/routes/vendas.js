@@ -156,7 +156,7 @@ router.post('/', [
     await client.query('BEGIN');
 
     const { 
-      pagante_id, vendedor_id, canal_venda_id, tipo, data_viagem, moeda_base_id,
+      pagante_id, vendedor_id, canal_venda_id, tipo, data_inicio_viagem, data_fim_viagem, moeda_base_id,
       itens, passageiros, observacoes, validade_proposta,
       desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor
     } = req.body;
@@ -172,13 +172,13 @@ router.post('/', [
 
     const vendaResult = await client.query(
       `INSERT INTO vendas (
-        numero_venda, data_venda, pagante_id, vendedor_id, canal_venda_id, tipo, data_viagem, moeda_base_id,
+        numero_venda, data_venda, pagante_id, vendedor_id, canal_venda_id, tipo, data_inicio_viagem, data_fim_viagem, moeda_base_id,
         subtotal, total_custo, markup_valor, markup_percentual,
         desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, total_venda, 
         validade_proposta, observacoes, status
-      ) VALUES ($1, CURRENT_TIMESTAMP, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) RETURNING *`,
+      ) VALUES ($1, CURRENT_TIMESTAMP, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) RETURNING *`,
       [
-        numeroVenda, pagante_id, vendedor_id, canal_venda_id, tipo, data_viagem, moeda_base_id || 1,
+        numeroVenda, pagante_id, vendedor_id, canal_venda_id, tipo, data_inicio_viagem, data_fim_viagem, moeda_base_id || 1,
         totais.subtotal, totais.totalCusto, totais.markup_valor, totais.markup_percentual,
         desconto_percentual || 0, totais.desconto_valor, totais.fee_agencia, totais.acrescimo_valor, totais.total_venda,
         validade_proposta, observacoes, 'cotacao'

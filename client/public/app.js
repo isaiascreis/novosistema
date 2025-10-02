@@ -90,6 +90,8 @@ window.showPage = function(pageName) {
     carregarCanaisVenda();
   } else if (pageName === 'moedas') {
     carregarMoedas();
+  } else if (pageName === 'clausulas') {
+    carregarClausulas();
   } else if (pageName === 'nova-venda') {
     carregarDadosFormulario();
     itensVenda = [];
@@ -6111,16 +6113,6 @@ document.getElementById('clausula-form').addEventListener('submit', async (e) =>
   } catch (error) {
     alert('Erro ao salvar cláusula: ' + error.message);
   }
-});
-
-window.addEventListener('DOMContentLoaded', () => {
-  const showPage = window.showPage;
-  window.showPage = function(pageName) {
-    showPage(pageName);
-    if (pageName === 'clausulas') {
-      carregarClausulas();
-    }
-  };
 });
 
 carregarWidgets();

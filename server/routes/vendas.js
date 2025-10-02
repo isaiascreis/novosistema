@@ -303,8 +303,6 @@ router.post('/', [
     res.status(201).json(vendaCompleta.rows[0]);
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('❌ ERRO AO CRIAR VENDA:', error);
-    console.error('Stack trace:', error.stack);
     res.status(500).json({ error: error.message });
   } finally {
     client.release();

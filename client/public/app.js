@@ -3404,7 +3404,8 @@ window.abrirModalNovaComissao = async function() {
   const usuarios = await fetch(`${API_URL}/usuarios`).then(r => r.json());
   
   const venda = await fetch(`${API_URL}/vendas/${vendaAtualId}`).then(r => r.json());
-  const lucroVenda = parseFloat(venda.markup_valor || 0);
+  const markupValor = parseFloat(venda.markup_valor || 0);
+  const lucroVenda = Number.isFinite(markupValor) ? Math.max(markupValor, 0) : 0;
   
   const modalHtml = `
     <div id="modal-comissao" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">

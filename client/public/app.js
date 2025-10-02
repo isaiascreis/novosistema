@@ -31,6 +31,7 @@ let itensVenda = [];
 let itemEditandoIndex = null;
 let itemEditandoId = null;
 let itemAdicionandoAVenda = false;
+let pessoaEditandoId = null;
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
@@ -1592,7 +1593,7 @@ async function carregarPessoas() {
               <td>${c.telefone || '-'}</td>
               <td>${c.cpf_cnpj || '-'}</td>
               <td>
-                <button class="btn btn-secondary btn-sm">Editar</button>
+                <button class="btn btn-secondary btn-sm" onclick="editarPessoa(${c.id})">Editar</button>
               </td>
             </tr>
           `).join('')}
@@ -1875,6 +1876,38 @@ document.addEventListener('click', function(e) {
 
 function fecharModal(modalId) {
   document.getElementById(modalId).style.display = 'none';
+  
+  if (modalId === 'modal-cliente') {
+    pessoaEditandoId = null;
+    document.querySelector('#modal-cliente .modal-title').textContent = 'Novo Cliente';
+  }
+}
+
+window.editarPessoa = async function(pessoaId) {
+  try {
+    const response = await fetch(`${API_URL}/pessoas/${pessoaId}`);
+    if (!response.ok) throw new Error('Erro ao carregar pessoa');
+    
+    const pessoa = await response.json();
+    
+    pessoaEditandoId = pessoaId;
+    
+    document.getElementById('cliente-nome').value = pessoa.nome || '';
+    document.getElementById('cliente-email').value = pessoa.email || '';
+    document.getElementById('cliente-telefone').value = pessoa.telefone || '';
+    document.getElementById('cliente-cpf').value = pessoa.cpf_cnpj || '';
+    document.getElementById('cliente-data-nasc').value = pessoa.data_nascimento || '';
+    document.getElementById('cliente-endereco').value = pessoa.endereco || '';
+    
+    if (pessoa.data_nascimento) {
+      calcularIdadeCliente();
+    }
+    
+    document.querySelector('#modal-cliente .modal-title').textContent = 'Editar Cliente';
+    document.getElementById('modal-cliente').style.display = 'flex';
+  } catch (error) {
+    alert('Erro ao carregar pessoa: ' + error.message);
+  }
 }
 
 function atualizarCamposPagamento() {
@@ -3038,33 +3071,45 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
   };
 
   try {
-    const response = await fetch(`${API_URL}/pessoas`, {
-      method: 'POST',
+    const url = pessoaEditandoId 
+      ? `${API_URL}/pessoas/${pessoaEditandoId}` 
+      : `${API_URL}/pessoas`;
+    const method = pessoaEditandoId ? 'PUT' : 'POST';
+    
+    const response = await fetch(url, {
+      method: method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(pessoaData)
     });
 
     if (response.ok) {
       const novaPessoa = await response.json();
-      alert('Pessoa cadastrada com sucesso!');
+      alert(pessoaEditandoId ? 'Pessoa atualizada com sucesso!' : 'Pessoa cadastrada com sucesso!');
       document.getElementById('cliente-form').reset();
       document.getElementById('cliente-idade-display').style.display = 'none';
       fecharModal('modal-cliente');
       
       await carregarDadosFormulario();
       
-      const clienteSelect = document.getElementById('cliente-select');
-      if (clienteSelect) {
-        clienteSelect.value = novaPessoa.id;
+      const paginaAtual = document.querySelector('.page:not(.page-hidden)');
+      if (paginaAtual && paginaAtual.id === 'pessoas-page') {
+        carregarPessoas();
       }
       
-      const itemPassageirosSelect = document.getElementById('item-passageiros');
-      if (itemPassageirosSelect) {
-        const novaOption = document.createElement('option');
-        novaOption.value = novaPessoa.id;
-        novaOption.textContent = novaPessoa.nome;
-        novaOption.className = 'passageiro-option';
-        itemPassageirosSelect.appendChild(novaOption);
+      if (!pessoaEditandoId) {
+        const clienteSelect = document.getElementById('cliente-select');
+        if (clienteSelect) {
+          clienteSelect.value = novaPessoa.id;
+        }
+        
+        const itemPassageirosSelect = document.getElementById('item-passageiros');
+        if (itemPassageirosSelect) {
+          const novaOption = document.createElement('option');
+          novaOption.value = novaPessoa.id;
+          novaOption.textContent = novaPessoa.nome;
+          novaOption.className = 'passageiro-option';
+          itemPassageirosSelect.appendChild(novaOption);
+        }
       }
     }
   } catch (error) {

@@ -1494,6 +1494,22 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
   const canalId = document.getElementById('canal-select').value;
   const moedaId = document.getElementById('moeda-select').value;
   const validadeProposta = document.getElementById('validade-proposta').value;
+  
+  const periodoViagem = document.getElementById('periodo-viagem').value;
+  let dataInicioViagem = null;
+  let dataFimViagem = null;
+  
+  if (periodoViagem && periodoViagem.includes(' até ')) {
+    const [inicio, fim] = periodoViagem.split(' até ');
+    if (inicio && fim) {
+      const parseData = (str) => {
+        const [dia, mes, ano] = str.trim().split('/');
+        return `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
+      };
+      dataInicioViagem = parseData(inicio);
+      dataFimViagem = parseData(fim);
+    }
+  }
 
   const vendaData = {
     pagante_id: parseInt(document.getElementById('cliente-select').value),
@@ -1501,8 +1517,8 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
     canal_venda_id: canalId ? parseInt(canalId) : null,
     moeda_base_id: moedaId ? parseInt(moedaId) : null,
     tipo: document.getElementById('tipo-viagem').value,
-    data_inicio_viagem: document.getElementById('data-inicio-viagem').value || null,
-    data_fim_viagem: document.getElementById('data-fim-viagem').value || null,
+    data_inicio_viagem: dataInicioViagem,
+    data_fim_viagem: dataFimViagem,
     validade_proposta: validadeProposta || null,
     itens: itensVenda,
     passageiros: [],

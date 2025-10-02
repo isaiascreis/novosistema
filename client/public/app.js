@@ -2390,6 +2390,49 @@ function calcularPeriodoViagem(itens) {
   return `${dataMinima.toLocaleDateString('pt-BR')} até ${dataMaxima.toLocaleDateString('pt-BR')}`;
 }
 
+async function carregarResumoLucratividade(vendaId, venda) {
+  try {
+    const comissoesRes = await fetch(`${API_URL}/vendas/${vendaId}/comissoes`);
+    const comissoes = comissoesRes.ok ? await comissoesRes.json() : [];
+    
+    const lucroBruto = parseFloat(venda.markup_valor || 0);
+    const totalVenda = parseFloat(venda.total_venda || 0);
+    const totalComissoes = comissoes.reduce((sum, c) => sum + parseFloat(c.valor || 0), 0);
+    const lucroLiquido = lucroBruto - totalComissoes;
+    const margemLucro = totalVenda > 0 ? (lucroBruto / totalVenda * 100) : 0;
+    
+    const resumoContainer = document.getElementById('resumo-lucratividade');
+    resumoContainer.innerHTML = `
+      <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.25);">
+        <h3 style="color: white; margin: 0 0 20px 0; font-size: 18px; font-weight: 600;">📊 Análise de Lucratividade</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+          <div style="background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(10px); padding: 16px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2);">
+            <div style="color: rgba(255, 255, 255, 0.85); font-size: 13px; margin-bottom: 6px;">Lucro Bruto Agência</div>
+            <div style="color: white; font-size: 24px; font-weight: 700;">R$ ${lucroBruto.toFixed(2)}</div>
+          </div>
+          
+          <div style="background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(10px); padding: 16px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2);">
+            <div style="color: rgba(255, 255, 255, 0.85); font-size: 13px; margin-bottom: 6px;">Comissões Vendedores</div>
+            <div style="color: #ffd700; font-size: 24px; font-weight: 700;">R$ ${totalComissoes.toFixed(2)}</div>
+          </div>
+          
+          <div style="background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(10px); padding: 16px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2);">
+            <div style="color: rgba(255, 255, 255, 0.85); font-size: 13px; margin-bottom: 6px;">Lucro Líquido</div>
+            <div style="color: ${lucroLiquido >= 0 ? '#90EE90' : '#FF6B6B'}; font-size: 24px; font-weight: 700;">R$ ${lucroLiquido.toFixed(2)}</div>
+          </div>
+          
+          <div style="background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(10px); padding: 16px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2);">
+            <div style="color: rgba(255, 255, 255, 0.85); font-size: 13px; margin-bottom: 6px;">Margem de Lucro</div>
+            <div style="color: white; font-size: 24px; font-weight: 700;">${margemLucro.toFixed(2)}%</div>
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar resumo de lucratividade:', error);
+  }
+}
+
 window.verDetalhes = async function(vendaId) {
   vendaAtualId = vendaId;
   
@@ -2520,6 +2563,8 @@ window.verDetalhes = async function(vendaId) {
     } else {
       confirmarVendaContainer.style.display = 'none';
     }
+    
+    await carregarResumoLucratividade(vendaId, venda);
     
     trocarAba('info');
     showPage('detalhes-venda');

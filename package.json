@@ -8,17 +8,22 @@
     "dev": "node server/index.js",
     "db:init": "node server/db-init.js"
   },
-  "keywords": ["erp", "travel", "agency"],
+  "keywords": [
+    "erp",
+    "travel",
+    "agency"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "@types/node": "^22.13.11",
-    "express": "^4.18.2",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
-    "pg": "^8.11.3",
+    "express": "^4.18.2",
     "express-validator": "^7.0.1",
+    "flatpickr": "^4.6.13",
     "pdfkit": "^0.13.0",
+    "pg": "^8.11.3",
     "uuid": "^9.0.1"
   }
 }

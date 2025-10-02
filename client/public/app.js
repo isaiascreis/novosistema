@@ -3404,7 +3404,7 @@ window.abrirModalNovaComissao = async function() {
   const usuarios = await fetch(`${API_URL}/usuarios`).then(r => r.json());
   
   const venda = await fetch(`${API_URL}/vendas/${vendaAtualId}`).then(r => r.json());
-  const totalVenda = parseFloat(venda.total_venda || 0);
+  const lucroVenda = parseFloat(venda.markup_valor || 0);
   
   const modalHtml = `
     <div id="modal-comissao" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
@@ -3439,7 +3439,7 @@ window.abrirModalNovaComissao = async function() {
           <div class="form-group">
             <label>Tipo de Valor *</label>
             <select id="comissao-tipo-valor" onchange="alternarTipoValorComissao()" required>
-              <option value="percentual">Percentual</option>
+              <option value="percentual">Percentual sobre Lucro</option>
               <option value="fixo">Valor Fixo</option>
             </select>
           </div>
@@ -3450,9 +3450,9 @@ window.abrirModalNovaComissao = async function() {
               <input type="number" id="comissao-percentual" step="0.01" min="0" max="100" placeholder="Ex: 5.00">
             </div>
             <div class="form-group">
-              <label>Base de Cálculo (R$)</label>
-              <input type="number" id="comissao-base-calculo" step="0.01" min="0" value="${totalVenda.toFixed(2)}" placeholder="0.00">
-              <small style="color: #718096; font-size: 12px;">Valor sobre o qual o percentual será calculado (padrão: total da venda)</small>
+              <label>Lucro da Venda (Base de Cálculo) - R$</label>
+              <input type="number" id="comissao-base-calculo" step="0.01" min="0" value="${lucroVenda.toFixed(2)}" placeholder="0.00">
+              <small style="color: #718096; font-size: 12px;">💡 Comissão calculada sobre o <strong>lucro bruto</strong> da venda (receita - custos)</small>
             </div>
             <div style="background: #f0fff4; border: 1px solid #9ae6b4; border-radius: 6px; padding: 12px; margin-top: 8px;">
               <div style="font-size: 13px; color: #22543d;"><strong>Valor calculado:</strong> R$ <span id="comissao-valor-calculado">0,00</span></div>

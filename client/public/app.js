@@ -2991,6 +2991,30 @@ function formatarStatus(status) {
   return statusLabels[status] || status;
 }
 
+function calcularIdadeCliente() {
+  const dataNasc = document.getElementById('cliente-data-nasc').value;
+  const displayDiv = document.getElementById('cliente-idade-display');
+  const idadeInput = document.getElementById('cliente-idade');
+  
+  if (!dataNasc) {
+    displayDiv.style.display = 'none';
+    idadeInput.value = '';
+    return;
+  }
+  
+  const hoje = new Date();
+  const nascimento = new Date(dataNasc + 'T00:00:00');
+  let idade = hoje.getFullYear() - nascimento.getFullYear();
+  const mes = hoje.getMonth() - nascimento.getMonth();
+  
+  if (mes < 0 || (mes === 0 && hoje.getDate() < nascimento.getDate())) {
+    idade--;
+  }
+  
+  idadeInput.value = `${idade} anos`;
+  displayDiv.style.display = 'block';
+}
+
 document.getElementById('cliente-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   
@@ -2999,6 +3023,7 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
     email: document.getElementById('cliente-email').value,
     telefone: document.getElementById('cliente-telefone').value,
     cpf_cnpj: document.getElementById('cliente-cpf').value,
+    data_nascimento: document.getElementById('cliente-data-nasc').value || null,
     endereco: document.getElementById('cliente-endereco').value
   };
 
@@ -3013,6 +3038,7 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
       const novaPessoa = await response.json();
       alert('Pessoa cadastrada com sucesso!');
       document.getElementById('cliente-form').reset();
+      document.getElementById('cliente-idade-display').style.display = 'none';
       fecharModal('modal-cliente');
       
       await carregarDadosFormulario();

@@ -1412,9 +1412,19 @@
             <input type="tel" id="cliente-telefone">
           </div>
         </div>
-        <div class="form-group">
-          <label>CPF/CNPJ</label>
-          <input type="text" id="cliente-cpf">
+        <div class="grid">
+          <div class="form-group">
+            <label>CPF/CNPJ</label>
+            <input type="text" id="cliente-cpf">
+          </div>
+          <div class="form-group">
+            <label>Data de Nascimento</label>
+            <input type="date" id="cliente-data-nasc" onchange="calcularIdadeCliente()">
+          </div>
+        </div>
+        <div class="form-group" id="cliente-idade-display" style="display: none;">
+          <label>Idade</label>
+          <input type="text" id="cliente-idade" readonly style="background-color: #f7fafc; cursor: not-allowed;">
         </div>
         <div class="form-group">
           <label>Endereço</label>

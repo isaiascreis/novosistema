@@ -44,8 +44,54 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+async function gerarProximoCodigo(categoria_pai_id, tipo) {
+  if (!categoria_pai_id) {
+    const result = await db.pool.query(
+      `SELECT codigo FROM categorias_plano_contas 
+       WHERE categoria_pai_id IS NULL AND tipo = $1 AND ativo = true
+       ORDER BY codigo DESC LIMIT 1`,
+      [tipo]
+    );
+    
+    if (result.rows.length === 0) {
+      return '01';
+    }
+    
+    const ultimoCodigo = result.rows[0].codigo;
+    const numero = parseInt(ultimoCodigo) + 1;
+    return numero.toString().padStart(2, '0');
+  } else {
+    const paiResult = await db.pool.query(
+      'SELECT codigo FROM categorias_plano_contas WHERE id = $1',
+      [categoria_pai_id]
+    );
+    
+    if (paiResult.rows.length === 0) {
+      throw new Error('Categoria pai não encontrada');
+    }
+    
+    const codigoPai = paiResult.rows[0].codigo;
+    
+    const result = await db.pool.query(
+      `SELECT codigo FROM categorias_plano_contas 
+       WHERE categoria_pai_id = $1 AND ativo = true
+       ORDER BY codigo DESC LIMIT 1`,
+      [categoria_pai_id]
+    );
+    
+    if (result.rows.length === 0) {
+      return `${codigoPai}.01`;
+    }
+    
+    const ultimoCodigo = result.rows[0].codigo;
+    const partes = ultimoCodigo.split('.');
+    const ultimoNumero = parseInt(partes[partes.length - 1]) + 1;
+    partes[partes.length - 1] = ultimoNumero.toString().padStart(2, '0');
+    return partes.join('.');
+  }
+}
+
 router.post('/', [
-  body('codigo').notEmpty().withMessage('Código é obrigatório'),
   body('descricao').notEmpty().withMessage('Descrição é obrigatória'),
   body('tipo').isIn(['receita', 'despesa']).withMessage('Tipo deve ser receita ou despesa')
 ], async (req, res) => {
@@ -55,7 +101,9 @@ router.post('/', [
   }
 
   try {
-    const { codigo, descricao, tipo, categoria_pai_id } = req.body;
+    const { descricao, tipo, categoria_pai_id } = req.body;
+    
+    const codigo = await gerarProximoCodigo(categoria_pai_id || null, tipo);
     
     let nivel = 1;
     if (categoria_pai_id) {
@@ -86,7 +134,6 @@ router.post('/', [
 });
 
 router.put('/:id', [
-  body('codigo').notEmpty().withMessage('Código é obrigatório'),
   body('descricao').notEmpty().withMessage('Descrição é obrigatória'),
   body('tipo').isIn(['receita', 'despesa']).withMessage('Tipo deve ser receita ou despesa')
 ], async (req, res) => {
@@ -101,7 +148,19 @@ router.put('/:id', [
     await client.query('BEGIN');
     
     const { id } = req.params;
-    const { codigo, descricao, tipo, categoria_pai_id } = req.body;
+    const { descricao, tipo, categoria_pai_id } = req.body;
+    
+    const categoriaAtual = await client.query(
+      'SELECT codigo FROM categorias_plano_contas WHERE id = $1',
+      [id]
+    );
+    
+    if (categoriaAtual.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Categoria não encontrada' });
+    }
+    
+    const codigo = categoriaAtual.rows[0].codigo;
     
     if (categoria_pai_id) {
       const idNum = parseInt(id);

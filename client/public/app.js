@@ -4120,14 +4120,9 @@ window.mostrarFormCategoria = async function() {
           <input type="hidden" id="categoria-id">
           
           <div class="form-group">
-            <label>Código *</label>
-            <input type="text" id="categoria-codigo" required placeholder="Ex: 3.01">
-            <small style="color: #718096; font-size: 12px;">Use números separados por ponto para hierarquia (ex: 3.01, 4.01.01)</small>
-          </div>
-          
-          <div class="form-group">
             <label>Descrição *</label>
             <input type="text" id="categoria-descricao" required placeholder="Ex: SERVIÇOS INCLUÍDOS">
+            <small style="color: #718096; font-size: 12px;">O código será gerado automaticamente baseado na hierarquia</small>
           </div>
           
           <div class="form-group">
@@ -4167,7 +4162,6 @@ window.salvarCategoria = async function(event) {
   
   const id = document.getElementById('categoria-id').value;
   const data = {
-    codigo: document.getElementById('categoria-codigo').value,
     descricao: document.getElementById('categoria-descricao').value.toUpperCase(),
     tipo: document.getElementById('categoria-tipo').value,
     categoria_pai_id: document.getElementById('categoria-pai').value || null
@@ -4205,7 +4199,6 @@ window.editarCategoria = async function(id) {
     
     setTimeout(() => {
       document.getElementById('categoria-id').value = categoria.id;
-      document.getElementById('categoria-codigo').value = categoria.codigo;
       document.getElementById('categoria-descricao').value = categoria.descricao;
       document.getElementById('categoria-tipo').value = categoria.tipo;
       document.getElementById('categoria-pai').value = categoria.categoria_pai_id || '';

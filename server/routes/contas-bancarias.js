@@ -77,8 +77,8 @@ router.get('/:id/extrato', async (req, res) => {
     
     let whereClauseReceitas = 'WHERE conta_bancaria_id = $1 AND status = $2';
     let whereClauseDespesas = 'WHERE conta_bancaria_id = $1 AND status = $2';
-    let paramsReceitas = [id, 'recebido'];
-    let paramsDespesas = [id, 'pago'];
+    let paramsReceitas = [id, 'liquidado'];
+    let paramsDespesas = [id, 'liquidado'];
     
     if (data_inicio && data_fim) {
       whereClauseReceitas += ' AND data_recebimento BETWEEN $3 AND $4';

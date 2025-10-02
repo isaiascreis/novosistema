@@ -4248,6 +4248,19 @@ window.salvarCategoria = async function(event) {
     return;
   }
   
+  const descricao = document.getElementById('categoria-descricao').value.trim();
+  const tipo = document.getElementById('categoria-tipo').value;
+  
+  if (!descricao) {
+    alert('Descrição é obrigatória');
+    return;
+  }
+  
+  if (!tipo) {
+    alert('Selecione o tipo (Receita ou Despesa)');
+    return;
+  }
+  
   isSubmittingCategoria = true;
   const submitBtn = event.target.querySelector('button[type="submit"]');
   const originalText = submitBtn.textContent;
@@ -4256,8 +4269,8 @@ window.salvarCategoria = async function(event) {
   
   const id = document.getElementById('categoria-id').value;
   const data = {
-    descricao: document.getElementById('categoria-descricao').value.toUpperCase(),
-    tipo: document.getElementById('categoria-tipo').value,
+    descricao: descricao.toUpperCase(),
+    tipo: tipo,
     categoria_pai_id: document.getElementById('categoria-pai').value || null
   };
   
@@ -4277,7 +4290,8 @@ window.salvarCategoria = async function(event) {
       carregarCategorias();
     } else {
       const error = await response.json();
-      alert('Erro ao salvar categoria: ' + (error.error || 'Erro desconhecido'));
+      const errorMsg = error.errors ? error.errors.map(e => e.msg).join(', ') : (error.error || 'Erro desconhecido');
+      alert('Erro ao salvar categoria: ' + errorMsg);
     }
   } catch (error) {
     alert('Erro ao salvar categoria: ' + error.message);

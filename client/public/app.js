@@ -3036,14 +3036,20 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
   }
 });
 
+let fornecedorSubmitting = false;
+
 document.getElementById('fornecedor-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  
+  if (fornecedorSubmitting) return;
+  fornecedorSubmitting = true;
   
   const checkboxes = document.querySelectorAll('.servico-checkbox:checked');
   const tiposSelecionados = Array.from(checkboxes).map(cb => cb.value);
   
   if (tiposSelecionados.length === 0) {
     alert('Selecione ao menos um tipo de serviço');
+    fornecedorSubmitting = false;
     return;
   }
   
@@ -3086,6 +3092,8 @@ document.getElementById('fornecedor-form').addEventListener('submit', async (e) 
     }
   } catch (error) {
     alert('Erro ao cadastrar fornecedor: ' + error.message);
+  } finally {
+    fornecedorSubmitting = false;
   }
 });
 

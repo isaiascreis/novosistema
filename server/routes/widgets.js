@@ -30,7 +30,7 @@ router.get('/', async (req, res) => {
     const comissoesPendentes = await db.pool.query(
       `SELECT COALESCE(SUM(valor), 0) as total
        FROM contas_pagar
-       WHERE tipo_origem = 'comissao'
+       WHERE tipo_origem = 'agencia_vendedor'
        AND status != 'liquidado'`
     );
 
@@ -141,7 +141,7 @@ router.get('/comissoes-pendentes', async (req, res) => {
        FROM contas_pagar cp
        LEFT JOIN usuarios u ON cp.vendedor_id = u.id
        LEFT JOIN vendas v ON cp.venda_id = v.id
-       WHERE cp.tipo_origem = 'comissao'
+       WHERE cp.tipo_origem = 'agencia_vendedor'
        AND cp.status != 'liquidado'
        ORDER BY cp.data_vencimento`
     );

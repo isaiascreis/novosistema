@@ -4,6 +4,9 @@ const db = require('../db');
 
 router.get('/', async (req, res) => {
   try {
+    // TODO: Quando implementar autenticação, adicionar filtro hierárquico baseado no cargo do usuário logado
+    // Por enquanto, mostra TODAS as informações da empresa (visão geral)
+    
     const hoje = new Date();
     const em2Dias = new Date();
     em2Dias.setDate(hoje.getDate() + 2);
@@ -111,6 +114,12 @@ router.get('/proximos-retornos', async (req, res) => {
 
 router.get('/comissoes-pendentes', async (req, res) => {
   try {
+    // TODO: Quando implementar autenticação, adicionar filtro hierárquico baseado no cargo:
+    // - Diretor: WHERE 1=1 (vê todas as comissões da empresa)
+    // - Supervisor: WHERE cp.vendedor_id IN (SELECT id FROM usuarios WHERE supervisor_id = ?)
+    // - Vendedor: WHERE cp.vendedor_id = ?
+    // Por enquanto, mostra TODAS as comissões pendentes (visão geral da empresa)
+    
     const result = await db.pool.query(
       `SELECT 
         cp.id,

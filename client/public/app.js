@@ -2374,7 +2374,10 @@ window.verDetalhes = async function(vendaId) {
         </div>
         <div style="padding: 16px; background: #f7fafc; border-radius: 8px;">
           <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Cliente</div>
-          <div style="font-size: 16px; font-weight: 600; color: #2d3748;">${venda.pagante_nome || 'N/A'}</div>
+          <div style="font-size: 16px; font-weight: 600; color: #2d3748;">
+            ${venda.pagante_nome || 'N/A'}
+            ${venda.pagante_data_nascimento ? `<span style="font-size: 13px; color: #718096; font-weight: 400; margin-left: 8px;">(${calcularIdade(venda.pagante_data_nascimento)} anos)</span>` : ''}
+          </div>
         </div>
         <div style="padding: 16px; background: #f7fafc; border-radius: 8px;">
           <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Valor Total</div>
@@ -2991,6 +2994,21 @@ function formatarStatus(status) {
   return statusLabels[status] || status;
 }
 
+function calcularIdade(dataNascimento) {
+  if (!dataNascimento) return null;
+  
+  const hoje = new Date();
+  const nascimento = new Date(dataNascimento + 'T00:00:00');
+  let idade = hoje.getFullYear() - nascimento.getFullYear();
+  const mes = hoje.getMonth() - nascimento.getMonth();
+  
+  if (mes < 0 || (mes === 0 && hoje.getDate() < nascimento.getDate())) {
+    idade--;
+  }
+  
+  return idade;
+}
+
 function calcularIdadeCliente() {
   const dataNasc = document.getElementById('cliente-data-nasc').value;
   const displayDiv = document.getElementById('cliente-idade-display');
@@ -3002,15 +3020,7 @@ function calcularIdadeCliente() {
     return;
   }
   
-  const hoje = new Date();
-  const nascimento = new Date(dataNasc + 'T00:00:00');
-  let idade = hoje.getFullYear() - nascimento.getFullYear();
-  const mes = hoje.getMonth() - nascimento.getMonth();
-  
-  if (mes < 0 || (mes === 0 && hoje.getDate() < nascimento.getDate())) {
-    idade--;
-  }
-  
+  const idade = calcularIdade(dataNasc);
   idadeInput.value = `${idade} anos`;
   displayDiv.style.display = 'block';
 }

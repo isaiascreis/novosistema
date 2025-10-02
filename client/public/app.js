@@ -4185,8 +4185,20 @@ window.mostrarFormCategoria = async function() {
   document.body.insertAdjacentHTML('beforeend', modalHtml);
 };
 
+let isSubmittingCategoria = false;
+
 window.salvarCategoria = async function(event) {
   event.preventDefault();
+  
+  if (isSubmittingCategoria) {
+    return;
+  }
+  
+  isSubmittingCategoria = true;
+  const submitBtn = event.target.querySelector('button[type="submit"]');
+  const originalText = submitBtn.textContent;
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Salvando...';
   
   const id = document.getElementById('categoria-id').value;
   const data = {
@@ -4215,6 +4227,10 @@ window.salvarCategoria = async function(event) {
     }
   } catch (error) {
     alert('Erro ao salvar categoria: ' + error.message);
+  } finally {
+    isSubmittingCategoria = false;
+    submitBtn.disabled = false;
+    submitBtn.textContent = originalText;
   }
 };
 

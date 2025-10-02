@@ -144,8 +144,7 @@ const calcularTotaisVenda = async (itens, descontoPercentual = 0, descontoValor 
 router.post('/', [
   body('pagante_id').isInt().withMessage('Pagante é obrigatório'),
   body('tipo').notEmpty().withMessage('Tipo de viagem é obrigatório'),
-  body('itens').isArray({ min: 1 }).withMessage('Pelo menos um item é necessário'),
-  body('passageiros').isArray({ min: 1 }).withMessage('Pelo menos um passageiro é necessário')
+  body('itens').isArray({ min: 1 }).withMessage('Pelo menos um item é necessário')
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {

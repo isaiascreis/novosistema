@@ -136,10 +136,12 @@ router.get('/comissoes-pendentes', async (req, res) => {
         cp.descricao,
         cp.valor,
         cp.data_vencimento,
-        u.nome as beneficiario_nome,
+        COALESCE(u.nome, u2.nome, 'Beneficiário não identificado') as beneficiario_nome,
         v.numero_venda as venda_numero
        FROM contas_pagar cp
        LEFT JOIN usuarios u ON cp.vendedor_id = u.id
+       LEFT JOIN venda_comissoes vc ON cp.id = vc.conta_pagar_id
+       LEFT JOIN usuarios u2 ON vc.usuario_id = u2.id
        LEFT JOIN vendas v ON cp.venda_id = v.id
        WHERE cp.tipo_origem = 'agencia_vendedor'
        AND cp.status != 'liquidado'

@@ -5465,19 +5465,20 @@ window.mostrarComissoesPendentes = async function() {
               '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma comissão pendente</p>' :
               data.map(comissao => `
                 <div style="background: #f7fafc; padding: 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                  <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                  <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
                     <div>
-                      <div style="font-weight: 600; color: #2d3748;">${comissao.beneficiario_nome}</div>
+                      <div style="font-weight: 600; color: #2d3748;">${comissao.beneficiario_nome || 'Não identificado'}</div>
                       <div style="font-size: 12px; color: #718096; margin-top: 4px;">
-                        ${comissao.venda_numero ? `Venda: ${comissao.venda_numero}` : comissao.descricao}
+                        ${comissao.venda_numero ? `Venda: ${comissao.venda_numero}` : comissao.descricao || 'Sem descrição'}
                       </div>
                     </div>
                     <div style="text-align: right;">
                       <div style="font-size: 18px; font-weight: 600; color: #38a169;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
-                      <div style="font-size: 11px; color: #718096; margin-top: 2px;">
-                        Venc: ${new Date(comissao.data_vencimento).toLocaleDateString('pt-BR')}
-                      </div>
                     </div>
+                  </div>
+                  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 8px 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px;">
+                    <span style="font-size: 11px; font-weight: 700; color: white; letter-spacing: 0.5px; text-transform: uppercase;">📅 Previsão de Recebimento da Comissão</span>
+                    <span style="font-size: 13px; font-weight: 700; color: white;">${new Date(comissao.data_vencimento).toLocaleDateString('pt-BR')}</span>
                   </div>
                 </div>
               `).join('')

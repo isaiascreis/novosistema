@@ -2423,23 +2423,6 @@ window.verDetalhes = async function(vendaId) {
       </div>
       
       <div style="margin-top: 24px;">
-        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">Passageiros</h3>
-        <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
-          ${venda.passageiros && venda.passageiros.length > 0 
-            ? venda.passageiros.map(p => `
-                <div style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
-                  <div style="font-weight: 600; color: #2d3748;">${p.nome}</div>
-                  <div style="font-size: 12px; color: #718096;">
-                    ${p.documento ? `${p.tipo_documento}: ${p.documento}` : 'Sem documento'}
-                  </div>
-                </div>
-              `).join('')
-            : '<p style="color: #718096; margin: 0;">Nenhum passageiro vinculado.</p>'
-          }
-        </div>
-      </div>
-      
-      <div style="margin-top: 24px;">
         <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">Resumo dos Serviços</h3>
         <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
           ${venda.itens && venda.itens.length > 0 
@@ -3084,9 +3067,13 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
 
     if (response.ok) {
       const novaPessoa = await response.json();
-      alert(pessoaEditandoId ? 'Pessoa atualizada com sucesso!' : 'Pessoa cadastrada com sucesso!');
+      const eraEdicao = pessoaEditandoId !== null;
+      alert(eraEdicao ? 'Pessoa atualizada com sucesso!' : 'Pessoa cadastrada com sucesso!');
+      
       document.getElementById('cliente-form').reset();
       document.getElementById('cliente-idade-display').style.display = 'none';
+      pessoaEditandoId = null;
+      document.querySelector('#modal-cliente .modal-title').textContent = 'Novo Cliente';
       fecharModal('modal-cliente');
       
       await carregarDadosFormulario();
@@ -3096,7 +3083,7 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
         carregarPessoas();
       }
       
-      if (!pessoaEditandoId) {
+      if (!eraEdicao) {
         const clienteSelect = document.getElementById('cliente-select');
         if (clienteSelect) {
           clienteSelect.value = novaPessoa.id;
@@ -3111,9 +3098,12 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
           itemPassageirosSelect.appendChild(novaOption);
         }
       }
+    } else {
+      const errorData = await response.json();
+      alert('Erro ao salvar pessoa: ' + (errorData.error || 'Erro desconhecido'));
     }
   } catch (error) {
-    alert('Erro ao cadastrar pessoa: ' + error.message);
+    alert('Erro ao salvar pessoa: ' + error.message);
   }
 });
 

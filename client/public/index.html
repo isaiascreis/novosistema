@@ -922,9 +922,113 @@
       background: #edf2f7;
       border-color: #cbd5e0;
     }
+
+    .notification-bar {
+      position: fixed;
+      top: 0;
+      left: 250px;
+      right: 0;
+      height: 60px;
+      background: white;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      padding: 0 32px;
+      gap: 24px;
+      z-index: 900;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .notification-widget {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #f7fafc;
+      border: 1px solid #e2e8f0;
+    }
+
+    .notification-widget:hover {
+      background: #edf2f7;
+      transform: translateY(-1px);
+    }
+
+    .notification-widget-icon {
+      font-size: 24px;
+    }
+
+    .notification-widget-content {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .notification-widget-count {
+      font-size: 18px;
+      font-weight: 700;
+      color: #2d3748;
+    }
+
+    .notification-widget-label {
+      font-size: 11px;
+      color: #718096;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .notification-badge {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      margin-left: auto;
+    }
+
+    .main-content {
+      margin-top: 60px;
+    }
   </style>
 </head>
 <body>
+  <div class="notification-bar">
+    <div class="notification-widget" onclick="mostrarProximasViagens()">
+      <div class="notification-widget-icon">✈️</div>
+      <div class="notification-widget-content">
+        <div class="notification-widget-count" id="proximas-viagens-count">0</div>
+        <div class="notification-widget-label">Próximas Viagens</div>
+      </div>
+    </div>
+
+    <div class="notification-widget" onclick="mostrarComissoesPendentes()">
+      <div class="notification-widget-icon">💰</div>
+      <div class="notification-widget-content">
+        <div class="notification-widget-count" id="comissoes-pendentes-count">R$ 0</div>
+        <div class="notification-widget-label">Comissões Pendentes</div>
+      </div>
+    </div>
+
+    <div class="notification-widget" onclick="mostrarProximosRetornos()">
+      <div class="notification-widget-icon">🏠</div>
+      <div class="notification-widget-content">
+        <div class="notification-widget-count" id="proximos-retornos-count">0</div>
+        <div class="notification-widget-label">Próximos Retornos</div>
+      </div>
+    </div>
+
+    <div class="notification-widget" onclick="mostrarNotificacoes()">
+      <div class="notification-widget-icon">🔔</div>
+      <div class="notification-widget-content">
+        <div class="notification-widget-count" id="notificacoes-count">0</div>
+        <div class="notification-widget-label">Notificações</div>
+      </div>
+      <div class="notification-badge" id="notificacoes-badge" style="display: none;">Novo</div>
+    </div>
+  </div>
+
   <div class="app-container">
     <aside class="sidebar">
       <div class="logo">

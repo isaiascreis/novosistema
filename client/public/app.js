@@ -5382,3 +5382,213 @@ document.getElementById('moeda-form').addEventListener('submit', async (e) => {
     console.error('Erro ao salvar moeda:', error);
   }
 });
+
+async function carregarWidgets() {
+  try {
+    const response = await fetch(`${API_URL}/widgets`);
+    const data = await response.json();
+    
+    document.getElementById('proximas-viagens-count').textContent = data.proximasViagens || 0;
+    document.getElementById('comissoes-pendentes-count').textContent = 
+      `R$ ${parseFloat(data.comissoesPendentes || 0).toFixed(2).replace('.', ',')}`;
+    document.getElementById('proximos-retornos-count').textContent = data.proximosRetornos || 0;
+    document.getElementById('notificacoes-count').textContent = data.notificacoes || 0;
+    
+    if (data.notificacoes > 0) {
+      document.getElementById('notificacoes-badge').style.display = 'block';
+    } else {
+      document.getElementById('notificacoes-badge').style.display = 'none';
+    }
+  } catch (error) {
+    console.error('Erro ao carregar widgets:', error);
+  }
+}
+
+window.mostrarProximasViagens = async function() {
+  try {
+    const response = await fetch(`${API_URL}/widgets/proximas-viagens`);
+    const data = await response.json();
+    
+    const modalHtml = `
+      <div id="modal-proximas-viagens" class="modal" style="display: flex;">
+        <div class="modal-content" style="max-width: 700px;">
+          <div class="modal-header">
+            <h2 class="modal-title">✈️ Próximas Viagens (2 dias)</h2>
+            <span class="close" onclick="fecharModal('modal-proximas-viagens')">&times;</span>
+          </div>
+          <div class="modal-body">
+            ${data.length === 0 ? 
+              '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma viagem programada para os próximos 2 dias</p>' :
+              data.map(venda => `
+                <div style="background: #f7fafc; padding: 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;" onclick="verDetalhesVenda(${venda.id})">
+                  <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                    <div>
+                      <span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;">${venda.numero_venda}</span>
+                      <span style="font-weight: 600; color: #2d3748; margin-left: 8px;">${venda.pagante_nome}</span>
+                    </div>
+                    <span style="color: #38a169; font-weight: 600;">R$ ${parseFloat(venda.valor_total).toFixed(2).replace('.', ',')}</span>
+                  </div>
+                  <div style="font-size: 13px; color: #718096;">
+                    📅 Início: ${new Date(venda.data_inicio_viagem).toLocaleDateString('pt-BR')}
+                  </div>
+                </div>
+              `).join('')
+            }
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="fecharModal('modal-proximas-viagens')">Fechar</button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+  } catch (error) {
+    alert('Erro ao carregar próximas viagens: ' + error.message);
+  }
+};
+
+window.mostrarComissoesPendentes = async function() {
+  try {
+    const response = await fetch(`${API_URL}/widgets/comissoes-pendentes`);
+    const data = await response.json();
+    
+    const modalHtml = `
+      <div id="modal-comissoes-pendentes" class="modal" style="display: flex;">
+        <div class="modal-content" style="max-width: 800px;">
+          <div class="modal-header">
+            <h2 class="modal-title">💰 Comissões Pendentes</h2>
+            <span class="close" onclick="fecharModal('modal-comissoes-pendentes')">&times;</span>
+          </div>
+          <div class="modal-body">
+            ${data.length === 0 ? 
+              '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma comissão pendente</p>' :
+              data.map(comissao => `
+                <div style="background: #f7fafc; padding: 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                  <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                    <div>
+                      <div style="font-weight: 600; color: #2d3748;">${comissao.beneficiario_nome}</div>
+                      <div style="font-size: 12px; color: #718096; margin-top: 4px;">
+                        ${comissao.venda_numero ? `Venda: ${comissao.venda_numero}` : comissao.descricao}
+                      </div>
+                    </div>
+                    <div style="text-align: right;">
+                      <div style="font-size: 18px; font-weight: 600; color: #38a169;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
+                      <div style="font-size: 11px; color: #718096; margin-top: 2px;">
+                        Venc: ${new Date(comissao.data_vencimento).toLocaleDateString('pt-BR')}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `).join('')
+            }
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="fecharModal('modal-comissoes-pendentes')">Fechar</button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+  } catch (error) {
+    alert('Erro ao carregar comissões pendentes: ' + error.message);
+  }
+};
+
+window.mostrarProximosRetornos = async function() {
+  try {
+    const response = await fetch(`${API_URL}/widgets/proximos-retornos`);
+    const data = await response.json();
+    
+    const modalHtml = `
+      <div id="modal-proximos-retornos" class="modal" style="display: flex;">
+        <div class="modal-content" style="max-width: 700px;">
+          <div class="modal-header">
+            <h2 class="modal-title">🏠 Próximos Retornos (2 dias)</h2>
+            <span class="close" onclick="fecharModal('modal-proximos-retornos')">&times;</span>
+          </div>
+          <div class="modal-body">
+            ${data.length === 0 ? 
+              '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhum retorno programado para os próximos 2 dias</p>' :
+              data.map(venda => `
+                <div style="background: #f7fafc; padding: 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;" onclick="verDetalhesVenda(${venda.id})">
+                  <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                    <div>
+                      <span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;">${venda.numero_venda}</span>
+                      <span style="font-weight: 600; color: #2d3748; margin-left: 8px;">${venda.pagante_nome}</span>
+                    </div>
+                    <span style="color: #38a169; font-weight: 600;">R$ ${parseFloat(venda.valor_total).toFixed(2).replace('.', ',')}</span>
+                  </div>
+                  <div style="font-size: 13px; color: #718096;">
+                    📅 Retorno: ${new Date(venda.data_fim_viagem).toLocaleDateString('pt-BR')}
+                  </div>
+                </div>
+              `).join('')
+            }
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="fecharModal('modal-proximos-retornos')">Fechar</button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+  } catch (error) {
+    alert('Erro ao carregar próximos retornos: ' + error.message);
+  }
+};
+
+window.mostrarNotificacoes = async function() {
+  try {
+    const response = await fetch(`${API_URL}/widgets/notificacoes`);
+    const data = await response.json();
+    
+    const modalHtml = `
+      <div id="modal-notificacoes" class="modal" style="display: flex;">
+        <div class="modal-content" style="max-width: 700px;">
+          <div class="modal-header">
+            <h2 class="modal-title">🔔 Notificações</h2>
+            <span class="close" onclick="fecharModal('modal-notificacoes')">&times;</span>
+          </div>
+          <div class="modal-body">
+            ${data.length === 0 ? 
+              '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma notificação</p>' :
+              data.map(notif => {
+                const icones = {
+                  'vencimento': '💸',
+                  'viagem': '✈️',
+                  'retorno': '🏠',
+                  'comissao': '💰'
+                };
+                return `
+                  <div style="background: #f7fafc; padding: 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <div style="display: flex; gap: 12px; align-items: start;">
+                      <div style="font-size: 24px;">${icones[notif.tipo] || '📌'}</div>
+                      <div style="flex: 1;">
+                        <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">${notif.titulo}</div>
+                        <div style="font-size: 13px; color: #718096;">${notif.mensagem}</div>
+                        <div style="font-size: 11px; color: #a0aec0; margin-top: 6px;">${notif.data}</div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')
+            }
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="fecharModal('modal-notificacoes')">Fechar</button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+  } catch (error) {
+    alert('Erro ao carregar notificações: ' + error.message);
+  }
+};
+
+carregarWidgets();
+setInterval(carregarWidgets, 60000);

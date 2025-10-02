@@ -1469,9 +1469,6 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
     return;
   }
 
-  const passageirosSelecionados = Array.from(document.getElementById('passageiros-select').selectedOptions)
-    .map(opt => ({ pessoa_id: parseInt(opt.value) }));
-
   const vendedorId = document.getElementById('vendedor-select').value;
   const canalId = document.getElementById('canal-select').value;
   const moedaId = document.getElementById('moeda-select').value;
@@ -1486,7 +1483,7 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
     data_viagem: document.getElementById('data-viagem').value || null,
     validade_proposta: validadeProposta || null,
     itens: itensVenda,
-    passageiros: passageirosSelecionados,
+    passageiros: [],
     observacoes: document.getElementById('observacoes').value
   };
 

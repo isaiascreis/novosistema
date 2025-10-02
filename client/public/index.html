@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ERP Agência de Viagens</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <style>
     * {
       margin: 0;
@@ -861,6 +862,66 @@
       align-items: center;
       gap: 8px;
     }
+
+    .flatpickr-calendar {
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .flatpickr-day.selected,
+    .flatpickr-day.startRange,
+    .flatpickr-day.endRange {
+      background: linear-gradient(135deg, #4fd1c5 0%, #38b2ac 100%);
+      border-color: #38b2ac;
+    }
+
+    .flatpickr-day.selected:hover,
+    .flatpickr-day.startRange:hover,
+    .flatpickr-day.endRange:hover {
+      background: linear-gradient(135deg, #38b2ac 0%, #2c7a7b 100%);
+      border-color: #2c7a7b;
+    }
+
+    .flatpickr-day.inRange {
+      background: rgba(79, 209, 197, 0.15);
+      border-color: rgba(79, 209, 197, 0.3);
+    }
+
+    .flatpickr-months .flatpickr-month {
+      background: linear-gradient(135deg, #4fd1c5 0%, #38b2ac 100%);
+      color: white;
+      border-radius: 12px 12px 0 0;
+    }
+
+    .flatpickr-current-month .flatpickr-monthDropdown-months {
+      background: transparent;
+      color: white;
+    }
+
+    .flatpickr-current-month input.cur-year {
+      color: white;
+    }
+
+    .flatpickr-weekdays {
+      background: #f7fafc;
+    }
+
+    span.flatpickr-weekday {
+      color: #718096;
+      font-weight: 600;
+    }
+
+    .flatpickr-day.today {
+      border-color: #4fd1c5;
+      color: #4fd1c5;
+      font-weight: 600;
+    }
+
+    .flatpickr-day:hover {
+      background: #edf2f7;
+      border-color: #cbd5e0;
+    }
   </style>
 </head>
 <body>
@@ -1047,12 +1108,8 @@
                 </select>
               </div>
               <div class="form-group">
-                <label>Data Início da Viagem</label>
-                <input type="date" id="data-inicio-viagem">
-              </div>
-              <div class="form-group">
-                <label>Data Fim da Viagem</label>
-                <input type="date" id="data-fim-viagem">
+                <label>Período da Viagem (Início e Fim)</label>
+                <input type="text" id="periodo-viagem" placeholder="Selecione o período da viagem" readonly>
               </div>
               <div class="form-group">
                 <label>Moeda Base</label>
@@ -1945,6 +2002,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="/app.js"></script>
 </body>
 </html>

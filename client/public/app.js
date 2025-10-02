@@ -179,6 +179,27 @@ async function carregarDadosFormulario() {
     const moedaSelect = document.getElementById('moeda-select');
     moedaSelect.innerHTML = '<option value="">Selecione a moeda</option>' +
       moedas.map(m => `<option value="${m.id}">${m.simbolo} ${m.nome}</option>`).join('');
+    
+    const periodoInput = document.getElementById('periodo-viagem');
+    if (periodoInput && typeof flatpickr !== 'undefined') {
+      flatpickr(periodoInput, {
+        mode: 'range',
+        dateFormat: 'd/m/Y',
+        locale: {
+          firstDayOfWeek: 0,
+          weekdays: {
+            shorthand: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
+            longhand: ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+          },
+          months: {
+            shorthand: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+            longhand: ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+          },
+          rangeSeparator: ' até '
+        },
+        minDate: 'today'
+      });
+    }
   } catch (error) {
     console.error('Erro ao carregar dados:', error);
   }

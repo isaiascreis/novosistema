@@ -6,12 +6,12 @@ const { body, validationResult } = require('express-validator');
 router.get('/', async (req, res) => {
   try {
     const result = await db.query(`
-      SELECT v.*, p.nome as pagante_nome, vend.nome as vendedor_nome, cv.nome as canal_nome,
+      SELECT v.*, p.nome as cliente_nome, vend.nome as vendedor_nome, cv.nome as canal_nome,
         (SELECT COUNT(*) FROM venda_itens WHERE venda_id = v.id) as total_itens,
         (SELECT COUNT(DISTINCT pessoa_id) FROM venda_pessoas WHERE venda_id = v.id AND papel IN ('passageiro', 'pagante_passageiro')) as total_passageiros
       FROM vendas v
       LEFT JOIN pessoas p ON v.pagante_id = p.id
-      LEFT JOIN vendedores vend ON v.vendedor_id = vend.id
+      LEFT JOIN usuarios vend ON v.vendedor_id = vend.id
       LEFT JOIN canais_venda cv ON v.canal_venda_id = cv.id
       ORDER BY v.id DESC
     `);
@@ -28,7 +28,7 @@ router.get('/:id', async (req, res) => {
         vend.nome as vendedor_nome, cv.nome as canal_nome, m.codigo as moeda_codigo, m.simbolo as moeda_simbolo
       FROM vendas v
       LEFT JOIN pessoas p ON v.pagante_id = p.id
-      LEFT JOIN vendedores vend ON v.vendedor_id = vend.id
+      LEFT JOIN usuarios vend ON v.vendedor_id = vend.id
       LEFT JOIN canais_venda cv ON v.canal_venda_id = cv.id
       LEFT JOIN moedas m ON v.moeda_base_id = m.id
       WHERE v.id = $1

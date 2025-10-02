@@ -33,6 +33,21 @@ let itemEditandoId = null;
 let itemAdicionandoAVenda = false;
 let pessoaEditandoId = null;
 
+function formatarPeriodoViagem(venda) {
+  if (venda.data_inicio_viagem && venda.data_fim_viagem) {
+    const inicio = new Date(venda.data_inicio_viagem).toLocaleDateString('pt-BR');
+    const fim = new Date(venda.data_fim_viagem).toLocaleDateString('pt-BR');
+    if (inicio === fim) {
+      return inicio;
+    }
+    return `${inicio} até ${fim}`;
+  }
+  if (venda.data_viagem) {
+    return new Date(venda.data_viagem).toLocaleDateString('pt-BR');
+  }
+  return 'N/A';
+}
+
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
   const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas', 'contas-receber-pagar', 'canais-venda', 'moedas'];
@@ -130,7 +145,7 @@ async function carregarDashboard() {
               <td style="font-weight: 500;">${v.numero_venda}</td>
               <td>${v.cliente_nome || 'N/A'}</td>
               <td style="text-transform: capitalize;">${v.tipo}</td>
-              <td>${v.data_viagem ? new Date(v.data_viagem).toLocaleDateString('pt-BR') : 'N/A'}</td>
+              <td>${formatarPeriodoViagem(v)}</td>
               <td style="font-weight: 600;">R$ ${parseFloat(v.total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
               <td><span class="status-badge status-${v.status}">${v.status}</span></td>
               <td>
@@ -1585,7 +1600,7 @@ async function carregarVendas() {
               <td>${v.vendedor_nome || '-'}</td>
               <td>${v.canal_nome || '-'}</td>
               <td style="text-transform: capitalize;">${v.tipo}</td>
-              <td>${v.data_viagem ? new Date(v.data_viagem).toLocaleDateString('pt-BR') : 'N/A'}</td>
+              <td>${formatarPeriodoViagem(v)}</td>
               <td style="font-weight: 600; color: #4fd1c5;">R$ ${parseFloat(v.total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
               <td><span class="status-badge status-${v.status}">${v.status}</span></td>
               <td>
@@ -2485,8 +2500,8 @@ window.verDetalhes = async function(vendaId) {
           <div style="font-size: 16px; font-weight: 600; color: #48bb78;">R$ ${parseFloat(venda.total_venda || 0).toFixed(2)}</div>
         </div>
         <div style="padding: 16px; background: #f7fafc; border-radius: 8px;">
-          <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Data da Viagem</div>
-          <div style="font-size: 16px; font-weight: 600; color: #2d3748;">${venda.data_viagem ? new Date(venda.data_viagem).toLocaleDateString('pt-BR') : 'N/A'}</div>
+          <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Período da Viagem</div>
+          <div style="font-size: 16px; font-weight: 600; color: #2d3748;">${formatarPeriodoViagem(venda)}</div>
         </div>
       </div>
       

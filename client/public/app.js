@@ -1712,7 +1712,8 @@ async function carregarFornecedores() {
               <td>${f.contato || '-'}</td>
               <td>${f.comissao_padrao || 0}%</td>
               <td>
-                <button class="btn btn-secondary btn-sm">Editar</button>
+                <button class="btn btn-secondary btn-sm" onclick="editarFornecedor(${f.id})">Editar</button>
+                <button class="btn btn-danger btn-sm" onclick="excluirFornecedor(${f.id})">Excluir</button>
               </td>
             </tr>
           `).join('')}
@@ -1723,6 +1724,65 @@ async function carregarFornecedores() {
     console.error('Erro ao carregar fornecedores:', error);
   }
 }
+
+let fornecedorEditandoId = null;
+
+window.editarFornecedor = async function(fornecedorId) {
+  try {
+    const response = await fetch(`${API_URL}/fornecedores/${fornecedorId}`);
+    if (!response.ok) throw new Error('Erro ao carregar fornecedor');
+    
+    const fornecedor = await response.json();
+    fornecedorEditandoId = fornecedorId;
+    
+    document.getElementById('fornecedor-nome').value = fornecedor.nome || '';
+    document.getElementById('fornecedor-contato').value = fornecedor.contato || '';
+    document.getElementById('fornecedor-comissao').value = fornecedor.comissao_padrao || 0;
+    
+    const tiposServico = fornecedor.servicos?.map(s => s.tipo_servico) || [];
+    document.querySelectorAll('input[name="tipos-servico"]').forEach(checkbox => {
+      checkbox.checked = tiposServico.includes(checkbox.value);
+    });
+    
+    const comissoesEspecificas = {};
+    fornecedor.servicos?.forEach(s => {
+      if (s.comissao_especifica) {
+        comissoesEspecificas[s.tipo_servico] = s.comissao_especifica;
+      }
+    });
+    
+    window.comissoesEspecificas = comissoesEspecificas;
+    renderizarComissoesEspecificas();
+    
+    document.querySelector('#modal-fornecedor h2').textContent = 'Editar Fornecedor';
+    document.getElementById('modal-fornecedor').style.display = 'flex';
+  } catch (error) {
+    alert('Erro ao carregar fornecedor: ' + error.message);
+  }
+};
+
+window.excluirFornecedor = async function(fornecedorId) {
+  if (!confirm('Deseja realmente excluir este fornecedor? Esta ação não pode ser desfeita.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/fornecedores/${fornecedorId}`, {
+      method: 'DELETE'
+    });
+    
+    if (response.ok) {
+      alert('Fornecedor excluído com sucesso!');
+      carregarFornecedores();
+      carregarDadosFormulario();
+    } else {
+      const error = await response.json();
+      alert('Erro ao excluir fornecedor: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    alert('Erro ao excluir fornecedor: ' + error.message);
+  }
+};
 
 async function carregarPassageiros() {
   try {
@@ -1775,6 +1835,9 @@ function mostrarFormCliente() {
 }
 
 function mostrarFormFornecedor() {
+  fornecedorEditandoId = null;
+  document.getElementById('fornecedor-form').reset();
+  document.querySelector('#modal-fornecedor h2').textContent = 'Novo Fornecedor';
   fecharModal('modal-fornecedor');
   document.getElementById('modal-fornecedor').style.display = 'flex';
   
@@ -3230,24 +3293,32 @@ document.getElementById('fornecedor-form').addEventListener('submit', async (e) 
   };
 
   try {
-    const response = await fetch(`${API_URL}/fornecedores`, {
-      method: 'POST',
+    const url = fornecedorEditandoId 
+      ? `${API_URL}/fornecedores/${fornecedorEditandoId}` 
+      : `${API_URL}/fornecedores`;
+    const method = fornecedorEditandoId ? 'PUT' : 'POST';
+    
+    const response = await fetch(url, {
+      method: method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(fornecedorData)
     });
 
     if (response.ok) {
-      alert('Fornecedor cadastrado com sucesso!');
+      const eraEdicao = fornecedorEditandoId !== null;
+      alert(eraEdicao ? 'Fornecedor atualizado com sucesso!' : 'Fornecedor cadastrado com sucesso!');
       document.getElementById('fornecedor-form').reset();
+      fornecedorEditandoId = null;
+      document.querySelector('#modal-fornecedor h2').textContent = 'Novo Fornecedor';
       fecharModal('modal-fornecedor');
       carregarFornecedores();
       carregarDadosFormulario();
     } else {
       const errorData = await response.json();
-      alert('Erro ao cadastrar fornecedor: ' + (errorData.error || 'Erro desconhecido'));
+      alert('Erro ao salvar fornecedor: ' + (errorData.error || 'Erro desconhecido'));
     }
   } catch (error) {
-    alert('Erro ao cadastrar fornecedor: ' + error.message);
+    alert('Erro ao salvar fornecedor: ' + error.message);
   } finally {
     fornecedorSubmitting = false;
   }

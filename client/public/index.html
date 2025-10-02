@@ -928,104 +928,106 @@
       top: 0;
       left: 250px;
       right: 0;
-      height: 60px;
-      background: white;
-      border-bottom: 1px solid #e2e8f0;
+      height: 48px;
+      background: #fafafa;
+      border-bottom: 1px solid #e5e7eb;
       display: flex;
       align-items: center;
-      padding: 0 32px;
-      gap: 24px;
+      padding: 0 24px;
+      gap: 16px;
       z-index: 900;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
     }
 
     .notification-widget {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 8px 16px;
-      border-radius: 8px;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 6px;
       cursor: pointer;
-      transition: all 0.2s;
-      background: #f7fafc;
-      border: 1px solid #e2e8f0;
+      transition: all 0.15s;
+      background: transparent;
+      position: relative;
     }
 
     .notification-widget:hover {
-      background: #edf2f7;
-      transform: translateY(-1px);
+      background: #f3f4f6;
     }
 
     .notification-widget-icon {
-      font-size: 24px;
+      font-size: 18px;
+      opacity: 0.85;
     }
 
     .notification-widget-content {
       display: flex;
-      flex-direction: column;
+      align-items: baseline;
+      gap: 6px;
     }
 
     .notification-widget-count {
-      font-size: 18px;
-      font-weight: 700;
-      color: #2d3748;
+      font-size: 15px;
+      font-weight: 600;
+      color: #1f2937;
     }
 
     .notification-widget-label {
-      font-size: 11px;
-      color: #718096;
-      text-transform: uppercase;
-      font-weight: 600;
+      font-size: 13px;
+      color: #6b7280;
+      font-weight: 400;
     }
 
     .notification-badge {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: #ef4444;
       color: white;
-      font-size: 11px;
+      font-size: 9px;
       font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 12px;
-      margin-left: auto;
+      padding: 2px 5px;
+      border-radius: 8px;
+      line-height: 1;
     }
 
     .main-content {
-      margin-top: 60px;
+      margin-top: 48px;
     }
   </style>
 </head>
 <body>
   <div class="notification-bar">
     <div class="notification-widget" onclick="mostrarProximasViagens()">
-      <div class="notification-widget-icon">✈️</div>
+      <span class="notification-widget-icon">✈️</span>
       <div class="notification-widget-content">
-        <div class="notification-widget-count" id="proximas-viagens-count">0</div>
-        <div class="notification-widget-label">Próximas Viagens</div>
+        <span class="notification-widget-count" id="proximas-viagens-count">0</span>
+        <span class="notification-widget-label">Viagens</span>
       </div>
     </div>
 
     <div class="notification-widget" onclick="mostrarComissoesPendentes()">
-      <div class="notification-widget-icon">💰</div>
+      <span class="notification-widget-icon">💰</span>
       <div class="notification-widget-content">
-        <div class="notification-widget-count" id="comissoes-pendentes-count">R$ 0</div>
-        <div class="notification-widget-label">Comissões Pendentes</div>
+        <span class="notification-widget-count" id="comissoes-pendentes-count">R$ 0</span>
+        <span class="notification-widget-label">Comissões</span>
       </div>
     </div>
 
     <div class="notification-widget" onclick="mostrarProximosRetornos()">
-      <div class="notification-widget-icon">🏠</div>
+      <span class="notification-widget-icon">🏠</span>
       <div class="notification-widget-content">
-        <div class="notification-widget-count" id="proximos-retornos-count">0</div>
-        <div class="notification-widget-label">Próximos Retornos</div>
+        <span class="notification-widget-count" id="proximos-retornos-count">0</span>
+        <span class="notification-widget-label">Retornos</span>
       </div>
     </div>
 
     <div class="notification-widget" onclick="mostrarNotificacoes()">
-      <div class="notification-widget-icon">🔔</div>
+      <span class="notification-widget-icon">🔔</span>
       <div class="notification-widget-content">
-        <div class="notification-widget-count" id="notificacoes-count">0</div>
-        <div class="notification-widget-label">Notificações</div>
+        <span class="notification-widget-count" id="notificacoes-count">0</span>
+        <span class="notification-widget-label">Alertas</span>
       </div>
-      <div class="notification-badge" id="notificacoes-badge" style="display: none;">Novo</div>
+      <div class="notification-badge" id="notificacoes-badge" style="display: none;"></div>
     </div>
   </div>
 

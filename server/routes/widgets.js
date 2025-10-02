@@ -281,4 +281,37 @@ router.get('/notificacoes', async (req, res) => {
   }
 });
 
+router.get('/ranking-vendedores', async (req, res) => {
+  try {
+    const hoje = new Date();
+    const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+    const inicioProximoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1);
+
+    const result = await db.pool.query(
+      `SELECT 
+        u.id,
+        u.nome,
+        COUNT(v.id) as total_vendas,
+        COALESCE(SUM(v.markup_valor), 0) as total_lucro,
+        COALESCE(SUM(v.total_venda), 0) as total_bruto
+       FROM usuarios u
+       LEFT JOIN vendas v ON u.id = v.vendedor_id 
+         AND v.data_venda >= $1 
+         AND v.data_venda < $2
+         AND v.status NOT IN ('Cancelado', 'Reembolsado')
+       WHERE u.cargo IS NOT NULL
+       GROUP BY u.id, u.nome
+       HAVING COUNT(v.id) > 0
+       ORDER BY total_lucro DESC
+       LIMIT 10`,
+      [inicioMes, inicioProximoMes]
+    );
+
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Erro ao buscar ranking de vendedores:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

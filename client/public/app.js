@@ -1501,9 +1501,13 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
       renderizarItensResumo();
       setTimeout(() => showPage('vendas'), 2000);
     } else {
-      mostrarAlerta('Erro ao criar venda', 'error');
+      const errorData = await response.json().catch(() => ({}));
+      const errorMsg = errorData.error || errorData.message || 'Erro desconhecido ao criar venda';
+      console.error('Erro do servidor:', errorData);
+      mostrarAlerta('Erro ao criar venda: ' + errorMsg, 'error');
     }
   } catch (error) {
+    console.error('Erro ao criar venda:', error);
     mostrarAlerta('Erro ao criar venda: ' + error.message, 'error');
   }
 });

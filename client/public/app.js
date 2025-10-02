@@ -5463,25 +5463,44 @@ window.mostrarComissoesPendentes = async function() {
           <div class="modal-body">
             ${data.length === 0 ? 
               '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma comissão pendente</p>' :
-              data.map(comissao => `
-                <div style="background: #f7fafc; padding: 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                  <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
-                    <div>
-                      <div style="font-weight: 600; color: #2d3748;">${comissao.beneficiario_nome || 'Não identificado'}</div>
-                      <div style="font-size: 12px; color: #718096; margin-top: 4px;">
-                        ${comissao.venda_numero ? `Venda: ${comissao.venda_numero}` : comissao.descricao || 'Sem descrição'}
+              data.map(comissao => {
+                const cargoLabels = {
+                  'vendedor': 'Vendedor',
+                  'supervisor': 'Supervisor',
+                  'diretor': 'Diretor'
+                };
+                const cargoColors = {
+                  'vendedor': '#3b82f6',
+                  'supervisor': '#8b5cf6',
+                  'diretor': '#ef4444'
+                };
+                const cargo = comissao.cargo || 'vendedor';
+                const cargoLabel = cargoLabels[cargo] || 'Vendedor';
+                const cargoColor = cargoColors[cargo] || '#3b82f6';
+                
+                return `
+                  <div style="background: #f7fafc; padding: 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+                      <div style="flex: 1;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                          <span style="font-weight: 600; color: #2d3748;">${comissao.beneficiario_nome || 'Não identificado'}</span>
+                          <span style="background: ${cargoColor}; color: white; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Comissão de ${cargoLabel}</span>
+                        </div>
+                        <div style="font-size: 12px; color: #718096;">
+                          ${comissao.venda_numero ? `Venda: ${comissao.venda_numero}` : comissao.descricao || 'Sem descrição'}
+                        </div>
+                      </div>
+                      <div style="text-align: right;">
+                        <div style="font-size: 18px; font-weight: 600; color: #38a169;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
                       </div>
                     </div>
-                    <div style="text-align: right;">
-                      <div style="font-size: 18px; font-weight: 600; color: #38a169;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
+                    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 8px 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px;">
+                      <span style="font-size: 11px; font-weight: 700; color: white; letter-spacing: 0.5px; text-transform: uppercase;">📅 Previsão de Recebimento da Comissão</span>
+                      <span style="font-size: 13px; font-weight: 700; color: white;">${new Date(comissao.data_vencimento).toLocaleDateString('pt-BR')}</span>
                     </div>
                   </div>
-                  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 8px 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px;">
-                    <span style="font-size: 11px; font-weight: 700; color: white; letter-spacing: 0.5px; text-transform: uppercase;">📅 Previsão de Recebimento da Comissão</span>
-                    <span style="font-size: 13px; font-weight: 700; color: white;">${new Date(comissao.data_vencimento).toLocaleDateString('pt-BR')}</span>
-                  </div>
-                </div>
-              `).join('')
+                `;
+              }).join('')
             }
           </div>
           <div class="modal-footer">

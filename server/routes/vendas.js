@@ -167,7 +167,18 @@ router.post('/', [
       return res.status(400).json({ error: 'Adicione pelo menos um item à venda' });
     }
     
-    const numeroVenda = `VND-${Date.now()}`;
+    const ultimaVendaResult = await client.query(
+      `SELECT numero_venda FROM vendas ORDER BY id DESC LIMIT 1`
+    );
+    
+    let proximoNumero = 1001;
+    if (ultimaVendaResult.rows.length > 0) {
+      const ultimoNumero = ultimaVendaResult.rows[0].numero_venda;
+      const numeroAtual = parseInt(ultimoNumero.replace('VND-', ''));
+      proximoNumero = numeroAtual + 1;
+    }
+    
+    const numeroVenda = `VND-${proximoNumero}`;
     const totais = await calcularTotaisVenda(itensArray, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, moeda_base_id || 1);
 
     const vendaResult = await client.query(

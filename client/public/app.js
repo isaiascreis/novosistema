@@ -2513,7 +2513,7 @@ async function carregarResumoLucratividade(vendaId, venda) {
     
     const lucroBruto = parseFloat(venda.markup_valor || 0);
     const totalVenda = parseFloat(venda.total_venda || 0);
-    const totalComissoes = comissoes.reduce((sum, c) => sum + parseFloat(c.valor || 0), 0);
+    const totalComissoes = comissoes.reduce((sum, c) => sum + parseFloat(c.valor_calculado || 0), 0);
     const lucroLiquido = lucroBruto - totalComissoes;
     const margemLucro = totalVenda > 0 ? (lucroBruto / totalVenda * 100) : 0;
     

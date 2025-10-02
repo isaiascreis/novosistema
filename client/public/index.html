@@ -1326,6 +1326,25 @@
               <h2 class="card-title">Contas a Receber</h2>
               <button class="btn btn-primary btn-sm" onclick="mostrarFormContaReceber()">+ Novo Lançamento</button>
             </div>
+            <div style="background: #f7fafc; padding: 16px; border-radius: 8px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+              <div class="form-group" style="margin: 0;">
+                <label style="font-size: 13px; margin-bottom: 6px;">Status</label>
+                <select id="filtro-receber-status" onchange="carregarContasReceber()" style="padding: 8px; font-size: 13px;">
+                  <option value="">Todos</option>
+                  <option value="pendente">Em Aberto</option>
+                  <option value="liquidado">Liquidados</option>
+                  <option value="vencido">Vencidos</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label style="font-size: 13px; margin-bottom: 6px;">Cliente</label>
+                <input type="text" id="filtro-receber-cliente" onkeyup="carregarContasReceber()" placeholder="Buscar por nome..." style="padding: 8px; font-size: 13px;">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label style="font-size: 13px; margin-bottom: 6px;">Valor</label>
+                <input type="number" id="filtro-receber-valor" onkeyup="carregarContasReceber()" placeholder="Buscar por valor..." style="padding: 8px; font-size: 13px;" step="0.01">
+              </div>
+            </div>
             <div id="contas-receber-list" class="loading">Carregando contas...</div>
           </div>
         </div>
@@ -1335,6 +1354,25 @@
             <div class="card-header">
               <h2 class="card-title">Contas a Pagar</h2>
               <button class="btn btn-primary btn-sm" onclick="mostrarFormContaPagar()">+ Novo Lançamento</button>
+            </div>
+            <div style="background: #f7fafc; padding: 16px; border-radius: 8px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+              <div class="form-group" style="margin: 0;">
+                <label style="font-size: 13px; margin-bottom: 6px;">Status</label>
+                <select id="filtro-pagar-status" onchange="carregarContasPagar()" style="padding: 8px; font-size: 13px;">
+                  <option value="">Todos</option>
+                  <option value="pendente">Em Aberto</option>
+                  <option value="liquidado">Liquidados</option>
+                  <option value="vencido">Vencidos</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label style="font-size: 13px; margin-bottom: 6px;">Fornecedor</label>
+                <input type="text" id="filtro-pagar-fornecedor" onkeyup="carregarContasPagar()" placeholder="Buscar por nome..." style="padding: 8px; font-size: 13px;">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label style="font-size: 13px; margin-bottom: 6px;">Valor</label>
+                <input type="number" id="filtro-pagar-valor" onkeyup="carregarContasPagar()" placeholder="Buscar por valor..." style="padding: 8px; font-size: 13px;" step="0.01">
+              </div>
             </div>
             <div id="contas-pagar-list" class="loading">Carregando contas...</div>
           </div>

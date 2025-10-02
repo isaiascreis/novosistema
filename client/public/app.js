@@ -4287,12 +4287,32 @@ window.trocarAbaFinanceiro = function(aba) {
 async function carregarContasReceber() {
   try {
     const response = await fetch(`${API_URL}/financeiro/contas-receber`);
-    const contas = await response.json();
+    let contas = await response.json();
+    
+    const filtroStatus = document.getElementById('filtro-receber-status')?.value || '';
+    const filtroCliente = document.getElementById('filtro-receber-cliente')?.value.toLowerCase() || '';
+    const filtroValor = document.getElementById('filtro-receber-valor')?.value || '';
+    
+    if (filtroStatus === 'vencido') {
+      const hoje = new Date();
+      contas = contas.filter(c => c.status === 'pendente' && new Date(c.data_vencimento) < hoje);
+    } else if (filtroStatus) {
+      contas = contas.filter(c => c.status === filtroStatus);
+    }
+    
+    if (filtroCliente) {
+      contas = contas.filter(c => c.pessoa_nome?.toLowerCase().includes(filtroCliente));
+    }
+    
+    if (filtroValor) {
+      const valorFiltro = parseFloat(filtroValor);
+      contas = contas.filter(c => Math.abs(parseFloat(c.valor || 0) - valorFiltro) < 0.01);
+    }
     
     const container = document.getElementById('contas-receber-list');
     
     if (contas.length === 0) {
-      container.innerHTML = '<p class="empty-state">Nenhuma conta a receber cadastrada</p>';
+      container.innerHTML = '<p class="empty-state">Nenhuma conta encontrada com os filtros aplicados</p>';
       return;
     }
     
@@ -4355,12 +4375,32 @@ async function carregarContasReceber() {
 async function carregarContasPagar() {
   try {
     const response = await fetch(`${API_URL}/financeiro/contas-pagar`);
-    const contas = await response.json();
+    let contas = await response.json();
+    
+    const filtroStatus = document.getElementById('filtro-pagar-status')?.value || '';
+    const filtroFornecedor = document.getElementById('filtro-pagar-fornecedor')?.value.toLowerCase() || '';
+    const filtroValor = document.getElementById('filtro-pagar-valor')?.value || '';
+    
+    if (filtroStatus === 'vencido') {
+      const hoje = new Date();
+      contas = contas.filter(c => c.status === 'pendente' && new Date(c.data_vencimento) < hoje);
+    } else if (filtroStatus) {
+      contas = contas.filter(c => c.status === filtroStatus);
+    }
+    
+    if (filtroFornecedor) {
+      contas = contas.filter(c => c.fornecedor_nome?.toLowerCase().includes(filtroFornecedor));
+    }
+    
+    if (filtroValor) {
+      const valorFiltro = parseFloat(filtroValor);
+      contas = contas.filter(c => Math.abs(parseFloat(c.valor || 0) - valorFiltro) < 0.01);
+    }
     
     const container = document.getElementById('contas-pagar-list');
     
     if (contas.length === 0) {
-      container.innerHTML = '<p class="empty-state">Nenhuma conta a pagar cadastrada</p>';
+      container.innerHTML = '<p class="empty-state">Nenhuma conta encontrada com os filtros aplicados</p>';
       return;
     }
     

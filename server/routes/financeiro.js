@@ -331,7 +331,7 @@ router.get('/contas-pagar', async (req, res) => {
         cat.descricao as categoria_descricao,
         cat.codigo as categoria_codigo
       FROM contas_pagar cp
-      LEFT JOIN fornecedores f ON cp.fornecedor_id = f.id
+      LEFT JOIN pessoas f ON cp.fornecedor_id = f.id
       LEFT JOIN vendas v ON cp.venda_id = v.id
       LEFT JOIN venda_itens vi ON cp.venda_item_id = vi.id
       LEFT JOIN contas_bancarias cb ON cp.conta_bancaria_id = cb.id
@@ -368,7 +368,7 @@ router.get('/contas-pagar/:id', async (req, res) => {
     const result = await db.pool.query(`
       SELECT cp.*,
         f.nome as fornecedor_nome,
-        f.cnpj as fornecedor_cnpj,
+        f.cpf_cnpj as fornecedor_cpf_cnpj,
         f.email as fornecedor_email,
         f.telefone as fornecedor_telefone,
         v.numero_venda as venda_codigo,
@@ -377,7 +377,7 @@ router.get('/contas-pagar/:id', async (req, res) => {
         cat.descricao as categoria_descricao,
         cat.codigo as categoria_codigo
       FROM contas_pagar cp
-      LEFT JOIN fornecedores f ON cp.fornecedor_id = f.id
+      LEFT JOIN pessoas f ON cp.fornecedor_id = f.id
       LEFT JOIN vendas v ON cp.venda_id = v.id
       LEFT JOIN venda_itens vi ON cp.venda_item_id = vi.id
       LEFT JOIN contas_bancarias cb ON cp.conta_bancaria_id = cb.id

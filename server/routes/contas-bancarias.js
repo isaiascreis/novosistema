@@ -12,12 +12,12 @@ router.get('/', async (req, res) => {
         COALESCE((
           SELECT SUM(cr.valor) 
           FROM contas_receber cr 
-          WHERE cr.conta_bancaria_id = cb.id AND cr.status = 'recebido'
+          WHERE cr.conta_bancaria_id = cb.id AND cr.status = 'liquidado'
         ), 0) -
         COALESCE((
           SELECT SUM(cp.valor) 
           FROM contas_pagar cp 
-          WHERE cp.conta_bancaria_id = cb.id AND cp.status = 'pago'
+          WHERE cp.conta_bancaria_id = cb.id AND cp.status = 'liquidado'
         ), 0) as saldo_atual
       FROM contas_bancarias cb
       WHERE cb.ativo = true
@@ -39,12 +39,12 @@ router.get('/:id', async (req, res) => {
         COALESCE((
           SELECT SUM(cr.valor) 
           FROM contas_receber cr 
-          WHERE cr.conta_bancaria_id = cb.id AND cr.status = 'recebido'
+          WHERE cr.conta_bancaria_id = cb.id AND cr.status = 'liquidado'
         ), 0) -
         COALESCE((
           SELECT SUM(cp.valor) 
           FROM contas_pagar cp 
-          WHERE cp.conta_bancaria_id = cb.id AND cp.status = 'pago'
+          WHERE cp.conta_bancaria_id = cb.id AND cp.status = 'liquidado'
         ), 0) as saldo_atual
       FROM contas_bancarias cb
       WHERE cb.id = $1`,

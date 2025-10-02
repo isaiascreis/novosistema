@@ -90,32 +90,36 @@ router.get('/:id/extrato', async (req, res) => {
     const receitas = await db.pool.query(
       `SELECT 
         'receita' as tipo,
-        id,
-        descricao,
-        valor,
-        data_vencimento,
-        data_recebimento as data_pagamento,
-        venda_id,
-        pagamento_metadata as dados_pagamento
-      FROM contas_receber
-      ${whereClauseReceitas}
-      ORDER BY data_recebimento, id`,
+        cr.id,
+        cr.descricao,
+        cr.valor,
+        cr.data_vencimento,
+        cr.data_recebimento as data_pagamento,
+        cr.venda_id,
+        v.numero_venda as venda_numero,
+        cr.pagamento_metadata as dados_pagamento
+      FROM contas_receber cr
+      LEFT JOIN vendas v ON cr.venda_id = v.id
+      ${whereClauseReceitas.replace('conta_bancaria_id', 'cr.conta_bancaria_id').replace('status', 'cr.status').replace('data_recebimento', 'cr.data_recebimento')}
+      ORDER BY cr.data_recebimento, cr.id`,
       paramsReceitas
     );
     
     const despesas = await db.pool.query(
       `SELECT 
         'despesa' as tipo,
-        id,
-        descricao,
-        valor,
-        data_vencimento,
-        data_pagamento,
-        venda_id,
-        pagamento_metadata as dados_pagamento
-      FROM contas_pagar
-      ${whereClauseDespesas}
-      ORDER BY data_pagamento, id`,
+        cp.id,
+        cp.descricao,
+        cp.valor,
+        cp.data_vencimento,
+        cp.data_pagamento,
+        cp.venda_id,
+        v.numero_venda as venda_numero,
+        cp.pagamento_metadata as dados_pagamento
+      FROM contas_pagar cp
+      LEFT JOIN vendas v ON cp.venda_id = v.id
+      ${whereClauseDespesas.replace('conta_bancaria_id', 'cp.conta_bancaria_id').replace('status', 'cp.status').replace('data_pagamento', 'cp.data_pagamento')}
+      ORDER BY cp.data_pagamento, cp.id`,
       paramsDespesas
     );
     

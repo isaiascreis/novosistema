@@ -4154,6 +4154,7 @@ window.verExtrato = async function(contaId) {
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
                           <span>${icone}</span>
                           <span style="font-weight: 500; color: #2d3748;">${mov.descricao}</span>
+                          ${mov.venda_numero ? `<span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">${mov.venda_numero}</span>` : ''}
                         </div>
                         <div style="font-size: 12px; color: #a0aec0;">
                           ${mov.dados_pagamento?.metodo ? `${mov.dados_pagamento.metodo.toUpperCase()} • ` : ''}

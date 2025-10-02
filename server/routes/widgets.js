@@ -66,6 +66,11 @@ router.get('/', async (req, res) => {
 
 router.get('/proximas-viagens', async (req, res) => {
   try {
+    // TODO: Quando implementar autenticação, adicionar filtro hierárquico:
+    // - Diretor: vê todas as viagens
+    // - Supervisor: vê viagens da sua equipe (WHERE v.vendedor_id IN (...))
+    // - Vendedor: vê apenas suas vendas (WHERE v.vendedor_id = ?)
+    
     const result = await db.pool.query(
       `SELECT 
         v.id,
@@ -90,6 +95,11 @@ router.get('/proximas-viagens', async (req, res) => {
 
 router.get('/proximos-retornos', async (req, res) => {
   try {
+    // TODO: Quando implementar autenticação, adicionar filtro hierárquico:
+    // - Diretor: vê todos os retornos
+    // - Supervisor: vê retornos da sua equipe (WHERE v.vendedor_id IN (...))
+    // - Vendedor: vê apenas seus retornos (WHERE v.vendedor_id = ?)
+    
     const result = await db.pool.query(
       `SELECT 
         v.id,
@@ -145,6 +155,9 @@ router.get('/comissoes-pendentes', async (req, res) => {
 
 router.get('/notificacoes', async (req, res) => {
   try {
+    // TODO: Quando implementar autenticação, aplicar filtros hierárquicos em todas as queries abaixo
+    // Por enquanto, mostra TODAS as notificações da empresa
+    
     const notificacoes = [];
 
     const proximasViagens = await db.pool.query(

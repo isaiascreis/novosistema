@@ -2727,15 +2727,22 @@ window.editarReserva = function() {
 };
 
 let vendaContratoAtual = null;
+let clausulasContratoAtivas = [];
 
 window.gerarContrato = async function() {
   if (!vendaAtualId) return;
   
   try {
-    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}`);
-    if (!response.ok) throw new Error('Erro ao carregar venda');
+    const [vendaResponse, clausulasResponse] = await Promise.all([
+      fetch(`${API_URL}/vendas/${vendaAtualId}`),
+      fetch(`${API_URL}/clausulas?tipo=contrato`)
+    ]);
     
-    vendaContratoAtual = await response.json();
+    if (!vendaResponse.ok) throw new Error('Erro ao carregar venda');
+    
+    vendaContratoAtual = await vendaResponse.json();
+    const todasClausulas = await clausulasResponse.json();
+    clausulasContratoAtivas = todasClausulas.filter(c => c.ativo);
     
     document.getElementById('modal-contrato').style.display = 'flex';
     
@@ -2813,6 +2820,7 @@ function atualizarPreviewContrato() {
   
   let html = `<style>
     @media print {
+      body { background: white !important; }
       body * { visibility: hidden; }
       #preview-contrato, #preview-contrato * { visibility: visible; }
       #preview-contrato { 
@@ -2820,11 +2828,12 @@ function atualizarPreviewContrato() {
         left: 0; 
         top: 0;
         width: 210mm;
-        background: white;
+        background: white !important;
         box-shadow: none;
+        padding: 20mm;
       }
     }
-    .contrato-secao { margin-bottom: 24px; page-break-inside: avoid; }
+    .contrato-secao { margin-bottom: 24px; page-break-inside: avoid; background: white; }
     .contrato-titulo { font-size: 16px; font-weight: 700; color: #2d3748; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 2px solid #4299e1; }
     .contrato-tabela { width: 100%; border-collapse: collapse; margin-top: 12px; }
     .contrato-tabela td { padding: 8px; border: 1px solid #e2e8f0; font-size: ${fontSize}; }
@@ -2837,9 +2846,9 @@ function atualizarPreviewContrato() {
     html += `
       <div class="contrato-secao">
         <div style="text-align: center; border-bottom: 3px solid #4299e1; padding-bottom: 16px; margin-bottom: 16px;">
-          <h1 style="margin: 0 0 8px 0; font-size: 24px; color: #2d3748;">✈️ TRAVEL ERP</h1>
+          <img src="/logo-mondial.png" alt="Mondial Turismo" style="max-width: 220px; height: auto; margin-bottom: 12px;">
           <p style="margin: 0; font-size: 11px; color: #718096;">Agência de Viagens CNPJ: XX.XXX.XXX/0001-XX</p>
-          <p style="margin: 0; font-size: 11px; color: #718096;">contato@travelagency.com.br | (11) 1234-5678</p>
+          <p style="margin: 0; font-size: 11px; color: #718096;">contato@mondialturismo.com.br | (11) 1234-5678</p>
           <h2 style="margin: 16px 0 0 0; font-size: 18px; font-weight: 700; color: #4299e1;">CONTRATO & RECIBO - ${venda.numero_venda}</h2>
           <p style="margin: 4px 0 0 0; font-size: 11px; color: #718096;">${new Date().toLocaleDateString('pt-BR', {day: '2-digit', month: 'long', year: 'numeric'})}</p>
         </div>
@@ -2940,13 +2949,37 @@ function atualizarPreviewContrato() {
       <div class="contrato-secao">
         <div class="contrato-titulo">📜 CONDIÇÕES E POLÍTICAS</div>
         <div class="contrato-texto" style="text-align: justify;">
-          <p><strong>Condições Gerais:</strong></p>
-          <p>• O presente contrato rege-se pelas condições estabelecidas pelos fornecedores dos serviços contratados.</p>
-          <p>• Todas as alterações estão sujeitas à disponibilidade e podem gerar custos adicionais.</p>
-          <p>• O cancelamento deve ser solicitado por escrito e está sujeito às políticas de cada fornecedor.</p>
-          <p>• Recomenda-se fortemente a contratação de seguro viagem.</p>
-          <p>• A agência atua como intermediária entre o cliente e os fornecedores dos serviços.</p>
-          ${venda.observacoes ? `<p><strong>Observações:</strong> ${venda.observacoes}</p>` : ''}
+    `;
+    
+    if (clausulasContratoAtivas && clausulasContratoAtivas.length > 0) {
+      const porTopico = {};
+      clausulasContratoAtivas.forEach(c => {
+        if (!porTopico[c.topico]) porTopico[c.topico] = [];
+        porTopico[c.topico].push(c);
+      });
+      
+      Object.keys(porTopico).sort().forEach(topico => {
+        html += `<p><strong>${topico}:</strong></p>`;
+        porTopico[topico].forEach(clausula => {
+          html += `<p>• ${clausula.texto}</p>`;
+        });
+      });
+    } else {
+      html += `
+        <p><strong>Condições Gerais:</strong></p>
+        <p>• O presente contrato rege-se pelas condições estabelecidas pelos fornecedores dos serviços contratados.</p>
+        <p>• Todas as alterações estão sujeitas à disponibilidade e podem gerar custos adicionais.</p>
+        <p>• O cancelamento deve ser solicitado por escrito e está sujeito às políticas de cada fornecedor.</p>
+        <p>• Recomenda-se fortemente a contratação de seguro viagem.</p>
+        <p>• A agência atua como intermediária entre o cliente e os fornecedores dos serviços.</p>
+      `;
+    }
+    
+    if (venda.observacoes) {
+      html += `<p><strong>Observações:</strong> ${venda.observacoes}</p>`;
+    }
+    
+    html += `
         </div>
       </div>
     `;
@@ -2964,7 +2997,7 @@ function atualizarPreviewContrato() {
           </div>
           <div style="text-align: center;">
             <div style="border-top: 2px solid #2d3748; padding-top: 8px; margin-top: 60px;">
-              <strong>Travel ERP - Agência</strong><br>
+              <strong>Mondial Turismo</strong><br>
               <span style="font-size: 11px; color: #718096;">Data: ${new Date().toLocaleDateString('pt-BR')}</span>
             </div>
           </div>

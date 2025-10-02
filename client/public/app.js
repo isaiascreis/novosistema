@@ -2724,6 +2724,8 @@ window.editarReserva = function() {
   alert('Função "Editar Reserva" em desenvolvimento.\n\nEm breve você poderá editar os dados principais da venda (cliente, vendedor, canal, período da viagem, etc.)');
 };
 
+let vendaContratoAtual = null;
+
 window.gerarContrato = async function() {
   if (!vendaAtualId) return;
   
@@ -2731,12 +2733,254 @@ window.gerarContrato = async function() {
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}`);
     if (!response.ok) throw new Error('Erro ao carregar venda');
     
-    const venda = await response.json();
+    vendaContratoAtual = await response.json();
     
-    alert('Função "Gerar Contrato" em desenvolvimento.\n\nEm breve você poderá gerar um contrato PDF com:\n- Dados da venda e cliente\n- Lista de serviços contratados\n- Valores e formas de pagamento\n- Termos e condições');
+    document.getElementById('modal-contrato').style.display = 'flex';
+    
+    validarDadosContrato();
+    atualizarPreviewContrato();
   } catch (error) {
-    alert('Erro ao gerar contrato: ' + error.message);
+    alert('Erro ao carregar dados para contrato: ' + error.message);
   }
+};
+
+window.fecharModalContrato = function() {
+  document.getElementById('modal-contrato').style.display = 'none';
+  vendaContratoAtual = null;
+};
+
+function validarDadosContrato() {
+  if (!vendaContratoAtual) return;
+  
+  const problemas = [];
+  const venda = vendaContratoAtual;
+  
+  if (!venda.pagante_nome || !venda.pagante_cpf_cnpj) {
+    problemas.push('• Contratante sem nome ou CPF/CNPJ');
+  }
+  
+  if (!venda.passageiros || venda.passageiros.length === 0) {
+    problemas.push('• Nenhum passageiro cadastrado');
+  } else {
+    const passageirosSemDoc = venda.passageiros.filter(p => !p.documento_numero || !p.data_nascimento);
+    if (passageirosSemDoc.length > 0) {
+      problemas.push(`• ${passageirosSemDoc.length} passageiro(s) sem documento ou data de nascimento`);
+    }
+  }
+  
+  if (!venda.itens || venda.itens.length === 0) {
+    problemas.push('• Nenhum item/serviço contratado');
+  }
+  
+  const validacoesContainer = document.getElementById('validacoes-container');
+  const validacoesLista = document.getElementById('validacoes-lista');
+  const btnImprimir = document.getElementById('btn-imprimir-contrato');
+  
+  if (problemas.length === 0) {
+    validacoesContainer.style.display = 'none';
+    btnImprimir.disabled = false;
+    btnImprimir.style.cursor = 'pointer';
+    btnImprimir.style.opacity = '1';
+  } else {
+    validacoesContainer.style.display = 'block';
+    validacoesLista.innerHTML = problemas.join('<br>');
+    btnImprimir.disabled = true;
+    btnImprimir.style.cursor = 'not-allowed';
+    btnImprimir.style.opacity = '0.5';
+  }
+}
+
+function atualizarPreviewContrato() {
+  if (!vendaContratoAtual) return;
+  
+  const venda = vendaContratoAtual;
+  const opts = {
+    cabecalho: document.getElementById('opt-cabecalho').checked,
+    contratante: document.getElementById('opt-contratante').checked,
+    passageiros: document.getElementById('opt-passageiros').checked,
+    itens: document.getElementById('opt-itens').checked,
+    financeiro: document.getElementById('opt-financeiro').checked,
+    condicoes: document.getElementById('opt-condicoes').checked,
+    assinaturas: document.getElementById('opt-assinaturas').checked,
+    fonte: document.getElementById('opt-fonte').value,
+    detalhes: document.getElementById('opt-detalhes').checked
+  };
+  
+  const preview = document.getElementById('preview-contrato');
+  const fontSize = opts.fonte === 'maior' ? '14px' : '12px';
+  
+  let html = `<style>
+    @media print {
+      body * { visibility: hidden; }
+      #preview-contrato, #preview-contrato * { visibility: visible; }
+      #preview-contrato { 
+        position: absolute; 
+        left: 0; 
+        top: 0;
+        width: 210mm;
+        background: white;
+        box-shadow: none;
+      }
+    }
+    .contrato-secao { margin-bottom: 24px; page-break-inside: avoid; }
+    .contrato-titulo { font-size: 16px; font-weight: 700; color: #2d3748; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 2px solid #4299e1; }
+    .contrato-tabela { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    .contrato-tabela td { padding: 8px; border: 1px solid #e2e8f0; font-size: ${fontSize}; }
+    .contrato-tabela td:first-child { background: #f7fafc; font-weight: 600; width: 35%; }
+    .contrato-item { background: #f7fafc; padding: 12px; border-radius: 4px; margin-bottom: 12px; border-left: 4px solid #4299e1; }
+    .contrato-texto { font-size: ${fontSize}; line-height: 1.6; color: #4a5568; }
+  </style>`;
+  
+  if (opts.cabecalho) {
+    html += `
+      <div class="contrato-secao">
+        <div style="text-align: center; border-bottom: 3px solid #4299e1; padding-bottom: 16px; margin-bottom: 16px;">
+          <h1 style="margin: 0 0 8px 0; font-size: 24px; color: #2d3748;">✈️ TRAVEL ERP</h1>
+          <p style="margin: 0; font-size: 11px; color: #718096;">Agência de Viagens CNPJ: XX.XXX.XXX/0001-XX</p>
+          <p style="margin: 0; font-size: 11px; color: #718096;">contato@travelagency.com.br | (11) 1234-5678</p>
+          <h2 style="margin: 16px 0 0 0; font-size: 18px; font-weight: 700; color: #4299e1;">CONTRATO & RECIBO - ${venda.numero_venda}</h2>
+          <p style="margin: 4px 0 0 0; font-size: 11px; color: #718096;">${new Date().toLocaleDateString('pt-BR', {day: '2-digit', month: 'long', year: 'numeric'})}</p>
+        </div>
+      </div>
+    `;
+  }
+  
+  if (opts.contratante && venda.pagante_nome) {
+    html += `
+      <div class="contrato-secao">
+        <div class="contrato-titulo">👤 CONTRATANTE</div>
+        <table class="contrato-tabela">
+          <tr><td>Nome/Razão Social</td><td>${venda.pagante_nome}</td></tr>
+          <tr><td>CPF/CNPJ</td><td>${venda.pagante_cpf_cnpj || 'Não informado'}</td></tr>
+          <tr><td>Data de Nascimento</td><td>${venda.pagante_data_nascimento ? new Date(venda.pagante_data_nascimento).toLocaleDateString('pt-BR') : 'Não informada'}</td></tr>
+          <tr><td>Endereço</td><td>${venda.pagante_endereco || 'Não informado'}</td></tr>
+          <tr><td>Telefone</td><td>${venda.pagante_telefone || 'Não informado'}</td></tr>
+          <tr><td>E-mail</td><td>${venda.pagante_email || 'Não informado'}</td></tr>
+        </table>
+      </div>
+    `;
+  }
+  
+  if (opts.itens && venda.itens && venda.itens.length > 0) {
+    html += `<div class="contrato-secao">
+      <div class="contrato-titulo">📋 SERVIÇOS CONTRATADOS</div>`;
+    
+    venda.itens.forEach((item, idx) => {
+      const icon = {
+        'hotel': '🏨',
+        'aereo': '✈️',
+        'transfer': '🚐',
+        'pacote': '📦',
+        'ingresso': '🎫',
+        'seguro': '🛡️',
+        'taxa': '💰'
+      }[item.tipo_servico] || '📍';
+      
+      html += `
+        <div class="contrato-item">
+          <div style="font-weight: 700; font-size: 14px; margin-bottom: 8px; color: #2d3748;">
+            ${icon} ${item.descricao}
+          </div>
+          <div class="contrato-texto">
+            <strong>Fornecedor:</strong> ${item.fornecedor_nome || 'Não especificado'}<br>
+            <strong>Tipo:</strong> ${item.tipo_servico}<br>
+            ${item.data_inicio ? `<strong>Período:</strong> ${new Date(item.data_inicio).toLocaleDateString('pt-BR')} ${item.data_fim ? `até ${new Date(item.data_fim).toLocaleDateString('pt-BR')}` : ''}<br>` : ''}
+            <strong>Valor:</strong> R$ ${parseFloat(item.total_venda || 0).toFixed(2).replace('.', ',')}
+          </div>
+        </div>
+      `;
+    });
+    
+    html += `</div>`;
+  }
+  
+  if (opts.passageiros && venda.passageiros && venda.passageiros.length > 0) {
+    html += `
+      <div class="contrato-secao">
+        <div class="contrato-titulo">👥 PASSAGEIROS</div>
+        <table class="contrato-tabela">
+          <tr style="background: #4299e1; color: white;">
+            <td style="font-weight: 700;">Nome</td>
+            <td style="font-weight: 700;">Documento</td>
+            <td style="font-weight: 700;">Data Nascimento</td>
+          </tr>
+          ${venda.passageiros.map(p => `
+            <tr>
+              <td>${p.nome}</td>
+              <td>${p.documento_tipo || '-'} ${p.documento_numero || 'Não informado'}</td>
+              <td>${p.data_nascimento ? new Date(p.data_nascimento).toLocaleDateString('pt-BR') : 'Não informada'}</td>
+            </tr>
+          `).join('')}
+        </table>
+      </div>
+    `;
+  }
+  
+  if (opts.financeiro) {
+    html += `
+      <div class="contrato-secao">
+        <div class="contrato-titulo">💰 RESUMO FINANCEIRO</div>
+        <table class="contrato-tabela">
+          <tr><td>Subtotal dos Serviços</td><td>R$ ${parseFloat(venda.subtotal || 0).toFixed(2).replace('.', ',')}</td></tr>
+          <tr><td>Fee da Agência</td><td>R$ ${parseFloat(venda.fee_agencia || 0).toFixed(2).replace('.', ',')}</td></tr>
+          <tr><td>Desconto</td><td style="color: #e53e3e;">- R$ ${parseFloat(venda.desconto_valor || 0).toFixed(2).replace('.', ',')}</td></tr>
+          <tr style="background: #e6fffa; font-weight: 700;">
+            <td>VALOR TOTAL</td>
+            <td style="color: #38a169; font-size: 16px;">R$ ${parseFloat(venda.total_venda || 0).toFixed(2).replace('.', ',')}</td>
+          </tr>
+        </table>
+      </div>
+    `;
+  }
+  
+  if (opts.condicoes) {
+    html += `
+      <div class="contrato-secao">
+        <div class="contrato-titulo">📜 CONDIÇÕES E POLÍTICAS</div>
+        <div class="contrato-texto" style="text-align: justify;">
+          <p><strong>Condições Gerais:</strong></p>
+          <p>• O presente contrato rege-se pelas condições estabelecidas pelos fornecedores dos serviços contratados.</p>
+          <p>• Todas as alterações estão sujeitas à disponibilidade e podem gerar custos adicionais.</p>
+          <p>• O cancelamento deve ser solicitado por escrito e está sujeito às políticas de cada fornecedor.</p>
+          <p>• Recomenda-se fortemente a contratação de seguro viagem.</p>
+          <p>• A agência atua como intermediária entre o cliente e os fornecedores dos serviços.</p>
+          ${venda.observacoes ? `<p><strong>Observações:</strong> ${venda.observacoes}</p>` : ''}
+        </div>
+      </div>
+    `;
+  }
+  
+  if (opts.assinaturas) {
+    html += `
+      <div class="contrato-secao" style="margin-top: 48px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
+          <div style="text-align: center;">
+            <div style="border-top: 2px solid #2d3748; padding-top: 8px; margin-top: 60px;">
+              <strong>Cliente / Contratante</strong><br>
+              <span style="font-size: 11px; color: #718096;">Data: ${new Date().toLocaleDateString('pt-BR')}</span>
+            </div>
+          </div>
+          <div style="text-align: center;">
+            <div style="border-top: 2px solid #2d3748; padding-top: 8px; margin-top: 60px;">
+              <strong>Travel ERP - Agência</strong><br>
+              <span style="font-size: 11px; color: #718096;">Data: ${new Date().toLocaleDateString('pt-BR')}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  
+  preview.innerHTML = html;
+  preview.style.fontSize = fontSize;
+}
+
+window.imprimirContrato = function() {
+  window.print();
+};
+
+window.baixarPDFContrato = function() {
+  alert('Função de download PDF em desenvolvimento.\n\nUse a opção "Imprimir" e selecione "Salvar como PDF" no diálogo de impressão.');
 };
 
 window.visualizarItem = async function(itemId) {

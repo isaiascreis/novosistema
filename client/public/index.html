@@ -2120,6 +2120,88 @@
     </div>
   </div>
 
+  <div id="modal-contrato" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 2000; overflow: hidden;">
+    <div style="display: flex; height: 100%; padding: 20px; gap: 20px;">
+      <div style="width: 350px; background: white; border-radius: 8px; padding: 24px; overflow-y: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 600;">Opções do Contrato</h2>
+          <button onclick="fecharModalContrato()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #718096;">&times;</button>
+        </div>
+
+        <div id="validacoes-container" style="margin-bottom: 24px; padding: 16px; background: #fef5e7; border-radius: 6px; border: 1px solid #f0b429;">
+          <div style="font-weight: 600; color: #856404; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+            <span>⚠️</span> Validações Pendentes
+          </div>
+          <div id="validacoes-lista" style="font-size: 13px; color: #856404;"></div>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #2d3748;">Incluir no Documento</h3>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="opt-cabecalho" checked onchange="atualizarPreviewContrato()">
+              <span style="font-size: 14px;">Cabeçalho com logo e dados da agência</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="opt-contratante" checked onchange="atualizarPreviewContrato()">
+              <span style="font-size: 14px;">Dados do Contratante</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="opt-passageiros" checked onchange="atualizarPreviewContrato()">
+              <span style="font-size: 14px;">Lista de Passageiros</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="opt-itens" checked onchange="atualizarPreviewContrato()">
+              <span style="font-size: 14px;">Itinerário/Itens Contratados</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="opt-financeiro" checked onchange="atualizarPreviewContrato()">
+              <span style="font-size: 14px;">Resumo Financeiro</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="opt-condicoes" checked onchange="atualizarPreviewContrato()">
+              <span style="font-size: 14px;">Condições e Políticas</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="opt-assinaturas" checked onchange="atualizarPreviewContrato()">
+              <span style="font-size: 14px;">Assinaturas</span>
+            </label>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #2d3748;">Preferências</h3>
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div>
+              <label style="font-size: 13px; color: #718096; display: block; margin-bottom: 4px;">Tamanho da Fonte</label>
+              <select id="opt-fonte" onchange="atualizarPreviewContrato()" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 4px;">
+                <option value="normal">Padrão</option>
+                <option value="maior">Maior</option>
+              </select>
+            </div>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="opt-detalhes" onchange="atualizarPreviewContrato()">
+              <span style="font-size: 14px;">Mostrar detalhes avançados</span>
+            </label>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <button id="btn-imprimir-contrato" onclick="imprimirContrato()" disabled style="width: 100%; padding: 12px; background: #4299e1; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: not-allowed; opacity: 0.5;">
+            🖨️ Imprimir Contrato
+          </button>
+          <button onclick="baixarPDFContrato()" style="width: 100%; padding: 12px; background: #48bb78; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">
+            📥 Baixar PDF
+          </button>
+        </div>
+      </div>
+
+      <div style="flex: 1; background: #525252; border-radius: 8px; overflow-y: auto; display: flex; justify-content: center; padding: 40px 20px;">
+        <div id="preview-contrato" style="width: 210mm; min-height: 297mm; background: white; box-shadow: 0 4px 6px rgba(0,0,0,0.3); padding: 20mm;"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="/app.js"></script>
 </body>

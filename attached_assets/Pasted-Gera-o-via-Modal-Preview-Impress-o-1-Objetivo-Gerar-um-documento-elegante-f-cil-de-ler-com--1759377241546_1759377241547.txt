@@ -1,0 +1,118 @@
+Geração via Modal (Preview + Impressão)
+1) Objetivo
+
+Gerar um documento elegante, fácil de ler, com dados da venda (titular, passageiros, itens, valores, condições, políticas), exibido em modal de pré-visualização ao clicar GERAR CONTRATO, com opção de Imprimir e Baixar PDF.
+
+2) Fluxo do Botão
+
+Botão na venda: [GERAR CONTRATO]
+
+Ação: abre Modal “Pré-visualização do Contrato” com:
+
+Preview ao vivo (A4, retrato).
+
+Painel lateral com opções (checkboxes/toggles) e validações.
+
+Botões: Imprimir, Baixar PDF, Copiar link, Salvar versão.
+
+3) Conteúdo do Modal (painel lateral)
+
+Opções de inclusão (checkbox):
+
+Cabeçalho com logo e dados da agência
+
+Dados do Contratante (titular/pagante)
+
+Passageiros (lista por item)
+
+Itinerário/Itens (Aéreo, Hotel, Transfer, Ingresso, Seguro, Taxas)
+
+Resumo Financeiro (ver seção 5)
+
+Condições/Políticas (tarifa aérea, hotel, cancelamento, no-show, reembolso)
+
+Anexos: Vouchers como Apêndice
+
+Assinaturas (cliente/agência), QR de verificação
+
+Preferências de exibição:
+
+Idioma: PT-BR (default)
+
+Tamanho da fonte: Padrão | Maior
+
+Mostrar valores por passageiro (toggle)
+
+Mostrar detalhes avançados (SSR, assentos, franquia etc.)
+
+Validações antes de imprimir (checklist):
+
+Titular/Pagante definido, CPF/CNPJ e contato
+
+Ao menos 1 passageiro com data de nascimento/documento
+
+Cada item com dados mínimos (ex.: aéreo → PNR, voos; hotel → check-in/out, regime)
+
+Condições de pagamento/parcelas configuradas (se via agência)
+
+Políticas carregadas (tarifa/fornecedor)
+
+Se algo faltar, exibir lista de pendências e bloquear “Imprimir”.
+
+4) Layout do Documento (A4, retrato)
+Cabeçalho
+
+Logo + Nome da Agência
+
+Dados da empresa (CNPJ, endereço, contatos, site)
+
+Título: CONTRATO & RECIBO – VENDA Nº {venda.codigo} – {data}
+
+Identificador único (hash/versão) e QR Code para verificação online.
+
+Bloco 1 — Contratante (Titular/Pagante)
+
+Tabela de 2 colunas (labels à esquerda, dados à direita):
+Nome, Endereço, Cidade/UF/CEP, CPF/CNPJ, Telefones, E-mail.
+
+Bloco 2 — Itens/Serviços Contratados
+
+Renderizar somente os tipos presentes na venda, em sub-blocos:
+
+Hospedagem: Hotel, Localizador, Check-in/Check-out, Regime, Acomodação, Rooming list, Políticas (no-show/taxas locais).
+
+Passagem Aérea: Cia, PNR, trechos (Origem/Destino, datas/horas, voo/classe), franquia de bagagem por pax, nº dos bilhetes (se houver).
+
+Transfers/Locação: tipo, origem/destino, pick-up, retorno, capacidade, políticas.
+
+Ingressos/Experiências: evento, data/slot, categoria, restrições.
+
+Seguro: seguradora, plano, vigência, coberturas principais, contato 24h.
+
+Taxas: discriminação (DU, serviço, embarque etc.).
+
+Formatação “legível”: títulos em negrito, linhas zebrada nas tabelas, ícones leves (avião, cama, van, ingresso, escudo, cifrão).
+
+Bloco 3 — Passageiros
+
+Tabela: Nome | Documento | Data nasc. | Observações (SSR/assentos).
+Se houver muitos passageiros, permitir quebra para Apêndice.
+
+Bloco 4 — Resumo Financeiro da Venda
+
+Total da Venda (cliente)
+
+Custos de Fornecedores (se via agência)
+
+Comissão/Fee da Agência
+
+Forma de liquidação por item: Via Agência | Direto | Misto
+
+Parcelas (Cliente→Agência): vencimento, forma (PIX/Cartão/Boleto), valor bruto, tarifas/MDR, valor líquido
+
+Pagamentos a Fornecedores (Agência→Fornecedor): vencimento, valor
+
+Direto (Cliente→Fornecedor): informativo + campo “comprovado (sim/não)”
+
+Saldo em Aberto (Agência) = (A receber da agência) – (A pagar a fornecedores)
+Exibir em cards claros; não incluir “Direto” no saldo da agência.

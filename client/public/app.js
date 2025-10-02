@@ -50,7 +50,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas', 'contas-receber-pagar', 'canais-venda', 'moedas'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas', 'contas-receber-pagar', 'canais-venda', 'moedas', 'clausulas'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -5920,6 +5920,208 @@ window.mostrarNotificacoes = async function() {
     alert('Erro ao carregar notificações: ' + error.message);
   }
 };
+
+let tipoClausulaAtual = 'contrato';
+
+window.trocarAbaClausula = function(tipo) {
+  tipoClausulaAtual = tipo;
+  
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.remove('active');
+    btn.style.color = '#718096';
+    btn.style.borderBottomColor = 'transparent';
+  });
+  
+  const tabBtn = document.getElementById(`tab-${tipo}`);
+  tabBtn.classList.add('active');
+  tabBtn.style.color = '#4fd1c5';
+  tabBtn.style.borderBottomColor = '#4fd1c5';
+  
+  document.getElementById('clausulas-titulo').textContent = 
+    tipo === 'contrato' ? 'Cláusulas de Contrato' : 'Cláusulas de Voucher';
+  
+  carregarClausulas();
+};
+
+async function carregarClausulas() {
+  const container = document.getElementById('clausulas-list');
+  container.innerHTML = '<div class="loading">Carregando cláusulas...</div>';
+  
+  try {
+    const response = await fetch(`${API_URL}/clausulas?tipo=${tipoClausulaAtual}`);
+    const clausulas = await response.json();
+    
+    if (clausulas.length === 0) {
+      container.innerHTML = `
+        <div style="text-align: center; padding: 40px; color: #a0aec0;">
+          <div style="font-size: 48px; margin-bottom: 16px;">📝</div>
+          <p>Nenhuma cláusula cadastrada ainda</p>
+          <button class="btn btn-primary" onclick="novaClausula()" style="margin-top: 16px;">+ Criar Primeira Cláusula</button>
+        </div>
+      `;
+      return;
+    }
+    
+    const porTopico = {};
+    clausulas.forEach(c => {
+      if (!porTopico[c.topico]) porTopico[c.topico] = [];
+      porTopico[c.topico].push(c);
+    });
+    
+    let html = '';
+    Object.keys(porTopico).sort().forEach(topico => {
+      html += `
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #2d3748; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0;">
+            ${topico}
+          </h3>
+      `;
+      
+      porTopico[topico].forEach(clausula => {
+        const statusColor = clausula.ativo ? '#48bb78' : '#cbd5e0';
+        const statusText = clausula.ativo ? 'Ativa' : 'Inativa';
+        
+        html += `
+          <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+              <div style="flex: 1;">
+                <div style="font-size: 14px; color: #4a5568; line-height: 1.6;">${clausula.texto}</div>
+              </div>
+              <div style="display: flex; gap: 8px; margin-left: 16px;">
+                <span style="background: ${statusColor}; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap;">
+                  ${statusText}
+                </span>
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; justify-content: flex-end;">
+              <button onclick="editarClausula(${clausula.id})" class="btn btn-secondary btn-sm">✏️ Editar</button>
+              <button onclick="toggleStatusClausula(${clausula.id}, ${!clausula.ativo})" class="btn btn-secondary btn-sm">
+                ${clausula.ativo ? '🔒 Desativar' : '✅ Ativar'}
+              </button>
+              <button onclick="excluirClausula(${clausula.id})" class="btn btn-danger btn-sm">🗑️ Excluir</button>
+            </div>
+          </div>
+        `;
+      });
+      
+      html += '</div>';
+    });
+    
+    container.innerHTML = html;
+  } catch (error) {
+    container.innerHTML = `<div class="alert alert-error">Erro ao carregar cláusulas: ${error.message}</div>`;
+  }
+}
+
+window.novaClausula = function() {
+  document.getElementById('clausula-id').value = '';
+  document.getElementById('clausula-tipo').value = tipoClausulaAtual;
+  document.getElementById('clausula-topico').value = '';
+  document.getElementById('clausula-texto').value = '';
+  document.getElementById('clausula-ativo').checked = true;
+  document.getElementById('modal-clausula-title').textContent = 
+    `Nova Cláusula de ${tipoClausulaAtual === 'contrato' ? 'Contrato' : 'Voucher'}`;
+  
+  document.getElementById('modal-clausula').style.display = 'block';
+};
+
+window.editarClausula = async function(id) {
+  try {
+    const response = await fetch(`${API_URL}/clausulas/${id}`);
+    const clausula = await response.json();
+    
+    document.getElementById('clausula-id').value = clausula.id;
+    document.getElementById('clausula-tipo').value = clausula.tipo_documento;
+    document.getElementById('clausula-topico').value = clausula.topico;
+    document.getElementById('clausula-texto').value = clausula.texto;
+    document.getElementById('clausula-ativo').checked = clausula.ativo;
+    document.getElementById('modal-clausula-title').textContent = 'Editar Cláusula';
+    
+    document.getElementById('modal-clausula').style.display = 'block';
+  } catch (error) {
+    alert('Erro ao carregar cláusula: ' + error.message);
+  }
+};
+
+window.toggleStatusClausula = async function(id, novoStatus) {
+  try {
+    const response = await fetch(`${API_URL}/clausulas/${id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ativo: novoStatus })
+    });
+    
+    if (!response.ok) throw new Error('Erro ao atualizar status');
+    
+    carregarClausulas();
+  } catch (error) {
+    alert('Erro ao atualizar status: ' + error.message);
+  }
+};
+
+window.excluirClausula = async function(id) {
+  if (!confirm('Tem certeza que deseja excluir esta cláusula?')) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/clausulas/${id}`, {
+      method: 'DELETE'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao excluir cláusula');
+    
+    carregarClausulas();
+  } catch (error) {
+    alert('Erro ao excluir cláusula: ' + error.message);
+  }
+};
+
+document.getElementById('clausula-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const id = document.getElementById('clausula-id').value;
+  const tipo = document.getElementById('clausula-tipo').value;
+  const topico = document.getElementById('clausula-topico').value.trim();
+  const texto = document.getElementById('clausula-texto').value.trim();
+  const ativo = document.getElementById('clausula-ativo').checked;
+  
+  const data = {
+    tipo_documento: tipo,
+    topico,
+    texto,
+    ativo
+  };
+  
+  try {
+    const response = await fetch(
+      id ? `${API_URL}/clausulas/${id}` : `${API_URL}/clausulas`,
+      {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      }
+    );
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao salvar cláusula');
+    }
+    
+    fecharModal('modal-clausula');
+    carregarClausulas();
+  } catch (error) {
+    alert('Erro ao salvar cláusula: ' + error.message);
+  }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  const showPage = window.showPage;
+  window.showPage = function(pageName) {
+    showPage(pageName);
+    if (pageName === 'clausulas') {
+      carregarClausulas();
+    }
+  };
+});
 
 carregarWidgets();
 setInterval(carregarWidgets, 60000);

@@ -1083,6 +1083,10 @@
           <span class="nav-icon">💱</span>
           <span>Moedas</span>
         </div>
+        <div class="nav-item" onclick="showPage('clausulas')">
+          <span class="nav-icon">📝</span>
+          <span>Cláusulas</span>
+        </div>
       </div>
     </aside>
 
@@ -1572,6 +1576,30 @@
             <button class="btn btn-primary btn-sm" onclick="mostrarFormMoeda()">+ Nova Moeda</button>
           </div>
           <div id="moedas-list" class="loading">Carregando moedas...</div>
+        </div>
+      </div>
+
+      <div id="clausulas-page" class="page-hidden">
+        <div class="header">
+          <h1>📝 Cláusulas</h1>
+          <p>Gerencie as cláusulas para contratos e vouchers</p>
+        </div>
+
+        <div class="tabs" style="display: flex; gap: 4px; border-bottom: 2px solid #e2e8f0; margin-bottom: 24px;">
+          <button class="tab-btn active" onclick="trocarAbaClausula('contrato')" id="tab-contrato" style="padding: 12px 24px; background: none; border: none; cursor: pointer; font-weight: 600; color: #718096; border-bottom: 3px solid transparent; transition: all 0.2s;">
+            📄 Contrato
+          </button>
+          <button class="tab-btn" onclick="trocarAbaClausula('voucher')" id="tab-voucher" style="padding: 12px 24px; background: none; border: none; cursor: pointer; font-weight: 600; color: #718096; border-bottom: 3px solid transparent; transition: all 0.2s;">
+            🎫 Voucher
+          </button>
+        </div>
+
+        <div class="content-card">
+          <div class="card-header">
+            <h2 class="card-title" id="clausulas-titulo">Cláusulas de Contrato</h2>
+            <button class="btn btn-primary btn-sm" onclick="novaClausula()">+ Nova Cláusula</button>
+          </div>
+          <div id="clausulas-list" class="loading">Carregando cláusulas...</div>
         </div>
       </div>
 
@@ -2103,6 +2131,38 @@
           </div>
         </div>
         <button type="submit" class="btn btn-primary">Salvar Moeda</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-clausula" class="modal">
+    <div class="modal-content" style="max-width: 700px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-clausula-title">Nova Cláusula</h2>
+        <span class="close" onclick="fecharModal('modal-clausula')">&times;</span>
+      </div>
+      <form id="clausula-form">
+        <input type="hidden" id="clausula-id">
+        <input type="hidden" id="clausula-tipo">
+        
+        <div class="form-group">
+          <label>Tópico *</label>
+          <input type="text" id="clausula-topico" required placeholder="Ex: Cancelamento, Reagendamento, Overbooking">
+        </div>
+        
+        <div class="form-group">
+          <label>Texto da Cláusula *</label>
+          <textarea id="clausula-texto" required rows="8" placeholder="Descreva a cláusula aqui..." style="resize: vertical;"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" id="clausula-ativo" checked>
+            <span>Cláusula ativa</span>
+          </label>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">Salvar Cláusula</button>
       </form>
     </div>
   </div>

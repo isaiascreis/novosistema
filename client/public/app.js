@@ -2719,6 +2719,26 @@ window.verDetalhes = async function(vendaId) {
   }
 };
 
+window.editarReserva = function() {
+  if (!vendaAtualId) return;
+  alert('Função "Editar Reserva" em desenvolvimento.\n\nEm breve você poderá editar os dados principais da venda (cliente, vendedor, canal, período da viagem, etc.)');
+};
+
+window.gerarContrato = async function() {
+  if (!vendaAtualId) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}`);
+    if (!response.ok) throw new Error('Erro ao carregar venda');
+    
+    const venda = await response.json();
+    
+    alert('Função "Gerar Contrato" em desenvolvimento.\n\nEm breve você poderá gerar um contrato PDF com:\n- Dados da venda e cliente\n- Lista de serviços contratados\n- Valores e formas de pagamento\n- Termos e condições');
+  } catch (error) {
+    alert('Erro ao gerar contrato: ' + error.message);
+  }
+};
+
 window.visualizarItem = async function(itemId) {
   if (!vendaAtualId) return;
   

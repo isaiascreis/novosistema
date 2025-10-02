@@ -1306,7 +1306,11 @@
               <h1 id="titulo-detalhes-venda">Detalhes da Venda</h1>
               <p>Gerencie todas as informações da venda</p>
             </div>
-            <button class="btn btn-secondary" onclick="showPage('vendas')">← Voltar para Vendas</button>
+            <div style="display: flex; gap: 12px;">
+              <button class="btn btn-primary" onclick="editarReserva()">✏️ Editar Reserva</button>
+              <button class="btn btn-primary" onclick="gerarContrato()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">📄 Gerar Contrato</button>
+              <button class="btn btn-secondary" onclick="showPage('vendas')">← Voltar para Vendas</button>
+            </div>
           </div>
         </div>
 

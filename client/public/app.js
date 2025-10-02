@@ -117,6 +117,8 @@ async function carregarDashboard() {
     document.getElementById('total-clientes').textContent = pessoasData.length;
     document.getElementById('total-fornecedores').textContent = fornecedoresData.length;
 
+    carregarRankingVendedores();
+
     const container = document.getElementById('vendas-recentes-list');
     
     if (vendas.length === 0) {
@@ -158,6 +160,51 @@ async function carregarDashboard() {
     `;
   } catch (error) {
     console.error('Erro ao carregar dashboard:', error);
+  }
+}
+
+async function carregarRankingVendedores() {
+  try {
+    const response = await fetch(`${API_URL}/widgets/ranking-vendedores`);
+    const ranking = await response.json();
+    
+    const container = document.getElementById('ranking-vendedores-list');
+    
+    if (ranking.length === 0) {
+      container.innerHTML = '<p style="color: #a0aec0; padding: 20px; text-align: center;">Nenhuma venda no mês atual.</p>';
+      return;
+    }
+
+    const medalhas = ['🥇', '🥈', '🥉'];
+    
+    container.innerHTML = `
+      <div style="display: grid; gap: 12px;">
+        ${ranking.map((vendedor, index) => `
+          <div style="background: ${index === 0 ? 'linear-gradient(135deg, #fef5e7 0%, #fff9e6 100%)' : '#f7fafc'}; padding: 16px; border-radius: 8px; border: ${index === 0 ? '2px solid #f0b429' : '1px solid #e2e8f0'}; display: flex; align-items: center; gap: 16px;">
+            <div style="font-size: 32px; min-width: 40px; text-align: center;">
+              ${index < 3 ? medalhas[index] : `<span style="color: #a0aec0; font-size: 20px; font-weight: 600;">#${index + 1}</span>`}
+            </div>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; font-size: 16px; color: #2d3748; margin-bottom: 4px;">${vendedor.nome}</div>
+              <div style="font-size: 12px; color: #718096;">
+                ${vendedor.total_vendas} ${vendedor.total_vendas === '1' ? 'venda' : 'vendas'} no mês
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Lucro</div>
+              <div style="font-size: 18px; font-weight: 700; color: #38a169;">R$ ${parseFloat(vendedor.total_lucro).toFixed(2).replace('.', ',')}</div>
+            </div>
+            <div style="text-align: right; padding-left: 16px; border-left: 1px solid #e2e8f0;">
+              <div style="font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Valor Bruto</div>
+              <div style="font-size: 16px; font-weight: 600; color: #4299e1;">R$ ${parseFloat(vendedor.total_bruto).toFixed(2).replace('.', ',')}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar ranking de vendedores:', error);
+    document.getElementById('ranking-vendedores-list').innerHTML = '<p style="color: #e53e3e;">Erro ao carregar ranking.</p>';
   }
 }
 

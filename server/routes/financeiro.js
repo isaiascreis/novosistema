@@ -81,7 +81,7 @@ router.get('/contas-receber/:id', async (req, res) => {
 
 router.post('/contas-receber', async (req, res) => {
   try {
-    const {
+    let {
       venda_id,
       venda_item_id,
       pessoa_id,
@@ -104,6 +104,16 @@ router.post('/contas-receber', async (req, res) => {
     
     if (!data_vencimento) {
       return res.status(400).json({ error: 'Data de vencimento é obrigatória' });
+    }
+    
+    if (venda_id && !pessoa_id) {
+      const vendaResult = await db.pool.query(
+        'SELECT pagante_id FROM vendas WHERE id = $1',
+        [venda_id]
+      );
+      if (vendaResult.rows.length > 0 && vendaResult.rows[0].pagante_id) {
+        pessoa_id = vendaResult.rows[0].pagante_id;
+      }
     }
     
     const result = await db.pool.query(`
@@ -397,7 +407,7 @@ router.get('/contas-pagar/:id', async (req, res) => {
 
 router.post('/contas-pagar', async (req, res) => {
   try {
-    const {
+    let {
       venda_id,
       venda_item_id,
       fornecedor_id,
@@ -420,6 +430,16 @@ router.post('/contas-pagar', async (req, res) => {
     
     if (!data_vencimento) {
       return res.status(400).json({ error: 'Data de vencimento é obrigatória' });
+    }
+    
+    if (venda_item_id && !fornecedor_id) {
+      const itemResult = await db.pool.query(
+        'SELECT fornecedor_id FROM venda_itens WHERE id = $1',
+        [venda_item_id]
+      );
+      if (itemResult.rows.length > 0 && itemResult.rows[0].fornecedor_id) {
+        fornecedor_id = itemResult.rows[0].fornecedor_id;
+      }
     }
     
     const result = await db.pool.query(`

@@ -11,6 +11,46 @@ router.get('/', async (req, res) => {
   }
 });
 
+router.post('/', async (req, res) => {
+  try {
+    const { codigo, nome, simbolo, taxa_conversao, is_base } = req.body;
+    const result = await db.query(
+      'INSERT INTO moedas (codigo, nome, simbolo, taxa_conversao, is_base) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+      [codigo, nome, simbolo, taxa_conversao || 1, is_base || false]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.put('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { codigo, nome, simbolo, taxa_conversao, is_base } = req.body;
+    const result = await db.query(
+      'UPDATE moedas SET codigo = $1, nome = $2, simbolo = $3, taxa_conversao = $4, is_base = $5 WHERE id = $6 RETURNING *',
+      [codigo, nome, simbolo, taxa_conversao, is_base, id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Moeda não encontrada' });
+    }
+    res.json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.delete('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await db.query('DELETE FROM moedas WHERE id = $1', [id]);
+    res.json({ message: 'Moeda excluída com sucesso' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.post('/converter', async (req, res) => {
   try {
     const { valor, moeda_origem_id, moeda_destino_id } = req.body;

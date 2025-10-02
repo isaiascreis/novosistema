@@ -918,6 +918,18 @@
           <span>Plano de Contas/DRE</span>
         </div>
       </div>
+
+      <div class="nav-section">
+        <div class="nav-title">Configurações</div>
+        <div class="nav-item" onclick="showPage('canais-venda')">
+          <span class="nav-icon">📢</span>
+          <span>Canais de Venda</span>
+        </div>
+        <div class="nav-item" onclick="showPage('moedas')">
+          <span class="nav-icon">💱</span>
+          <span>Moedas</span>
+        </div>
+      </div>
     </aside>
 
     <main class="main-content">
@@ -1331,6 +1343,36 @@
             </div>
             <div id="contas-pagar-list" class="loading">Carregando contas...</div>
           </div>
+        </div>
+      </div>
+
+      <div id="canais-venda-page" class="page-hidden">
+        <div class="header">
+          <h1>📢 Canais de Venda</h1>
+          <p>Gerencie os canais de origem das vendas</p>
+        </div>
+
+        <div class="content-card">
+          <div class="card-header">
+            <h2 class="card-title">Canais Cadastrados</h2>
+            <button class="btn btn-primary btn-sm" onclick="mostrarFormCanal()">+ Novo Canal</button>
+          </div>
+          <div id="canais-list" class="loading">Carregando canais...</div>
+        </div>
+      </div>
+
+      <div id="moedas-page" class="page-hidden">
+        <div class="header">
+          <h1>💱 Moedas</h1>
+          <p>Gerencie as moedas e taxas de conversão</p>
+        </div>
+
+        <div class="content-card">
+          <div class="card-header">
+            <h2 class="card-title">Moedas Cadastradas</h2>
+            <button class="btn btn-primary btn-sm" onclick="mostrarFormMoeda()">+ Nova Moeda</button>
+          </div>
+          <div id="moedas-list" class="loading">Carregando moedas...</div>
         </div>
       </div>
 
@@ -1787,6 +1829,72 @@
       </div>
       <div class="modal-footer">
       </div>
+    </div>
+  </div>
+
+  <div id="modal-canal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-canal-title">Novo Canal de Venda</h2>
+        <span class="close" onclick="fecharModal('modal-canal')">&times;</span>
+      </div>
+      <form id="canal-form">
+        <input type="hidden" id="canal-id">
+        <div class="form-group">
+          <label>Nome do Canal *</label>
+          <input type="text" id="canal-nome" required placeholder="Ex: WhatsApp, Loja Física">
+        </div>
+        <div class="form-group">
+          <label>Tipo</label>
+          <select id="canal-tipo">
+            <option value="digital">Digital</option>
+            <option value="presencial">Presencial</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Salvar Canal</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-moeda" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-moeda-title">Nova Moeda</h2>
+        <span class="close" onclick="fecharModal('modal-moeda')">&times;</span>
+      </div>
+      <form id="moeda-form">
+        <input type="hidden" id="moeda-id">
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Código *</label>
+            <input type="text" id="moeda-codigo" required placeholder="Ex: USD, EUR" maxlength="3">
+          </div>
+          <div class="form-group">
+            <label>Símbolo *</label>
+            <input type="text" id="moeda-simbolo" required placeholder="Ex: $, €">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Nome *</label>
+          <input type="text" id="moeda-nome" required placeholder="Ex: Dólar Americano">
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Taxa de Conversão *</label>
+            <input type="number" id="moeda-taxa" required step="0.01" placeholder="Ex: 5.00">
+            <small style="color: #718096;">1 unidade desta moeda = X reais</small>
+          </div>
+          <div class="form-group">
+            <label>Moeda Base</label>
+            <select id="moeda-base">
+              <option value="false">Não</option>
+              <option value="true">Sim</option>
+            </select>
+            <small style="color: #718096;">Moeda padrão do sistema</small>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Salvar Moeda</button>
+      </form>
     </div>
   </div>
 

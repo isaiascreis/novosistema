@@ -34,7 +34,7 @@ let itemAdicionandoAVenda = false;
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas', 'contas-receber-pagar'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas', 'contas-receber-pagar', 'canais-venda', 'moedas'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -70,6 +70,10 @@ window.showPage = function(pageName) {
     carregarCategorias();
   } else if (pageName === 'contas-receber-pagar') {
     carregarContasReceber();
+  } else if (pageName === 'canais-venda') {
+    carregarCanaisVenda();
+  } else if (pageName === 'moedas') {
+    carregarMoedas();
   } else if (pageName === 'nova-venda') {
     carregarDadosFormulario();
     itensVenda = [];
@@ -4846,3 +4850,235 @@ window.fecharModalGenerica = function() {
     modal.style.display = 'none';
   }
 };
+
+async function carregarCanaisVenda() {
+  try {
+    const response = await fetch(`${API_URL}/canais`);
+    const canais = await response.json();
+    
+    const container = document.getElementById('canais-list');
+    
+    if (canais.length === 0) {
+      container.innerHTML = '<p style="color: #718096; text-align: center; padding: 40px;">Nenhum canal cadastrado.</p>';
+      return;
+    }
+    
+    container.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Tipo</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${canais.map(canal => `
+            <tr>
+              <td><strong>${canal.nome}</strong></td>
+              <td><span class="status-badge ${canal.tipo === 'digital' ? 'status-cotacao' : 'status-confirmada'}">${canal.tipo === 'digital' ? '💻 Digital' : '🏢 Presencial'}</span></td>
+              <td>
+                <button class="btn btn-sm btn-secondary" onclick="editarCanal(${canal.id})">Editar</button>
+                <button class="btn btn-sm btn-danger" onclick="excluirCanal(${canal.id})">Excluir</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar canais:', error);
+  }
+}
+
+window.mostrarFormCanal = function() {
+  document.getElementById('canal-form').reset();
+  document.getElementById('canal-id').value = '';
+  document.getElementById('modal-canal-title').textContent = 'Novo Canal de Venda';
+  abrirModal('modal-canal');
+};
+
+window.editarCanal = async function(id) {
+  try {
+    const response = await fetch(`${API_URL}/canais`);
+    const canais = await response.json();
+    const canal = canais.find(c => c.id === id);
+    
+    if (!canal) return;
+    
+    document.getElementById('canal-id').value = canal.id;
+    document.getElementById('canal-nome').value = canal.nome;
+    document.getElementById('canal-tipo').value = canal.tipo;
+    document.getElementById('modal-canal-title').textContent = 'Editar Canal de Venda';
+    abrirModal('modal-canal');
+  } catch (error) {
+    console.error('Erro ao carregar canal:', error);
+  }
+};
+
+window.excluirCanal = async function(id) {
+  if (!confirm('Deseja realmente excluir este canal?')) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/canais/${id}`, { method: 'DELETE' });
+    if (response.ok) {
+      alert('Canal excluído com sucesso!');
+      carregarCanaisVenda();
+      carregarDadosFormulario();
+    }
+  } catch (error) {
+    console.error('Erro ao excluir canal:', error);
+  }
+};
+
+document.getElementById('canal-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const id = document.getElementById('canal-id').value;
+  const canalData = {
+    nome: document.getElementById('canal-nome').value,
+    tipo: document.getElementById('canal-tipo').value
+  };
+  
+  try {
+    const url = id ? `${API_URL}/canais/${id}` : `${API_URL}/canais`;
+    const method = id ? 'PUT' : 'POST';
+    
+    const response = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(canalData)
+    });
+    
+    if (response.ok) {
+      alert(id ? 'Canal atualizado!' : 'Canal cadastrado!');
+      fecharModal('modal-canal');
+      carregarCanaisVenda();
+      carregarDadosFormulario();
+    }
+  } catch (error) {
+    console.error('Erro ao salvar canal:', error);
+  }
+});
+
+async function carregarMoedas() {
+  try {
+    const response = await fetch(`${API_URL}/moedas`);
+    const moedas = await response.json();
+    
+    const container = document.getElementById('moedas-list');
+    
+    if (moedas.length === 0) {
+      container.innerHTML = '<p style="color: #718096; text-align: center; padding: 40px;">Nenhuma moeda cadastrada.</p>';
+      return;
+    }
+    
+    container.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Nome</th>
+            <th>Símbolo</th>
+            <th>Taxa Conversão</th>
+            <th>Moeda Base</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${moedas.map(moeda => `
+            <tr>
+              <td><strong>${moeda.codigo}</strong></td>
+              <td>${moeda.nome}</td>
+              <td><span style="font-size: 18px;">${moeda.simbolo}</span></td>
+              <td>R$ ${parseFloat(moeda.taxa_conversao).toFixed(2)}</td>
+              <td>${moeda.is_base ? '<span class="status-badge status-confirmada">✓ Base</span>' : '-'}</td>
+              <td>
+                <button class="btn btn-sm btn-secondary" onclick="editarMoeda(${moeda.id})">Editar</button>
+                ${!moeda.is_base ? `<button class="btn btn-sm btn-danger" onclick="excluirMoeda(${moeda.id})">Excluir</button>` : ''}
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar moedas:', error);
+  }
+}
+
+window.mostrarFormMoeda = function() {
+  document.getElementById('moeda-form').reset();
+  document.getElementById('moeda-id').value = '';
+  document.getElementById('modal-moeda-title').textContent = 'Nova Moeda';
+  abrirModal('modal-moeda');
+};
+
+window.editarMoeda = async function(id) {
+  try {
+    const response = await fetch(`${API_URL}/moedas`);
+    const moedas = await response.json();
+    const moeda = moedas.find(m => m.id === id);
+    
+    if (!moeda) return;
+    
+    document.getElementById('moeda-id').value = moeda.id;
+    document.getElementById('moeda-codigo').value = moeda.codigo;
+    document.getElementById('moeda-nome').value = moeda.nome;
+    document.getElementById('moeda-simbolo').value = moeda.simbolo;
+    document.getElementById('moeda-taxa').value = moeda.taxa_conversao;
+    document.getElementById('moeda-base').value = moeda.is_base.toString();
+    document.getElementById('modal-moeda-title').textContent = 'Editar Moeda';
+    abrirModal('modal-moeda');
+  } catch (error) {
+    console.error('Erro ao carregar moeda:', error);
+  }
+};
+
+window.excluirMoeda = async function(id) {
+  if (!confirm('Deseja realmente excluir esta moeda?')) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/moedas/${id}`, { method: 'DELETE' });
+    if (response.ok) {
+      alert('Moeda excluída com sucesso!');
+      carregarMoedas();
+      carregarDadosFormulario();
+    }
+  } catch (error) {
+    console.error('Erro ao excluir moeda:', error);
+  }
+};
+
+document.getElementById('moeda-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const id = document.getElementById('moeda-id').value;
+  const moedaData = {
+    codigo: document.getElementById('moeda-codigo').value.toUpperCase(),
+    nome: document.getElementById('moeda-nome').value,
+    simbolo: document.getElementById('moeda-simbolo').value,
+    taxa_conversao: parseFloat(document.getElementById('moeda-taxa').value),
+    is_base: document.getElementById('moeda-base').value === 'true'
+  };
+  
+  try {
+    const url = id ? `${API_URL}/moedas/${id}` : `${API_URL}/moedas`;
+    const method = id ? 'PUT' : 'POST';
+    
+    const response = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(moedaData)
+    });
+    
+    if (response.ok) {
+      alert(id ? 'Moeda atualizada!' : 'Moeda cadastrada!');
+      fecharModal('modal-moeda');
+      carregarMoedas();
+      carregarDadosFormulario();
+    }
+  } catch (error) {
+    console.error('Erro ao salvar moeda:', error);
+  }
+});

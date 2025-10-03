@@ -1,5 +1,54 @@
 const API_URL = '/api';
 
+let usuarioLogado = null;
+
+async function verificarAutenticacao() {
+  try {
+    const response = await fetch('/api/auth/me', {
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      window.location.href = '/login.html';
+      return false;
+    }
+
+    usuarioLogado = await response.json();
+    atualizarInfoUsuario();
+    return true;
+  } catch (error) {
+    console.error('Erro ao verificar autenticação:', error);
+    window.location.href = '/login.html';
+    return false;
+  }
+}
+
+function atualizarInfoUsuario() {
+  const usuarioNomeEl = document.getElementById('usuarioNome');
+  const usuarioCargoEl = document.getElementById('usuarioCargo');
+  
+  if (usuarioNomeEl && usuarioLogado) {
+    usuarioNomeEl.textContent = usuarioLogado.nome;
+  }
+  
+  if (usuarioCargoEl && usuarioLogado) {
+    usuarioCargoEl.textContent = usuarioLogado.cargo || 'Usuário';
+  }
+}
+
+async function logout() {
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'include'
+    });
+    window.location.href = '/login.html';
+  } catch (error) {
+    console.error('Erro ao fazer logout:', error);
+    window.location.href = '/login.html';
+  }
+}
+
 const TIPO_SERVICO_MAP = {
   'Aéreo': 'aereo',
   'Hotel': 'hotel',
@@ -6324,3 +6373,7 @@ window.excluirAnexo = async function(anexoId) {
     alert('Erro ao excluir anexo: ' + error.message);
   }
 };
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await verificarAutenticacao();
+});

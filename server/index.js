@@ -1,13 +1,36 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const session = require('express-session');
+const pgSession = require('connect-pg-simple')(session);
+const pool = require('./db');
 require('dotenv').config();
 
 const app = express();
 const PORT = 5000;
 
-app.use(cors());
+app.use(cors({
+  origin: true,
+  credentials: true
+}));
 app.use(express.json());
+
+app.use(session({
+  store: new pgSession({
+    pool: pool,
+    tableName: 'session',
+    createTableIfMissing: true
+  }),
+  secret: process.env.SESSION_SECRET || 'mondial-turismo-secret-key-change-in-production',
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    maxAge: 24 * 60 * 60 * 1000,
+    httpOnly: true,
+    secure: false,
+    sameSite: 'lax'
+  }
+}));
 
 app.use((req, res, next) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -18,6 +41,7 @@ app.use((req, res, next) => {
 
 app.use(express.static(path.join(__dirname, '../client/public')));
 
+const authRoutes = require('./routes/auth');
 const pessoasRoutes = require('./routes/pessoas');
 const vendasRoutes = require('./routes/vendas');
 const fornecedoresRoutes = require('./routes/fornecedores');
@@ -34,6 +58,7 @@ const widgetsRoutes = require('./routes/widgets');
 const clausulasRoutes = require('./routes/clausulas');
 const anexosRoutes = require('./routes/anexos');
 
+app.use('/api/auth', authRoutes);
 app.use('/api/pessoas', pessoasRoutes);
 app.use('/api/vendas', vendasRoutes);
 app.use('/api/fornecedores', fornecedoresRoutes);

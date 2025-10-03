@@ -24,7 +24,13 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const venda = await db.query(`
-      SELECT v.*, p.nome as pagante_nome, p.email as pagante_email, p.data_nascimento as pagante_data_nascimento,
+      SELECT v.*, 
+        p.nome as pagante_nome, 
+        p.cpf_cnpj as pagante_cpf_cnpj, 
+        p.email as pagante_email, 
+        p.telefone as pagante_telefone,
+        p.endereco as pagante_endereco,
+        p.data_nascimento as pagante_data_nascimento,
         vend.nome as vendedor_nome, cv.nome as canal_nome, m.codigo as moeda_codigo, m.simbolo as moeda_simbolo
       FROM vendas v
       LEFT JOIN pessoas p ON v.pagante_id = p.id

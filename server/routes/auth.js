@@ -2,7 +2,9 @@ const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const pool = require('../db');
+const crypto = require('crypto');
 const { normalizarCPF, hashSenha, verificarSenha, validarForcaSenha } = require('../utils/auth');
+const { gerarAccessToken, gerarRefreshToken, verificarAccessToken, verificarRefreshToken } = require('../utils/jwt');
 
 const MAX_TENTATIVAS = 5;
 const TEMPO_BLOQUEIO_MINUTOS = 30;
@@ -251,6 +253,192 @@ router.post('/change-password', [
 
   } catch (error) {
     console.error('Erro ao alterar senha:', error);
+    res.status(500).json({ error: 'Erro interno do servidor' });
+  }
+});
+
+router.post('/token', [
+  body('cpf').notEmpty().withMessage('CPF é obrigatório'),
+  body('senha').notEmpty().withMessage('Senha é obrigatória')
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
+  const { cpf, senha } = req.body;
+  const cpfNormalizado = normalizarCPF(cpf);
+
+  try {
+    const result = await pool.query(
+      'SELECT * FROM usuarios WHERE cpf = $1 AND ativo = true',
+      [cpfNormalizado]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(401).json({ error: 'CPF ou senha incorretos' });
+    }
+
+    const usuario = result.rows[0];
+
+    if (usuario.bloqueado_at) {
+      const tempoBloqueio = new Date(usuario.bloqueado_at);
+      tempoBloqueio.setMinutes(tempoBloqueio.getMinutes() + TEMPO_BLOQUEIO_MINUTOS);
+      
+      if (new Date() < tempoBloqueio) {
+        return res.status(403).json({ 
+          error: 'Usuário bloqueado devido a múltiplas tentativas incorretas. Tente novamente mais tarde.' 
+        });
+      } else {
+        await pool.query(
+          'UPDATE usuarios SET bloqueado_at = NULL, tentativas_login = 0 WHERE id = $1',
+          [usuario.id]
+        );
+      }
+    }
+
+    if (!usuario.senha_hash) {
+      return res.status(403).json({ 
+        error: 'Primeiro acesso detectado. Por favor, defina sua senha.',
+        primeiro_acesso: true,
+        usuario_id: usuario.id
+      });
+    }
+
+    const senhaValida = await verificarSenha(senha, usuario.senha_hash);
+
+    if (!senhaValida) {
+      const novasTentativas = (usuario.tentativas_login || 0) + 1;
+      
+      if (novasTentativas >= MAX_TENTATIVAS) {
+        await pool.query(
+          'UPDATE usuarios SET tentativas_login = $1, bloqueado_at = NOW() WHERE id = $2',
+          [novasTentativas, usuario.id]
+        );
+        return res.status(403).json({ 
+          error: 'Usuário bloqueado devido a múltiplas tentativas incorretas. Contate o administrador.' 
+        });
+      } else {
+        await pool.query(
+          'UPDATE usuarios SET tentativas_login = $1 WHERE id = $2',
+          [novasTentativas, usuario.id]
+        );
+        return res.status(401).json({ 
+          error: 'CPF ou senha incorretos',
+          tentativas_restantes: MAX_TENTATIVAS - novasTentativas
+        });
+      }
+    }
+
+    await pool.query(
+      'UPDATE usuarios SET ultimo_login_at = NOW(), tentativas_login = 0 WHERE id = $1',
+      [usuario.id]
+    );
+
+    const accessToken = gerarAccessToken(usuario);
+    const refreshToken = gerarRefreshToken(usuario);
+
+    res.json({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+      token_type: 'Bearer',
+      expires_in: 900,
+      usuario: {
+        id: usuario.id,
+        nome: usuario.nome,
+        email: usuario.email,
+        cargo: usuario.cargo
+      }
+    });
+
+  } catch (error) {
+    console.error('Erro no login via token:', error);
+    res.status(500).json({ error: 'Erro interno do servidor' });
+  }
+});
+
+router.post('/token/refresh', [
+  body('refresh_token').notEmpty().withMessage('Refresh token é obrigatório')
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
+  const { refresh_token } = req.body;
+
+  try {
+    const tokenHash = crypto.createHash('sha256').update(refresh_token).digest('hex');
+    
+    const revogado = await pool.query(
+      'SELECT * FROM refresh_tokens_revogados WHERE token_hash = $1',
+      [tokenHash]
+    );
+
+    if (revogado.rows.length > 0) {
+      return res.status(401).json({ error: 'Token revogado' });
+    }
+
+    const decoded = verificarRefreshToken(refresh_token);
+
+    const result = await pool.query(
+      'SELECT * FROM usuarios WHERE id = $1 AND ativo = true',
+      [decoded.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(401).json({ error: 'Usuário não encontrado' });
+    }
+
+    const usuario = result.rows[0];
+
+    const accessToken = gerarAccessToken(usuario);
+    const novoRefreshToken = gerarRefreshToken(usuario);
+
+    await pool.query(
+      'INSERT INTO refresh_tokens_revogados (token_hash, usuario_id) VALUES ($1, $2)',
+      [tokenHash, usuario.id]
+    );
+
+    res.json({
+      access_token: accessToken,
+      refresh_token: novoRefreshToken,
+      token_type: 'Bearer',
+      expires_in: 900
+    });
+
+  } catch (error) {
+    console.error('Erro ao renovar token:', error);
+    if (error.message.includes('Token inválido')) {
+      return res.status(401).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Erro interno do servidor' });
+  }
+});
+
+router.post('/token/revoke', [
+  body('refresh_token').notEmpty().withMessage('Refresh token é obrigatório')
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
+  const { refresh_token } = req.body;
+
+  try {
+    const decoded = verificarRefreshToken(refresh_token);
+    const tokenHash = crypto.createHash('sha256').update(refresh_token).digest('hex');
+
+    await pool.query(
+      'INSERT INTO refresh_tokens_revogados (token_hash, usuario_id) VALUES ($1, $2) ON CONFLICT (token_hash) DO NOTHING',
+      [tokenHash, decoded.id]
+    );
+
+    res.json({ message: 'Token revogado com sucesso' });
+
+  } catch (error) {
+    console.error('Erro ao revogar token:', error);
     res.status(500).json({ error: 'Erro interno do servidor' });
   }
 });

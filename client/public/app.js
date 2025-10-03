@@ -2821,17 +2821,18 @@ function atualizarPreviewContrato() {
   let html = `<style>
     @media print {
       body { background: white !important; }
-      #modal-contrato { display: none !important; }
       body * { visibility: hidden; }
       #preview-contrato, #preview-contrato * { visibility: visible; }
       #preview-contrato { 
-        position: absolute; 
+        position: fixed !important;
         left: 0; 
         top: 0;
         width: 210mm;
         background: white !important;
-        box-shadow: none;
+        box-shadow: none !important;
         padding: 20mm;
+        margin: 0 !important;
+        z-index: 99999 !important;
       }
     }
     .contrato-secao { margin-bottom: 24px; page-break-inside: avoid; background: white; }

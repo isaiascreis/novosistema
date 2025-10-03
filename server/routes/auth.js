@@ -138,6 +138,7 @@ router.get('/me', async (req, res) => {
 
 router.post('/first-access', [
   body('usuario_id').isInt().withMessage('ID do usuário inválido'),
+  body('cpf').notEmpty().withMessage('CPF é obrigatório'),
   body('senha').notEmpty().withMessage('Senha é obrigatória'),
   body('confirmar_senha').notEmpty().withMessage('Confirmação de senha é obrigatória')
 ], async (req, res) => {
@@ -146,7 +147,8 @@ router.post('/first-access', [
     return res.status(400).json({ errors: errors.array() });
   }
 
-  const { usuario_id, senha, confirmar_senha } = req.body;
+  const { usuario_id, cpf, senha, confirmar_senha } = req.body;
+  const cpfNormalizado = normalizarCPF(cpf);
 
   if (senha !== confirmar_senha) {
     return res.status(400).json({ error: 'As senhas não conferem' });
@@ -168,6 +170,12 @@ router.post('/first-access', [
     }
 
     const usuario = result.rows[0];
+
+    if (usuario.cpf !== cpfNormalizado) {
+      return res.status(403).json({ 
+        error: 'CPF não corresponde ao usuário informado.' 
+      });
+    }
 
     if (usuario.senha_hash) {
       return res.status(403).json({ 

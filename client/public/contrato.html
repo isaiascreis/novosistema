@@ -55,12 +55,12 @@
     }
 
     .btn-print {
-      background: #7c3aed;
+      background: #C41E3A;
       color: white;
     }
 
     .btn-print:hover {
-      background: #6d28d9;
+      background: #8B0000;
     }
 
     .btn-pdf {
@@ -95,7 +95,7 @@
       align-items: center;
       margin-bottom: 30px;
       padding-bottom: 20px;
-      border-bottom: 3px solid #7c3aed;
+      border-bottom: 3px solid #C41E3A;
     }
 
     .logo {
@@ -108,7 +108,7 @@
 
     .header-info h1 {
       font-size: 24px;
-      color: #7c3aed;
+      color: #C41E3A;
       margin-bottom: 5px;
     }
 
@@ -124,10 +124,10 @@
     .section-title {
       font-size: 16px;
       font-weight: bold;
-      color: #7c3aed;
+      color: #C41E3A;
       margin-bottom: 10px;
       padding-bottom: 5px;
-      border-bottom: 2px solid #e9d5ff;
+      border-bottom: 2px solid #ffdddd;
     }
 
     .info-grid {
@@ -174,14 +174,111 @@
       color: #6b7280;
     }
 
+    .boarding-pass {
+      background: #f5f5f5;
+      border: 2px solid #C41E3A;
+      border-radius: 12px;
+      padding: 0;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .boarding-pass-header {
+      background: #C41E3A;
+      color: white;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+    }
+
+    .boarding-pass-content {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .boarding-passengers {
+      font-size: 11px;
+    }
+
+    .boarding-passengers-label {
+      color: #666;
+      text-transform: uppercase;
+      font-size: 9px;
+      margin-bottom: 5px;
+    }
+
+    .boarding-passenger-name {
+      font-weight: bold;
+      color: #000;
+      font-size: 12px;
+      margin: 2px 0;
+    }
+
+    .boarding-route {
+      text-align: center;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .boarding-airport {
+      font-size: 28px;
+      font-weight: bold;
+      color: #8B0000;
+    }
+
+    .boarding-plane {
+      font-size: 24px;
+      color: #000;
+    }
+
+    .boarding-info {
+      text-align: right;
+    }
+
+    .boarding-info-item {
+      margin-bottom: 12px;
+    }
+
+    .boarding-info-label {
+      font-size: 9px;
+      color: #666;
+      text-transform: uppercase;
+      display: block;
+    }
+
+    .boarding-info-value {
+      font-size: 13px;
+      font-weight: bold;
+      color: #000;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .boarding-info-value.highlight {
+      color: #C41E3A;
+      font-size: 14px;
+    }
+
+    .boarding-details {
+      padding: 0 20px 15px;
+      font-size: 11px;
+      color: #666;
+    }
+
     .clausulas-grupo {
       margin-bottom: 15px;
     }
 
     .clausulas-grupo h4 {
       font-size: 14px;
-      color: #7c3aed;
+      color: #C41E3A;
       margin-bottom: 8px;
+      font-weight: bold;
     }
 
     .clausula-item {
@@ -189,6 +286,14 @@
       color: #374151;
       margin-bottom: 8px;
       line-height: 1.5;
+    }
+
+    .valor-total {
+      text-align: right;
+      font-weight: bold;
+      margin-top: 15px;
+      font-size: 14px;
+      color: #C41E3A;
     }
 
     .assinaturas {
@@ -237,13 +342,13 @@
 <body>
   <div class="toolbar">
     <button class="btn-print" onclick="window.print()">
-      <span>🖨️</span> Imprimir
+      🖨️ Imprimir
     </button>
     <button class="btn-pdf" onclick="baixarPDF()">
-      <span>📄</span> Baixar PDF
+      📄 Baixar PDF
     </button>
     <button class="btn-close" onclick="window.close()">
-      <span>✖️</span> Fechar
+      ✖️ Fechar
     </button>
   </div>
 
@@ -252,7 +357,7 @@
 
   <div id="contrato" class="container" style="display: none;">
     <div class="header">
-      <img src="/assets/logo-mondial.png" alt="Mondial Turismo" class="logo">
+      <img src="/logo-mondial.png" alt="Mondial Turismo" class="logo" onerror="this.style.display='none'">
       <div class="header-info">
         <h1>CONTRATO DE VIAGEM</h1>
         <p id="numero-contrato"></p>
@@ -302,19 +407,9 @@
 
     <div class="section">
       <div class="section-title">SERVIÇOS CONTRATADOS</div>
-      <table id="tabela-itens">
-        <thead>
-          <tr>
-            <th>Descrição</th>
-            <th>Fornecedor</th>
-            <th>Valor</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-      <div style="text-align: right; font-weight: bold; margin-top: 10px;">
-        <span>VALOR TOTAL: </span>
-        <span id="valor-total"></span>
+      <div id="itens-content"></div>
+      <div class="valor-total">
+        VALOR TOTAL: <span id="valor-total"></span>
       </div>
     </div>
 
@@ -390,20 +485,33 @@
         tbodyPassageiros.appendChild(tr);
       });
 
-      const tbodyItens = document.querySelector('#tabela-itens tbody');
-      tbodyItens.innerHTML = '';
+      const itensContent = document.getElementById('itens-content');
+      itensContent.innerHTML = '';
       let valorTotal = 0;
+      
       itens.forEach(item => {
-        const tr = document.createElement('tr');
-        const valor = parseFloat(item.valor_venda) || 0;
+        const valor = parseFloat(item.total_venda) || parseFloat(item.preco_venda_unitario) || parseFloat(item.valor_venda) || 0;
         valorTotal += valor;
-        tr.innerHTML = `
-          <td>${item.descricao}</td>
-          <td>${item.fornecedor_nome || '-'}</td>
-          <td>R$ ${valor.toFixed(2)}</td>
-        `;
-        tbodyItens.appendChild(tr);
+        
+        const isAereo = item.tipo_servico && (
+          item.tipo_servico.toLowerCase().includes('aéreo') || 
+          item.tipo_servico.toLowerCase().includes('aereo') ||
+          item.tipo_servico.toLowerCase().includes('voo') ||
+          item.tipo_servico.toLowerCase().includes('passagem')
+        );
+        
+        if (isAereo) {
+          const boardingPass = criarCartaoEmbarque(item, passageiros, valor);
+          itensContent.appendChild(boardingPass);
+        } else {
+          const itemDiv = document.createElement('div');
+          itemDiv.style.marginBottom = '8px';
+          itemDiv.style.fontSize = '13px';
+          itemDiv.innerHTML = `• <strong>${item.tipo_servico}:</strong> ${item.descricao || '-'} - ${item.fornecedor_nome || '-'} - <strong>R$ ${valor.toFixed(2)}</strong>`;
+          itensContent.appendChild(itemDiv);
+        }
       });
+      
       document.getElementById('valor-total').textContent = `R$ ${valorTotal.toFixed(2)}`;
 
       const clausulasContent = document.getElementById('clausulas-content');
@@ -428,7 +536,7 @@
         items.forEach(c => {
           const item = document.createElement('div');
           item.className = 'clausula-item';
-          item.textContent = c.texto;
+          item.textContent = '• ' + c.texto;
           grupo.appendChild(item);
         });
 
@@ -437,6 +545,82 @@
 
       document.getElementById('loading').style.display = 'none';
       document.getElementById('contrato').style.display = 'block';
+    }
+
+    function criarCartaoEmbarque(item, todosPassageiros, valor) {
+      const campos = item.campos_especificos || {};
+      const origem = campos.origem || 'N/A';
+      const destino = campos.destino || 'N/A';
+      const dataPartida = campos.data_partida || campos.data_ida;
+      const horario = campos.horario || (dataPartida ? new Date(dataPartida).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'N/A');
+      const localizador = campos.localizador || campos.codigo_localizador || 'N/A';
+      const voo = campos.numero_voo || campos.voo || '-';
+      
+      const passageirosVinculados = item.passageiros_vinculados || [];
+      let passageirosList = todosPassageiros.filter(p => passageirosVinculados.includes(p.id));
+      
+      if (passageirosList.length === 0 && todosPassageiros.length > 0) {
+        passageirosList = todosPassageiros.slice(0, 3);
+      }
+      
+      const boardingPass = document.createElement('div');
+      boardingPass.className = 'boarding-pass';
+      
+      const header = document.createElement('div');
+      header.className = 'boarding-pass-header';
+      header.textContent = 'BOARDING PASS - CARTÃO DE EMBARQUE';
+      
+      const content = document.createElement('div');
+      content.className = 'boarding-pass-content';
+      
+      const passengersDiv = document.createElement('div');
+      passengersDiv.className = 'boarding-passengers';
+      passengersDiv.innerHTML = `
+        <div class="boarding-passengers-label">PASSAGEIRO(S)</div>
+        ${passageirosList.slice(0, 3).map(p => `
+          <div class="boarding-passenger-name">${p.nome.toUpperCase()}</div>
+        `).join('')}
+        ${passageirosList.length > 3 ? `<div style="font-size:10px; margin-top:5px;">+${passageirosList.length - 3} passageiro(s)</div>` : ''}
+      `;
+      
+      const routeDiv = document.createElement('div');
+      routeDiv.className = 'boarding-route';
+      routeDiv.innerHTML = `
+        <div class="boarding-airport">${origem}</div>
+        <div class="boarding-plane">✈</div>
+        <div class="boarding-airport">${destino}</div>
+      `;
+      
+      const infoDiv = document.createElement('div');
+      infoDiv.className = 'boarding-info';
+      infoDiv.innerHTML = `
+        <div class="boarding-info-item">
+          <span class="boarding-info-label">VOO</span>
+          <span class="boarding-info-value">${voo}</span>
+        </div>
+        <div class="boarding-info-item">
+          <span class="boarding-info-label">HORÁRIO</span>
+          <span class="boarding-info-value highlight">${horario}</span>
+        </div>
+        <div class="boarding-info-item">
+          <span class="boarding-info-label">LOCALIZADOR</span>
+          <span class="boarding-info-value">${localizador}</span>
+        </div>
+      `;
+      
+      content.appendChild(passengersDiv);
+      content.appendChild(routeDiv);
+      content.appendChild(infoDiv);
+      
+      const details = document.createElement('div');
+      details.className = 'boarding-details';
+      details.textContent = `${item.descricao || 'Passagem aérea'} - ${item.fornecedor_nome || 'Cia Aérea'} - R$ ${valor.toFixed(2)}`;
+      
+      boardingPass.appendChild(header);
+      boardingPass.appendChild(content);
+      boardingPass.appendChild(details);
+      
+      return boardingPass;
     }
 
     function formatarData(data) {

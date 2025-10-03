@@ -53,6 +53,10 @@ app.get('/api/health', (req, res) => {
 });
 
 app.get('*', (req, res) => {
+  if (req.path.endsWith('.html') && req.path !== '/') {
+    const filePath = req.path.startsWith('/') ? req.path.slice(1) : req.path;
+    return res.sendFile(path.join(__dirname, '../client/public', filePath));
+  }
   res.sendFile(path.join(__dirname, '../client/public/index.html'));
 });
 

@@ -1365,4 +1365,240 @@ router.delete('/comissoes/:id', async (req, res) => {
   }
 });
 
+router.get('/:id/contrato', async (req, res) => {
+  try {
+    const venda = await db.query(`
+      SELECT v.*, 
+        p.nome as pagante_nome, 
+        p.cpf_cnpj as pagante_cpf_cnpj, 
+        p.email as pagante_email, 
+        p.telefone as pagante_telefone,
+        p.endereco as pagante_endereco,
+        p.data_nascimento as pagante_data_nascimento,
+        vend.nome as vendedor_nome
+      FROM vendas v
+      LEFT JOIN pessoas p ON v.pagante_id = p.id
+      LEFT JOIN usuarios vend ON v.vendedor_id = vend.id
+      WHERE v.id = $1
+    `, [req.params.id]);
+
+    if (venda.rows.length === 0) {
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+
+    const itens = await db.query(`
+      SELECT vi.*, f.nome as fornecedor_nome
+      FROM venda_itens vi
+      LEFT JOIN fornecedores f ON vi.fornecedor_id = f.id
+      WHERE vi.venda_id = $1
+    `, [req.params.id]);
+
+    const passageiros = await db.query(`
+      SELECT p.*, vp.papel
+      FROM pessoas p
+      INNER JOIN venda_pessoas vp ON p.id = vp.pessoa_id
+      WHERE vp.venda_id = $1 AND vp.papel IN ('passageiro', 'pagante_passageiro')
+    `, [req.params.id]);
+
+    const passageirosComDocumento = passageiros.rows.map(p => {
+      let documento_tipo = null;
+      let documento_numero = null;
+      
+      if (p.passaporte_numero) {
+        documento_tipo = 'Passaporte';
+        documento_numero = p.passaporte_numero;
+      } else if (p.rg) {
+        documento_tipo = 'RG';
+        documento_numero = p.rg;
+      } else if (p.cpf_cnpj) {
+        documento_tipo = p.cpf_cnpj.length > 14 ? 'CNPJ' : 'CPF';
+        documento_numero = p.cpf_cnpj;
+      }
+      
+      return {
+        ...p,
+        documento_tipo,
+        documento_numero
+      };
+    });
+
+    const clausulas = await db.query(`
+      SELECT * FROM clausulas 
+      WHERE tipo_documento = 'contrato' AND ativo = true
+      ORDER BY topico, id
+    `);
+
+    res.json({
+      venda: venda.rows[0],
+      itens: itens.rows,
+      passageiros: passageirosComDocumento,
+      clausulas: clausulas.rows
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/:id/contrato/pdf', async (req, res) => {
+  try {
+    const PDFDocument = require('pdfkit');
+    const path = require('path');
+    
+    const venda = await db.query(`
+      SELECT v.*, 
+        p.nome as pagante_nome, 
+        p.cpf_cnpj as pagante_cpf_cnpj, 
+        p.email as pagante_email, 
+        p.telefone as pagante_telefone,
+        p.endereco as pagante_endereco,
+        p.data_nascimento as pagante_data_nascimento,
+        vend.nome as vendedor_nome
+      FROM vendas v
+      LEFT JOIN pessoas p ON v.pagante_id = p.id
+      LEFT JOIN usuarios vend ON v.vendedor_id = vend.id
+      WHERE v.id = $1
+    `, [req.params.id]);
+
+    if (venda.rows.length === 0) {
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+
+    const itens = await db.query(`
+      SELECT vi.*, f.nome as fornecedor_nome
+      FROM venda_itens vi
+      LEFT JOIN fornecedores f ON vi.fornecedor_id = f.id
+      WHERE vi.venda_id = $1
+    `, [req.params.id]);
+
+    const passageiros = await db.query(`
+      SELECT p.*, vp.papel
+      FROM pessoas p
+      INNER JOIN venda_pessoas vp ON p.id = vp.pessoa_id
+      WHERE vp.venda_id = $1 AND vp.papel IN ('passageiro', 'pagante_passageiro')
+    `, [req.params.id]);
+
+    const passageirosComDocumento = passageiros.rows.map(p => {
+      let documento_tipo = null;
+      let documento_numero = null;
+      
+      if (p.passaporte_numero) {
+        documento_tipo = 'Passaporte';
+        documento_numero = p.passaporte_numero;
+      } else if (p.rg) {
+        documento_tipo = 'RG';
+        documento_numero = p.rg;
+      } else if (p.cpf_cnpj) {
+        documento_tipo = p.cpf_cnpj.length > 14 ? 'CNPJ' : 'CPF';
+        documento_numero = p.cpf_cnpj;
+      }
+      
+      return {
+        ...p,
+        documento_tipo,
+        documento_numero
+      };
+    });
+
+    const clausulas = await db.query(`
+      SELECT * FROM clausulas 
+      WHERE tipo_documento = 'contrato' AND ativo = true
+      ORDER BY topico, id
+    `);
+
+    const vendaData = venda.rows[0];
+    const doc = new PDFDocument({ size: 'A4', margin: 50 });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=contrato-${req.params.id}.pdf`);
+
+    doc.pipe(res);
+
+    const logoPath = path.join(__dirname, '../../client/public/assets/logo-mondial.png');
+    try {
+      doc.image(logoPath, 50, 45, { width: 150 });
+    } catch (err) {
+      console.log('Logo não encontrado');
+    }
+
+    doc.fontSize(20).fillColor('#7c3aed').text('CONTRATO DE VIAGEM', 350, 60, { align: 'right' });
+    doc.fontSize(10).fillColor('#666').text(`Contrato Nº ${vendaData.id}`, 350, 85, { align: 'right' });
+    doc.fontSize(10).text(`Data: ${new Date(vendaData.data_criacao).toLocaleDateString('pt-BR')}`, 350, 100, { align: 'right' });
+
+    doc.moveDown(4);
+    doc.strokeColor('#7c3aed').lineWidth(2).moveTo(50, doc.y).lineTo(545, doc.y).stroke();
+    doc.moveDown();
+
+    doc.fontSize(14).fillColor('#7c3aed').text('DADOS DO CLIENTE', { underline: true });
+    doc.moveDown(0.5);
+    doc.fontSize(10).fillColor('#000');
+    doc.text(`Nome: ${vendaData.pagante_nome || '-'}`);
+    doc.text(`CPF/CNPJ: ${vendaData.pagante_cpf_cnpj || '-'}`);
+    doc.text(`E-mail: ${vendaData.pagante_email || '-'}`);
+    doc.text(`Telefone: ${vendaData.pagante_telefone || '-'}`);
+    doc.text(`Endereço: ${vendaData.pagante_endereco || '-'}`);
+    
+    doc.moveDown();
+    doc.fontSize(14).fillColor('#7c3aed').text('PASSAGEIROS', { underline: true });
+    doc.moveDown(0.5);
+    doc.fontSize(9).fillColor('#000');
+
+    passageirosComDocumento.forEach(p => {
+      const dataNasc = p.data_nascimento ? new Date(p.data_nascimento).toLocaleDateString('pt-BR') : '-';
+      doc.text(`• ${p.nome} - Nascimento: ${dataNasc} - ${p.documento_tipo || '-'}: ${p.documento_numero || '-'}`);
+    });
+
+    doc.moveDown();
+    doc.fontSize(14).fillColor('#7c3aed').text('SERVIÇOS CONTRATADOS', { underline: true });
+    doc.moveDown(0.5);
+    doc.fontSize(9).fillColor('#000');
+
+    let valorTotal = 0;
+    itens.rows.forEach(item => {
+      const valor = parseFloat(item.valor_venda) || 0;
+      valorTotal += valor;
+      doc.text(`• ${item.descricao} - ${item.fornecedor_nome || '-'} - R$ ${valor.toFixed(2)}`);
+    });
+
+    doc.moveDown();
+    doc.fontSize(12).fillColor('#000').text(`VALOR TOTAL: R$ ${valorTotal.toFixed(2)}`, { align: 'right' });
+
+    if (clausulas.rows.length > 0) {
+      doc.moveDown();
+      doc.fontSize(14).fillColor('#7c3aed').text('CLÁUSULAS E CONDIÇÕES GERAIS', { underline: true });
+      doc.moveDown(0.5);
+
+      const clausulasPorTopico = {};
+      clausulas.rows.forEach(c => {
+        if (!clausulasPorTopico[c.topico]) {
+          clausulasPorTopico[c.topico] = [];
+        }
+        clausulasPorTopico[c.topico].push(c);
+      });
+
+      Object.entries(clausulasPorTopico).forEach(([topico, items]) => {
+        doc.fontSize(11).fillColor('#7c3aed').text(topico);
+        doc.moveDown(0.3);
+        doc.fontSize(9).fillColor('#000');
+        items.forEach(c => {
+          doc.text(`• ${c.texto}`, { align: 'justify' });
+          doc.moveDown(0.3);
+        });
+        doc.moveDown(0.5);
+      });
+    }
+
+    doc.moveDown(3);
+    doc.fontSize(10).fillColor('#000');
+    doc.text('_____________________________________', 100, doc.y, { width: 150, align: 'center' });
+    doc.text('Mondial Turismo', 100, doc.y + 5, { width: 150, align: 'center' });
+    
+    doc.text('_____________________________________', 350, doc.y - 20, { width: 150, align: 'center' });
+    doc.text(vendaData.pagante_nome || 'Cliente', 350, doc.y + 5, { width: 150, align: 'center' });
+
+    doc.end();
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

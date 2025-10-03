@@ -3,6 +3,7 @@
 This ERP system is tailored for travel agencies, primarily focusing on the "Módulo de Vendas" (Sales Module). It manages the entire sales lifecycle, encompassing client and supplier management, passenger details, payment processing, and document generation. The system is a full-stack web application designed to handle travel package sales, including multi-item sales, passenger assignments, installment payments, and PDF document creation. Its business vision is to streamline travel sales operations, enhancing efficiency and accuracy for travel agencies.
 
 **Recent Additions (October 2025):** 
+- **Contract Generation System (Oct 3, 2025):** Complete restructuring of contract generation with dedicated page architecture. Eliminates modal-based printing issues with `/contrato.html` standalone page. New endpoints: GET `/api/vendas/:id/contrato` (aggregates venda, passageiros, itens, cláusulas) and GET `/api/vendas/:id/contrato/pdf` (server-side PDF generation using PDFKit). Print-optimized CSS for A4 format with no display/visibility hacks. Contracts now open in new tab for reliable printing and PDF download.
 - **User Management System (Oct 1, 2025):** New "Usuários" menu in CADASTROS for managing employees with three role levels: Vendedor, Supervisor, and Diretor. Includes user registration with CPF, email, phone, and default commission rates. Commissions now reference usuarios instead of generic pessoas for better employee tracking.
 - **Multi-Role Employee System (Oct 1, 2025):** Employees can now hold multiple roles simultaneously (e.g., Laís as both Supervisor and Vendedor). Implemented via `usuario_cargos` relational table with individual commission rates per role. Each commission entry in a sale tracks which role earned it, enabling multiple commissions to the same employee in a single sale for different roles.
 - **Commission Management System (Oct 1, 2025):** New "Comissões" tab in sales details for managing commissions to employees based on their roles. Supports both fixed value and percentage-based commissions with automatic calculation. Commissions are automatically recorded in contas_pagar for integrated financial tracking and now use the usuarios table for beneficiary selection. Commission creation UI displays all roles for selected employee.
@@ -49,6 +50,11 @@ Preferred communication style: Simple, everyday language.
 - `PUT /api/categorias-plano-contas/:id` - Update category with cycle prevention and recursive level updates
 - `DELETE /api/categorias-plano-contas/:id` - Soft delete (deactivate) category
 - Validations: self-parenting prevention, circular dependency detection, automatic child level recalculation
+
+**Contract Generation Endpoints:**
+- `GET /api/vendas/:id/contrato` - Aggregates sale, passengers, items, and active contract clauses into single JSON
+- `GET /api/vendas/:id/contrato/pdf` - Server-side PDF generation using PDFKit with logo, structured sections, and clauses
+- Dedicated `/contrato.html` page - Standalone contract viewer with print-optimized A4 CSS and PDF download
 
 **Key Design Decisions:**
 - **Transaction Management:** Critical operations use database transactions for data consistency.

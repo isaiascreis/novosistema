@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contrato de Viagem - Mondial Turismo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 50px;
+      font-size: 18px;
+      color: #666;
+    }
+
+    .error {
+      text-align: center;
+      padding: 50px;
+      font-size: 18px;
+      color: #d32f2f;
+    }
+
+    .toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      padding: 15px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      z-index: 1000;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .toolbar button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .btn-print {
+      background: #7c3aed;
+      color: white;
+    }
+
+    .btn-print:hover {
+      background: #6d28d9;
+    }
+
+    .btn-pdf {
+      background: #059669;
+      color: white;
+    }
+
+    .btn-pdf:hover {
+      background: #047857;
+    }
+
+    .btn-close {
+      background: #6b7280;
+      color: white;
+    }
+
+    .btn-close:hover {
+      background: #4b5563;
+    }
+
+    .container {
+      max-width: 210mm;
+      margin: 80px auto 20px;
+      background: white;
+      padding: 20mm;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 3px solid #7c3aed;
+    }
+
+    .logo {
+      max-width: 180px;
+    }
+
+    .header-info {
+      text-align: right;
+    }
+
+    .header-info h1 {
+      font-size: 24px;
+      color: #7c3aed;
+      margin-bottom: 5px;
+    }
+
+    .header-info p {
+      font-size: 12px;
+      color: #666;
+    }
+
+    .section {
+      margin-bottom: 25px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #7c3aed;
+      margin-bottom: 10px;
+      padding-bottom: 5px;
+      border-bottom: 2px solid #e9d5ff;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .info-item {
+      font-size: 13px;
+    }
+
+    .info-item label {
+      font-weight: bold;
+      color: #374151;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .info-item span {
+      color: #6b7280;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 15px;
+      font-size: 12px;
+    }
+
+    table th {
+      background: #f3f4f6;
+      padding: 8px;
+      text-align: left;
+      font-weight: bold;
+      color: #374151;
+      border: 1px solid #e5e7eb;
+    }
+
+    table td {
+      padding: 8px;
+      border: 1px solid #e5e7eb;
+      color: #6b7280;
+    }
+
+    .clausulas-grupo {
+      margin-bottom: 15px;
+    }
+
+    .clausulas-grupo h4 {
+      font-size: 14px;
+      color: #7c3aed;
+      margin-bottom: 8px;
+    }
+
+    .clausula-item {
+      font-size: 12px;
+      color: #374151;
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
+
+    .assinaturas {
+      margin-top: 50px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .assinatura {
+      text-align: center;
+      flex: 1;
+    }
+
+    .assinatura-linha {
+      border-top: 1px solid #374151;
+      margin-top: 60px;
+      padding-top: 8px;
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+
+      .toolbar {
+        display: none !important;
+      }
+
+      .container {
+        margin: 0;
+        box-shadow: none;
+        max-width: 100%;
+        padding: 15mm;
+      }
+
+      @page {
+        size: A4;
+        margin: 15mm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="btn-print" onclick="window.print()">
+      <span>🖨️</span> Imprimir
+    </button>
+    <button class="btn-pdf" onclick="baixarPDF()">
+      <span>📄</span> Baixar PDF
+    </button>
+    <button class="btn-close" onclick="window.close()">
+      <span>✖️</span> Fechar
+    </button>
+  </div>
+
+  <div id="loading" class="loading">Carregando contrato...</div>
+  <div id="error" class="error" style="display: none;"></div>
+
+  <div id="contrato" class="container" style="display: none;">
+    <div class="header">
+      <img src="/assets/logo-mondial.png" alt="Mondial Turismo" class="logo">
+      <div class="header-info">
+        <h1>CONTRATO DE VIAGEM</h1>
+        <p id="numero-contrato"></p>
+        <p id="data-contrato"></p>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">DADOS DO CLIENTE</div>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>Nome:</label>
+          <span id="cliente-nome"></span>
+        </div>
+        <div class="info-item">
+          <label>CPF/CNPJ:</label>
+          <span id="cliente-cpf"></span>
+        </div>
+        <div class="info-item">
+          <label>E-mail:</label>
+          <span id="cliente-email"></span>
+        </div>
+        <div class="info-item">
+          <label>Telefone:</label>
+          <span id="cliente-telefone"></span>
+        </div>
+      </div>
+      <div class="info-item">
+        <label>Endereço:</label>
+        <span id="cliente-endereco"></span>
+      </div>
+    </div>
+
+    <div class="section" id="section-passageiros">
+      <div class="section-title">PASSAGEIROS</div>
+      <table id="tabela-passageiros">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Data Nascimento</th>
+            <th>Documento</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">SERVIÇOS CONTRATADOS</div>
+      <table id="tabela-itens">
+        <thead>
+          <tr>
+            <th>Descrição</th>
+            <th>Fornecedor</th>
+            <th>Valor</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div style="text-align: right; font-weight: bold; margin-top: 10px;">
+        <span>VALOR TOTAL: </span>
+        <span id="valor-total"></span>
+      </div>
+    </div>
+
+    <div class="section" id="section-clausulas">
+      <div class="section-title">CLÁUSULAS E CONDIÇÕES GERAIS</div>
+      <div id="clausulas-content"></div>
+    </div>
+
+    <div class="assinaturas">
+      <div class="assinatura">
+        <div class="assinatura-linha">
+          Mondial Turismo<br>
+          Agência de Viagens
+        </div>
+      </div>
+      <div class="assinatura">
+        <div class="assinatura-linha">
+          <span id="assinatura-cliente"></span><br>
+          Cliente
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const vendaId = urlParams.get('id');
+
+    if (!vendaId) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('error').textContent = 'ID da venda não informado';
+      document.getElementById('error').style.display = 'block';
+    } else {
+      carregarContrato();
+    }
+
+    async function carregarContrato() {
+      try {
+        const response = await fetch(`/api/vendas/${vendaId}/contrato`);
+        if (!response.ok) throw new Error('Erro ao carregar contrato');
+        
+        const data = await response.json();
+        renderizarContrato(data);
+      } catch (error) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('error').textContent = error.message;
+        document.getElementById('error').style.display = 'block';
+      }
+    }
+
+    function renderizarContrato(data) {
+      const { venda, itens, passageiros, clausulas } = data;
+
+      document.getElementById('numero-contrato').textContent = `Contrato Nº ${venda.id}`;
+      document.getElementById('data-contrato').textContent = `Data: ${formatarData(venda.data_criacao)}`;
+
+      document.getElementById('cliente-nome').textContent = venda.pagante_nome || '-';
+      document.getElementById('cliente-cpf').textContent = formatarCPFCNPJ(venda.pagante_cpf_cnpj) || '-';
+      document.getElementById('cliente-email').textContent = venda.pagante_email || '-';
+      document.getElementById('cliente-telefone').textContent = venda.pagante_telefone || '-';
+      document.getElementById('cliente-endereco').textContent = venda.pagante_endereco || '-';
+      document.getElementById('assinatura-cliente').textContent = venda.pagante_nome || '-';
+
+      const tbodyPassageiros = document.querySelector('#tabela-passageiros tbody');
+      tbodyPassageiros.innerHTML = '';
+      passageiros.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${p.nome}</td>
+          <td>${p.data_nascimento ? formatarData(p.data_nascimento) : '-'}</td>
+          <td>${p.documento_tipo || '-'}: ${p.documento_numero || '-'}</td>
+        `;
+        tbodyPassageiros.appendChild(tr);
+      });
+
+      const tbodyItens = document.querySelector('#tabela-itens tbody');
+      tbodyItens.innerHTML = '';
+      let valorTotal = 0;
+      itens.forEach(item => {
+        const tr = document.createElement('tr');
+        const valor = parseFloat(item.valor_venda) || 0;
+        valorTotal += valor;
+        tr.innerHTML = `
+          <td>${item.descricao}</td>
+          <td>${item.fornecedor_nome || '-'}</td>
+          <td>R$ ${valor.toFixed(2)}</td>
+        `;
+        tbodyItens.appendChild(tr);
+      });
+      document.getElementById('valor-total').textContent = `R$ ${valorTotal.toFixed(2)}`;
+
+      const clausulasContent = document.getElementById('clausulas-content');
+      clausulasContent.innerHTML = '';
+      
+      const clausulasPorTopico = {};
+      clausulas.forEach(c => {
+        if (!clausulasPorTopico[c.topico]) {
+          clausulasPorTopico[c.topico] = [];
+        }
+        clausulasPorTopico[c.topico].push(c);
+      });
+
+      Object.entries(clausulasPorTopico).forEach(([topico, items]) => {
+        const grupo = document.createElement('div');
+        grupo.className = 'clausulas-grupo';
+        
+        const titulo = document.createElement('h4');
+        titulo.textContent = topico;
+        grupo.appendChild(titulo);
+
+        items.forEach(c => {
+          const item = document.createElement('div');
+          item.className = 'clausula-item';
+          item.textContent = c.texto;
+          grupo.appendChild(item);
+        });
+
+        clausulasContent.appendChild(grupo);
+      });
+
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('contrato').style.display = 'block';
+    }
+
+    function formatarData(data) {
+      if (!data) return '-';
+      const d = new Date(data);
+      return d.toLocaleDateString('pt-BR');
+    }
+
+    function formatarCPFCNPJ(valor) {
+      if (!valor) return '-';
+      valor = valor.replace(/\D/g, '');
+      if (valor.length === 11) {
+        return valor.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+      } else if (valor.length === 14) {
+        return valor.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+      }
+      return valor;
+    }
+
+    function baixarPDF() {
+      if (!vendaId) return;
+      window.location.href = `/api/vendas/${vendaId}/contrato/pdf`;
+    }
+  </script>
+</body>
+</html>

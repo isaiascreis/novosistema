@@ -2726,39 +2726,13 @@ window.editarReserva = function() {
   alert('Função "Editar Reserva" em desenvolvimento.\n\nEm breve você poderá editar os dados principais da venda (cliente, vendedor, canal, período da viagem, etc.)');
 };
 
-let vendaContratoAtual = null;
-let clausulasContratoAtivas = [];
-
 window.gerarContrato = async function() {
   if (!vendaAtualId) return;
   
-  try {
-    const [vendaResponse, clausulasResponse] = await Promise.all([
-      fetch(`${API_URL}/vendas/${vendaAtualId}`),
-      fetch(`${API_URL}/clausulas?tipo=contrato`)
-    ]);
-    
-    if (!vendaResponse.ok) throw new Error('Erro ao carregar venda');
-    
-    vendaContratoAtual = await vendaResponse.json();
-    const todasClausulas = await clausulasResponse.json();
-    clausulasContratoAtivas = todasClausulas.filter(c => c.ativo);
-    
-    document.getElementById('modal-contrato').style.display = 'flex';
-    
-    validarDadosContrato();
-    atualizarPreviewContrato();
-  } catch (error) {
-    alert('Erro ao carregar dados para contrato: ' + error.message);
-  }
+  window.open(`/contrato.html?id=${vendaAtualId}`, '_blank');
 };
 
-window.fecharModalContrato = function() {
-  document.getElementById('modal-contrato').style.display = 'none';
-  vendaContratoAtual = null;
-};
-
-function validarDadosContrato() {
+function validarDadosContrato_LEGACY() {
   if (!vendaContratoAtual) return;
   
   const problemas = [];

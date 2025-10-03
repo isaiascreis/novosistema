@@ -2509,6 +2509,10 @@ window.trocarAba = function(aba) {
   if (aba === 'comissoes' && vendaAtualId) {
     carregarComissoesVenda();
   }
+  
+  if (aba === 'anexos' && vendaAtualId) {
+    carregarAnexos();
+  }
 };
 
 function criarResumoServicos(itens) {
@@ -6146,3 +6150,177 @@ document.getElementById('clausula-form').addEventListener('submit', async (e) =>
 
 carregarWidgets();
 setInterval(carregarWidgets, 60000);
+
+window.abrirModalNovoAnexo = function() {
+  const modalHtml = `
+    <div id="modal-anexo" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
+      <div style="background: white; padding: 24px; border-radius: 8px; max-width: 500px; width: 90%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <h3 style="margin: 0; color: #2d3748;">Adicionar Anexo</h3>
+          <button onclick="fecharModalAnexo()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #718096;">&times;</button>
+        </div>
+        
+        <form id="form-anexo" enctype="multipart/form-data">
+          <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #4a5568;">Arquivo</label>
+            <input type="file" id="arquivo-anexo" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 4px;">
+            <small style="color: #718096; font-size: 12px;">Máximo: 10MB. Formatos: PDF, DOC, XLS, imagens, ZIP</small>
+          </div>
+          
+          <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #4a5568;">Visibilidade</label>
+            <select id="visibilidade-anexo" required style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 4px;">
+              <option value="">Selecione...</option>
+              <option value="interno">📁 Uso Interno</option>
+              <option value="cliente">👤 Disponível para Cliente</option>
+            </select>
+          </div>
+          
+          <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #4a5568;">Observações (opcional)</label>
+            <textarea id="observacoes-anexo" rows="3" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 4px;"></textarea>
+          </div>
+          
+          <div style="display: flex; gap: 12px; justify-content: flex-end;">
+            <button type="button" onclick="fecharModalAnexo()" style="padding: 8px 16px; background: #e2e8f0; border: none; border-radius: 4px; cursor: pointer;">Cancelar</button>
+            <button type="submit" style="padding: 8px 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: 600;">📎 Adicionar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+  
+  document.getElementById('form-anexo').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const formData = new FormData();
+    const arquivo = document.getElementById('arquivo-anexo').files[0];
+    const visibilidade = document.getElementById('visibilidade-anexo').value;
+    const observacoes = document.getElementById('observacoes-anexo').value;
+    
+    if (!arquivo) {
+      alert('Selecione um arquivo');
+      return;
+    }
+    
+    if (!visibilidade) {
+      alert('Selecione a visibilidade');
+      return;
+    }
+    
+    formData.append('arquivo', arquivo);
+    formData.append('visibilidade', visibilidade);
+    formData.append('observacoes', observacoes);
+    
+    try {
+      const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/anexos`, {
+        method: 'POST',
+        body: formData
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error);
+      }
+      
+      fecharModalAnexo();
+      carregarAnexos();
+      alert('Anexo adicionado com sucesso!');
+    } catch (error) {
+      alert('Erro ao adicionar anexo: ' + error.message);
+    }
+  });
+};
+
+window.fecharModalAnexo = function() {
+  const modal = document.getElementById('modal-anexo');
+  if (modal) modal.remove();
+};
+
+window.carregarAnexos = async function() {
+  if (!vendaAtualId) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/anexos`);
+    const anexos = await response.json();
+    
+    const listaAnexos = document.getElementById('lista-anexos');
+    
+    if (anexos.length === 0) {
+      listaAnexos.innerHTML = '<p style="color: #718096; text-align: center; padding: 20px;">Nenhum anexo adicionado</p>';
+      return;
+    }
+    
+    const internos = anexos.filter(a => a.visibilidade === 'interno');
+    const clientes = anexos.filter(a => a.visibilidade === 'cliente');
+    
+    let html = '';
+    
+    if (internos.length > 0) {
+      html += '<div style="margin-bottom: 20px;"><h4 style="color: #4a5568; font-size: 14px; margin-bottom: 12px;">📁 Uso Interno</h4>';
+      internos.forEach(anexo => {
+        html += renderizarAnexo(anexo);
+      });
+      html += '</div>';
+    }
+    
+    if (clientes.length > 0) {
+      html += '<div><h4 style="color: #4a5568; font-size: 14px; margin-bottom: 12px;">👤 Disponível para Cliente</h4>';
+      clientes.forEach(anexo => {
+        html += renderizarAnexo(anexo);
+      });
+      html += '</div>';
+    }
+    
+    listaAnexos.innerHTML = html;
+  } catch (error) {
+    console.error('Erro ao carregar anexos:', error);
+  }
+};
+
+function renderizarAnexo(anexo) {
+  const tamanho = (anexo.tamanho_bytes / 1024).toFixed(2);
+  const data = new Date(anexo.created_at).toLocaleDateString('pt-BR');
+  
+  return `
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid #e2e8f0; border-radius: 4px; margin-bottom: 8px; background: #f7fafc;">
+      <div style="flex: 1;">
+        <div style="font-weight: 600; color: #2d3748;">${anexo.nome_original}</div>
+        <div style="font-size: 12px; color: #718096; margin-top: 4px;">
+          ${tamanho} KB • ${data} ${anexo.uploaded_by_nome ? `• ${anexo.uploaded_by_nome}` : ''}
+        </div>
+        ${anexo.observacoes ? `<div style="font-size: 12px; color: #4a5568; margin-top: 4px;">${anexo.observacoes}</div>` : ''}
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button onclick="baixarAnexo(${anexo.id})" style="padding: 6px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">⬇ Baixar</button>
+        <button onclick="excluirAnexo(${anexo.id})" style="padding: 6px 12px; background: #e53e3e; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑 Excluir</button>
+      </div>
+    </div>
+  `;
+}
+
+window.baixarAnexo = function(anexoId) {
+  window.open(`${API_URL}/vendas/${vendaAtualId}/anexos/${anexoId}/download`, '_blank');
+};
+
+window.excluirAnexo = async function(anexoId) {
+  if (!confirm('Tem certeza que deseja excluir este anexo?')) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/anexos/${anexoId}`, {
+      method: 'DELETE'
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error);
+    }
+    
+    carregarAnexos();
+    alert('Anexo excluído com sucesso!');
+  } catch (error) {
+    alert('Erro ao excluir anexo: ' + error.message);
+  }
+};

@@ -68,6 +68,28 @@ router.get('/:id', async (req, res) => {
       WHERE vp.venda_id = $1 AND vp.papel IN ('passageiro', 'pagante_passageiro')
     `, [req.params.id]);
 
+    const passageirosComDocumento = passageiros.rows.map(p => {
+      let documento_tipo = null;
+      let documento_numero = null;
+      
+      if (p.passaporte_numero) {
+        documento_tipo = 'Passaporte';
+        documento_numero = p.passaporte_numero;
+      } else if (p.rg) {
+        documento_tipo = 'RG';
+        documento_numero = p.rg;
+      } else if (p.cpf_cnpj) {
+        documento_tipo = p.cpf_cnpj.length > 14 ? 'CNPJ' : 'CPF';
+        documento_numero = p.cpf_cnpj;
+      }
+      
+      return {
+        ...p,
+        documento_tipo,
+        documento_numero
+      };
+    });
+
     const pagamentos = await db.query(`
       SELECT vp.*, fp.nome as forma_pagamento_nome, p.nome as pessoa_nome
       FROM venda_pagamentos vp
@@ -85,7 +107,7 @@ router.get('/:id', async (req, res) => {
     res.json({
       ...venda.rows[0],
       itens: itensComCampos,
-      passageiros: passageiros.rows,
+      passageiros: passageirosComDocumento,
       pagamentos: pagamentos.rows,
       historico: historico.rows
     });

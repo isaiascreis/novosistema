@@ -25,6 +25,7 @@
     "express-session": "^1.18.2",
     "express-validator": "^7.0.1",
     "flatpickr": "^4.6.13",
+    "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
     "pdfkit": "^0.13.0",
     "pg": "^8.11.3",

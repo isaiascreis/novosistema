@@ -2821,6 +2821,7 @@ function atualizarPreviewContrato() {
   let html = `<style>
     @media print {
       body { background: white !important; }
+      #modal-contrato { display: none !important; }
       body * { visibility: hidden; }
       #preview-contrato, #preview-contrato * { visibility: visible; }
       #preview-contrato { 
@@ -2951,6 +2952,8 @@ function atualizarPreviewContrato() {
         <div class="contrato-texto" style="text-align: justify;">
     `;
     
+    console.log('DEBUG: Cláusulas ativas carregadas:', clausulasContratoAtivas?.length || 0);
+    
     if (clausulasContratoAtivas && clausulasContratoAtivas.length > 0) {
       const porTopico = {};
       clausulasContratoAtivas.forEach(c => {
@@ -2965,6 +2968,7 @@ function atualizarPreviewContrato() {
         });
       });
     } else {
+      console.warn('ATENÇÃO: Nenhuma cláusula ativa encontrada, usando condições padrão');
       html += `
         <p><strong>Condições Gerais:</strong></p>
         <p>• O presente contrato rege-se pelas condições estabelecidas pelos fornecedores dos serviços contratados.</p>

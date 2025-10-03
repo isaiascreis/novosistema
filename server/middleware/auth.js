@@ -1,8 +1,43 @@
-function requireAuth(req, res, next) {
-  if (!req.session || !req.session.usuarioId) {
-    return res.status(401).json({ error: 'Não autenticado' });
+const pool = require('../db');
+const { verificarAccessToken } = require('../utils/jwt');
+
+async function requireAuth(req, res, next) {
+  const authHeader = req.headers.authorization;
+
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.substring(7);
+
+    try {
+      const decoded = verificarAccessToken(token);
+
+      const result = await pool.query(
+        'SELECT id, nome, email, cargo FROM usuarios WHERE id = $1 AND ativo = true',
+        [decoded.id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(401).json({ error: 'Usuário não encontrado' });
+      }
+
+      req.usuario = result.rows[0];
+      req.usuarioId = decoded.id;
+      req.usuarioNome = decoded.nome;
+      req.usuarioCargo = decoded.cargo;
+
+      return next();
+    } catch (error) {
+      return res.status(401).json({ error: 'Token inválido ou expirado' });
+    }
   }
-  next();
+
+  if (req.session && req.session.usuarioId) {
+    req.usuarioId = req.session.usuarioId;
+    req.usuarioNome = req.session.usuarioNome;
+    req.usuarioCargo = req.session.usuarioCargo;
+    return next();
+  }
+
+  return res.status(401).json({ error: 'Não autenticado' });
 }
 
 function optionalAuth(req, res, next) {

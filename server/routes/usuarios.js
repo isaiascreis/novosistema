@@ -10,11 +10,15 @@ router.get('/', async (req, res) => {
     );
     
     for (let usuario of usuarios.rows) {
-      const cargos = await db.query(
-        'SELECT cargo, comissao_percentual FROM usuario_cargos WHERE usuario_id = $1 ORDER BY cargo',
-        [usuario.id]
-      );
-      usuario.cargos = cargos.rows;
+      try {
+        const cargos = await db.query(
+          'SELECT cargo, comissao_percentual FROM usuario_cargos WHERE usuario_id = $1 ORDER BY cargo',
+          [usuario.id]
+        );
+        usuario.cargos = cargos.rows;
+      } catch (error) {
+        usuario.cargos = usuario.cargo ? [{ cargo: usuario.cargo, comissao_percentual: usuario.comissao_percentual }] : [];
+      }
     }
     
     res.json(usuarios.rows);
@@ -36,11 +40,15 @@ router.get('/:id', async (req, res) => {
     }
     
     const usuario = result.rows[0];
-    const cargos = await db.query(
-      'SELECT cargo, comissao_percentual FROM usuario_cargos WHERE usuario_id = $1 ORDER BY cargo',
-      [id]
-    );
-    usuario.cargos = cargos.rows;
+    try {
+      const cargos = await db.query(
+        'SELECT cargo, comissao_percentual FROM usuario_cargos WHERE usuario_id = $1 ORDER BY cargo',
+        [id]
+      );
+      usuario.cargos = cargos.rows;
+    } catch (error) {
+      usuario.cargos = usuario.cargo ? [{ cargo: usuario.cargo, comissao_percentual: usuario.comissao_percentual }] : [];
+    }
     
     res.json(usuario);
   } catch (error) {

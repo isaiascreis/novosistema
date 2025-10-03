@@ -2066,7 +2066,7 @@ window.editarPessoa = async function(pessoaId) {
     document.getElementById('cliente-email').value = pessoa.email || '';
     document.getElementById('cliente-telefone').value = pessoa.telefone || '';
     document.getElementById('cliente-cpf').value = pessoa.cpf_cnpj || '';
-    document.getElementById('cliente-data-nasc').value = pessoa.data_nascimento || '';
+    document.getElementById('cliente-data-nasc').value = pessoa.data_nascimento ? pessoa.data_nascimento.split('T')[0] : '';
     document.getElementById('cliente-endereco').value = pessoa.endereco || '';
     
     if (pessoa.data_nascimento) {

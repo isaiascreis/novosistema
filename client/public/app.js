@@ -2820,19 +2820,39 @@ function atualizarPreviewContrato() {
   
   let html = `<style>
     @media print {
-      body { background: white !important; }
-      body * { visibility: hidden; }
-      #preview-contrato, #preview-contrato * { visibility: visible; }
-      #preview-contrato { 
-        position: fixed !important;
-        left: 0; 
-        top: 0;
-        width: 210mm;
-        background: white !important;
+      body {
+        margin: 0;
+        background: #fff !important;
+      }
+
+      body *:not(#modal-contrato):not(#modal-contrato *) {
+        display: none !important;
+      }
+
+      #modal-contrato {
+        position: static !important;
+        inset: auto !important;
+        width: auto !important;
+        height: auto !important;
+        padding: 0 !important;
+        background: transparent !important;
         box-shadow: none !important;
-        padding: 20mm;
-        margin: 0 !important;
-        z-index: 99999 !important;
+        display: block !important;
+      }
+
+      #modal-contrato > *:not(#preview-contrato) {
+        display: none !important;
+      }
+
+      #preview-contrato {
+        display: block !important;
+        position: static !important;
+        width: 210mm !important;
+        min-height: 297mm !important;
+        margin: 0 auto !important;
+        padding: 20mm !important;
+        background: #fff !important;
+        box-shadow: none !important;
       }
     }
     .contrato-secao { margin-bottom: 24px; page-break-inside: avoid; background: white; }
@@ -2953,8 +2973,6 @@ function atualizarPreviewContrato() {
         <div class="contrato-texto" style="text-align: justify;">
     `;
     
-    console.log('DEBUG: Cláusulas ativas carregadas:', clausulasContratoAtivas?.length || 0);
-    
     if (clausulasContratoAtivas && clausulasContratoAtivas.length > 0) {
       const porTopico = {};
       clausulasContratoAtivas.forEach(c => {
@@ -2969,7 +2987,6 @@ function atualizarPreviewContrato() {
         });
       });
     } else {
-      console.warn('ATENÇÃO: Nenhuma cláusula ativa encontrada, usando condições padrão');
       html += `
         <p><strong>Condições Gerais:</strong></p>
         <p>• O presente contrato rege-se pelas condições estabelecidas pelos fornecedores dos serviços contratados.</p>

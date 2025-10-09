@@ -4615,21 +4615,21 @@ async function carregarCategorias() {
     const categoriasReceita = categorias.filter(c => c.tipo === 'receita');
     const categoriasDespesa = categorias.filter(c => c.tipo === 'despesa');
     
-    const renderizarArvore = (cats, nivel = 1) => {
-      const categoriasNivel = cats.filter(c => c.nivel === nivel);
+    const renderizarArvore = (cats, paiId = null, depth = 1) => {
+      const categoriasFilhas = cats.filter(c => c.categoria_pai_id === paiId);
       let html = '';
       
-      categoriasNivel.forEach(cat => {
-        const indentacao = '&nbsp;'.repeat((cat.nivel - 1) * 4);
+      categoriasFilhas.forEach(cat => {
+        const indentacao = '&nbsp;'.repeat((depth - 1) * 4);
         const filhas = cats.filter(c => c.categoria_pai_id === cat.id);
         const temFilhas = filhas.length > 0;
         
         html += `
-          <div style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: ${nivel === 1 ? '#f7fafc' : 'white'};">
+          <div style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: ${depth === 1 ? '#f7fafc' : 'white'};">
             <div style="flex: 1;">
               <div style="display: flex; align-items: center; gap: 8px;">
                 ${indentacao}
-                <span style="font-weight: ${nivel === 1 ? '600' : '500'}; color: #2d3748; font-size: ${nivel === 1 ? '15px' : '14px'};">
+                <span style="font-weight: ${depth === 1 ? '600' : '500'}; color: #2d3748; font-size: ${depth === 1 ? '15px' : '14px'};">
                   ${cat.codigo} - ${cat.descricao}
                 </span>
                 ${temFilhas ? `<span style="color: #a0aec0; font-size: 12px;">(${cat.total_subcategorias} subcategorias)</span>` : ''}
@@ -4643,7 +4643,7 @@ async function carregarCategorias() {
         `;
         
         if (temFilhas) {
-          html += renderizarArvore(cats, nivel + 1);
+          html += renderizarArvore(cats, cat.id, depth + 1);
         }
       });
       

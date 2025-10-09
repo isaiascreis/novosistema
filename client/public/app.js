@@ -1835,12 +1835,14 @@ window.editarFornecedor = async function(fornecedorId) {
     const fornecedor = await response.json();
     fornecedorEditandoId = fornecedorId;
     
+    document.getElementById('modal-fornecedor').style.display = 'flex';
+    
     document.getElementById('fornecedor-nome').value = fornecedor.nome || '';
     document.getElementById('fornecedor-contato').value = fornecedor.contato || '';
     document.getElementById('fornecedor-comissao').value = fornecedor.comissao_padrao || 0;
     
     const tiposServico = fornecedor.servicos?.map(s => s.tipo_servico) || [];
-    document.querySelectorAll('input[name="tipos-servico"]').forEach(checkbox => {
+    document.querySelectorAll('.servico-checkbox').forEach(checkbox => {
       checkbox.checked = tiposServico.includes(checkbox.value);
     });
     
@@ -1852,10 +1854,9 @@ window.editarFornecedor = async function(fornecedorId) {
     });
     
     window.comissoesEspecificas = comissoesEspecificas;
-    renderizarComissoesEspecificas();
+    atualizarComissoesEspecificas();
     
     document.querySelector('#modal-fornecedor h2').textContent = 'Editar Fornecedor';
-    document.getElementById('modal-fornecedor').style.display = 'flex';
   } catch (error) {
     alert('Erro ao carregar fornecedor: ' + error.message);
   }
@@ -2097,7 +2098,19 @@ function abrirModal(modalId) {
 
 function fecharModal(modalId) {
   const modal = document.getElementById(modalId);
-  if (modal) {
+  if (!modal) return;
+  
+  const modaisEstaticos = [
+    'modal-cliente', 
+    'modal-fornecedor', 
+    'modal-usuario',
+    'modal-categoria',
+    'modal-conta-bancaria'
+  ];
+  
+  if (modaisEstaticos.includes(modalId)) {
+    modal.style.display = 'none';
+  } else {
     modal.remove();
   }
   
@@ -2107,6 +2120,10 @@ function fecharModal(modalId) {
   
   if (modalId === 'modal-categoria') {
     window.todasCategorias = null;
+  }
+  
+  if (modalId === 'modal-fornecedor') {
+    fornecedorEditandoId = null;
   }
 }
 

@@ -4655,14 +4655,14 @@ async function carregarCategorias() {
         <div style="background: #e6fffa; padding: 12px 16px; border-left: 4px solid #38b2ac; margin-bottom: 8px;">
           <h3 style="font-size: 16px; font-weight: 600; color: #38b2ac; margin: 0;">💰 RECEITAS</h3>
         </div>
-        ${categoriasReceita.length > 0 ? renderizarArvore(categoriasReceita) : '<p style="padding: 20px; color: #a0aec0;">Nenhuma categoria de receita cadastrada</p>'}
+        ${categoriasReceita.length > 0 ? renderizarArvore(categoriasReceita, null, 1) : '<p style="padding: 20px; color: #a0aec0;">Nenhuma categoria de receita cadastrada</p>'}
       </div>
       
       <div>
         <div style="background: #fff5f5; padding: 12px 16px; border-left: 4px solid #e53e3e; margin-bottom: 8px;">
           <h3 style="font-size: 16px; font-weight: 600; color: #e53e3e; margin: 0;">💸 DESPESAS</h3>
         </div>
-        ${categoriasDespesa.length > 0 ? renderizarArvore(categoriasDespesa) : '<p style="padding: 20px; color: #a0aec0;">Nenhuma categoria de despesa cadastrada</p>'}
+        ${categoriasDespesa.length > 0 ? renderizarArvore(categoriasDespesa, null, 1) : '<p style="padding: 20px; color: #a0aec0;">Nenhuma categoria de despesa cadastrada</p>'}
       </div>
     `;
   } catch (error) {

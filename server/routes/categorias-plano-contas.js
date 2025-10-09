@@ -48,7 +48,7 @@ async function gerarProximoCodigo(categoria_pai_id, tipo) {
   if (!categoria_pai_id) {
     const result = await db.pool.query(
       `SELECT codigo FROM categorias_plano_contas 
-       WHERE categoria_pai_id IS NULL AND ativo = true
+       WHERE categoria_pai_id IS NULL
        AND codigo NOT LIKE '%.%'
        ORDER BY CAST(codigo AS INTEGER) DESC LIMIT 1`,
       []
@@ -75,7 +75,7 @@ async function gerarProximoCodigo(categoria_pai_id, tipo) {
     
     const result = await db.pool.query(
       `SELECT codigo FROM categorias_plano_contas 
-       WHERE categoria_pai_id = $1 AND ativo = true
+       WHERE categoria_pai_id = $1
        ORDER BY codigo DESC LIMIT 1`,
       [categoria_pai_id]
     );

@@ -4586,12 +4586,21 @@ window.verExtrato = async function(contaId) {
 async function carregarCategorias() {
   try {
     const response = await fetch(`${API_URL}/categorias-plano-contas`);
-    const categorias = await response.json();
     
+    if (!response.ok) {
+      throw new Error(`Erro HTTP: ${response.status}`);
+    }
+    
+    const categorias = await response.json();
     const listDiv = document.getElementById('categorias-list');
     
+    if (!listDiv) {
+      console.error('Elemento categorias-list não encontrado');
+      return;
+    }
+    
     if (categorias.length === 0) {
-      listDiv.innerHTML = '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma categoria cadastrada ainda.</p>';
+      listDiv.innerHTML = '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma categoria cadastrada. Clique em "+ Nova Categoria" para começar.</p>';
       return;
     }
     
@@ -4650,7 +4659,7 @@ async function carregarCategorias() {
     `;
   } catch (error) {
     console.error('Erro ao carregar categorias:', error);
-    document.getElementById('categorias-list').innerHTML = '<p style="color: #e53e3e; text-align: center; padding: 40px;">Erro ao carregar categorias.</p>';
+    document.getElementById('categorias-list').innerHTML = `<p style="color: #e53e3e; text-align: center; padding: 40px;">Erro ao carregar categorias: ${error.message}</p>`;
   }
 }
 

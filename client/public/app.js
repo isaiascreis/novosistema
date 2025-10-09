@@ -1930,7 +1930,6 @@ async function carregarPassageiros() {
 }
 
 window.mostrarFormCliente = function() {
-  fecharModal('modal-cliente');
   document.getElementById('modal-cliente').style.display = 'flex';
 }
 
@@ -1938,8 +1937,9 @@ window.mostrarFormFornecedor = function() {
   fornecedorEditandoId = null;
   document.getElementById('fornecedor-form').reset();
   document.querySelector('#modal-fornecedor h2').textContent = 'Novo Fornecedor';
-  fecharModal('modal-fornecedor');
   document.getElementById('modal-fornecedor').style.display = 'flex';
+  
+  window.comissoesEspecificas = {};
   
   const checkboxes = document.querySelectorAll('.servico-checkbox');
   checkboxes.forEach(checkbox => {

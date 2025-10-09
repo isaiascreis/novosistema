@@ -1074,6 +1074,14 @@
       </div>
 
       <div class="nav-section">
+        <div class="nav-title">Relatórios</div>
+        <div class="nav-item" onclick="showPage('dre')">
+          <span class="nav-icon">📈</span>
+          <span>DRE</span>
+        </div>
+      </div>
+
+      <div class="nav-section">
         <div class="nav-title">Configurações</div>
         <div class="nav-item" onclick="showPage('canais-venda')">
           <span class="nav-icon">📢</span>
@@ -1500,6 +1508,28 @@
             <button class="btn btn-primary btn-sm" onclick="mostrarFormCategoria()">+ Nova Categoria</button>
           </div>
           <div id="categorias-list" class="loading">Carregando categorias...</div>
+        </div>
+      </div>
+
+      <div id="dre-page" class="page-hidden">
+        <div class="header">
+          <h1>📈 DRE - Demonstração do Resultado do Exercício</h1>
+          <p>Relatório gerencial de receitas e despesas</p>
+        </div>
+
+        <div class="content-card">
+          <div class="card-header" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px;">
+            <h2 class="card-title">DRE GERENCIAL</h2>
+            <div style="display: flex; gap: 12px;">
+              <select id="dre-periodo" class="form-control" style="width: 200px;">
+                <option value="mes">Mês Atual</option>
+                <option value="ano">Ano Atual</option>
+                <option value="personalizado">Período Personalizado</option>
+              </select>
+              <button class="btn btn-primary btn-sm" onclick="carregarDRE()">🔄 Atualizar</button>
+            </div>
+          </div>
+          <div id="dre-content" class="loading">Carregando relatório...</div>
         </div>
       </div>
 

@@ -4655,55 +4655,76 @@ async function carregarCategorias() {
 }
 
 window.mostrarFormCategoria = async function() {
-  const categoriasRes = await fetch(`${API_URL}/categorias-plano-contas`);
-  const categorias = await categoriasRes.json();
-  
-  const modalHtml = `
-    <div id="modal-categoria" class="modal" style="display: flex;">
-      <div class="modal-content" style="max-width: 600px;">
-        <div class="modal-header">
-          <h2 class="modal-title">Nova Categoria</h2>
-          <span class="close" onclick="fecharModal('modal-categoria')">&times;</span>
+  try {
+    const categoriasRes = await fetch(`${API_URL}/categorias-plano-contas`);
+    const categorias = await categoriasRes.json();
+    
+    const modalHtml = `
+      <div id="modal-categoria" class="modal" style="display: flex;">
+        <div class="modal-content" style="max-width: 600px;">
+          <div class="modal-header">
+            <h2 class="modal-title">Nova Categoria</h2>
+            <span class="close" onclick="fecharModal('modal-categoria')">&times;</span>
+          </div>
+          <form id="categoria-form" onsubmit="salvarCategoria(event)">
+            <input type="hidden" id="categoria-id">
+            
+            <div class="form-group">
+              <label>Descrição *</label>
+              <input type="text" id="categoria-descricao" required placeholder="Ex: SERVIÇOS INCLUÍDOS">
+              <small style="color: #718096; font-size: 12px;">O código será gerado automaticamente</small>
+            </div>
+            
+            <div class="form-group">
+              <label>Tipo *</label>
+              <select id="categoria-tipo" required onchange="filtrarCategoriasPai()">
+                <option value="">Selecione...</option>
+                <option value="receita">Receita</option>
+                <option value="despesa">Despesa</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label>Categoria Pai (opcional)</label>
+              <select id="categoria-pai">
+                <option value="">Nenhuma (categoria raiz)</option>
+              </select>
+              <small style="color: #718096; font-size: 12px;">Selecione para criar uma subcategoria</small>
+            </div>
+            
+            <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+              <button type="button" class="btn btn-secondary" onclick="fecharModal('modal-categoria')">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Salvar Categoria</button>
+            </div>
+          </form>
         </div>
-        <form id="categoria-form" onsubmit="salvarCategoria(event)">
-          <input type="hidden" id="categoria-id">
-          
-          <div class="form-group">
-            <label>Descrição *</label>
-            <input type="text" id="categoria-descricao" required placeholder="Ex: SERVIÇOS INCLUÍDOS">
-            <small style="color: #718096; font-size: 12px;">O código será gerado automaticamente baseado na hierarquia</small>
-          </div>
-          
-          <div class="form-group">
-            <label>Tipo *</label>
-            <select id="categoria-tipo" required>
-              <option value="">Selecione...</option>
-              <option value="receita">Receita</option>
-              <option value="despesa">Despesa</option>
-            </select>
-          </div>
-          
-          <div class="form-group">
-            <label>Categoria Pai (opcional)</label>
-            <select id="categoria-pai">
-              <option value="">Nenhuma (categoria raiz)</option>
-              ${categorias.map(c => `
-                <option value="${c.id}">${c.codigo} - ${c.descricao}</option>
-              `).join('')}
-            </select>
-            <small style="color: #718096; font-size: 12px;">Selecione para criar uma subcategoria</small>
-          </div>
-          
-          <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
-            <button type="button" class="btn btn-secondary" onclick="fecharModal('modal-categoria')">Cancelar</button>
-            <button type="submit" class="btn btn-primary">Salvar Categoria</button>
-          </div>
-        </form>
       </div>
-    </div>
-  `;
-  
-  document.body.insertAdjacentHTML('beforeend', modalHtml);
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    window.todasCategorias = categorias;
+    
+    window.filtrarCategoriasPai = function() {
+      const tipo = document.getElementById('categoria-tipo').value;
+      const selectPai = document.getElementById('categoria-pai');
+      
+      selectPai.innerHTML = '<option value="">Nenhuma (categoria raiz)</option>';
+      
+      if (tipo) {
+        const categoriasFiltradas = window.todasCategorias.filter(c => c.tipo === tipo);
+        categoriasFiltradas.forEach(c => {
+          const option = document.createElement('option');
+          option.value = c.id;
+          option.textContent = `${c.codigo} - ${c.descricao}`;
+          selectPai.appendChild(option);
+        });
+      }
+    };
+  } catch (error) {
+    console.error('Erro ao abrir formulário de categoria:', error);
+    alert('Erro ao abrir formulário: ' + error.message);
+  }
 };
 
 let isSubmittingCategoria = false;
@@ -4712,19 +4733,21 @@ window.salvarCategoria = async function(event) {
   event.preventDefault();
   
   if (isSubmittingCategoria) {
+    console.log('Já está salvando, ignorando...');
     return;
   }
   
   const descricao = document.getElementById('categoria-descricao').value.trim();
   const tipo = document.getElementById('categoria-tipo').value;
+  const categoria_pai_id = document.getElementById('categoria-pai').value;
   
   if (!descricao) {
-    alert('Descrição é obrigatória');
+    alert('Por favor, preencha a descrição da categoria');
     return;
   }
   
   if (!tipo) {
-    alert('Selecione o tipo (Receita ou Despesa)');
+    alert('Por favor, selecione o tipo (Receita ou Despesa)');
     return;
   }
   
@@ -4738,12 +4761,14 @@ window.salvarCategoria = async function(event) {
   const data = {
     descricao: descricao.toUpperCase(),
     tipo: tipo,
-    categoria_pai_id: document.getElementById('categoria-pai').value || null
+    categoria_pai_id: categoria_pai_id || null
   };
   
   try {
     const url = id ? `${API_URL}/categorias-plano-contas/${id}` : `${API_URL}/categorias-plano-contas`;
     const method = id ? 'PUT' : 'POST';
+    
+    console.log('Enviando requisição:', { url, method, data });
     
     const response = await fetch(url, {
       method,
@@ -4751,16 +4776,20 @@ window.salvarCategoria = async function(event) {
       body: JSON.stringify(data)
     });
     
+    const responseData = await response.json();
+    console.log('Resposta do servidor:', responseData);
+    
     if (response.ok) {
       alert(id ? 'Categoria atualizada com sucesso!' : 'Categoria cadastrada com sucesso!');
       fecharModal('modal-categoria');
-      carregarCategorias();
+      await carregarCategorias();
     } else {
-      const error = await response.json();
-      const errorMsg = error.errors ? error.errors.map(e => e.msg).join(', ') : (error.error || 'Erro desconhecido');
+      const errorMsg = responseData.errors ? responseData.errors.map(e => e.msg).join(', ') : (responseData.error || 'Erro desconhecido');
       alert('Erro ao salvar categoria: ' + errorMsg);
+      console.error('Erro do servidor:', responseData);
     }
   } catch (error) {
+    console.error('Erro ao salvar categoria:', error);
     alert('Erro ao salvar categoria: ' + error.message);
   } finally {
     isSubmittingCategoria = false;

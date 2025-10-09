@@ -100,36 +100,46 @@ router.post('/', [
     return res.status(400).json({ errors: errors.array() });
   }
 
-  try {
-    const { descricao, tipo, categoria_pai_id } = req.body;
-    
-    const codigo = await gerarProximoCodigo(categoria_pai_id || null, tipo);
-    
-    let nivel = 1;
-    if (categoria_pai_id) {
-      const paiResult = await db.pool.query(
-        'SELECT nivel FROM categorias_plano_contas WHERE id = $1',
-        [categoria_pai_id]
-      );
-      if (paiResult.rows.length > 0) {
-        nivel = paiResult.rows[0].nivel + 1;
+  const maxRetries = 5;
+  let tentativa = 0;
+  
+  while (tentativa < maxRetries) {
+    try {
+      const { descricao, tipo, categoria_pai_id } = req.body;
+      
+      const codigo = await gerarProximoCodigo(categoria_pai_id || null, tipo);
+      
+      let nivel = 1;
+      if (categoria_pai_id) {
+        const paiResult = await db.pool.query(
+          'SELECT nivel FROM categorias_plano_contas WHERE id = $1',
+          [categoria_pai_id]
+        );
+        if (paiResult.rows.length > 0) {
+          nivel = paiResult.rows[0].nivel + 1;
+        }
       }
-    }
 
-    const result = await db.pool.query(
-      `INSERT INTO categorias_plano_contas 
-        (codigo, descricao, tipo, categoria_pai_id, nivel) 
-      VALUES ($1, $2, $3, $4, $5) 
-      RETURNING *`,
-      [codigo, descricao, tipo, categoria_pai_id || null, nivel]
-    );
+      const result = await db.pool.query(
+        `INSERT INTO categorias_plano_contas 
+          (codigo, descricao, tipo, categoria_pai_id, nivel) 
+        VALUES ($1, $2, $3, $4, $5) 
+        RETURNING *`,
+        [codigo, descricao, tipo, categoria_pai_id || null, nivel]
+      );
 
-    res.status(201).json(result.rows[0]);
-  } catch (error) {
-    if (error.code === '23505') {
-      return res.status(400).json({ error: 'Código já existe' });
+      return res.status(201).json(result.rows[0]);
+    } catch (error) {
+      if (error.code === '23505') {
+        tentativa++;
+        if (tentativa >= maxRetries) {
+          return res.status(400).json({ error: 'Erro ao gerar código único. Tente novamente.' });
+        }
+        await new Promise(resolve => setTimeout(resolve, 50 * tentativa));
+        continue;
+      }
+      return res.status(500).json({ error: error.message });
     }
-    res.status(500).json({ error: error.message });
   }
 });
 

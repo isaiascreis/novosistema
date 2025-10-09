@@ -1559,12 +1559,14 @@ router.get('/:id/contrato/pdf', async (req, res) => {
 
     function desenharCartaoEmbarque(doc, item, passageirosList, yPos) {
       const campos = item.campos_especificos || {};
-      const origem = campos.origem || 'N/A';
-      const destino = campos.destino || 'N/A';
-      const dataPartida = campos.data_partida || campos.data_ida;
-      const horario = campos.horario || (dataPartida ? new Date(dataPartida).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'N/A');
-      const localizador = campos.localizador || campos.codigo_localizador || 'N/A';
-      const voo = campos.numero_voo || campos.voo || '';
+      
+      const primeiroVoo = (campos.voos && campos.voos.length > 0) ? campos.voos[0] : {};
+      const origem = primeiroVoo.origem || campos.origem || 'N/A';
+      const destino = primeiroVoo.destino || campos.destino || 'N/A';
+      const dataPartida = primeiroVoo.data_partida || campos.data_partida || campos.data_ida;
+      const horario = primeiroVoo.hora_partida || campos.horario || (dataPartida ? new Date(dataPartida).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'N/A');
+      const localizador = campos.localizador_pnr || campos.localizador || campos.codigo_localizador || 'N/A';
+      const voo = primeiroVoo.numero_voo || primeiroVoo.voo || campos.numero_voo || campos.voo || '';
       
       const cardWidth = 495;
       const cardHeight = 120;

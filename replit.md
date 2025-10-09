@@ -3,6 +3,7 @@
 This ERP system is tailored for travel agencies, primarily focusing on the "Módulo de Vendas" (Sales Module). It manages the entire sales lifecycle, encompassing client and supplier management, passenger details, payment processing, and document generation. The system is a full-stack web application designed to handle travel package sales, including multi-item sales, passenger assignments, installment payments, and PDF document creation. Its business vision is to streamline travel sales operations, enhancing efficiency and accuracy for travel agencies.
 
 **Recent Additions (October 2025):** 
+- **DRE Report System (Oct 9, 2025):** New "Relatórios" menu with DRE (Demonstração do Resultado do Exercício - Income Statement) report. Displays hierarchical revenue and expense categories with aggregated values. Backend endpoint GET `/api/dre` aggregates contas_receber (status='recebido') as revenues and contas_pagar (status='pago') as expenses, with recursive calculation of totals by category hierarchy. Frontend features period selection (current month, current year, custom date range), hierarchical rendering with automatic indentation based on depth, and real-time calculation of net profit (revenues - expenses). Rendering logic uses parent-child relationships (categoria_pai_id) with depth-based styling, supporting unlimited nesting levels.
 - **Authentication System (Oct 3, 2025):** Complete user authentication with CPF-based login and secure password management. Backend uses Argon2id hashing (64MB memory, parallelism 2, timeCost 3) with express-session stored in PostgreSQL. Security features: automatic account lockout after 5 failed attempts (30-minute timeout), first-access password setup flow, password change functionality, and HttpOnly/SameSite cookies for CSRF protection. Frontend includes dedicated login page (`/login.html`), first-access page (`/first-access.html`), and password change page (`/change-password.html`). SPA protected with automatic session verification and redirect to login if unauthenticated. User info (name, role) displayed in sidebar with logout button. New database fields: senha_hash, ultimo_login_at, tentativas_login, bloqueado_at, precisa_redefinir_senha. Authentication endpoints: POST `/api/auth/login`, POST `/api/auth/logout`, GET `/api/auth/me`, POST `/api/auth/first-access`, POST `/api/auth/change-password`.
 - **Contract Generation System (Oct 3, 2025):** Complete restructuring of contract generation with dedicated page architecture. Eliminates modal-based printing issues with `/contrato.html` standalone page. New endpoints: GET `/api/vendas/:id/contrato` (aggregates venda, passageiros, itens, cláusulas) and GET `/api/vendas/:id/contrato/pdf` (server-side PDF generation using PDFKit). Print-optimized CSS for A4 format with no display/visibility hacks. Contracts now open in new tab for reliable printing and PDF download.
 - **User Management System (Oct 1, 2025):** New "Usuários" menu in CADASTROS for managing employees with three role levels: Vendedor, Supervisor, and Diretor. Includes user registration with CPF, email, phone, and default commission rates. Commissions now reference usuarios instead of generic pessoas for better employee tracking.
@@ -30,7 +31,7 @@ Preferred communication style: Simple, everyday language.
 
 **Technology Stack:** Node.js with Express.js, employing a RESTful API design. It features modular route organization, PostgreSQL database interaction via the `pg` driver, environment-based configuration with `dotenv`, and input validation using `express-validator`.
 
-**API Structure:** The API includes endpoints for `clientes`, `vendas`, `fornecedores`, `passageiros`, `pagamentos`, `documentos`, `contas-bancarias`, `categorias-plano-contas`, and `health`.
+**API Structure:** The API includes endpoints for `clientes`, `vendas`, `fornecedores`, `passageiros`, `pagamentos`, `documentos`, `contas-bancarias`, `categorias-plano-contas`, `dre`, and `health`.
 
 **Payment Posting Endpoints:**
 - `PATCH /api/vendas/contas-receber/:id/pagamento` - Record receipt with payment method metadata
@@ -51,6 +52,12 @@ Preferred communication style: Simple, everyday language.
 - `PUT /api/categorias-plano-contas/:id` - Update category with cycle prevention and recursive level updates
 - `DELETE /api/categorias-plano-contas/:id` - Soft delete (deactivate) category
 - Validations: self-parenting prevention, circular dependency detection, automatic child level recalculation
+
+**DRE Report Endpoints:**
+- `GET /api/dre` - Generate income statement report with hierarchical categories and aggregated values
+- Query parameters: `periodo` (mes/ano/personalizado), `dataInicio`, `dataFim` (for personalizado period)
+- Returns: revenues (contas_receber with status='recebido'), expenses (contas_pagar with status='pago'), totals, and net profit
+- Recursive calculation of category totals includes all descendant categories
 
 **Contract Generation Endpoints:**
 - `GET /api/vendas/:id/contrato` - Aggregates sale, passengers, items, and active contract clauses into single JSON

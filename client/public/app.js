@@ -99,7 +99,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas', 'contas-receber-pagar', 'canais-venda', 'moedas', 'clausulas'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas', 'dre', 'contas-receber-pagar', 'canais-venda', 'moedas', 'clausulas'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -141,6 +141,8 @@ window.showPage = function(pageName) {
     carregarMoedas();
   } else if (pageName === 'clausulas') {
     carregarClausulas();
+  } else if (pageName === 'dre') {
+    carregarDRE();
   } else if (pageName === 'nova-venda') {
     carregarDadosFormulario();
     itensVenda = [];
@@ -4666,6 +4668,128 @@ async function carregarCategorias() {
   } catch (error) {
     console.error('Erro ao carregar categorias:', error);
     document.getElementById('categorias-list').innerHTML = `<p style="color: #e53e3e; text-align: center; padding: 40px;">Erro ao carregar categorias: ${error.message}</p>`;
+  }
+}
+
+window.toggleDatasPersonalizadas = function() {
+  const periodo = document.getElementById('dre-periodo')?.value;
+  const datasDiv = document.getElementById('dre-datas-personalizadas');
+  
+  if (periodo === 'personalizado') {
+    datasDiv.style.display = 'flex';
+  } else {
+    datasDiv.style.display = 'none';
+  }
+};
+
+window.carregarDRE = async function() {
+  try {
+    const periodo = document.getElementById('dre-periodo')?.value || 'mes';
+    let url = `${API_URL}/dre?periodo=${periodo}`;
+    
+    if (periodo === 'personalizado') {
+      const dataInicio = document.getElementById('dre-data-inicio')?.value;
+      const dataFim = document.getElementById('dre-data-fim')?.value;
+      
+      if (!dataInicio || !dataFim) {
+        alert('Por favor, informe a data de início e fim do período');
+        return;
+      }
+      
+      url += `&dataInicio=${dataInicio}&dataFim=${dataFim}`;
+    }
+    
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      throw new Error(`Erro HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    const contentDiv = document.getElementById('dre-content');
+    
+    if (!contentDiv) {
+      console.error('Elemento dre-content não encontrado');
+      return;
+    }
+    
+    const formatarValor = (valor) => {
+      return `R$ ${parseFloat(valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    };
+    
+    const renderizarLinhas = (categorias, paiId = null, depth = 1) => {
+      const categoriasFilhas = categorias.filter(c => c.categoria_pai_id === paiId);
+      let html = '';
+      
+      categoriasFilhas.forEach(cat => {
+        const indentacao = '&nbsp;'.repeat((depth - 1) * 4);
+        const filhas = categorias.filter(c => c.categoria_pai_id === cat.id);
+        const temFilhas = filhas.length > 0;
+        const cor = cat.tipo === 'receita' ? '#38b2ac' : '#e53e3e';
+        
+        html += `
+          <div style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; ${depth === 1 ? 'background: #f7fafc; font-weight: 600;' : ''}">
+            <div style="flex: 1;">
+              ${indentacao}
+              <span style="color: #2d3748; font-size: ${depth === 1 ? '15px' : '14px'};">
+                ${cat.codigo} - ${cat.descricao}
+              </span>
+            </div>
+            <div style="min-width: 150px; text-align: right; color: ${cat.valor > 0 ? cor : '#a0aec0'}; font-weight: ${depth === 1 ? '600' : '500'};">
+              ${formatarValor(cat.valor)}
+            </div>
+          </div>
+        `;
+        
+        if (temFilhas) {
+          html += renderizarLinhas(categorias, cat.id, depth + 1);
+        }
+      });
+      
+      return html;
+    };
+    
+    const periodoTexto = periodo === 'mes' ? 'Mês Atual' : periodo === 'ano' ? 'Ano Atual' : 'Período Personalizado';
+    
+    contentDiv.innerHTML = `
+      <div style="margin-bottom: 16px; padding: 12px; background: #f7fafc; border-radius: 8px;">
+        <div style="font-size: 14px; color: #718096;">Período: <strong>${periodoTexto}</strong></div>
+      </div>
+      
+      <div style="margin-bottom: 32px;">
+        <div style="background: #e6fffa; padding: 12px 16px; border-left: 4px solid #38b2ac; margin-bottom: 8px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #38b2ac; margin: 0;">💰 RECEITAS</h3>
+        </div>
+        ${data.receitas.length > 0 ? renderizarLinhas(data.receitas) : '<p style="padding: 20px; color: #a0aec0;">Nenhuma receita no período</p>'}
+        <div style="padding: 12px 16px; background: #e6fffa; display: flex; justify-content: space-between; font-weight: 700; font-size: 16px; color: #38b2ac;">
+          <span>TOTAL DE RECEITAS</span>
+          <span>${formatarValor(data.totais.receitas)}</span>
+        </div>
+      </div>
+      
+      <div style="margin-bottom: 32px;">
+        <div style="background: #fff5f5; padding: 12px 16px; border-left: 4px solid #e53e3e; margin-bottom: 8px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #e53e3e; margin: 0;">💸 DESPESAS</h3>
+        </div>
+        ${data.despesas.length > 0 ? renderizarLinhas(data.despesas) : '<p style="padding: 20px; color: #a0aec0;">Nenhuma despesa no período</p>'}
+        <div style="padding: 12px 16px; background: #fff5f5; display: flex; justify-content: space-between; font-weight: 700; font-size: 16px; color: #e53e3e;">
+          <span>TOTAL DE DESPESAS</span>
+          <span>${formatarValor(data.totais.despesas)}</span>
+        </div>
+      </div>
+      
+      <div style="padding: 16px; background: ${data.totais.lucroLiquido >= 0 ? '#e6fffa' : '#fff5f5'}; border-radius: 8px; border: 2px solid ${data.totais.lucroLiquido >= 0 ? '#38b2ac' : '#e53e3e'};">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 18px; font-weight: 700; color: #2d3748;">LUCRO LÍQUIDO</span>
+          <span style="font-size: 24px; font-weight: 700; color: ${data.totais.lucroLiquido >= 0 ? '#38b2ac' : '#e53e3e'};">
+            ${formatarValor(data.totais.lucroLiquido)}
+          </span>
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar DRE:', error);
+    document.getElementById('dre-content').innerHTML = `<p style="color: #e53e3e; text-align: center; padding: 40px;">Erro ao carregar DRE: ${error.message}</p>`;
   }
 }
 

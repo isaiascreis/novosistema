@@ -1995,8 +1995,7 @@ function atualizarComissoesEspecificas() {
   `).join('');
 }
 
-function mostrarFormPassageiro() {
-  fecharModal('modal-passageiro');
+window.mostrarFormPassageiro = function() {
   document.getElementById('modal-passageiro').style.display = 'flex';
 }
 
@@ -2105,7 +2104,8 @@ function fecharModal(modalId) {
     'modal-fornecedor', 
     'modal-usuario',
     'modal-categoria',
-    'modal-conta-bancaria'
+    'modal-conta-bancaria',
+    'modal-passageiro'
   ];
   
   if (modaisEstaticos.includes(modalId)) {

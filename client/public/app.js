@@ -4679,12 +4679,6 @@ window.mostrarFormCategoria = async function() {
             <input type="hidden" id="categoria-id">
             
             <div class="form-group">
-              <label>Descrição *</label>
-              <input type="text" id="categoria-descricao" required placeholder="Ex: SERVIÇOS INCLUÍDOS">
-              <small style="color: #718096; font-size: 12px;">O código será gerado automaticamente</small>
-            </div>
-            
-            <div class="form-group">
               <label>Tipo *</label>
               <select id="categoria-tipo" required onchange="filtrarCategoriasPai()">
                 <option value="">Selecione...</option>
@@ -4694,11 +4688,17 @@ window.mostrarFormCategoria = async function() {
             </div>
             
             <div class="form-group">
+              <label>Descrição *</label>
+              <input type="text" id="categoria-descricao" required placeholder="Ex: SERVIÇOS INCLUÍDOS">
+              <small style="color: #718096; font-size: 12px;">O código será gerado automaticamente</small>
+            </div>
+            
+            <div class="form-group">
               <label>Categoria Pai (opcional)</label>
               <select id="categoria-pai">
                 <option value="">Nenhuma (categoria raiz)</option>
               </select>
-              <small style="color: #718096; font-size: 12px;">Selecione para criar uma subcategoria</small>
+              <small style="color: #718096; font-size: 12px;">Primeiro selecione o tipo acima para ver as categorias disponíveis</small>
             </div>
             
             <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
@@ -4722,12 +4722,14 @@ window.mostrarFormCategoria = async function() {
       
       if (tipo) {
         const categoriasFiltradas = window.todasCategorias.filter(c => c.tipo === tipo);
-        categoriasFiltradas.forEach(c => {
-          const option = document.createElement('option');
-          option.value = c.id;
-          option.textContent = `${c.codigo} - ${c.descricao}`;
-          selectPai.appendChild(option);
-        });
+        if (categoriasFiltradas.length > 0) {
+          categoriasFiltradas.forEach(c => {
+            const option = document.createElement('option');
+            option.value = c.id;
+            option.textContent = `${c.codigo} - ${c.descricao}`;
+            selectPai.appendChild(option);
+          });
+        }
       }
     };
   } catch (error) {

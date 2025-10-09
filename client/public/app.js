@@ -4820,7 +4820,14 @@ window.editarCategoria = async function(id) {
       document.getElementById('categoria-id').value = categoria.id;
       document.getElementById('categoria-descricao').value = categoria.descricao;
       document.getElementById('categoria-tipo').value = categoria.tipo;
-      document.getElementById('categoria-pai').value = categoria.categoria_pai_id || '';
+      
+      filtrarCategoriasPai();
+      
+      setTimeout(() => {
+        if (categoria.categoria_pai_id) {
+          document.getElementById('categoria-pai').value = categoria.categoria_pai_id;
+        }
+      }, 50);
       
       document.querySelector('#modal-categoria .modal-title').textContent = 'Editar Categoria';
     }, 100);

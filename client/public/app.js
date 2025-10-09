@@ -4674,6 +4674,8 @@ window.mostrarFormCategoria = async function() {
     const categoriasRes = await fetch(`${API_URL}/categorias-plano-contas`);
     const categorias = await categoriasRes.json();
     
+    console.log('Categorias carregadas:', categorias.length);
+    
     const modalHtml = `
       <div id="modal-categoria" class="modal" style="display: flex;">
         <div class="modal-content" style="max-width: 600px;">
@@ -4721,21 +4723,23 @@ window.mostrarFormCategoria = async function() {
     window.todasCategorias = categorias;
     
     window.filtrarCategoriasPai = function() {
-      const tipo = document.getElementById('categoria-tipo').value;
+      const tipo = document.getElementById('categoria-tipo')?.value;
       const selectPai = document.getElementById('categoria-pai');
+      
+      if (!selectPai || !tipo) return;
       
       selectPai.innerHTML = '<option value="">Nenhuma (categoria raiz)</option>';
       
-      if (tipo) {
-        const categoriasFiltradas = window.todasCategorias.filter(c => c.tipo === tipo);
-        if (categoriasFiltradas.length > 0) {
-          categoriasFiltradas.forEach(c => {
-            const option = document.createElement('option');
-            option.value = c.id;
-            option.textContent = `${c.codigo} - ${c.descricao}`;
-            selectPai.appendChild(option);
-          });
-        }
+      const categoriasFiltradas = window.todasCategorias.filter(c => c.tipo === tipo);
+      console.log(`Tipo selecionado: ${tipo}, Categorias filtradas:`, categoriasFiltradas.length);
+      
+      if (categoriasFiltradas.length > 0) {
+        categoriasFiltradas.forEach(c => {
+          const option = document.createElement('option');
+          option.value = c.id;
+          option.textContent = `${c.codigo} - ${c.descricao}`;
+          selectPai.appendChild(option);
+        });
       }
     };
   } catch (error) {

@@ -2094,11 +2094,17 @@ function abrirModal(modalId) {
 }
 
 function fecharModal(modalId) {
-  document.getElementById(modalId).style.display = 'none';
+  const modal = document.getElementById(modalId);
+  if (modal) {
+    modal.remove();
+  }
   
   if (modalId === 'modal-cliente') {
     pessoaEditandoId = null;
-    document.querySelector('#modal-cliente .modal-title').textContent = 'Novo Cliente';
+  }
+  
+  if (modalId === 'modal-categoria') {
+    window.todasCategorias = null;
   }
 }
 

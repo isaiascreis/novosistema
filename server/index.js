@@ -60,6 +60,7 @@ const widgetsRoutes = require('./routes/widgets');
 const clausulasRoutes = require('./routes/clausulas');
 const anexosRoutes = require('./routes/anexos');
 const dreRoutes = require('./routes/dre');
+const configuracoesRoutes = require('./routes/configuracoes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/pessoas', pessoasRoutes);
@@ -77,6 +78,7 @@ app.use('/api/financeiro', financeiroRoutes);
 app.use('/api/widgets', widgetsRoutes);
 app.use('/api/clausulas', clausulasRoutes);
 app.use('/api/dre', dreRoutes);
+app.use('/api/configuracoes', configuracoesRoutes);
 app.use('/api', anexosRoutes);
 
 app.get('/api/health', (req, res) => {

@@ -253,11 +253,9 @@ router.post('/', [
         const camposEspecificos = {};
         switch(tipoServico) {
           case 'aereo':
-            console.log('[DEBUG] Item aéreo recebido:', JSON.stringify(item, null, 2));
             camposEspecificos.cia_aerea = item.cia_aerea;
             camposEspecificos.localizador_pnr = item.localizador_pnr;
             camposEspecificos.voos = item.voos || item.trechos;
-            console.log('[DEBUG] Voos extraídos:', JSON.stringify(camposEspecificos.voos, null, 2));
             camposEspecificos.franquia_bagagem = item.franquia_bagagem;
             camposEspecificos.classe_tarifa = item.classe_tarifa;
             camposEspecificos.regras_penalidades = item.regras_penalidades;
@@ -472,11 +470,9 @@ router.post('/:id/itens', async (req, res) => {
     const camposEspecificos = {};
     switch(tipoServico) {
       case 'aereo':
-        console.log('[DEBUG POST /itens] Item aéreo recebido:', JSON.stringify(item, null, 2));
         camposEspecificos.cia_aerea = item.cia_aerea;
         camposEspecificos.localizador_pnr = item.localizador_pnr;
         camposEspecificos.voos = item.voos || item.trechos;
-        console.log('[DEBUG POST /itens] Voos extraídos:', JSON.stringify(camposEspecificos.voos, null, 2));
         camposEspecificos.franquia_bagagem = item.franquia_bagagem;
         camposEspecificos.classe_tarifa = item.classe_tarifa;
         camposEspecificos.regras_penalidades = item.regras_penalidades;
@@ -589,11 +585,9 @@ router.put('/itens/:id', async (req, res) => {
     const camposEspecificos = {};
     switch(tipoServico) {
       case 'aereo':
-        console.log('[DEBUG PUT /itens/:id] Item aéreo recebido:', JSON.stringify(item, null, 2));
         camposEspecificos.cia_aerea = item.cia_aerea;
         camposEspecificos.localizador_pnr = item.localizador_pnr;
         camposEspecificos.voos = item.voos || item.trechos;
-        console.log('[DEBUG PUT /itens/:id] Voos extraídos:', JSON.stringify(camposEspecificos.voos, null, 2));
         camposEspecificos.franquia_bagagem = item.franquia_bagagem;
         camposEspecificos.classe_tarifa = item.classe_tarifa;
         camposEspecificos.regras_penalidades = item.regras_penalidades;
@@ -637,8 +631,7 @@ router.put('/itens/:id', async (req, res) => {
         total_custo = $9, total_venda = $10, comissao_fornecedor = $11,
         campos_especificos = $12, passageiros_vinculados = $13, observacoes = $14,
         forma_liquidacao = $15, origem_comissao = $16, percentual_misto = $17, 
-        valor_agencia_misto = $18, valor_direto_misto = $19,
-        updated_at = CURRENT_TIMESTAMP
+        valor_agencia_misto = $18, valor_direto_misto = $19
        WHERE id = $20`,
       [
         item.tipo_servico, item.descricao, item.fornecedor_id, item.moeda_id, quantidade,

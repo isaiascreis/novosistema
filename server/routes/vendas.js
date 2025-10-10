@@ -269,7 +269,10 @@ router.post('/', [
             camposEspecificos.cia_aerea = item.cia_aerea;
             camposEspecificos.localizador_pnr = item.localizador_pnr;
             camposEspecificos.voos = item.voos || item.trechos;
-            camposEspecificos.franquia_bagagem = item.franquia_bagagem;
+            camposEspecificos.franquia_mao = item.franquia_mao;
+            camposEspecificos.franquia_porao = item.franquia_porao;
+            camposEspecificos.assentos_ssr = item.assentos_ssr;
+            camposEspecificos.tarifa_base = item.tarifa_base;
             camposEspecificos.classe_tarifa = item.classe_tarifa;
             camposEspecificos.regras_penalidades = item.regras_penalidades;
             break;

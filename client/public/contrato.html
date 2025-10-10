@@ -932,6 +932,20 @@
         const horaChegada = voo.hora_chegada || '-';
         const classe = voo.classe || campos.classe || 'Econômica';
         
+        const franquiaMao = campos.franquia_mao || '';
+        const franquiaPorao = campos.franquia_porao || '';
+        let textoBagagem = '';
+        
+        if (franquiaMao && franquiaPorao) {
+          textoBagagem = `✈️ Bagagem: ${franquiaMao} mão, ${franquiaPorao} despachada`;
+        } else if (franquiaMao) {
+          textoBagagem = `✈️ Bagagem: ${franquiaMao} mão`;
+        } else if (franquiaPorao) {
+          textoBagagem = `✈️ Bagagem: ${franquiaPorao} despachada`;
+        } else {
+          textoBagagem = '✈️ Bagagem: Consultar';
+        }
+        
         vooBox.innerHTML = `
           <div class="voo-numero-linha">Voo ${numeroVoo}</div>
           <div class="voo-rota-linha">
@@ -957,7 +971,7 @@
           </div>
           <div class="voo-extras">
             <span class="classe-badge">${classe}</span>
-            <span>✈️ Bagagem: 1x mão, 2x despachada</span>
+            <span>${textoBagagem}</span>
           </div>
         `;
         

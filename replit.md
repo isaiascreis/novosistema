@@ -26,7 +26,7 @@ Preferred communication style: Simple, everyday language.
 - **Authentication:** CPF-based login with Argon2id hashing, express-session stored in PostgreSQL, account lockout, first-access password setup, and HttpOnly/SameSite cookies.
 - **User Management:** Three role levels (Vendedor, Supervisor, Diretor) with multi-role support and commission management per role.
 - **Contract Generation:** Dedicated page and server-side PDF generation using PDFKit, with print-optimized CSS for A4 format.
-- **DRE Report System:** Hierarchical revenue and expense categories with aggregated values, supporting period selection and net profit calculation.
+- **DRE Report System:** Hierarchical revenue and expense categories with aggregated values, supporting period selection and net profit calculation. **Financial Accounting Rules:** (1) Informative transactions (tipo='informativo', e.g., Cliente → Fornecedor direct payments) are excluded from DRE as they represent pass-through money that doesn't belong to the agency; (2) Commission receipts (tipo='comissao', tipo_origem='fornecedor_agencia') are recognized as agency revenue in the DRE.
 - **Item Deletion System:** Transactional delete for sale items with automatic recalculation of sale totals.
 - **Passenger Management:** Consolidated passenger logic for contracts, aggregating unique passengers from sale-level and item-level associations.
 - **User List Robustness:** Defensive null checks when rendering user cargos to prevent crashes when cargo fields are null/undefined.

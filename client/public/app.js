@@ -2785,6 +2785,61 @@ window.verDetalhes = async function(vendaId) {
       </div>
     `;
     
+    function formatarDataSegura(dataStr) {
+      if (!dataStr) return null;
+      
+      const dataStr2 = String(dataStr);
+      if (dataStr2.includes('T')) {
+        return new Date(dataStr2).toLocaleDateString('pt-BR');
+      }
+      return new Date(dataStr2 + 'T00:00:00').toLocaleDateString('pt-BR');
+    }
+    
+    function obterPeriodoItem(item) {
+      const campos = item.campos_especificos || {};
+      
+      if (item.tipo_servico === 'hotel' && campos.data_checkin && campos.data_checkout) {
+        const checkin = formatarDataSegura(campos.data_checkin);
+        const checkout = formatarDataSegura(campos.data_checkout);
+        if (checkin && checkout) {
+          return `${checkin} a ${checkout}`;
+        }
+      }
+      
+      if (item.tipo_servico === 'aereo' && campos.voos && campos.voos.length > 0) {
+        const primeiroVoo = campos.voos[0];
+        const ultimoVoo = campos.voos[campos.voos.length - 1];
+        if (primeiroVoo.data_partida) {
+          const dataIda = formatarDataSegura(primeiroVoo.data_partida);
+          if (ultimoVoo.data_chegada && ultimoVoo !== primeiroVoo) {
+            const dataVolta = formatarDataSegura(ultimoVoo.data_chegada);
+            if (dataIda && dataVolta) {
+              return `${dataIda} a ${dataVolta}`;
+            }
+          }
+          return dataIda;
+        }
+      }
+      
+      if ((item.tipo_servico === 'transfer' || item.tipo_servico === 'ingresso') && campos.data_servico) {
+        return formatarDataSegura(campos.data_servico);
+      }
+      
+      return null;
+    }
+    
+    function obterPassageirosItem(item, todosPassageiros) {
+      const passageirosIds = item.passageiros_vinculados || [];
+      if (passageirosIds.length === 0) return null;
+      
+      const passageiros = passageirosIds
+        .map(id => todosPassageiros.find(p => p.id === id))
+        .filter(p => p)
+        .map(p => p.nome);
+      
+      return passageiros.length > 0 ? passageiros.join(', ') : null;
+    }
+    
     const conteudoItens = document.getElementById('conteudo-itens');
     conteudoItens.innerHTML = `
       <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
@@ -2794,14 +2849,20 @@ window.verDetalhes = async function(vendaId) {
       </div>
       <div id="itens-lista-draggable">
         ${venda.itens && venda.itens.length > 0
-          ? venda.itens.map((item, index) => `
+          ? venda.itens.map((item, index) => {
+              const periodo = obterPeriodoItem(item);
+              const passageiros = obterPassageirosItem(item, venda.passageiros || []);
+              
+              return `
               <div class="item-draggable" draggable="true" data-item-id="${item.id}" style="padding: 16px; background: #f7fafc; border-radius: 8px; margin-bottom: 12px; cursor: move; transition: all 0.2s;">
                 <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
                   <div style="display: flex; align-items: center; gap: 12px; flex: 1;">
                     <div style="cursor: grab; color: #718096; font-size: 20px; user-select: none;" class="drag-handle">⋮⋮</div>
                     <div style="flex: 1;">
                       <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">${item.descricao}</div>
-                      <div style="font-size: 12px; color: #718096;">${item.fornecedor_nome || 'Sem fornecedor'} • ${item.tipo_servico}</div>
+                      <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">${item.fornecedor_nome || 'Sem fornecedor'} • ${item.tipo_servico}</div>
+                      ${periodo ? `<div style="font-size: 12px; color: #4299e1; margin-bottom: 4px;">📅 ${periodo}</div>` : ''}
+                      ${passageiros ? `<div style="font-size: 12px; color: #805ad5;">👤 ${passageiros}</div>` : ''}
                     </div>
                   </div>
                   <div style="text-align: right;">
@@ -2817,7 +2878,8 @@ window.verDetalhes = async function(vendaId) {
                   </div>
                 </div>
               </div>
-            `).join('')
+            `;
+          }).join('')
           : '<p style="color: #718096;">Nenhum item cadastrado.</p>'
         }
       </div>

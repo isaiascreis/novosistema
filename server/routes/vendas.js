@@ -1547,19 +1547,16 @@ router.get('/:id/contrato', async (req, res) => {
       ORDER BY topico, id
     `);
 
-    const pagamentos = await db.query(`
-      SELECT vp.*, fp.nome as forma_pagamento_nome
-      FROM venda_pagamentos vp
-      LEFT JOIN formas_pagamento fp ON vp.forma_pagamento_id = fp.id
-      WHERE vp.venda_id = $1
+    const lancamentosReceber = await db.query(`
+      SELECT * FROM contas_receber
+      WHERE venda_id = $1
+      ORDER BY data_vencimento ASC, created_at ASC
     `, [req.params.id]);
 
-    const parcelas = await db.query(`
-      SELECT p.*
-      FROM parcelas p
-      INNER JOIN venda_pagamentos vp ON p.venda_pagamento_id = vp.id
-      WHERE vp.venda_id = $1
-      ORDER BY p.data_vencimento
+    const lancamentosPagar = await db.query(`
+      SELECT * FROM contas_pagar
+      WHERE venda_id = $1
+      ORDER BY data_vencimento ASC, created_at ASC
     `, [req.params.id]);
 
     res.json({
@@ -1567,8 +1564,8 @@ router.get('/:id/contrato', async (req, res) => {
       itens: itens.rows,
       passageiros: passageirosComDocumento,
       clausulas: clausulas.rows,
-      pagamentos: pagamentos.rows,
-      parcelas: parcelas.rows
+      lancamentosReceber: lancamentosReceber.rows,
+      lancamentosPagar: lancamentosPagar.rows
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

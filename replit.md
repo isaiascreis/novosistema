@@ -29,6 +29,7 @@ Preferred communication style: Simple, everyday language.
 - **DRE Report System:** Hierarchical revenue and expense categories with aggregated values, supporting period selection and net profit calculation.
 - **Item Deletion System:** Transactional delete for sale items with automatic recalculation of sale totals.
 - **Passenger Management:** Consolidated passenger logic for contracts, aggregating unique passengers from sale-level and item-level associations.
+- **User List Robustness:** Defensive null checks when rendering user cargos to prevent crashes when cargo fields are null/undefined.
 
 ## Data Storage
 

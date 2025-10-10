@@ -561,6 +561,11 @@
       </div>
     </div>
 
+    <div class="section" id="section-financeiro">
+      <div class="section-title">LANÇAMENTOS FINANCEIROS</div>
+      <div id="financeiro-content"></div>
+    </div>
+
     <div class="section" id="section-clausulas">
       <div class="section-title">CLÁUSULAS E CONDIÇÕES GERAIS</div>
       <div id="clausulas-content"></div>
@@ -618,7 +623,7 @@
         throw new Error('Dados do contrato inválidos ou venda não encontrada');
       }
 
-      const { itens = [], passageiros = [], clausulas = [] } = data;
+      const { itens = [], passageiros = [], clausulas = [], pagamentos = [], parcelas = [] } = data;
 
       if (config.razao_social) {
         const headerInfo = document.querySelector('.header-info h1');
@@ -705,6 +710,65 @@
       });
       
       document.getElementById('valor-total').textContent = `R$ ${valorTotal.toFixed(2)}`;
+
+      const financeiroContent = document.getElementById('financeiro-content');
+      financeiroContent.innerHTML = '';
+      
+      if (pagamentos && pagamentos.length > 0) {
+        pagamentos.forEach(pgto => {
+          const pgtoCard = document.createElement('div');
+          pgtoCard.style.cssText = 'background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 15px;';
+          
+          const pgtoHeader = document.createElement('div');
+          pgtoHeader.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;';
+          pgtoHeader.innerHTML = `
+            <div style="font-size: 14px; font-weight: 700; color: #111827;">${pgto.forma_pagamento_nome || 'Forma de Pagamento'}</div>
+            <div style="font-size: 16px; font-weight: 700; color: #C41E3A;">R$ ${(parseFloat(pgto.valor) || 0).toFixed(2)}</div>
+          `;
+          pgtoCard.appendChild(pgtoHeader);
+          
+          const parcelasDoPgto = parcelas.filter(p => p.venda_pagamento_id === pgto.id);
+          
+          if (parcelasDoPgto.length > 0) {
+            const parcelasTabela = document.createElement('table');
+            parcelasTabela.style.cssText = 'width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px;';
+            parcelasTabela.innerHTML = `
+              <thead>
+                <tr style="background: #f3f4f6;">
+                  <th style="padding: 6px; text-align: left; border: 1px solid #e5e7eb;">Parcela</th>
+                  <th style="padding: 6px; text-align: center; border: 1px solid #e5e7eb;">Vencimento</th>
+                  <th style="padding: 6px; text-align: right; border: 1px solid #e5e7eb;">Valor</th>
+                  <th style="padding: 6px; text-align: center; border: 1px solid #e5e7eb;">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${parcelasDoPgto.map((parcela, index) => {
+                  const status = parcela.status === 'pago' ? '✓ Pago' : parcela.status === 'pendente' ? '⏱ Pendente' : '⚠️ Vencido';
+                  const statusColor = parcela.status === 'pago' ? '#059669' : parcela.status === 'pendente' ? '#f59e0b' : '#dc2626';
+                  return `
+                    <tr>
+                      <td style="padding: 6px; border: 1px solid #e5e7eb;">${index + 1}/${parcelasDoPgto.length}</td>
+                      <td style="padding: 6px; text-align: center; border: 1px solid #e5e7eb;">${formatarData(parcela.data_vencimento)}</td>
+                      <td style="padding: 6px; text-align: right; border: 1px solid #e5e7eb; font-weight: 600;">R$ ${(parseFloat(parcela.valor) || 0).toFixed(2)}</td>
+                      <td style="padding: 6px; text-align: center; border: 1px solid #e5e7eb; color: ${statusColor}; font-weight: 600;">${status}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            `;
+            pgtoCard.appendChild(parcelasTabela);
+          } else {
+            const pgtoInfo = document.createElement('div');
+            pgtoInfo.style.cssText = 'font-size: 12px; color: #6b7280; margin-top: 8px;';
+            pgtoInfo.textContent = 'Pagamento à vista';
+            pgtoCard.appendChild(pgtoInfo);
+          }
+          
+          financeiroContent.appendChild(pgtoCard);
+        });
+      } else {
+        financeiroContent.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 20px;">Nenhum lançamento financeiro cadastrado</p>';
+      }
 
       const clausulasContent = document.getElementById('clausulas-content');
       clausulasContent.innerHTML = '';

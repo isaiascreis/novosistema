@@ -479,6 +479,80 @@
         size: A4;
         margin: 15mm;
       }
+
+      .header {
+        page-break-after: avoid;
+        margin-bottom: 20px;
+      }
+
+      .section {
+        margin-bottom: 15px;
+      }
+
+      #section-dados-contrato,
+      #section-dados-cliente {
+        page-break-inside: avoid;
+      }
+
+      #section-passageiros,
+      #section-servicos,
+      #section-clausulas,
+      #section-financeiro {
+        page-break-inside: auto;
+      }
+
+      .servico-card {
+        page-break-inside: avoid;
+        margin-bottom: 15px;
+      }
+
+      .card-body {
+        page-break-inside: avoid;
+      }
+
+      .info-grid {
+        page-break-inside: avoid;
+      }
+
+      .voo-box {
+        page-break-inside: avoid;
+        margin-bottom: 10px;
+      }
+
+      .passageiro-item {
+        page-break-inside: avoid;
+      }
+
+      .assinaturas {
+        page-break-inside: avoid;
+        margin-top: 30px;
+      }
+
+      h2, h3, .section-title {
+        page-break-after: avoid;
+        page-break-inside: avoid;
+      }
+
+      table thead {
+        display: table-header-group;
+      }
+
+      table tbody {
+        display: table-row-group;
+      }
+
+      table tr {
+        page-break-inside: avoid;
+      }
+
+      #tabela-passageiros {
+        page-break-inside: auto;
+      }
+
+      #tabela-passageiros tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+      }
     }
   </style>
 </head>
@@ -507,13 +581,13 @@
       </div>
     </div>
     
-    <div style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #e2e8f0;">
+    <div id="section-dados-contrato" style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #e2e8f0;">
       <h2 style="color: #C41E3A; font-size: 20px; margin-bottom: 5px;">CONTRATO DE VIAGEM</h2>
       <p id="numero-contrato" style="color: #666; font-size: 14px;"></p>
       <p id="data-contrato" style="color: #666; font-size: 14px;"></p>
     </div>
 
-    <div class="section">
+    <div class="section" id="section-dados-cliente">
       <div class="section-title">DADOS DO CLIENTE</div>
       <div class="info-grid">
         <div class="info-item">
@@ -553,7 +627,7 @@
       </table>
     </div>
 
-    <div class="section">
+    <div class="section" id="section-servicos">
       <div class="section-title">SERVIÇOS CONTRATADOS</div>
       <div id="itens-content"></div>
       <div class="valor-total">

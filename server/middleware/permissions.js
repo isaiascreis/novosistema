@@ -1,37 +1,41 @@
 const PERMISSIONS = {
-  ver_dre: ['Diretor'],
-  ver_financeiro: ['Diretor'],
-  criar_usuario: ['Diretor'],
-  editar_usuario: ['Diretor'],
-  desativar_usuario: ['Diretor'],
-  criar_fornecedor: ['Supervisor', 'Diretor'],
-  editar_fornecedor: ['Supervisor', 'Diretor'],
-  aprovar_cancelamento: ['Supervisor', 'Diretor'],
-  configurar_empresa: ['Diretor'],
-  configurar_sistema: ['Diretor'],
-  editar_plano_contas: ['Diretor'],
-  editar_formas_pagamento: ['Diretor'],
-  editar_contas_bancarias: ['Diretor']
+  ver_dre: ['diretor'],
+  ver_financeiro: ['diretor'],
+  criar_usuario: ['diretor'],
+  editar_usuario: ['diretor'],
+  desativar_usuario: ['diretor'],
+  criar_fornecedor: ['supervisor', 'diretor'],
+  editar_fornecedor: ['supervisor', 'diretor'],
+  aprovar_cancelamento: ['supervisor', 'diretor'],
+  configurar_empresa: ['diretor'],
+  configurar_sistema: ['diretor'],
+  editar_plano_contas: ['diretor'],
+  editar_formas_pagamento: ['diretor'],
+  editar_contas_bancarias: ['diretor']
 };
 
 function requirePermission(action) {
   return (req, res, next) => {
-    if (!req.usuario || !req.usuario.cargo) {
+    if (!req.usuario) {
       return res.status(401).json({ error: 'Não autenticado' });
     }
     
-    const { cargo } = req.usuario;
+    if (!req.usuario.cargo) {
+      return res.status(401).json({ error: 'Usuário sem cargo definido' });
+    }
+    
+    const cargoNorm = req.usuario.cargo.toLowerCase();
     
     if (!PERMISSIONS[action]) {
       return res.status(500).json({ error: `Permissão não definida: ${action}` });
     }
     
-    if (!PERMISSIONS[action].includes(cargo)) {
+    if (!PERMISSIONS[action].includes(cargoNorm)) {
       return res.status(403).json({ 
         error: 'Sem permissão para esta ação',
         action,
         required: PERMISSIONS[action],
-        current: cargo
+        current: cargoNorm
       });
     }
     
@@ -40,11 +44,13 @@ function requirePermission(action) {
 }
 
 function aplicarFiltroHierarquico(cargo, usuarioId, alias = 'v') {
-  if (cargo === 'Diretor') {
+  const cargoNorm = cargo ? cargo.toLowerCase() : '';
+  
+  if (cargoNorm === 'diretor') {
     return { filtro: '', params: [] };
   }
   
-  if (cargo === 'Supervisor') {
+  if (cargoNorm === 'supervisor') {
     return {
       filtro: `WHERE ${alias}.vendedor_id IN (
         SELECT id FROM usuarios 
@@ -54,7 +60,7 @@ function aplicarFiltroHierarquico(cargo, usuarioId, alias = 'v') {
     };
   }
   
-  if (cargo === 'Vendedor') {
+  if (cargoNorm === 'vendedor') {
     return {
       filtro: `WHERE ${alias}.vendedor_id = $1`,
       params: [usuarioId]
@@ -65,11 +71,13 @@ function aplicarFiltroHierarquico(cargo, usuarioId, alias = 'v') {
 }
 
 function aplicarFiltroHierarquicoAND(cargo, usuarioId, alias = 'v', startIndex = 1) {
-  if (cargo === 'Diretor') {
+  const cargoNorm = cargo ? cargo.toLowerCase() : '';
+  
+  if (cargoNorm === 'diretor') {
     return { filtro: '', params: [] };
   }
   
-  if (cargo === 'Supervisor') {
+  if (cargoNorm === 'supervisor') {
     return {
       filtro: `AND ${alias}.vendedor_id IN (
         SELECT id FROM usuarios 
@@ -79,7 +87,7 @@ function aplicarFiltroHierarquicoAND(cargo, usuarioId, alias = 'v', startIndex =
     };
   }
   
-  if (cargo === 'Vendedor') {
+  if (cargoNorm === 'vendedor') {
     return {
       filtro: `AND ${alias}.vendedor_id = $${startIndex}`,
       params: [usuarioId]
@@ -90,9 +98,11 @@ function aplicarFiltroHierarquicoAND(cargo, usuarioId, alias = 'v', startIndex =
 }
 
 function podeEditarVenda(usuarioCargo, usuarioId, vendedorId) {
-  if (usuarioCargo === 'Diretor') return true;
-  if (usuarioCargo === 'Vendedor' && usuarioId === vendedorId) return true;
-  if (usuarioCargo === 'Supervisor') {
+  const cargoNorm = usuarioCargo ? usuarioCargo.toLowerCase() : '';
+  
+  if (cargoNorm === 'diretor') return true;
+  if (cargoNorm === 'vendedor' && usuarioId === vendedorId) return true;
+  if (cargoNorm === 'supervisor') {
     return true;
   }
   return false;

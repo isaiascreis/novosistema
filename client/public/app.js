@@ -2706,15 +2706,6 @@ window.verDetalhes = async function(vendaId) {
       </div>
       
       <div style="margin-top: 24px;">
-        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">Período da Viagem</h3>
-        <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
-          <div style="font-size: 14px; color: #2d3748;">
-            ${periodoViagem || 'Período não definido'}
-          </div>
-        </div>
-      </div>
-      
-      <div style="margin-top: 24px;">
         <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">Resumo Financeiro</h3>
         <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
           <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">

@@ -2832,12 +2832,6 @@ window.editarReserva = async function() {
     const usuarios = await usuariosResp.json();
     const canais = await canaisResp.json();
     
-    console.log('Venda:', venda);
-    console.log('Vendedor ID:', venda.vendedor_id);
-    console.log('Canal ID:', venda.canal_venda_id);
-    console.log('Usuários:', usuarios);
-    console.log('Canais:', canais);
-    
     const paganteSelect = document.getElementById('edit-pagante');
     paganteSelect.innerHTML = '<option value="">Selecione o cliente...</option>';
     clientes.forEach(c => {
@@ -2868,13 +2862,13 @@ window.editarReserva = async function() {
       canalSelect.appendChild(option);
     });
     
-    document.getElementById('edit-data-inicio').value = venda.data_inicio_viagem || '';
-    document.getElementById('edit-data-fim').value = venda.data_fim_viagem || '';
+    document.getElementById('edit-data-inicio').value = venda.data_inicio_viagem ? venda.data_inicio_viagem.split('T')[0] : '';
+    document.getElementById('edit-data-fim').value = venda.data_fim_viagem ? venda.data_fim_viagem.split('T')[0] : '';
     document.getElementById('edit-desconto-percentual').value = venda.desconto_percentual ?? '';
     document.getElementById('edit-desconto-valor').value = venda.desconto_valor ?? '';
     document.getElementById('edit-fee-agencia').value = venda.fee_agencia ?? '';
     document.getElementById('edit-acrescimo').value = venda.acrescimo_valor ?? '';
-    document.getElementById('edit-validade-proposta').value = venda.validade_proposta || '';
+    document.getElementById('edit-validade-proposta').value = venda.validade_proposta ? venda.validade_proposta.split('T')[0] : '';
     document.getElementById('edit-observacoes').value = venda.observacoes || '';
     
     document.getElementById('modal-editar-reserva').style.display = 'flex';

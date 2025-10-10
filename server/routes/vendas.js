@@ -554,6 +554,9 @@ router.post('/:id/itens', async (req, res) => {
 router.put('/itens/:id', async (req, res) => {
   const client = await db.pool.connect();
   try {
+    console.log('[DEBUG PUT /itens/:id] Iniciando edição do item:', req.params.id);
+    console.log('[DEBUG PUT /itens/:id] Body recebido:', JSON.stringify(req.body, null, 2));
+    
     await client.query('BEGIN');
 
     const itemAtual = await client.query('SELECT venda_id FROM venda_itens WHERE id = $1', [req.params.id]);
@@ -565,6 +568,9 @@ router.put('/itens/:id', async (req, res) => {
 
     const vendaId = itemAtual.rows[0].venda_id;
     const item = req.body;
+    
+    console.log('[DEBUG PUT /itens/:id] Venda ID:', vendaId);
+    console.log('[DEBUG PUT /itens/:id] Passageiros:', item.passageiros);
 
     const quantidade = item.quantidade || 1;
     const custoUnitario = parseFloat(item.custo_unitario) || 0;
@@ -624,6 +630,15 @@ router.put('/itens/:id', async (req, res) => {
         break;
     }
 
+    console.log('[DEBUG PUT /itens/:id] Atualizando item com:', {
+      tipo_servico: item.tipo_servico,
+      descricao: item.descricao,
+      fornecedor_id: item.fornecedor_id,
+      moeda_id: item.moeda_id,
+      quantidade,
+      passageiros: item.passageiros
+    });
+    
     await client.query(
       `UPDATE venda_itens SET
         tipo_servico = $1, descricao = $2, fornecedor_id = $3, moeda_id = $4, quantidade = $5,
@@ -643,6 +658,8 @@ router.put('/itens/:id', async (req, res) => {
         req.params.id
       ]
     );
+    
+    console.log('[DEBUG PUT /itens/:id] Item atualizado com sucesso');
 
     const vendaAtual = await client.query('SELECT moeda_base_id, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor FROM vendas WHERE id = $1', [vendaId]);
     const venda = vendaAtual.rows[0];
@@ -661,9 +678,13 @@ router.put('/itens/:id', async (req, res) => {
       ]
     );
 
+    console.log('[DEBUG PUT /itens/:id] Fazendo commit...');
     await client.query('COMMIT');
+    console.log('[DEBUG PUT /itens/:id] Sucesso total!');
     res.json({ success: true, message: 'Item atualizado com sucesso' });
   } catch (error) {
+    console.error('[ERRO PUT /itens/:id]:', error.message);
+    console.error('[ERRO PUT /itens/:id] Stack:', error.stack);
     await client.query('ROLLBACK');
     res.status(500).json({ error: error.message });
   } finally {

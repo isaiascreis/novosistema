@@ -661,7 +661,7 @@
         empresaInfoEl.innerHTML = empresaInfo.join('<br>');
       }
 
-      document.getElementById('numero-contrato').textContent = `Contrato Nº ${data.id}`;
+      document.getElementById('numero-contrato').textContent = `Contrato Nº ${data.numero_venda || data.id}`;
       document.getElementById('data-contrato').textContent = `Data: ${formatarData(data.created_at)}`;
 
       document.getElementById('cliente-nome').textContent = data.pagante_nome || '-';

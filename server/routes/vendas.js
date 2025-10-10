@@ -199,7 +199,7 @@ router.post('/', [
       `SELECT numero_venda FROM vendas ORDER BY id DESC LIMIT 1`
     );
     
-    let proximoNumero = 1001;
+    let proximoNumero = 800;
     if (ultimaVendaResult.rows.length > 0) {
       const ultimoNumero = ultimaVendaResult.rows[0].numero_venda;
       const numeroAtual = parseInt(ultimoNumero.replace('VND-', ''));

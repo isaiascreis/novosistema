@@ -16,6 +16,8 @@ Preferred communication style: Simple, everyday language.
 
 **Technology Stack:** Node.js with Express.js, employing a RESTful API design. It features modular route organization, PostgreSQL database interaction via the `pg` driver, environment-based configuration with `dotenv`, and input validation using `express-validator`.
 
+**Sale Numbering:** Sales are numbered sequentially starting from VND-800 (continuation from previous system that went up to 799). Format: VND-XXX where XXX increments from 800.
+
 **Key Design Decisions:**
 - **Transaction Management:** Critical operations use database transactions for data consistency.
 - **Automated Calculations:** Sales totals, markup, fees, and discounts are calculated automatically.

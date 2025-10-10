@@ -1057,7 +1057,7 @@
         </div>
       </div>
 
-      <div class="nav-section">
+      <div class="nav-section" id="nav-financeiro">
         <div class="nav-title">Financeiro</div>
         <div class="nav-item" onclick="showPage('contas-bancarias')">
           <span class="nav-icon">🏦</span>
@@ -1073,7 +1073,7 @@
         </div>
       </div>
 
-      <div class="nav-section">
+      <div class="nav-section" id="nav-relatorios">
         <div class="nav-title">Relatórios</div>
         <div class="nav-item" onclick="showPage('dre')">
           <span class="nav-icon">📈</span>
@@ -1880,27 +1880,41 @@
           <input type="text" id="usuario-nome" required>
         </div>
         <div class="form-group">
-          <label>Cargos * <small style="color: #718096;">(selecione um ou mais)</small></label>
+          <label>Cargo Principal *</label>
+          <select id="usuario-cargo" required onchange="atualizarCampoSupervisor()">
+            <option value="">Selecione o cargo</option>
+            <option value="Vendedor">💼 Vendedor</option>
+            <option value="Supervisor">👔 Supervisor</option>
+            <option value="Diretor">👑 Diretor</option>
+          </select>
+        </div>
+        <div class="form-group" id="campo-supervisor" style="display: none;">
+          <label>Supervisor Responsável</label>
+          <select id="usuario-supervisor">
+            <option value="">Sem supervisor</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Comissões <small style="color: #718096;">(opcional - defina % para cada tipo)</small></label>
           <div style="background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 12px;">
             <div style="display: flex; flex-direction: column; gap: 12px;">
               <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                <input type="checkbox" class="cargo-checkbox" value="vendedor" data-cargo="vendedor" onchange="toggleCargoComissao(this)">
-                <span>💼 Vendedor</span>
-                <input type="number" class="cargo-comissao" data-cargo="vendedor" step="0.01" min="0" max="100" placeholder="Comissão %" style="margin-left: auto; width: 120px; padding: 4px 8px;" disabled>
+                <input type="checkbox" class="cargo-checkbox" value="Vendedor" data-cargo="Vendedor" onchange="toggleCargoComissao(this)">
+                <span>💼 Comissão de Vendedor</span>
+                <input type="number" class="cargo-comissao" data-cargo="Vendedor" step="0.01" min="0" max="100" placeholder="%" style="margin-left: auto; width: 100px; padding: 4px 8px;" disabled>
               </label>
               <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                <input type="checkbox" class="cargo-checkbox" value="supervisor" data-cargo="supervisor" onchange="toggleCargoComissao(this)">
-                <span>👔 Supervisor</span>
-                <input type="number" class="cargo-comissao" data-cargo="supervisor" step="0.01" min="0" max="100" placeholder="Comissão %" style="margin-left: auto; width: 120px; padding: 4px 8px;" disabled>
+                <input type="checkbox" class="cargo-checkbox" value="Supervisor" data-cargo="Supervisor" onchange="toggleCargoComissao(this)">
+                <span>👔 Comissão de Supervisor</span>
+                <input type="number" class="cargo-comissao" data-cargo="Supervisor" step="0.01" min="0" max="100" placeholder="%" style="margin-left: auto; width: 100px; padding: 4px 8px;" disabled>
               </label>
               <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                <input type="checkbox" class="cargo-checkbox" value="diretor" data-cargo="diretor" onchange="toggleCargoComissao(this)">
-                <span>👑 Diretor</span>
-                <input type="number" class="cargo-comissao" data-cargo="diretor" step="0.01" min="0" max="100" placeholder="Comissão %" style="margin-left: auto; width: 120px; padding: 4px 8px;" disabled>
+                <input type="checkbox" class="cargo-checkbox" value="Diretor" data-cargo="Diretor" onchange="toggleCargoComissao(this)">
+                <span>👑 Comissão de Diretor</span>
+                <input type="number" class="cargo-comissao" data-cargo="Diretor" step="0.01" min="0" max="100" placeholder="%" style="margin-left: auto; width: 100px; padding: 4px 8px;" disabled>
               </label>
             </div>
           </div>
-          <input type="hidden" id="usuario-cargo" value="vendedor">
         </div>
         <div class="form-group">
           <label>CPF</label>

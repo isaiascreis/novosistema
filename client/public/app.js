@@ -43,6 +43,25 @@ function atualizarInfoUsuario() {
   if (usuarioCargoEl && usuarioLogado) {
     usuarioCargoEl.textContent = usuarioLogado.cargo || 'Usuário';
   }
+  
+  aplicarPermissoesInterface();
+}
+
+function aplicarPermissoesInterface() {
+  if (!usuarioLogado) return;
+  
+  const cargo = usuarioLogado.cargo;
+  
+  const navFinanceiro = document.getElementById('nav-financeiro');
+  const navRelatorios = document.getElementById('nav-relatorios');
+  
+  if (cargo === 'Diretor') {
+    if (navFinanceiro) navFinanceiro.style.display = 'block';
+    if (navRelatorios) navRelatorios.style.display = 'block';
+  } else {
+    if (navFinanceiro) navFinanceiro.style.display = 'none';
+    if (navRelatorios) navRelatorios.style.display = 'none';
+  }
 }
 
 async function logout() {
@@ -4367,6 +4386,42 @@ function toggleCargoComissao(checkbox) {
   }
 }
 
+function atualizarCampoSupervisor() {
+  const cargo = document.getElementById('usuario-cargo').value;
+  const campoSupervisor = document.getElementById('campo-supervisor');
+  
+  if (cargo === 'Vendedor') {
+    campoSupervisor.style.display = 'block';
+    carregarSupervisoresDisponiveis();
+  } else {
+    campoSupervisor.style.display = 'none';
+    document.getElementById('usuario-supervisor').value = '';
+  }
+}
+
+async function carregarSupervisoresDisponiveis() {
+  try {
+    const response = await fetch(`${API_URL}/usuarios`);
+    const usuarios = await response.json();
+    
+    const supervisores = usuarios.filter(u => 
+      u.cargo === 'Supervisor' || u.cargo === 'Diretor'
+    );
+    
+    const select = document.getElementById('usuario-supervisor');
+    select.innerHTML = '<option value="">Sem supervisor</option>';
+    
+    supervisores.forEach(sup => {
+      const option = document.createElement('option');
+      option.value = sup.id;
+      option.textContent = `${sup.nome} (${sup.cargo})`;
+      select.appendChild(option);
+    });
+  } catch (error) {
+    console.error('Erro ao carregar supervisores:', error);
+  }
+}
+
 function mostrarFormUsuario() {
   const usuarioId = document.getElementById('usuario-id');
   if (usuarioId) usuarioId.value = '';
@@ -4379,6 +4434,9 @@ function mostrarFormUsuario() {
     input.disabled = true;
     input.value = '';
   });
+  
+  const campoSupervisor = document.getElementById('campo-supervisor');
+  if (campoSupervisor) campoSupervisor.style.display = 'none';
   
   const titulo = document.getElementById('modal-usuario-titulo');
   if (titulo) titulo.textContent = 'Novo Usuário';
@@ -4394,31 +4452,31 @@ async function salvarUsuario(event) {
   const cpf = document.getElementById('usuario-cpf').value;
   const email = document.getElementById('usuario-email').value;
   const telefone = document.getElementById('usuario-telefone').value;
+  const cargo = document.getElementById('usuario-cargo').value;
+  const supervisorId = document.getElementById('usuario-supervisor').value;
   
-  const cargos = [];
-  document.querySelectorAll('.cargo-checkbox:checked').forEach(checkbox => {
-    const cargo = checkbox.value;
-    const comissaoInput = document.querySelector(`.cargo-comissao[data-cargo="${cargo}"]`);
-    const comissao = comissaoInput.value ? parseFloat(comissaoInput.value) : 0;
-    cargos.push({ cargo, comissao_percentual: comissao });
-  });
-  
-  if (cargos.length === 0) {
-    alert('Selecione pelo menos um cargo para o usuário');
+  if (!cargo) {
+    alert('Selecione o cargo principal do usuário');
     return;
   }
   
-  const cargoPrincipal = cargos[0].cargo;
-  const comissaoPrincipal = cargos[0].comissao_percentual;
+  const cargos = [];
+  document.querySelectorAll('.cargo-checkbox:checked').forEach(checkbox => {
+    const cargoComissao = checkbox.value;
+    const comissaoInput = document.querySelector(`.cargo-comissao[data-cargo="${cargoComissao}"]`);
+    const comissao = comissaoInput.value ? parseFloat(comissaoInput.value) : 0;
+    cargos.push({ cargo: cargoComissao, comissao_percentual: comissao });
+  });
   
   const data = {
     nome,
-    cargo: cargoPrincipal,
-    comissao_percentual: comissaoPrincipal,
+    cargo: cargo,
+    comissao_percentual: 0,
     cargos,
     cpf: cpf || null,
     email: email || null,
-    telefone: telefone || null
+    telefone: telefone || null,
+    supervisor_id: supervisorId || null
   };
   
   try {
@@ -4454,6 +4512,17 @@ async function editarUsuario(id) {
     document.getElementById('usuario-cpf').value = usuario.cpf || '';
     document.getElementById('usuario-email').value = usuario.email || '';
     document.getElementById('usuario-telefone').value = usuario.telefone || '';
+    document.getElementById('usuario-cargo').value = usuario.cargo || '';
+    
+    await carregarSupervisoresDisponiveis();
+    document.getElementById('usuario-supervisor').value = usuario.supervisor_id || '';
+    
+    const campoSupervisor = document.getElementById('campo-supervisor');
+    if (usuario.cargo === 'Vendedor') {
+      campoSupervisor.style.display = 'block';
+    } else {
+      campoSupervisor.style.display = 'none';
+    }
     
     document.querySelectorAll('.cargo-checkbox').forEach(cb => {
       cb.checked = false;

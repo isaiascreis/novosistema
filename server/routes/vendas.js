@@ -2,9 +2,14 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { body, validationResult } = require('express-validator');
+const { requireAuth } = require('../middleware/auth');
+const { aplicarFiltroHierarquico, aplicarFiltroHierarquicoAND, podeEditarVenda } = require('../middleware/permissions');
 
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   try {
+    const { cargo, id } = req.usuario;
+    const { filtro, params } = aplicarFiltroHierarquico(cargo, id, 'v');
+    
     const result = await db.query(`
       SELECT v.*, p.nome as cliente_nome, vend.nome as vendedor_nome, cv.nome as canal_nome,
         (SELECT COUNT(*) FROM venda_itens WHERE venda_id = v.id) as total_itens,
@@ -13,16 +18,22 @@ router.get('/', async (req, res) => {
       LEFT JOIN pessoas p ON v.pagante_id = p.id
       LEFT JOIN usuarios vend ON v.vendedor_id = vend.id
       LEFT JOIN canais_venda cv ON v.canal_venda_id = cv.id
+      ${filtro}
       ORDER BY v.id DESC
-    `);
+    `, params);
     res.json(result.rows);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   try {
+    const { cargo, id: usuarioId } = req.usuario;
+    const { filtro, params } = aplicarFiltroHierarquicoAND(cargo, usuarioId, 'v', 2);
+    
+    const queryParams = [req.params.id, ...params];
+    
     const venda = await db.query(`
       SELECT v.*, 
         p.nome as pagante_nome, 
@@ -37,8 +48,8 @@ router.get('/:id', async (req, res) => {
       LEFT JOIN usuarios vend ON v.vendedor_id = vend.id
       LEFT JOIN canais_venda cv ON v.canal_venda_id = cv.id
       LEFT JOIN moedas m ON v.moeda_base_id = m.id
-      WHERE v.id = $1
-    `, [req.params.id]);
+      WHERE v.id = $1 ${filtro}
+    `, queryParams);
 
     if (venda.rows.length === 0) {
       return res.status(404).json({ error: 'Venda não encontrada' });

@@ -1,11 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { requireAuth } = require('../middleware/auth');
+const { aplicarFiltroHierarquicoAND } = require('../middleware/permissions');
 
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   try {
-    // TODO: Quando implementar autenticação, adicionar filtro hierárquico baseado no cargo do usuário logado
-    // Por enquanto, mostra TODAS as informações da empresa (visão geral)
+    const { cargo, id: usuarioId } = req.usuario;
+    const { filtro, params } = aplicarFiltroHierarquicoAND(cargo, usuarioId, 'v', 1);
     
     const hoje = new Date();
     const em2Dias = new Date();
@@ -13,38 +15,50 @@ router.get('/', async (req, res) => {
 
     const proximasViagens = await db.pool.query(
       `SELECT COUNT(*) as count
-       FROM vendas
-       WHERE data_inicio_viagem >= CURRENT_DATE
-       AND data_inicio_viagem <= CURRENT_DATE + INTERVAL '2 days'
-       AND status NOT IN ('Cancelado', 'Reembolsado')`
+       FROM vendas v
+       WHERE v.data_inicio_viagem >= CURRENT_DATE
+       AND v.data_inicio_viagem <= CURRENT_DATE + INTERVAL '2 days'
+       AND v.status NOT IN ('Cancelado', 'Reembolsado')
+       ${filtro}`,
+      params
     );
 
     const proximosRetornos = await db.pool.query(
       `SELECT COUNT(*) as count
-       FROM vendas
-       WHERE data_fim_viagem >= CURRENT_DATE
-       AND data_fim_viagem <= CURRENT_DATE + INTERVAL '2 days'
-       AND status NOT IN ('Cancelado', 'Reembolsado', 'Concluído')`
+       FROM vendas v
+       WHERE v.data_fim_viagem >= CURRENT_DATE
+       AND v.data_fim_viagem <= CURRENT_DATE + INTERVAL '2 days'
+       AND v.status NOT IN ('Cancelado', 'Reembolsado', 'Concluído')
+       ${filtro}`,
+      params
     );
 
     const comissoesPendentes = await db.pool.query(
-      `SELECT COALESCE(SUM(valor), 0) as total
-       FROM contas_pagar
-       WHERE tipo_origem = 'agencia_vendedor'
-       AND status != 'liquidado'`
+      `SELECT COALESCE(SUM(cp.valor), 0) as total
+       FROM contas_pagar cp
+       LEFT JOIN vendas v ON cp.venda_id = v.id
+       WHERE cp.tipo_origem = 'agencia_vendedor'
+       AND cp.status != 'liquidado'
+       ${filtro.replace(/v\./g, 'v.')}`,
+      params
     );
 
     const vencimentosProximos = await db.pool.query(
       `SELECT COUNT(*) as count
        FROM (
-         SELECT id FROM contas_receber
-         WHERE data_vencimento <= CURRENT_DATE + INTERVAL '3 days'
-         AND status != 'liquidado'
+         SELECT cr.id FROM contas_receber cr
+         LEFT JOIN vendas v ON cr.venda_id = v.id
+         WHERE cr.data_vencimento <= CURRENT_DATE + INTERVAL '3 days'
+         AND cr.status != 'liquidado'
+         ${filtro}
          UNION ALL
-         SELECT id FROM contas_pagar
-         WHERE data_vencimento <= CURRENT_DATE + INTERVAL '3 days'
-         AND status != 'liquidado'
-       ) as combined`
+         SELECT cp.id FROM contas_pagar cp
+         LEFT JOIN vendas v ON cp.venda_id = v.id
+         WHERE cp.data_vencimento <= CURRENT_DATE + INTERVAL '3 days'
+         AND cp.status != 'liquidado'
+         ${filtro}
+       ) as combined`,
+      [...params, ...params]
     );
 
     const totalNotificacoes = 
@@ -64,12 +78,10 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.get('/proximas-viagens', async (req, res) => {
+router.get('/proximas-viagens', requireAuth, async (req, res) => {
   try {
-    // TODO: Quando implementar autenticação, adicionar filtro hierárquico:
-    // - Diretor: vê todas as viagens
-    // - Supervisor: vê viagens da sua equipe (WHERE v.vendedor_id IN (...))
-    // - Vendedor: vê apenas suas vendas (WHERE v.vendedor_id = ?)
+    const { cargo, id: usuarioId } = req.usuario;
+    const { filtro, params } = aplicarFiltroHierarquicoAND(cargo, usuarioId, 'v');
     
     const result = await db.pool.query(
       `SELECT 
@@ -83,7 +95,9 @@ router.get('/proximas-viagens', async (req, res) => {
        WHERE v.data_inicio_viagem >= CURRENT_DATE
        AND v.data_inicio_viagem <= CURRENT_DATE + INTERVAL '2 days'
        AND v.status NOT IN ('Cancelado', 'Reembolsado')
-       ORDER BY v.data_inicio_viagem`
+       ${filtro}
+       ORDER BY v.data_inicio_viagem`,
+      params
     );
 
     res.json(result.rows);
@@ -93,12 +107,10 @@ router.get('/proximas-viagens', async (req, res) => {
   }
 });
 
-router.get('/proximos-retornos', async (req, res) => {
+router.get('/proximos-retornos', requireAuth, async (req, res) => {
   try {
-    // TODO: Quando implementar autenticação, adicionar filtro hierárquico:
-    // - Diretor: vê todos os retornos
-    // - Supervisor: vê retornos da sua equipe (WHERE v.vendedor_id IN (...))
-    // - Vendedor: vê apenas seus retornos (WHERE v.vendedor_id = ?)
+    const { cargo, id: usuarioId } = req.usuario;
+    const { filtro, params } = aplicarFiltroHierarquicoAND(cargo, usuarioId, 'v');
     
     const result = await db.pool.query(
       `SELECT 
@@ -112,7 +124,9 @@ router.get('/proximos-retornos', async (req, res) => {
        WHERE v.data_fim_viagem >= CURRENT_DATE
        AND v.data_fim_viagem <= CURRENT_DATE + INTERVAL '2 days'
        AND v.status NOT IN ('Cancelado', 'Reembolsado', 'Concluído')
-       ORDER BY v.data_fim_viagem`
+       ${filtro}
+       ORDER BY v.data_fim_viagem`,
+      params
     );
 
     res.json(result.rows);

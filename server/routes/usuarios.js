@@ -58,9 +58,7 @@ router.get('/:id', async (req, res) => {
 
 router.post('/', [
   body('nome').notEmpty().withMessage('Nome é obrigatório'),
-  body('cargo').optional().isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo principal inválido'),
-  body('cargos').isArray({ min: 1 }).withMessage('Pelo menos um cargo deve ser selecionado'),
-  body('cargos.*.cargo').isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo inválido'),
+  body('cargo').notEmpty().isIn(['Vendedor', 'Supervisor', 'Diretor']).withMessage('Cargo principal inválido'),
 ], async (req, res) => {
   const client = await db.pool.connect();
   try {
@@ -71,16 +69,13 @@ router.post('/', [
 
     await client.query('BEGIN');
 
-    const { nome, cargos, email, telefone, cpf } = req.body;
-    
-    const cargoPrincipal = cargos[0].cargo;
-    const comissaoPrincipal = cargos[0].comissao_percentual || 0;
+    const { nome, cargo, cargos, email, telefone, cpf, supervisor_id } = req.body;
     
     const result = await client.query(
-      `INSERT INTO usuarios (nome, cargo, email, telefone, cpf, comissao_percentual) 
-       VALUES ($1, $2, $3, $4, $5, $6) 
+      `INSERT INTO usuarios (nome, cargo, email, telefone, cpf, comissao_percentual, supervisor_id) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7) 
        RETURNING *`,
-      [nome, cargoPrincipal, email || null, telefone || null, cpf || null, comissaoPrincipal]
+      [nome, cargo, email || null, telefone || null, cpf || null, 0, supervisor_id || null]
     );
     
     const usuario = result.rows[0];
@@ -112,8 +107,7 @@ router.post('/', [
 
 router.put('/:id', [
   body('nome').optional().notEmpty().withMessage('Nome não pode ser vazio'),
-  body('cargos').optional().isArray({ min: 1 }).withMessage('Se fornecido, cargos deve ter pelo menos um item'),
-  body('cargos.*.cargo').isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo inválido'),
+  body('cargo').optional().isIn(['Vendedor', 'Supervisor', 'Diretor']).withMessage('Cargo inválido'),
 ], async (req, res) => {
   const client = await db.pool.connect();
   try {
@@ -125,14 +119,9 @@ router.put('/:id', [
     await client.query('BEGIN');
 
     const { id } = req.params;
-    const { nome, cargos, email, telefone, cpf, ativo } = req.body;
+    const { nome, cargo, cargos, email, telefone, cpf, ativo, supervisor_id } = req.body;
     
-    let updateData = { nome, email, telefone, cpf, ativo };
-    
-    if (cargos && cargos.length > 0) {
-      updateData.cargo = cargos[0].cargo;
-      updateData.comissao_percentual = cargos[0].comissao_percentual || 0;
-    }
+    let updateData = { nome, cargo, email, telefone, cpf, ativo, supervisor_id };
     
     const result = await client.query(
       `UPDATE usuarios 
@@ -141,12 +130,12 @@ router.put('/:id', [
            email = COALESCE($3, email),
            telefone = COALESCE($4, telefone),
            cpf = COALESCE($5, cpf),
-           comissao_percentual = COALESCE($6, comissao_percentual),
-           ativo = COALESCE($7, ativo),
+           ativo = COALESCE($6, ativo),
+           supervisor_id = COALESCE($7, supervisor_id),
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $8
        RETURNING *`,
-      [updateData.nome, updateData.cargo, updateData.email, updateData.telefone, updateData.cpf, updateData.comissao_percentual, updateData.ativo, id]
+      [updateData.nome, updateData.cargo, updateData.email, updateData.telefone, updateData.cpf, updateData.ativo, supervisor_id, id]
     );
     
     if (result.rows.length === 0) {

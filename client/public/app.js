@@ -3703,17 +3703,17 @@ window.carregarLancamentosVenda = async function() {
     
     let totalReceber = 0;
     let totalPagar = 0;
-    let valorLiquidadoTotal = 0;
-    let valorPendenteTotal = 0;
+    let valorRecebidoCliente = 0;
+    let valorPagoFornecedor = 0;
     
     receber.forEach(r => {
       if (r.tipo !== 'informativo') {
         totalReceber += parseFloat(r.valor || 0);
         
         if (r.status === 'recebido' || r.data_recebimento) {
-          valorLiquidadoTotal += parseFloat(r.valor || 0);
-        } else if (r.status === 'pendente') {
-          valorPendenteTotal += parseFloat(r.valor || 0);
+          valorRecebidoCliente += parseFloat(r.valor || 0);
+        } else if (r.status === 'parcial' && r.valor_liquidado) {
+          valorRecebidoCliente += parseFloat(r.valor_liquidado || 0);
         }
       }
       
@@ -3757,11 +3757,7 @@ window.carregarLancamentosVenda = async function() {
         totalPagar += parseFloat(p.valor || 0);
         
         if (p.status === 'pago' || p.status === 'liquidado' || p.data_pagamento || valorLiquidado > 0) {
-          valorLiquidadoTotal += valorLiquidado;
-        }
-        
-        if (p.status === 'pendente' || p.status === 'parcial') {
-          valorPendenteTotal += valorAberto;
+          valorPagoFornecedor += valorLiquidado;
         }
       }
       
@@ -3798,10 +3794,11 @@ window.carregarLancamentosVenda = async function() {
     }
     
     const totalServicos = vendaData ? parseFloat(vendaData.total_venda || 0) : 0;
+    const valorPendente = totalServicos - valorRecebidoCliente;
     
     document.getElementById('total-servicos').textContent = `R$ ${totalServicos.toFixed(2)}`;
-    document.getElementById('valor-liquidado').textContent = `R$ ${valorLiquidadoTotal.toFixed(2)}`;
-    document.getElementById('valor-pendente').textContent = `R$ ${valorPendenteTotal.toFixed(2)}`;
+    document.getElementById('valor-liquidado').textContent = `R$ ${valorRecebidoCliente.toFixed(2)}`;
+    document.getElementById('valor-pendente').textContent = `R$ ${valorPendente.toFixed(2)}`;
     
     const alertContainer = document.getElementById('lancamentos-alert-container');
     if (alertContainer) {

@@ -4205,9 +4205,15 @@ async function carregarUsuarios() {
         </thead>
         <tbody>
           ${usuarios.map(u => {
-            const cargosDisplay = u.cargos && u.cargos.length > 0 
-              ? u.cargos.map(c => `${cargoEmojis[c.cargo] || '👤'} ${c.cargo.charAt(0).toUpperCase() + c.cargo.slice(1)} (${c.comissao_percentual}%)`).join('<br>')
-              : `${cargoEmojis[u.cargo] || '👤'} ${u.cargo.charAt(0).toUpperCase() + u.cargo.slice(1)}`;
+            let cargosDisplay = '-';
+            if (u.cargos && u.cargos.length > 0) {
+              cargosDisplay = u.cargos
+                .filter(c => c.cargo)
+                .map(c => `${cargoEmojis[c.cargo] || '👤'} ${c.cargo.charAt(0).toUpperCase() + c.cargo.slice(1)} (${c.comissao_percentual}%)`).join('<br>');
+              if (!cargosDisplay) cargosDisplay = '-';
+            } else if (u.cargo) {
+              cargosDisplay = `${cargoEmojis[u.cargo] || '👤'} ${u.cargo.charAt(0).toUpperCase() + u.cargo.slice(1)}`;
+            }
             
             return `
               <tr>

@@ -1029,10 +1029,23 @@
         infoBox.className = 'hotel-info-box';
         
         const tipoQuarto = campos.tipo_apto || campos.tipo_quarto || '-';
-        const regime = campos.regime_hospedagem || '-';
+        
+        const regimeRaw = campos.regime_hospedagem || '';
+        const regime = regimeRaw ? regimeRaw.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : '-';
+        
         const checkin = campos.data_checkin ? formatarData(campos.data_checkin) : '-';
         const checkout = campos.data_checkout ? formatarData(campos.data_checkout) : '-';
-        const noites = campos.noites || '-';
+        
+        let noites = '-';
+        if (campos.data_checkin && campos.data_checkout) {
+          const checkinDate = new Date(campos.data_checkin);
+          const checkoutDate = new Date(campos.data_checkout);
+          const diffTime = Math.abs(checkoutDate - checkinDate);
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          noites = diffDays;
+        } else if (campos.noites) {
+          noites = campos.noites;
+        }
         
         infoBox.innerHTML = `
           <div class="hotel-info-linha">

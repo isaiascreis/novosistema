@@ -848,6 +848,8 @@ router.post('/contas-receber', async (req, res) => {
   const client = await db.pool.connect();
   try {
     await client.query('BEGIN');
+    
+    console.log('[DEBUG POST /contas-receber] Body recebido:', JSON.stringify(req.body, null, 2));
 
     const {
       venda_id,
@@ -1454,7 +1456,7 @@ router.get('/:id/contrato', async (req, res) => {
     `);
 
     res.json({
-      venda: venda.rows[0],
+      ...venda.rows[0],
       itens: itens.rows,
       passageiros: passageirosComDocumento,
       clausulas: clausulas.rows

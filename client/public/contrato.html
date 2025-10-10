@@ -175,65 +175,54 @@
     }
 
     .boarding-pass {
-      background: #f5f5f5;
+      background: white;
       border: 2px solid #C41E3A;
-      border-radius: 12px;
+      border-radius: 8px;
       padding: 0;
-      margin-bottom: 20px;
+      margin-bottom: 12px;
       overflow: hidden;
     }
 
     .boarding-pass-header {
       background: #C41E3A;
       color: white;
-      padding: 12px 20px;
-      font-size: 14px;
+      padding: 8px 16px;
+      font-size: 12px;
       font-weight: bold;
       letter-spacing: 0.5px;
     }
 
     .boarding-pass-content {
-      padding: 20px;
+      padding: 16px 20px;
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      grid-template-columns: 140px 1fr 120px;
       gap: 20px;
       align-items: center;
     }
 
     .boarding-passengers {
-      font-size: 11px;
-    }
-
-    .boarding-passengers-label {
+      font-size: 10px;
       color: #666;
       text-transform: uppercase;
-      font-size: 9px;
-      margin-bottom: 5px;
-    }
-
-    .boarding-passenger-name {
-      font-weight: bold;
-      color: #000;
-      font-size: 12px;
-      margin: 2px 0;
     }
 
     .boarding-route {
       text-align: center;
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 15px;
     }
 
     .boarding-airport {
-      font-size: 28px;
+      font-size: 32px;
       font-weight: bold;
       color: #8B0000;
     }
 
     .boarding-plane {
-      font-size: 24px;
-      color: #000;
+      font-size: 18px;
+      color: #666;
     }
 
     .boarding-info {
@@ -241,12 +230,12 @@
     }
 
     .boarding-info-item {
-      margin-bottom: 12px;
+      margin-bottom: 6px;
     }
 
     .boarding-info-label {
       font-size: 9px;
-      color: #666;
+      color: #999;
       text-transform: uppercase;
       display: block;
     }
@@ -256,18 +245,19 @@
       font-weight: bold;
       color: #000;
       display: block;
-      margin-top: 2px;
+      margin-top: 1px;
     }
 
     .boarding-info-value.highlight {
       color: #C41E3A;
-      font-size: 14px;
     }
 
     .boarding-details {
-      padding: 0 20px 15px;
+      padding: 8px 16px;
       font-size: 11px;
-      color: #666;
+      color: #6b7280;
+      background: #f9fafb;
+      border-top: 1px solid #e5e7eb;
     }
 
     .clausulas-grupo {
@@ -606,13 +596,7 @@
         
         const passengersDiv = document.createElement('div');
         passengersDiv.className = 'boarding-passengers';
-        passengersDiv.innerHTML = `
-          <div class="boarding-passengers-label">PASSAGEIRO(S)</div>
-          ${passageirosList.slice(0, 3).map(p => `
-            <div class="boarding-passenger-name">${p.nome.toUpperCase()}</div>
-          `).join('')}
-          ${passageirosList.length > 3 ? `<div style="font-size:10px; margin-top:5px;">+${passageirosList.length - 3} passageiro(s)</div>` : ''}
-        `;
+        passengersDiv.textContent = 'PASSAGEIRO(S)';
         
         const routeDiv = document.createElement('div');
         routeDiv.className = 'boarding-route';

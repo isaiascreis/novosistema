@@ -1463,14 +1463,34 @@ router.get('/:id/contrato', async (req, res) => {
       WHERE vi.venda_id = $1
     `, [req.params.id]);
 
-    const passageiros = await db.query(`
+    const passageirosVenda = await db.query(`
       SELECT p.*, vp.papel
       FROM pessoas p
       INNER JOIN venda_pessoas vp ON p.id = vp.pessoa_id
       WHERE vp.venda_id = $1 AND vp.papel IN ('passageiro', 'pagante_passageiro')
     `, [req.params.id]);
 
-    const passageirosComDocumento = passageiros.rows.map(p => {
+    const passageirosIdsSet = new Set();
+    passageirosVenda.rows.forEach(p => passageirosIdsSet.add(p.id));
+    
+    itens.rows.forEach(item => {
+      const passageirosVinculados = item.passageiros_vinculados || [];
+      passageirosVinculados.forEach(id => passageirosIdsSet.add(id));
+    });
+
+    const passageirosIds = Array.from(passageirosIdsSet);
+    
+    let passageirosCompletos = [];
+    if (passageirosIds.length > 0) {
+      const result = await db.query(`
+        SELECT * FROM pessoas 
+        WHERE id = ANY($1)
+        ORDER BY nome
+      `, [passageirosIds]);
+      passageirosCompletos = result.rows;
+    }
+
+    const passageirosComDocumento = passageirosCompletos.map(p => {
       let documento_tipo = null;
       let documento_numero = null;
       
@@ -1541,7 +1561,7 @@ router.get('/:id/contrato/pdf', async (req, res) => {
       ORDER BY vi.id
     `, [req.params.id]);
 
-    const passageiros = await db.query(`
+    const passageirosVenda = await db.query(`
       SELECT p.*, vp.papel
       FROM pessoas p
       INNER JOIN venda_pessoas vp ON p.id = vp.pessoa_id
@@ -1549,7 +1569,27 @@ router.get('/:id/contrato/pdf', async (req, res) => {
       ORDER BY p.nome
     `, [req.params.id]);
 
-    const passageirosComDocumento = passageiros.rows.map(p => {
+    const passageirosIdsSet = new Set();
+    passageirosVenda.rows.forEach(p => passageirosIdsSet.add(p.id));
+    
+    itens.rows.forEach(item => {
+      const passageirosVinculados = item.passageiros_vinculados || [];
+      passageirosVinculados.forEach(id => passageirosIdsSet.add(id));
+    });
+
+    const passageirosIds = Array.from(passageirosIdsSet);
+    
+    let passageirosCompletos = [];
+    if (passageirosIds.length > 0) {
+      const result = await db.query(`
+        SELECT * FROM pessoas 
+        WHERE id = ANY($1)
+        ORDER BY nome
+      `, [passageirosIds]);
+      passageirosCompletos = result.rows;
+    }
+
+    const passageirosComDocumento = passageirosCompletos.map(p => {
       let documento_tipo = null;
       let documento_numero = null;
       

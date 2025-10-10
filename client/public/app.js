@@ -1136,7 +1136,7 @@ window.calcularTotaisModal = function() {
   calcularLucroModal();
 };
 
-window.adicionarTrecho = function() {
+window.adicionarTrecho = function(dadosVoo = null) {
   const container = document.getElementById('trechos-container');
   const novoTrecho = document.createElement('div');
   novoTrecho.className = 'trecho-item';
@@ -1146,25 +1146,25 @@ window.adicionarTrecho = function() {
     <div class="grid-3">
       <div class="form-group">
         <label>Origem (IATA)</label>
-        <input type="text" class="trecho-origem" placeholder="Ex: GRU" maxlength="3">
+        <input type="text" class="trecho-origem" placeholder="Ex: GRU" maxlength="3" value="${dadosVoo?.origem || ''}">
       </div>
       <div class="form-group">
         <label>Destino (IATA)</label>
-        <input type="text" class="trecho-destino" placeholder="Ex: MAD" maxlength="3">
+        <input type="text" class="trecho-destino" placeholder="Ex: MAD" maxlength="3" value="${dadosVoo?.destino || ''}">
       </div>
       <div class="form-group">
         <label>Nº do Voo</label>
-        <input type="text" class="trecho-voo" placeholder="Ex: LA8010">
+        <input type="text" class="trecho-voo" placeholder="Ex: LA8010" value="${dadosVoo?.numero_voo || ''}">
       </div>
     </div>
     <div class="grid-3">
       <div class="form-group">
         <label>Data/Hora Partida</label>
-        <input type="datetime-local" class="trecho-partida">
+        <input type="datetime-local" class="trecho-partida" value="${dadosVoo?.data_partida || ''}">
       </div>
       <div class="form-group">
         <label>Data/Hora Chegada</label>
-        <input type="datetime-local" class="trecho-chegada">
+        <input type="datetime-local" class="trecho-chegada" value="${dadosVoo?.data_chegada || ''}">
       </div>
       <div class="form-group">
         <label>Duração</label>
@@ -1173,6 +1173,10 @@ window.adicionarTrecho = function() {
     </div>
   `;
   container.appendChild(novoTrecho);
+  
+  if (dadosVoo) {
+    console.log('[DEBUG] Trecho adicionado com dados:', dadosVoo);
+  }
 };
 
 window.removerTrecho = function(btn) {
@@ -3301,19 +3305,26 @@ window.editarItem = async function(itemId) {
       
       switch(item.tipo_servico) {
         case 'aereo':
-          if (document.getElementById('item-cia-aerea')) document.getElementById('item-cia-aerea').value = item.cia_aerea || '';
-          if (document.getElementById('item-localizador')) document.getElementById('item-localizador').value = item.localizador_pnr || '';
-          if (document.getElementById('item-franquia-bagagem')) document.getElementById('item-franquia-bagagem').value = item.franquia_bagagem || '';
-          if (document.getElementById('item-classe-tarifa')) document.getElementById('item-classe-tarifa').value = item.classe_tarifa || '';
+          if (document.getElementById('item-pnr')) document.getElementById('item-pnr').value = item.localizador_pnr || '';
+          if (document.getElementById('item-cia')) document.getElementById('item-cia').value = item.cia_aerea || '';
+          if (document.getElementById('item-family')) document.getElementById('item-family').value = item.family_tarifaria || '';
+          if (document.getElementById('item-classe-reserva')) document.getElementById('item-classe-reserva').value = item.classe_reserva || '';
+          if (document.getElementById('item-bilhetes')) document.getElementById('item-bilhetes').value = item.bilhetes_eletronicos || '';
           
           const voos = item.voos || item.trechos || [];
-          if (voos.length > 0 && document.getElementById('voos-container')) {
-            const voosContainer = document.getElementById('voos-container');
-            voosContainer.innerHTML = '';
+          console.log('[DEBUG] Carregando voos para edição:', voos);
+          
+          const trechosContainer = document.getElementById('trechos-container');
+          if (voos.length > 0 && trechosContainer) {
+            trechosContainer.innerHTML = '';
             voos.forEach(voo => {
               adicionarTrecho(voo);
             });
           }
+          
+          if (document.getElementById('item-franquia-mao')) document.getElementById('item-franquia-mao').value = item.franquia_mao || '';
+          if (document.getElementById('item-franquia-porao')) document.getElementById('item-franquia-porao').value = item.franquia_porao || '';
+          if (document.getElementById('item-assentos')) document.getElementById('item-assentos').value = item.assentos_ssr || '';
           break;
           
         case 'hotel':

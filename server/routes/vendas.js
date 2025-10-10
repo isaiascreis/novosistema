@@ -253,9 +253,11 @@ router.post('/', [
         const camposEspecificos = {};
         switch(tipoServico) {
           case 'aereo':
+            console.log('[DEBUG] Item aéreo recebido:', JSON.stringify(item, null, 2));
             camposEspecificos.cia_aerea = item.cia_aerea;
             camposEspecificos.localizador_pnr = item.localizador_pnr;
             camposEspecificos.voos = item.voos || item.trechos;
+            console.log('[DEBUG] Voos extraídos:', JSON.stringify(camposEspecificos.voos, null, 2));
             camposEspecificos.franquia_bagagem = item.franquia_bagagem;
             camposEspecificos.classe_tarifa = item.classe_tarifa;
             camposEspecificos.regras_penalidades = item.regras_penalidades;
@@ -470,9 +472,11 @@ router.post('/:id/itens', async (req, res) => {
     const camposEspecificos = {};
     switch(tipoServico) {
       case 'aereo':
+        console.log('[DEBUG POST /itens] Item aéreo recebido:', JSON.stringify(item, null, 2));
         camposEspecificos.cia_aerea = item.cia_aerea;
         camposEspecificos.localizador_pnr = item.localizador_pnr;
         camposEspecificos.voos = item.voos || item.trechos;
+        console.log('[DEBUG POST /itens] Voos extraídos:', JSON.stringify(camposEspecificos.voos, null, 2));
         camposEspecificos.franquia_bagagem = item.franquia_bagagem;
         camposEspecificos.classe_tarifa = item.classe_tarifa;
         camposEspecificos.regras_penalidades = item.regras_penalidades;
@@ -585,9 +589,11 @@ router.put('/itens/:id', async (req, res) => {
     const camposEspecificos = {};
     switch(tipoServico) {
       case 'aereo':
+        console.log('[DEBUG PUT /itens/:id] Item aéreo recebido:', JSON.stringify(item, null, 2));
         camposEspecificos.cia_aerea = item.cia_aerea;
         camposEspecificos.localizador_pnr = item.localizador_pnr;
         camposEspecificos.voos = item.voos || item.trechos;
+        console.log('[DEBUG PUT /itens/:id] Voos extraídos:', JSON.stringify(camposEspecificos.voos, null, 2));
         camposEspecificos.franquia_bagagem = item.franquia_bagagem;
         camposEspecificos.classe_tarifa = item.classe_tarifa;
         camposEspecificos.regras_penalidades = item.regras_penalidades;

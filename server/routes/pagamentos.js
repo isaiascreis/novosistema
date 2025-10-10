@@ -19,9 +19,9 @@ router.post('/', async (req, res) => {
     const { venda_id, forma_pagamento_id, numero_parcelas, valor_total, data_primeiro_vencimento } = req.body;
 
     const pagamentoResult = await client.query(
-      `INSERT INTO venda_pagamentos (venda_id, forma_pagamento_id, numero_parcelas, valor_total, data_primeiro_vencimento)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [venda_id, forma_pagamento_id, numero_parcelas, valor_total, data_primeiro_vencimento]
+      `INSERT INTO venda_pagamentos (venda_id, forma_pagamento_id, tipo, numero_parcelas, valor_total, data_primeiro_vencimento, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [venda_id, forma_pagamento_id, 'recebimento', numero_parcelas, valor_total, data_primeiro_vencimento, 'pendente']
     );
 
     const pagamentoId = pagamentoResult.rows[0].id;
@@ -32,9 +32,9 @@ router.post('/', async (req, res) => {
       dataVencimento.setMonth(dataVencimento.getMonth() + i);
 
       await client.query(
-        `INSERT INTO parcelas (venda_pagamento_id, numero_parcela, valor, data_vencimento)
-         VALUES ($1, $2, $3, $4)`,
-        [pagamentoId, i + 1, valorParcela, dataVencimento]
+        `INSERT INTO parcelas (venda_pagamento_id, venda_id, numero_parcela, tipo, valor_liquido, data_vencimento, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [pagamentoId, venda_id, i + 1, 'recebimento', valorParcela, dataVencimento, 'pendente']
       );
     }
 

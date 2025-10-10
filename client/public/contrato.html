@@ -723,7 +723,7 @@
           pgtoHeader.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;';
           pgtoHeader.innerHTML = `
             <div style="font-size: 14px; font-weight: 700; color: #111827;">${pgto.forma_pagamento_nome || 'Forma de Pagamento'}</div>
-            <div style="font-size: 16px; font-weight: 700; color: #C41E3A;">R$ ${(parseFloat(pgto.valor) || 0).toFixed(2)}</div>
+            <div style="font-size: 16px; font-weight: 700; color: #C41E3A;">R$ ${(parseFloat(pgto.valor_total || pgto.valor) || 0).toFixed(2)}</div>
           `;
           pgtoCard.appendChild(pgtoHeader);
           
@@ -749,7 +749,7 @@
                     <tr>
                       <td style="padding: 6px; border: 1px solid #e5e7eb;">${index + 1}/${parcelasDoPgto.length}</td>
                       <td style="padding: 6px; text-align: center; border: 1px solid #e5e7eb;">${formatarData(parcela.data_vencimento)}</td>
-                      <td style="padding: 6px; text-align: right; border: 1px solid #e5e7eb; font-weight: 600;">R$ ${(parseFloat(parcela.valor) || 0).toFixed(2)}</td>
+                      <td style="padding: 6px; text-align: right; border: 1px solid #e5e7eb; font-weight: 600;">R$ ${(parseFloat(parcela.valor_liquido || parcela.valor) || 0).toFixed(2)}</td>
                       <td style="padding: 6px; text-align: center; border: 1px solid #e5e7eb; color: ${statusColor}; font-weight: 600;">${status}</td>
                     </tr>
                   `;

@@ -506,10 +506,7 @@
           const boardingPass = criarCartaoEmbarque(item, passageiros, valor);
           itensContent.appendChild(boardingPass);
         } else {
-          const itemDiv = document.createElement('div');
-          itemDiv.style.marginBottom = '8px';
-          itemDiv.style.fontSize = '13px';
-          itemDiv.innerHTML = `• <strong>${item.tipo_servico}:</strong> ${item.descricao || '-'} - ${item.fornecedor_nome || '-'} - <strong>R$ ${valor.toFixed(2)}</strong>`;
+          const itemDiv = criarItemServico(item, valor);
           itensContent.appendChild(itemDiv);
         }
       });
@@ -551,80 +548,178 @@
 
     function criarCartaoEmbarque(item, todosPassageiros, valor) {
       const campos = item.campos_especificos || {};
+      const voos = campos.voos || campos.trechos || [];
       
-      const primeiroVoo = (campos.voos && campos.voos.length > 0) ? campos.voos[0] : {};
-      const origem = primeiroVoo.origem || campos.origem || 'N/A';
-      const destino = primeiroVoo.destino || campos.destino || 'N/A';
-      const dataPartida = primeiroVoo.data_partida || campos.data_partida || campos.data_ida;
-      const horario = primeiroVoo.hora_partida || campos.horario || (dataPartida ? new Date(dataPartida).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'N/A');
+      if (voos.length === 0) {
+        const vooUnico = {
+          origem: campos.origem || 'N/A',
+          destino: campos.destino || 'N/A',
+          data_partida: campos.data_partida || campos.data_ida,
+          numero_voo: campos.numero_voo || campos.voo || '-'
+        };
+        voos.push(vooUnico);
+      }
+      
       const localizador = campos.localizador_pnr || campos.localizador || campos.codigo_localizador || 'N/A';
-      const voo = primeiroVoo.numero_voo || primeiroVoo.voo || campos.numero_voo || campos.voo || '-';
       
-      const passageirosVinculados = item.passageiros_vinculados || [];
+      const passageirosVinculados = item.passageiros_vinculados || item.passageiros || [];
       let passageirosList = todosPassageiros.filter(p => passageirosVinculados.includes(p.id));
       
       if (passageirosList.length === 0 && todosPassageiros.length > 0) {
-        passageirosList = todosPassageiros.slice(0, 3);
+        passageirosList = todosPassageiros;
       }
       
-      const boardingPass = document.createElement('div');
-      boardingPass.className = 'boarding-pass';
+      const container = document.createElement('div');
       
-      const header = document.createElement('div');
-      header.className = 'boarding-pass-header';
-      header.textContent = 'BOARDING PASS - CARTÃO DE EMBARQUE';
-      
-      const content = document.createElement('div');
-      content.className = 'boarding-pass-content';
-      
-      const passengersDiv = document.createElement('div');
-      passengersDiv.className = 'boarding-passengers';
-      passengersDiv.innerHTML = `
-        <div class="boarding-passengers-label">PASSAGEIRO(S)</div>
-        ${passageirosList.slice(0, 3).map(p => `
-          <div class="boarding-passenger-name">${p.nome.toUpperCase()}</div>
-        `).join('')}
-        ${passageirosList.length > 3 ? `<div style="font-size:10px; margin-top:5px;">+${passageirosList.length - 3} passageiro(s)</div>` : ''}
-      `;
-      
-      const routeDiv = document.createElement('div');
-      routeDiv.className = 'boarding-route';
-      routeDiv.innerHTML = `
-        <div class="boarding-airport">${origem}</div>
-        <div class="boarding-plane">✈</div>
-        <div class="boarding-airport">${destino}</div>
-      `;
-      
-      const infoDiv = document.createElement('div');
-      infoDiv.className = 'boarding-info';
-      infoDiv.innerHTML = `
-        <div class="boarding-info-item">
-          <span class="boarding-info-label">VOO</span>
-          <span class="boarding-info-value">${voo}</span>
-        </div>
-        <div class="boarding-info-item">
-          <span class="boarding-info-label">HORÁRIO</span>
-          <span class="boarding-info-value highlight">${horario}</span>
-        </div>
-        <div class="boarding-info-item">
-          <span class="boarding-info-label">LOCALIZADOR</span>
-          <span class="boarding-info-value">${localizador}</span>
-        </div>
-      `;
-      
-      content.appendChild(passengersDiv);
-      content.appendChild(routeDiv);
-      content.appendChild(infoDiv);
+      voos.forEach((voo, index) => {
+        const origem = voo.origem || 'N/A';
+        const destino = voo.destino || 'N/A';
+        
+        let horario = 'N/A';
+        if (voo.hora_partida && typeof voo.hora_partida === 'string' && voo.hora_partida.includes(':')) {
+          horario = voo.hora_partida;
+        } else if (voo.data_partida) {
+          try {
+            const date = new Date(voo.data_partida);
+            if (!isNaN(date.getTime())) {
+              horario = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            }
+          } catch (e) {
+            horario = 'N/A';
+          }
+        } else if (campos.horario) {
+          horario = campos.horario;
+        }
+        
+        const numeroVoo = voo.numero_voo || voo.voo || '-';
+        
+        const boardingPass = document.createElement('div');
+        boardingPass.className = 'boarding-pass';
+        boardingPass.style.marginBottom = index < voos.length - 1 ? '15px' : '20px';
+        
+        const header = document.createElement('div');
+        header.className = 'boarding-pass-header';
+        header.textContent = 'BOARDING PASS - CARTÃO DE EMBARQUE';
+        
+        const content = document.createElement('div');
+        content.className = 'boarding-pass-content';
+        
+        const passengersDiv = document.createElement('div');
+        passengersDiv.className = 'boarding-passengers';
+        passengersDiv.innerHTML = `
+          <div class="boarding-passengers-label">PASSAGEIRO(S)</div>
+          ${passageirosList.slice(0, 3).map(p => `
+            <div class="boarding-passenger-name">${p.nome.toUpperCase()}</div>
+          `).join('')}
+          ${passageirosList.length > 3 ? `<div style="font-size:10px; margin-top:5px;">+${passageirosList.length - 3} passageiro(s)</div>` : ''}
+        `;
+        
+        const routeDiv = document.createElement('div');
+        routeDiv.className = 'boarding-route';
+        routeDiv.innerHTML = `
+          <div class="boarding-airport">${origem}</div>
+          <div class="boarding-plane">✈</div>
+          <div class="boarding-airport">${destino}</div>
+        `;
+        
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'boarding-info';
+        infoDiv.innerHTML = `
+          <div class="boarding-info-item">
+            <span class="boarding-info-label">VOO</span>
+            <span class="boarding-info-value">${numeroVoo}</span>
+          </div>
+          <div class="boarding-info-item">
+            <span class="boarding-info-label">HORÁRIO</span>
+            <span class="boarding-info-value highlight">${horario}</span>
+          </div>
+          <div class="boarding-info-item">
+            <span class="boarding-info-label">LOCALIZADOR</span>
+            <span class="boarding-info-value">${localizador}</span>
+          </div>
+        `;
+        
+        content.appendChild(passengersDiv);
+        content.appendChild(routeDiv);
+        content.appendChild(infoDiv);
+        
+        boardingPass.appendChild(header);
+        boardingPass.appendChild(content);
+        
+        container.appendChild(boardingPass);
+      });
       
       const details = document.createElement('div');
       details.className = 'boarding-details';
       details.textContent = `${item.descricao || 'Passagem aérea'} - ${item.fornecedor_nome || 'Cia Aérea'} - R$ ${valor.toFixed(2)}`;
+      container.appendChild(details);
       
-      boardingPass.appendChild(header);
-      boardingPass.appendChild(content);
-      boardingPass.appendChild(details);
+      return container;
+    }
+
+    function criarItemServico(item, valor) {
+      const campos = item.campos_especificos || {};
+      const container = document.createElement('div');
+      container.style.cssText = 'margin-bottom: 15px; padding: 12px; background: #f9fafb; border-radius: 6px; border-left: 3px solid #C41E3A;';
       
-      return boardingPass;
+      let detalhes = `<div style="font-size: 14px; font-weight: bold; color: #374151; margin-bottom: 8px;">• ${item.tipo_servico}: ${item.descricao || '-'} - ${item.fornecedor_nome || '-'} - <strong style="color: #C41E3A;">R$ ${valor.toFixed(2)}</strong></div>`;
+      
+      const tipo = item.tipo_servico?.toLowerCase() || '';
+      
+      if (tipo.includes('hotel') || tipo.includes('hospedagem')) {
+        const checkin = campos.data_checkin ? formatarData(campos.data_checkin) : '-';
+        const checkout = campos.data_checkout ? formatarData(campos.data_checkout) : '-';
+        const noites = campos.noites || '-';
+        const regime = campos.regime_hospedagem || '-';
+        const tipoApto = campos.tipo_apto || '-';
+        
+        detalhes += `
+          <div style="font-size: 12px; color: #6b7280; margin-left: 15px;">
+            <div>📅 Check-in: ${checkin} | Check-out: ${checkout} (${noites} noite${noites != 1 ? 's' : ''})</div>
+            <div>🍽️ Regime: ${regime} | 🛏️ Acomodação: ${tipoApto}</div>
+          </div>
+        `;
+      } else if (tipo.includes('transfer') || tipo.includes('terrestre')) {
+        const tipoTerrestre = campos.tipo_terrestre || '-';
+        const origem = campos.origem || '-';
+        const destino = campos.destino || '-';
+        const dataServico = campos.data_servico ? formatarData(campos.data_servico) : '-';
+        const horaServico = campos.hora_servico || '-';
+        
+        detalhes += `
+          <div style="font-size: 12px; color: #6b7280; margin-left: 15px;">
+            <div>🚐 Tipo: ${tipoTerrestre}</div>
+            <div>📍 ${origem} → ${destino}</div>
+            <div>📅 ${dataServico} às ${horaServico}</div>
+          </div>
+        `;
+      } else if (tipo.includes('ingresso') || tipo.includes('passeio')) {
+        const tipoIngresso = campos.tipo_ingresso || campos.tipo_passeio || '-';
+        const local = campos.local_experiencia || campos.local || '-';
+        const dataIngresso = campos.data_ingresso || campos.data_passeio;
+        const data = dataIngresso ? formatarData(dataIngresso) : '-';
+        
+        detalhes += `
+          <div style="font-size: 12px; color: #6b7280; margin-left: 15px;">
+            <div>🎫 Tipo: ${tipoIngresso}</div>
+            <div>📍 Local: ${local}</div>
+            <div>📅 Data: ${data}</div>
+          </div>
+        `;
+      } else if (tipo.includes('seguro')) {
+        const tipoSeguro = campos.tipo_seguro || '-';
+        const cobertura = campos.cobertura || '-';
+        
+        detalhes += `
+          <div style="font-size: 12px; color: #6b7280; margin-left: 15px;">
+            <div>🛡️ Tipo: ${tipoSeguro}</div>
+            <div>💰 Cobertura: ${cobertura}</div>
+          </div>
+        `;
+      }
+      
+      container.innerHTML = detalhes;
+      return container;
     }
 
     function formatarData(data) {

@@ -2117,7 +2117,8 @@ function fecharModal(modalId) {
     'modal-usuario',
     'modal-categoria',
     'modal-conta-bancaria',
-    'modal-passageiro'
+    'modal-passageiro',
+    'modal-clausula'
   ];
   
   if (modaisEstaticos.includes(modalId)) {

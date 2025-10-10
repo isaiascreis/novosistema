@@ -21,7 +21,7 @@ router.get('/', [
       query += ` AND tipo_documento = $${params.length}`;
     }
 
-    query += ' ORDER BY topico, created_at DESC';
+    query += ' ORDER BY topico, created_at ASC';
 
     const result = await pool.query(query, params);
     res.json(result.rows);

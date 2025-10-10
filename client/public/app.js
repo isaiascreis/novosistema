@@ -1274,16 +1274,24 @@ window.salvarItem = function() {
       item.bilhetes_eletronicos = document.getElementById('item-bilhetes')?.value;
       
       const trechos = [];
-      document.querySelectorAll('.trecho-item').forEach(trechoEl => {
-        trechos.push({
+      const trechosElements = document.querySelectorAll('.trecho-item');
+      console.log('[DEBUG Frontend] Encontrados', trechosElements.length, 'trechos no DOM');
+      
+      trechosElements.forEach((trechoEl, index) => {
+        const trecho = {
           origem: trechoEl.querySelector('.trecho-origem')?.value,
           destino: trechoEl.querySelector('.trecho-destino')?.value,
           numero_voo: trechoEl.querySelector('.trecho-voo')?.value,
           data_partida: trechoEl.querySelector('.trecho-partida')?.value,
           data_chegada: trechoEl.querySelector('.trecho-chegada')?.value
-        });
+        };
+        console.log('[DEBUG Frontend] Trecho', index, ':', trecho);
+        trechos.push(trecho);
       });
+      
       item.trechos = trechos;
+      console.log('[DEBUG Frontend] Total de trechos coletados:', item.trechos.length);
+      console.log('[DEBUG Frontend] Trechos completos:', JSON.stringify(item.trechos, null, 2));
       
       item.franquia_mao = document.getElementById('item-franquia-mao')?.value;
       item.franquia_porao = document.getElementById('item-franquia-porao')?.value;

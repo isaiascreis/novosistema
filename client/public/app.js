@@ -1689,6 +1689,7 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
     data_inicio_viagem: dataInicioViagem,
     data_fim_viagem: dataFimViagem,
     validade_proposta: validadeProposta || null,
+    tarifa_reembolsavel: document.getElementById('tarifa-reembolsavel').value,
     itens: itensVenda,
     passageiros: Array.from(passageirosUnicos).map(id => ({ pessoa_id: id })),
     observacoes: document.getElementById('observacoes').value
@@ -2996,6 +2997,7 @@ window.editarReserva = async function() {
       canalSelect.appendChild(option);
     });
     
+    document.getElementById('edit-tarifa-reembolsavel').value = venda.tarifa_reembolsavel || 'reembolsavel';
     document.getElementById('edit-data-inicio').value = venda.data_inicio_viagem ? venda.data_inicio_viagem.split('T')[0] : '';
     document.getElementById('edit-data-fim').value = venda.data_fim_viagem ? venda.data_fim_viagem.split('T')[0] : '';
     document.getElementById('edit-desconto-percentual').value = venda.desconto_percentual ?? '';
@@ -3027,6 +3029,7 @@ window.salvarEdicaoReserva = async function(event) {
       pagante_id: parseInt(document.getElementById('edit-pagante').value),
       vendedor_id: parseInt(document.getElementById('edit-vendedor').value),
       canal_venda_id: canalValue ? parseInt(canalValue) : null,
+      tarifa_reembolsavel: document.getElementById('edit-tarifa-reembolsavel').value,
       data_inicio_viagem: document.getElementById('edit-data-inicio').value || null,
       data_fim_viagem: document.getElementById('edit-data-fim').value || null,
       desconto_percentual: descontoPercentual ? parseFloat(descontoPercentual) : null,

@@ -1253,6 +1253,17 @@
 
             <div class="grid">
               <div class="form-group">
+                <label>Tipo de Tarifa *</label>
+                <select id="tarifa-reembolsavel" required>
+                  <option value="reembolsavel">Tarifa Reembolsável</option>
+                  <option value="nao_reembolsavel">Tarifa Não Reembolsável</option>
+                </select>
+                <small style="color: #718096; font-size: 12px;">Tarifas não reembolsáveis exibem aviso no contrato</small>
+              </div>
+            </div>
+
+            <div class="grid">
+              <div class="form-group">
                 <label>Validade da Proposta</label>
                 <input type="date" id="validade-proposta">
               </div>
@@ -2007,11 +2018,20 @@
           </div>
         </div>
         
-        <div class="form-group">
-          <label>Canal de Venda</label>
-          <select id="edit-canal">
-            <option value="">Carregando...</option>
-          </select>
+        <div class="grid">
+          <div class="form-group">
+            <label>Canal de Venda</label>
+            <select id="edit-canal">
+              <option value="">Carregando...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Tipo de Tarifa *</label>
+            <select id="edit-tarifa-reembolsavel" required>
+              <option value="reembolsavel">Tarifa Reembolsável</option>
+              <option value="nao_reembolsavel">Tarifa Não Reembolsável</option>
+            </select>
+          </div>
         </div>
 
         <div class="grid">

@@ -349,12 +349,17 @@
 
   <div id="contrato" class="container" style="display: none;">
     <div class="header">
-      <img src="/logo-mondial.png" alt="Mondial Turismo" class="logo" onerror="this.style.display='none'">
+      <img src="/logo-mondial.png" alt="Logo" class="logo" onerror="this.style.display='none'">
       <div class="header-info">
-        <h1>CONTRATO DE VIAGEM</h1>
-        <p id="numero-contrato"></p>
-        <p id="data-contrato"></p>
+        <h1>Mondial Turismo</h1>
+        <p id="empresa-info" style="margin-top: 8px; line-height: 1.6;"></p>
       </div>
+    </div>
+    
+    <div style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #e2e8f0;">
+      <h2 style="color: #C41E3A; font-size: 20px; margin-bottom: 5px;">CONTRATO DE VIAGEM</h2>
+      <p id="numero-contrato" style="color: #666; font-size: 14px;"></p>
+      <p id="data-contrato" style="color: #666; font-size: 14px;"></p>
     </div>
 
     <div class="section">
@@ -440,11 +445,16 @@
 
     async function carregarContrato() {
       try {
-        const response = await fetch(`/api/vendas/${vendaId}/contrato`);
-        if (!response.ok) throw new Error('Erro ao carregar contrato');
+        const [contratoResp, configResp] = await Promise.all([
+          fetch(`/api/vendas/${vendaId}/contrato`),
+          fetch(`/api/configuracoes`)
+        ]);
         
-        const data = await response.json();
-        renderizarContrato(data);
+        if (!contratoResp.ok) throw new Error('Erro ao carregar contrato');
+        
+        const data = await contratoResp.json();
+        const config = await configResp.json();
+        renderizarContrato(data, config);
       } catch (error) {
         document.getElementById('loading').style.display = 'none';
         document.getElementById('error').textContent = error.message;
@@ -452,12 +462,48 @@
       }
     }
 
-    function renderizarContrato(data) {
+    function renderizarContrato(data, config = {}) {
       if (!data || !data.id) {
         throw new Error('Dados do contrato inválidos ou venda não encontrada');
       }
 
       const { itens = [], passageiros = [], clausulas = [] } = data;
+
+      if (config.razao_social) {
+        const headerInfo = document.querySelector('.header-info h1');
+        if (headerInfo) {
+          headerInfo.textContent = config.razao_social;
+        }
+      }
+
+      if (config.logomarca_url) {
+        const logo = document.querySelector('.logo');
+        if (logo) {
+          logo.src = config.logomarca_url;
+          logo.style.display = 'block';
+        }
+      }
+
+      const empresaInfoEl = document.getElementById('empresa-info');
+      if (empresaInfoEl && config) {
+        let empresaInfo = [];
+        if (config.razao_social && config.cnpj) {
+          empresaInfo.push(`${config.razao_social} - CNPJ: ${config.cnpj}`);
+        }
+        if (config.endereco) {
+          empresaInfo.push(config.endereco);
+        }
+        if (config.telefone) {
+          empresaInfo.push(`Telefone: ${config.telefone}`);
+        }
+        if (config.website) {
+          empresaInfo.push(`Website: ${config.website}`);
+        }
+        if (config.email) {
+          empresaInfo.push(`E-mail: ${config.email}`);
+        }
+        empresaInfoEl.innerHTML = empresaInfo.join('<br>');
+      }
 
       document.getElementById('numero-contrato').textContent = `Contrato Nº ${data.id}`;
       document.getElementById('data-contrato').textContent = `Data: ${formatarData(data.created_at)}`;

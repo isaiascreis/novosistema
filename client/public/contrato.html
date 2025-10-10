@@ -453,17 +453,21 @@
     }
 
     function renderizarContrato(data) {
-      const { venda, itens, passageiros, clausulas } = data;
+      if (!data || !data.id) {
+        throw new Error('Dados do contrato inválidos ou venda não encontrada');
+      }
 
-      document.getElementById('numero-contrato').textContent = `Contrato Nº ${venda.id}`;
-      document.getElementById('data-contrato').textContent = `Data: ${formatarData(venda.data_criacao)}`;
+      const { itens = [], passageiros = [], clausulas = [] } = data;
 
-      document.getElementById('cliente-nome').textContent = venda.pagante_nome || '-';
-      document.getElementById('cliente-cpf').textContent = formatarCPFCNPJ(venda.pagante_cpf_cnpj) || '-';
-      document.getElementById('cliente-email').textContent = venda.pagante_email || '-';
-      document.getElementById('cliente-telefone').textContent = venda.pagante_telefone || '-';
-      document.getElementById('cliente-endereco').textContent = venda.pagante_endereco || '-';
-      document.getElementById('assinatura-cliente').textContent = venda.pagante_nome || '-';
+      document.getElementById('numero-contrato').textContent = `Contrato Nº ${data.id}`;
+      document.getElementById('data-contrato').textContent = `Data: ${formatarData(data.created_at)}`;
+
+      document.getElementById('cliente-nome').textContent = data.pagante_nome || '-';
+      document.getElementById('cliente-cpf').textContent = formatarCPFCNPJ(data.pagante_cpf_cnpj) || '-';
+      document.getElementById('cliente-email').textContent = data.pagante_email || '-';
+      document.getElementById('cliente-telefone').textContent = data.pagante_telefone || '-';
+      document.getElementById('cliente-endereco').textContent = data.pagante_endereco || '-';
+      document.getElementById('assinatura-cliente').textContent = data.pagante_nome || '-';
 
       const tbodyPassageiros = document.querySelector('#tabela-passageiros tbody');
       tbodyPassageiros.innerHTML = '';

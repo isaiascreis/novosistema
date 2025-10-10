@@ -2777,6 +2777,7 @@ window.verDetalhes = async function(vendaId) {
                 <div style="display: flex; gap: 8px;">
                   <button onclick="visualizarItem(${item.id})" style="padding: 6px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">👁️ Ver</button>
                   <button onclick="editarItem(${item.id})" style="padding: 6px 12px; background: #48bb78; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️ Editar</button>
+                  <button onclick="excluirItem(${item.id})" style="padding: 6px 12px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑️ Excluir</button>
                 </div>
               </div>
             </div>
@@ -3384,6 +3385,33 @@ window.editarItem = async function(itemId) {
     
   } catch (error) {
     alert('Erro ao carregar item para edição: ' + error.message);
+  }
+};
+
+window.excluirItem = async function(itemId) {
+  if (!vendaAtualId) return;
+  
+  if (!confirm('Tem certeza que deseja excluir este item/produto? Esta ação não pode ser desfeita.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/itens/${itemId}`, {
+      method: 'DELETE'
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao excluir item');
+    }
+    
+    mostrarAlerta('Item excluído com sucesso!', 'success');
+    
+    await verDetalhes(vendaAtualId);
+    trocarAba('itens');
+    
+  } catch (error) {
+    mostrarAlerta('Erro ao excluir item: ' + error.message, 'error');
   }
 };
 

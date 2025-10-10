@@ -692,6 +692,49 @@ router.put('/itens/:id', async (req, res) => {
   }
 });
 
+router.delete('/itens/:id', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const itemAtual = await client.query('SELECT venda_id FROM venda_itens WHERE id = $1', [req.params.id]);
+    
+    if (itemAtual.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Item não encontrado' });
+    }
+
+    const vendaId = itemAtual.rows[0].venda_id;
+
+    await client.query('DELETE FROM venda_itens WHERE id = $1', [req.params.id]);
+
+    const vendaAtual = await client.query('SELECT moeda_base_id, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor FROM vendas WHERE id = $1', [vendaId]);
+    const venda = vendaAtual.rows[0];
+    
+    const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1', [vendaId]);
+    const totais = await calcularTotaisVenda(itens.rows, venda.desconto_percentual, venda.desconto_valor, venda.fee_agencia, venda.acrescimo_valor, venda.moeda_base_id);
+
+    await client.query(
+      `UPDATE vendas SET 
+        subtotal = $1, total_custo = $2, markup_valor = $3, markup_percentual = $4,
+        desconto_valor = $5, total_venda = $6, updated_at = CURRENT_TIMESTAMP 
+       WHERE id = $7`,
+      [
+        totais.subtotal, totais.totalCusto, totais.markup_valor, totais.markup_percentual,
+        totais.desconto_valor, totais.total_venda, vendaId
+      ]
+    );
+
+    await client.query('COMMIT');
+    res.json({ success: true, message: 'Item excluído com sucesso' });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
 router.get('/:id/contas-receber', async (req, res) => {
   try {
     const result = await db.query(`

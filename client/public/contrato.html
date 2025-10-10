@@ -471,15 +471,22 @@
 
       const tbodyPassageiros = document.querySelector('#tabela-passageiros tbody');
       tbodyPassageiros.innerHTML = '';
-      passageiros.forEach(p => {
+      
+      if (!passageiros || passageiros.length === 0) {
         const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${p.nome}</td>
-          <td>${p.data_nascimento ? formatarData(p.data_nascimento) : '-'}</td>
-          <td>${p.documento_tipo || '-'}: ${p.documento_numero || '-'}</td>
-        `;
+        tr.innerHTML = `<td colspan="3" style="text-align: center; color: #718096; padding: 20px;">Nenhum passageiro cadastrado nesta venda</td>`;
         tbodyPassageiros.appendChild(tr);
-      });
+      } else {
+        passageiros.forEach(p => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${p.nome}</td>
+            <td>${p.data_nascimento ? formatarData(p.data_nascimento) : '-'}</td>
+            <td>${p.documento_tipo || '-'}: ${p.documento_numero || '-'}</td>
+          `;
+          tbodyPassageiros.appendChild(tr);
+        });
+      }
 
       const itensContent = document.getElementById('itens-content');
       itensContent.innerHTML = '';

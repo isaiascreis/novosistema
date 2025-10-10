@@ -50,12 +50,12 @@ function atualizarInfoUsuario() {
 function aplicarPermissoesInterface() {
   if (!usuarioLogado) return;
   
-  const cargo = usuarioLogado.cargo;
+  const cargo = (usuarioLogado.cargo || '').toLowerCase();
   
   const navFinanceiro = document.getElementById('nav-financeiro');
   const navRelatorios = document.getElementById('nav-relatorios');
   
-  if (cargo === 'Diretor') {
+  if (cargo === 'diretor') {
     if (navFinanceiro) navFinanceiro.style.display = 'block';
     if (navRelatorios) navRelatorios.style.display = 'block';
   } else {
@@ -2228,27 +2228,58 @@ function atualizarCamposPagamento() {
 }
 
 function abrirModalPagamento(tipo, conta) {
-  document.getElementById('pagamento-tipo').value = tipo;
-  document.getElementById('pagamento-conta-id').value = conta.id;
-  document.getElementById('pagamento-descricao').value = conta.descricao || '';
-  document.getElementById('pagamento-valor').value = `R$ ${parseFloat(conta.valor).toFixed(2)}`;
-  document.getElementById('pagamento-data').value = new Date().toISOString().split('T')[0];
+  const modal = document.getElementById('modal-pagamento');
+  if (!modal) {
+    console.error('Modal de pagamento não encontrado');
+    return;
+  }
   
-  document.getElementById('pagamento-metodo').value = '';
-  document.getElementById('pagamento-observacao').value = '';
-  document.getElementById('pagamento-comprovante').value = '';
+  const elementos = {
+    tipo: document.getElementById('pagamento-tipo'),
+    contaId: document.getElementById('pagamento-conta-id'),
+    descricao: document.getElementById('pagamento-descricao'),
+    valor: document.getElementById('pagamento-valor'),
+    data: document.getElementById('pagamento-data'),
+    metodo: document.getElementById('pagamento-metodo'),
+    observacao: document.getElementById('pagamento-observacao'),
+    comprovante: document.getElementById('pagamento-comprovante')
+  };
   
-  document.getElementById('pix-chave').value = '';
-  document.getElementById('pix-e2e').value = '';
-  document.getElementById('pix-banco').value = '';
-  document.getElementById('cartao-bandeira').value = '';
-  document.getElementById('cartao-nsu').value = '';
-  document.getElementById('cartao-mdr').value = '';
-  document.getElementById('boleto-codigo').value = '';
-  document.getElementById('boleto-banco').value = '';
+  if (!elementos.tipo || !elementos.contaId) {
+    console.error('Elementos do modal não encontrados');
+    return;
+  }
+  
+  elementos.tipo.value = tipo;
+  elementos.contaId.value = conta.id;
+  if (elementos.descricao) elementos.descricao.value = conta.descricao || '';
+  if (elementos.valor) elementos.valor.value = `R$ ${parseFloat(conta.valor).toFixed(2)}`;
+  if (elementos.data) elementos.data.value = new Date().toISOString().split('T')[0];
+  
+  if (elementos.metodo) elementos.metodo.value = '';
+  if (elementos.observacao) elementos.observacao.value = '';
+  if (elementos.comprovante) elementos.comprovante.value = '';
+  
+  const pixChave = document.getElementById('pix-chave');
+  const pixE2e = document.getElementById('pix-e2e');
+  const pixBanco = document.getElementById('pix-banco');
+  const cartaoBandeira = document.getElementById('cartao-bandeira');
+  const cartaoNsu = document.getElementById('cartao-nsu');
+  const cartaoMdr = document.getElementById('cartao-mdr');
+  const boletoCodigo = document.getElementById('boleto-codigo');
+  const boletoBanco = document.getElementById('boleto-banco');
+  
+  if (pixChave) pixChave.value = '';
+  if (pixE2e) pixE2e.value = '';
+  if (pixBanco) pixBanco.value = '';
+  if (cartaoBandeira) cartaoBandeira.value = '';
+  if (cartaoNsu) cartaoNsu.value = '';
+  if (cartaoMdr) cartaoMdr.value = '';
+  if (boletoCodigo) boletoCodigo.value = '';
+  if (boletoBanco) boletoBanco.value = '';
   
   atualizarCamposPagamento();
-  document.getElementById('modal-pagamento').style.display = 'flex';
+  modal.style.display = 'flex';
 }
 
 window.abrirModalNovoLancamento = async function() {

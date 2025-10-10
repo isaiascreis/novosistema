@@ -748,10 +748,41 @@
           <tbody>
             ${todosLancamentos.map(lanc => {
               const isReceber = lanc.categoria === 'receber';
-              const statusDisplay = lanc.status === 'recebido' || lanc.status === 'pago' ? '✓ Pago' : 
-                                    lanc.status === 'pendente' ? '⏱ Pendente' : '⚠️ Vencido';
-              const statusColor = lanc.status === 'recebido' || lanc.status === 'pago' ? '#059669' : 
-                                  lanc.status === 'pendente' ? '#f59e0b' : '#dc2626';
+              
+              const foiPago = lanc.status === 'liquidado' || lanc.status === 'pago' || lanc.status === 'recebido' || 
+                             (lanc.data_recebimento && lanc.data_recebimento !== null) || 
+                             (lanc.data_pagamento && lanc.data_pagamento !== null);
+              const estaPendente = lanc.status === 'pendente';
+              const estaCancelado = lanc.status === 'cancelado';
+              
+              let statusDisplay, statusColor;
+              if (foiPago) {
+                statusDisplay = '✓ Pago';
+                statusColor = '#059669';
+              } else if (estaCancelado) {
+                statusDisplay = '✖ Cancelado';
+                statusColor = '#718096';
+              } else if (estaPendente) {
+                const hoje = new Date();
+                hoje.setHours(0, 0, 0, 0);
+                const vencimento = lanc.data_vencimento ? new Date(lanc.data_vencimento) : null;
+                if (vencimento) {
+                  vencimento.setHours(0, 0, 0, 0);
+                  if (vencimento < hoje) {
+                    statusDisplay = '⚠️ Vencido';
+                    statusColor = '#dc2626';
+                  } else {
+                    statusDisplay = '⏱ Pendente';
+                    statusColor = '#f59e0b';
+                  }
+                } else {
+                  statusDisplay = '⏱ Pendente';
+                  statusColor = '#f59e0b';
+                }
+              } else {
+                statusDisplay = '⚠️ Vencido';
+                statusColor = '#dc2626';
+              }
               const valor = parseFloat(lanc.valor || 0);
               const valorDisplay = isReceber ? `+R$ ${valor.toFixed(2)}` : `-R$ ${valor.toFixed(2)}`;
               const valorColor = isReceber ? '#059669' : '#dc2626';

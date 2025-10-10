@@ -2832,6 +2832,12 @@ window.editarReserva = async function() {
     const usuarios = await usuariosResp.json();
     const canais = await canaisResp.json();
     
+    console.log('Venda:', venda);
+    console.log('Vendedor ID:', venda.vendedor_id);
+    console.log('Canal ID:', venda.canal_venda_id);
+    console.log('Usuários:', usuarios);
+    console.log('Canais:', canais);
+    
     const paganteSelect = document.getElementById('edit-pagante');
     paganteSelect.innerHTML = '<option value="">Selecione o cliente...</option>';
     clientes.forEach(c => {

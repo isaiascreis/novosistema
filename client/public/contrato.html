@@ -1036,13 +1036,38 @@
         const checkin = campos.data_checkin ? formatarData(campos.data_checkin) : '-';
         const checkout = campos.data_checkout ? formatarData(campos.data_checkout) : '-';
         
+        // Função auxiliar para parse de data local sem timezone
+        const parseLocalDate = (dateInput) => {
+          if (!dateInput) return null;
+          
+          // Se já for um Date, retorna
+          if (dateInput instanceof Date) return dateInput;
+          
+          // Se for string no formato ISO, faz parse manual
+          if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dateInput)) {
+            try {
+              const [ano, mes, dia] = dateInput.split('T')[0].split('-');
+              return new Date(parseInt(ano), parseInt(mes) - 1, parseInt(dia));
+            } catch (e) {
+              return null;
+            }
+          }
+          
+          return null;
+        };
+        
         let noites = '-';
         if (campos.data_checkin && campos.data_checkout) {
-          const checkinDate = new Date(campos.data_checkin);
-          const checkoutDate = new Date(campos.data_checkout);
-          const diffTime = Math.abs(checkoutDate - checkinDate);
-          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-          noites = diffDays;
+          const checkinDate = parseLocalDate(campos.data_checkin);
+          const checkoutDate = parseLocalDate(campos.data_checkout);
+          
+          if (checkinDate && checkoutDate && !isNaN(checkinDate.getTime()) && !isNaN(checkoutDate.getTime())) {
+            const diffTime = Math.abs(checkoutDate - checkinDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            noites = diffDays;
+          } else if (campos.noites) {
+            noites = campos.noites;
+          }
         } else if (campos.noites) {
           noites = campos.noites;
         }
@@ -1123,6 +1148,14 @@
 
     function formatarData(data) {
       if (!data) return '-';
+      
+      // Se a data vier no formato ISO (YYYY-MM-DD), trata como data local
+      if (typeof data === 'string' && /^\d{4}-\d{2}-\d{2}/.test(data)) {
+        const [ano, mes, dia] = data.split('T')[0].split('-');
+        return `${dia.padStart(2, '0')}/${mes.padStart(2, '0')}/${ano}`;
+      }
+      
+      // Caso contrário, usa o Date normal
       const d = new Date(data);
       if (isNaN(d.getTime())) return '-';
       return d.toLocaleDateString('pt-BR');

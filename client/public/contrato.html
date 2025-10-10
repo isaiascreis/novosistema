@@ -12,9 +12,10 @@
     }
 
     body {
-      font-family: Arial, sans-serif;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       background: #f5f5f5;
       padding: 20px;
+      color: #1f2937;
     }
 
     .loading {
@@ -118,14 +119,14 @@
     }
 
     .section {
-      margin-bottom: 25px;
+      margin-bottom: 30px;
     }
 
     .section-title {
       font-size: 16px;
       font-weight: bold;
       color: #C41E3A;
-      margin-bottom: 10px;
+      margin-bottom: 15px;
       padding-bottom: 5px;
       border-bottom: 2px solid #ffdddd;
     }
@@ -174,186 +175,236 @@
       color: #6b7280;
     }
 
-    .item-card {
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      margin-bottom: 20px;
+    /* NOVO DESIGN DE CARDS */
+    .servico-card {
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      margin-bottom: 25px;
       overflow: hidden;
       background: white;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
 
-    .item-header {
-      display: grid;
-      grid-template-columns: 180px 1fr 320px;
-      gap: 20px;
-      padding: 20px;
-      border-bottom: 1px solid #e5e7eb;
-      align-items: start;
-    }
-
-    .item-localizador {
+    .card-header {
+      background: #f9fafb;
+      padding: 15px 20px;
+      border-bottom: 2px solid #e5e7eb;
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
     }
 
-    .localizador-codigo {
-      font-size: 11px;
-      color: #6b7280;
-      font-weight: 500;
+    .card-localizador {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .localizador-badge {
+      background: #C41E3A;
+      color: white;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 13px;
       letter-spacing: 0.5px;
     }
 
-    .item-status {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #059669;
-    }
-
-    .status-icon {
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
+    .status-badge {
       background: #059669;
       color: white;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-    }
-
-    .item-info {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .item-nome {
-      font-size: 14px;
-      font-weight: 700;
-      color: #1f2937;
-    }
-
-    .item-endereco {
-      font-size: 11px;
-      color: #6b7280;
-      line-height: 1.4;
-    }
-
-    .item-detalhes {
-      font-size: 12px;
-      color: #374151;
-      margin-top: 6px;
-      font-weight: 500;
-    }
-
-    .item-passageiros {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      font-size: 10px;
-    }
-
-    .passageiro-linha {
-      display: grid;
-      grid-template-columns: 1fr 50px 90px;
-      gap: 8px;
-      padding: 2px 0;
-    }
-
-    .passageiro-nome {
+      padding: 6px 14px;
+      border-radius: 6px;
       font-weight: 600;
-      color: #1f2937;
-      text-transform: uppercase;
-      font-size: 10px;
-    }
-
-    .passageiro-tipo {
-      color: #6b7280;
-      text-align: center;
-    }
-
-    .passageiro-nasc {
-      color: #6b7280;
-      text-align: right;
-    }
-
-    .voo-item {
-      display: grid;
-      grid-template-columns: 180px 1fr 320px;
-      gap: 20px;
-      padding: 15px 20px;
-      border-bottom: 1px solid #f3f4f6;
-      align-items: start;
-    }
-
-    .voo-item:last-child {
-      border-bottom: none;
-    }
-
-    .voo-status {
+      font-size: 12px;
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #dc2626;
     }
 
-    .voo-icon {
-      color: #dc2626;
-      font-size: 16px;
+    .card-body {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 30px;
+      padding: 25px;
     }
 
-    .voo-info {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    /* SEÇÃO DE DETALHES */
+    .detalhes-section {
+      border-right: 2px solid #f3f4f6;
+      padding-right: 25px;
     }
 
-    .voo-numero {
-      font-size: 14px;
+    .servico-titulo {
+      font-size: 18px;
       font-weight: 700;
-      color: #1f2937;
-      margin-bottom: 4px;
+      color: #111827;
+      margin-bottom: 12px;
+      line-height: 1.3;
     }
 
-    .voo-rota {
+    .servico-subtitulo {
+      font-size: 13px;
+      color: #6b7280;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .voo-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 15px;
+    }
+
+    .voo-box:last-child {
+      margin-bottom: 0;
+    }
+
+    .voo-numero-linha {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .voo-rota-linha {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .aeroporto {
+      font-size: 24px;
+      font-weight: 700;
+      color: #C41E3A;
+    }
+
+    .cidade-nome {
+      font-size: 11px;
+      color: #6b7280;
+      display: block;
+      margin-top: -2px;
+    }
+
+    .seta {
+      color: #9ca3af;
+      font-size: 20px;
+    }
+
+    .voo-horarios {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 10px;
       font-size: 13px;
       color: #374151;
     }
 
-    .voo-cidade {
+    .horario-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .horario-label {
+      font-size: 10px;
+      color: #9ca3af;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .horario-valor {
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .voo-extras {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .classe-badge {
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    .hotel-info-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 18px;
+    }
+
+    .hotel-info-linha {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 13px;
+    }
+
+    .hotel-info-linha:last-child {
+      border-bottom: none;
+    }
+
+    .info-label {
+      color: #6b7280;
+      font-weight: 500;
+    }
+
+    .info-valor {
+      color: #111827;
       font-weight: 600;
     }
 
-    .voo-codigo {
-      color: #6b7280;
-      font-size: 11px;
-    }
-
-    .voo-arrow {
-      color: #9ca3af;
-    }
-
-    .voo-classe {
-      font-size: 11px;
-      color: #6b7280;
+    /* SEÇÃO DE PASSAGEIROS */
+    .passageiros-section {
       display: flex;
-      align-items: center;
-      gap: 8px;
+      flex-direction: column;
     }
 
-    .voo-tag {
-      background: #dbeafe;
-      color: #1e40af;
+    .passageiros-titulo {
+      font-size: 12px;
+      font-weight: 700;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+
+    .passageiro-item {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+
+    .passageiro-nome {
+      font-size: 14px;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 4px;
+    }
+
+    .passageiro-detalhes {
+      display: flex;
+      gap: 15px;
+      font-size: 11px;
+      color: #6b7280;
+    }
+
+    .passageiro-tipo-badge {
+      background: #e0e7ff;
+      color: #4338ca;
       padding: 2px 8px;
       border-radius: 4px;
       font-weight: 600;
@@ -384,7 +435,7 @@
       text-align: right;
       font-weight: bold;
       margin-top: 15px;
-      font-size: 14px;
+      font-size: 18px;
       color: #C41E3A;
     }
 
@@ -649,8 +700,8 @@
           item.tipo_servico.toLowerCase().includes('passagem')
         );
         
-        const itemCard = isAereo ? criarItemVoo(item, passageiros, valor) : criarItemServico(item, passageiros, valor);
-        itensContent.appendChild(itemCard);
+        const servicoCard = isAereo ? criarCardVoo(item, passageiros, valor) : criarCardServico(item, passageiros, valor);
+        itensContent.appendChild(servicoCard);
       });
       
       document.getElementById('valor-total').textContent = `R$ ${valorTotal.toFixed(2)}`;
@@ -688,7 +739,7 @@
       document.getElementById('contrato').style.display = 'block';
     }
 
-    function criarItemVoo(item, todosPassageiros, valor) {
+    function criarCardVoo(item, todosPassageiros, valor) {
       const campos = item.campos_especificos || {};
       const voos = campos.voos || campos.trechos || [];
       
@@ -712,96 +763,115 @@
       }
       
       const card = document.createElement('div');
-      card.className = 'item-card';
-      card.style.display = 'grid';
-      card.style.gridTemplateColumns = '180px 1fr 320px';
-      card.style.gap = '20px';
-      card.style.padding = '20px';
-      card.style.alignItems = 'start';
+      card.className = 'servico-card';
       
-      const localizadorCol = document.createElement('div');
-      localizadorCol.innerHTML = `
-        <div style="font-size: 11px; color: #6b7280; margin-bottom: 4px;">${localizador}</div>
-        <div class="voo-status">
-          <span class="voo-icon">🔴</span>
-          <span>Confirmado</span>
+      const header = document.createElement('div');
+      header.className = 'card-header';
+      header.innerHTML = `
+        <div class="card-localizador">
+          <div class="localizador-badge">${localizador}</div>
+        </div>
+        <div class="status-badge">
+          <span>✓</span> Confirmado
         </div>
       `;
       
-      const voosCol = document.createElement('div');
-      voosCol.style.display = 'flex';
-      voosCol.style.flexDirection = 'column';
-      voosCol.style.gap = '15px';
+      const body = document.createElement('div');
+      body.className = 'card-body';
       
-      voos.forEach((voo, index) => {
-        const vooDiv = document.createElement('div');
-        vooDiv.className = 'voo-info';
+      const detalhesCol = document.createElement('div');
+      detalhesCol.className = 'detalhes-section';
+      
+      const titulo = document.createElement('div');
+      titulo.className = 'servico-titulo';
+      titulo.textContent = item.descricao || 'Passagem Aérea';
+      
+      const subtitulo = document.createElement('div');
+      subtitulo.className = 'servico-subtitulo';
+      subtitulo.textContent = `${item.fornecedor_nome || 'Cia Aérea'} • R$ ${valor.toFixed(2)}`;
+      
+      detalhesCol.appendChild(titulo);
+      detalhesCol.appendChild(subtitulo);
+      
+      voos.forEach(voo => {
+        const vooBox = document.createElement('div');
+        vooBox.className = 'voo-box';
         
         const numeroVoo = voo.numero_voo || voo.voo || '-';
-        const dataPartida = voo.data_partida ? formatarData(voo.data_partida) : '-';
-        const horaPartida = voo.hora_partida || '-';
-        const dataChegada = voo.data_chegada ? formatarData(voo.data_chegada) : '-';
-        const horaChegada = voo.hora_chegada || '-';
-        
         const origem = voo.origem || 'N/A';
         const destino = voo.destino || 'N/A';
         const cidadeOrigem = voo.cidade_origem || '';
         const cidadeDestino = voo.cidade_destino || '';
+        const dataPartida = voo.data_partida ? formatarData(voo.data_partida) : '-';
+        const horaPartida = voo.hora_partida || '-';
+        const dataChegada = voo.data_chegada ? formatarData(voo.data_chegada) : '-';
+        const horaChegada = voo.hora_chegada || '-';
+        const classe = voo.classe || campos.classe || 'Econômica';
         
-        const classe = voo.classe || campos.classe || 'ECONÔMICA';
-        const tipoReserva = voo.tipo_reserva || 'BLOQUEIO';
-        
-        vooDiv.innerHTML = `
-          <div class="voo-numero">${numeroVoo}</div>
-          <div class="voo-rota">
-            <span class="voo-cidade">${cidadeOrigem || origem}</span>
-            <span class="voo-codigo">(${origem})</span>
-            <span class="voo-arrow">→</span>
-            <span class="voo-cidade">${cidadeDestino || destino}</span>
-            <span class="voo-codigo">(${destino})</span>
+        vooBox.innerHTML = `
+          <div class="voo-numero-linha">Voo ${numeroVoo}</div>
+          <div class="voo-rota-linha">
+            <div>
+              <div class="aeroporto">${origem}</div>
+              <span class="cidade-nome">${cidadeOrigem}</span>
+            </div>
+            <div class="seta">→</div>
+            <div>
+              <div class="aeroporto">${destino}</div>
+              <span class="cidade-nome">${cidadeDestino}</span>
+            </div>
           </div>
-          <div class="voo-rota">
-            <span>${dataPartida} ${horaPartida}</span>
-            <span class="voo-arrow">→</span>
-            <span>${dataChegada} ${horaChegada}</span>
+          <div class="voo-horarios">
+            <div class="horario-item">
+              <span class="horario-label">Partida</span>
+              <span class="horario-valor">${dataPartida} ${horaPartida}</span>
+            </div>
+            <div class="horario-item">
+              <span class="horario-label">Chegada</span>
+              <span class="horario-valor">${dataChegada} ${horaChegada}</span>
+            </div>
           </div>
-          <div class="voo-classe">
-            - ${classe}
-            <span class="voo-tag">${tipoReserva}</span>
-            ✈️ 🛂 1x ✅ 2x ⚠️
+          <div class="voo-extras">
+            <span class="classe-badge">${classe}</span>
+            <span>✈️ Bagagem: 1x mão, 2x despachada</span>
           </div>
         `;
         
-        if (index < voos.length - 1) {
-          vooDiv.style.paddingBottom = '15px';
-          vooDiv.style.borderBottom = '1px solid #f3f4f6';
-        }
-        
-        voosCol.appendChild(vooDiv);
+        detalhesCol.appendChild(vooBox);
       });
       
       const passageirosCol = document.createElement('div');
-      passageirosCol.className = 'item-passageiros';
+      passageirosCol.className = 'passageiros-section';
+      
+      const passTitulo = document.createElement('div');
+      passTitulo.className = 'passageiros-titulo';
+      passTitulo.textContent = 'Passageiros';
+      passageirosCol.appendChild(passTitulo);
+      
       passageirosList.forEach(p => {
         const tipoPassageiro = calcularTipoPassageiro(p.data_nascimento);
-        const linha = document.createElement('div');
-        linha.className = 'passageiro-linha';
-        linha.innerHTML = `
+        const passItem = document.createElement('div');
+        passItem.className = 'passageiro-item';
+        passItem.innerHTML = `
           <div class="passageiro-nome">${p.nome}</div>
-          <div class="passageiro-tipo">${tipoPassageiro}</div>
-          <div class="passageiro-nasc">${p.data_nascimento ? formatarData(p.data_nascimento) : '-'}</div>
+          <div class="passageiro-detalhes">
+            <span class="passageiro-tipo-badge">${tipoPassageiro}</span>
+            <span>${p.data_nascimento ? formatarData(p.data_nascimento) : '-'}</span>
+          </div>
         `;
-        passageirosCol.appendChild(linha);
+        passageirosCol.appendChild(passItem);
       });
       
-      card.appendChild(localizadorCol);
-      card.appendChild(voosCol);
-      card.appendChild(passageirosCol);
+      body.appendChild(detalhesCol);
+      body.appendChild(passageirosCol);
+      
+      card.appendChild(header);
+      card.appendChild(body);
       
       return card;
     }
 
-    function criarItemServico(item, todosPassageiros, valor) {
+    function criarCardServico(item, todosPassageiros, valor) {
       const campos = item.campos_especificos || {};
       const passageirosVinculados = item.passageiros_vinculados || item.passageiros || [];
       let passageirosList = todosPassageiros.filter(p => passageirosVinculados.includes(p.id));
@@ -810,81 +880,104 @@
         passageirosList = todosPassageiros;
       }
       
+      const localizador = campos.codigo_reserva || item.codigo_reserva || `RESO${item.id}`;
+      
       const card = document.createElement('div');
-      card.className = 'item-card';
+      card.className = 'servico-card';
       
       const header = document.createElement('div');
-      header.className = 'item-header';
-      
-      const localizadorDiv = document.createElement('div');
-      localizadorDiv.className = 'item-localizador';
-      const localizador = campos.codigo_reserva || item.codigo_reserva || `RESO${item.id}-${Math.floor(Math.random() * 10000)}`;
-      localizadorDiv.innerHTML = `
-        <div class="localizador-codigo">${localizador}</div>
-        <div class="item-status">
-          <span class="status-icon">ℹ️</span>
-          <span>Confirmado</span>
+      header.className = 'card-header';
+      header.innerHTML = `
+        <div class="card-localizador">
+          <div class="localizador-badge">${localizador}</div>
         </div>
-        <div class="status-icon" style="background: transparent; color: #0891b2;">🔄</div>
+        <div class="status-badge">
+          <span>✓</span> Confirmado
+        </div>
       `;
       
-      const infoDiv = document.createElement('div');
-      infoDiv.className = 'item-info';
+      const body = document.createElement('div');
+      body.className = 'card-body';
       
-      const nomeServico = item.descricao || item.tipo_servico || 'Serviço';
-      const endereco = campos.endereco || campos.localizacao || item.fornecedor_nome || '';
+      const detalhesCol = document.createElement('div');
+      detalhesCol.className = 'detalhes-section';
       
-      let detalhesHTML = '';
+      const titulo = document.createElement('div');
+      titulo.className = 'servico-titulo';
+      titulo.textContent = item.descricao || item.tipo_servico || 'Serviço';
+      
+      const subtitulo = document.createElement('div');
+      subtitulo.className = 'servico-subtitulo';
+      subtitulo.textContent = `${item.fornecedor_nome || '-'} • R$ ${valor.toFixed(2)}`;
+      
+      detalhesCol.appendChild(titulo);
+      detalhesCol.appendChild(subtitulo);
+      
       const tipo = item.tipo_servico?.toLowerCase() || '';
       
       if (tipo.includes('hotel') || tipo.includes('hospedagem')) {
-        const tipoQuarto = campos.tipo_apto || campos.tipo_quarto || 'Quarto Quadruplo Standard';
-        const regime = campos.regime_hospedagem || 'Café da manhã';
-        const checkin = campos.data_checkin ? formatarData(campos.data_checkin) : '';
-        const checkout = campos.data_checkout ? formatarData(campos.data_checkout) : '';
-        const noites = campos.noites || '';
+        const infoBox = document.createElement('div');
+        infoBox.className = 'hotel-info-box';
         
-        detalhesHTML = `
-          <div class="item-detalhes">
-            ${tipoQuarto} ${noites ? `${noites}` : ''}<br>
-            ${regime}<br>
-            ${checkin && checkout ? `${checkin} Até ${checkout} - ${noites} Noites` : ''}
+        const tipoQuarto = campos.tipo_apto || campos.tipo_quarto || '-';
+        const regime = campos.regime_hospedagem || '-';
+        const checkin = campos.data_checkin ? formatarData(campos.data_checkin) : '-';
+        const checkout = campos.data_checkout ? formatarData(campos.data_checkout) : '-';
+        const noites = campos.noites || '-';
+        
+        infoBox.innerHTML = `
+          <div class="hotel-info-linha">
+            <span class="info-label">Tipo de Quarto:</span>
+            <span class="info-valor">${tipoQuarto}</span>
+          </div>
+          <div class="hotel-info-linha">
+            <span class="info-label">Regime:</span>
+            <span class="info-valor">${regime}</span>
+          </div>
+          <div class="hotel-info-linha">
+            <span class="info-label">Check-in:</span>
+            <span class="info-valor">${checkin}</span>
+          </div>
+          <div class="hotel-info-linha">
+            <span class="info-label">Check-out:</span>
+            <span class="info-valor">${checkout}</span>
+          </div>
+          <div class="hotel-info-linha">
+            <span class="info-label">Noites:</span>
+            <span class="info-valor">${noites}</span>
           </div>
         `;
-      } else if (tipo.includes('transfer') || tipo.includes('terrestre')) {
-        const tipoTerrestre = campos.tipo_terrestre || '-';
-        const origem = campos.origem || '-';
-        const destino = campos.destino || '-';
-        detalhesHTML = `<div class="item-detalhes">${tipoTerrestre}: ${origem} → ${destino}</div>`;
-      } else {
-        detalhesHTML = `<div class="item-detalhes">R$ ${valor.toFixed(2)}</div>`;
+        
+        detalhesCol.appendChild(infoBox);
       }
       
-      infoDiv.innerHTML = `
-        <div class="item-nome">${nomeServico}</div>
-        <div class="item-endereco">${endereco}</div>
-        ${detalhesHTML}
-      `;
+      const passageirosCol = document.createElement('div');
+      passageirosCol.className = 'passageiros-section';
       
-      const passageirosDiv = document.createElement('div');
-      passageirosDiv.className = 'item-passageiros';
+      const passTitulo = document.createElement('div');
+      passTitulo.className = 'passageiros-titulo';
+      passTitulo.textContent = 'Passageiros';
+      passageirosCol.appendChild(passTitulo);
+      
       passageirosList.forEach(p => {
         const tipoPassageiro = calcularTipoPassageiro(p.data_nascimento);
-        const linha = document.createElement('div');
-        linha.className = 'passageiro-linha';
-        linha.innerHTML = `
+        const passItem = document.createElement('div');
+        passItem.className = 'passageiro-item';
+        passItem.innerHTML = `
           <div class="passageiro-nome">${p.nome}</div>
-          <div class="passageiro-tipo">${tipoPassageiro}</div>
-          <div class="passageiro-nasc">${p.data_nascimento ? formatarData(p.data_nascimento) : '-'}</div>
+          <div class="passageiro-detalhes">
+            <span class="passageiro-tipo-badge">${tipoPassageiro}</span>
+            <span>${p.data_nascimento ? formatarData(p.data_nascimento) : '-'}</span>
+          </div>
         `;
-        passageirosDiv.appendChild(linha);
+        passageirosCol.appendChild(passItem);
       });
       
-      header.appendChild(localizadorDiv);
-      header.appendChild(infoDiv);
-      header.appendChild(passageirosDiv);
+      body.appendChild(detalhesCol);
+      body.appendChild(passageirosCol);
       
       card.appendChild(header);
+      card.appendChild(body);
       
       return card;
     }

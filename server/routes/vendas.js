@@ -398,24 +398,53 @@ router.put('/:id', async (req, res) => {
   try {
     await client.query('BEGIN');
 
-    const { desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, observacoes, validade_proposta } = req.body;
+    const { 
+      pagante_id,
+      vendedor_id,
+      canal_venda_id,
+      data_inicio_viagem,
+      data_fim_viagem,
+      desconto_percentual, 
+      desconto_valor, 
+      fee_agencia, 
+      acrescimo_valor, 
+      observacoes, 
+      validade_proposta 
+    } = req.body;
 
     const vendaAtual = await client.query('SELECT moeda_base_id FROM vendas WHERE id = $1', [req.params.id]);
     const moedaBaseId = vendaAtual.rows.length > 0 ? vendaAtual.rows[0].moeda_base_id : 1;
 
     const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1', [req.params.id]);
     
-    const totais = await calcularTotaisVenda(itens.rows, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, moedaBaseId);
+    const totais = await calcularTotaisVenda(
+      itens.rows, 
+      desconto_percentual || 0, 
+      desconto_valor || 0, 
+      fee_agencia || 0, 
+      acrescimo_valor || 0, 
+      moedaBaseId
+    );
 
     const result = await client.query(
       `UPDATE vendas SET 
-        subtotal = $1, total_custo = $2, markup_valor = $3, markup_percentual = $4,
-        desconto_percentual = $5, desconto_valor = $6, fee_agencia = $7, acrescimo_valor = $8,
-        total_venda = $9, observacoes = $10, validade_proposta = $11, updated_at = CURRENT_TIMESTAMP 
-       WHERE id = $12 RETURNING *`,
+        pagante_id = $1,
+        vendedor_id = $2,
+        canal_venda_id = $3,
+        data_inicio_viagem = $4,
+        data_fim_viagem = $5,
+        subtotal = $6, total_custo = $7, markup_valor = $8, markup_percentual = $9,
+        desconto_percentual = $10, desconto_valor = $11, fee_agencia = $12, acrescimo_valor = $13,
+        total_venda = $14, observacoes = $15, validade_proposta = $16, updated_at = CURRENT_TIMESTAMP 
+       WHERE id = $17 RETURNING *`,
       [
+        pagante_id,
+        vendedor_id,
+        canal_venda_id,
+        data_inicio_viagem,
+        data_fim_viagem,
         totais.subtotal, totais.totalCusto, totais.markup_valor, totais.markup_percentual,
-        desconto_percentual || 0, totais.desconto_valor, totais.fee_agencia, totais.acrescimo_valor,
+        desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor,
         totais.total_venda, observacoes, validade_proposta, req.params.id
       ]
     );

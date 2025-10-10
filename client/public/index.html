@@ -1895,6 +1895,87 @@
     </div>
   </div>
 
+  <!-- Modal Editar Reserva -->
+  <div id="modal-editar-reserva" class="modal">
+    <div class="modal-content" style="max-width: 800px;">
+      <div class="modal-header">
+        <h2 class="modal-title">✏️ Editar Reserva</h2>
+        <span class="close" onclick="fecharModal('modal-editar-reserva')">&times;</span>
+      </div>
+      <form id="editar-reserva-form" onsubmit="salvarEdicaoReserva(event)">
+        <div class="grid">
+          <div class="form-group">
+            <label>Cliente *</label>
+            <select id="edit-pagante" required>
+              <option value="">Carregando...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Vendedor *</label>
+            <select id="edit-vendedor" required>
+              <option value="">Carregando...</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Canal de Venda</label>
+          <select id="edit-canal">
+            <option value="">Carregando...</option>
+          </select>
+        </div>
+
+        <div class="grid">
+          <div class="form-group">
+            <label>Data de Início da Viagem</label>
+            <input type="date" id="edit-data-inicio">
+          </div>
+          <div class="form-group">
+            <label>Data de Fim da Viagem</label>
+            <input type="date" id="edit-data-fim">
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="form-group">
+            <label>Desconto (%)</label>
+            <input type="number" id="edit-desconto-percentual" step="0.01" min="0" max="100" onchange="if(this.value) document.getElementById('edit-desconto-valor').value = ''">
+          </div>
+          <div class="form-group">
+            <label>Desconto (R$)</label>
+            <input type="number" id="edit-desconto-valor" step="0.01" min="0" onchange="if(this.value) document.getElementById('edit-desconto-percentual').value = ''">
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="form-group">
+            <label>Fee da Agência (R$)</label>
+            <input type="number" id="edit-fee-agencia" step="0.01" min="0" value="0">
+          </div>
+          <div class="form-group">
+            <label>Acréscimo (R$)</label>
+            <input type="number" id="edit-acrescimo" step="0.01" min="0" value="0">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Validade da Proposta</label>
+          <input type="date" id="edit-validade-proposta">
+        </div>
+
+        <div class="form-group">
+          <label>Observações</label>
+          <textarea id="edit-observacoes" rows="3" placeholder="Observações sobre a venda..."></textarea>
+        </div>
+
+        <div style="display: flex; gap: 12px; justify-content: flex-end;">
+          <button type="button" class="btn btn-secondary" onclick="fecharModal('modal-editar-reserva')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">💾 Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Novo Lançamento -->
   <div id="modal-novo-lancamento" class="modal">
     <div class="modal-content" style="max-width: 700px;">

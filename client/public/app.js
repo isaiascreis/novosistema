@@ -2816,9 +2816,111 @@ window.verDetalhes = async function(vendaId) {
   }
 };
 
-window.editarReserva = function() {
+window.editarReserva = async function() {
   if (!vendaAtualId) return;
-  alert('Função "Editar Reserva" em desenvolvimento.\n\nEm breve você poderá editar os dados principais da venda (cliente, vendedor, canal, período da viagem, etc.)');
+  
+  try {
+    const [vendaResp, clientesResp, usuariosResp, canaisResp] = await Promise.all([
+      fetch(`${API_URL}/vendas/${vendaAtualId}`),
+      fetch(`${API_URL}/pessoas/clientes`),
+      fetch(`${API_URL}/usuarios`),
+      fetch(`${API_URL}/canais`)
+    ]);
+    
+    const venda = await vendaResp.json();
+    const clientes = await clientesResp.json();
+    const usuarios = await usuariosResp.json();
+    const canais = await canaisResp.json();
+    
+    const paganteSelect = document.getElementById('edit-pagante');
+    paganteSelect.innerHTML = '<option value="">Selecione o cliente...</option>';
+    clientes.forEach(c => {
+      const option = document.createElement('option');
+      option.value = c.id;
+      option.textContent = c.nome;
+      if (c.id === venda.pagante_id) option.selected = true;
+      paganteSelect.appendChild(option);
+    });
+    
+    const vendedorSelect = document.getElementById('edit-vendedor');
+    vendedorSelect.innerHTML = '<option value="">Selecione o vendedor...</option>';
+    usuarios.forEach(u => {
+      const option = document.createElement('option');
+      option.value = u.id;
+      option.textContent = u.nome;
+      if (u.id === venda.vendedor_id) option.selected = true;
+      vendedorSelect.appendChild(option);
+    });
+    
+    const canalSelect = document.getElementById('edit-canal');
+    canalSelect.innerHTML = '<option value="">Selecione...</option>';
+    canais.forEach(canal => {
+      const option = document.createElement('option');
+      option.value = canal.id;
+      option.textContent = canal.nome;
+      if (canal.id === venda.canal_venda_id) option.selected = true;
+      canalSelect.appendChild(option);
+    });
+    
+    document.getElementById('edit-data-inicio').value = venda.data_inicio_viagem || '';
+    document.getElementById('edit-data-fim').value = venda.data_fim_viagem || '';
+    document.getElementById('edit-desconto-percentual').value = venda.desconto_percentual ?? '';
+    document.getElementById('edit-desconto-valor').value = venda.desconto_valor ?? '';
+    document.getElementById('edit-fee-agencia').value = venda.fee_agencia ?? '';
+    document.getElementById('edit-acrescimo').value = venda.acrescimo_valor ?? '';
+    document.getElementById('edit-validade-proposta').value = venda.validade_proposta || '';
+    document.getElementById('edit-observacoes').value = venda.observacoes || '';
+    
+    document.getElementById('modal-editar-reserva').style.display = 'flex';
+  } catch (error) {
+    mostrarAlerta('Erro ao carregar dados para edição: ' + error.message, 'error');
+  }
+};
+
+window.salvarEdicaoReserva = async function(event) {
+  event.preventDefault();
+  
+  if (!vendaAtualId) return;
+  
+  try {
+    const descontoPercentual = document.getElementById('edit-desconto-percentual').value;
+    const descontoValor = document.getElementById('edit-desconto-valor').value;
+    const canalValue = document.getElementById('edit-canal').value;
+    const feeAgencia = document.getElementById('edit-fee-agencia').value;
+    const acrescimoValor = document.getElementById('edit-acrescimo').value;
+    
+    const body = {
+      pagante_id: parseInt(document.getElementById('edit-pagante').value),
+      vendedor_id: parseInt(document.getElementById('edit-vendedor').value),
+      canal_venda_id: canalValue ? parseInt(canalValue) : null,
+      data_inicio_viagem: document.getElementById('edit-data-inicio').value || null,
+      data_fim_viagem: document.getElementById('edit-data-fim').value || null,
+      desconto_percentual: descontoPercentual ? parseFloat(descontoPercentual) : null,
+      desconto_valor: descontoValor ? parseFloat(descontoValor) : null,
+      fee_agencia: feeAgencia ? parseFloat(feeAgencia) : null,
+      acrescimo_valor: acrescimoValor ? parseFloat(acrescimoValor) : null,
+      validade_proposta: document.getElementById('edit-validade-proposta').value || null,
+      observacoes: document.getElementById('edit-observacoes').value || null
+    };
+    
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao atualizar venda');
+    }
+    
+    fecharModal('modal-editar-reserva');
+    mostrarAlerta('Reserva atualizada com sucesso!', 'success');
+    await verDetalhes(vendaAtualId);
+    
+  } catch (error) {
+    mostrarAlerta('Erro ao salvar alterações: ' + error.message, 'error');
+  }
 };
 
 window.gerarContrato = async function() {

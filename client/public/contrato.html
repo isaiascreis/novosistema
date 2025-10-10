@@ -189,6 +189,7 @@
       gap: 20px;
       padding: 20px;
       border-bottom: 1px solid #e5e7eb;
+      align-items: start;
     }
 
     .item-localizador {
@@ -287,7 +288,7 @@
       gap: 20px;
       padding: 15px 20px;
       border-bottom: 1px solid #f3f4f6;
-      align-items: center;
+      align-items: start;
     }
 
     .voo-item:last-child {
@@ -311,20 +312,21 @@
     .voo-info {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .voo-numero {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
       color: #1f2937;
+      margin-bottom: 4px;
     }
 
     .voo-rota {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 12px;
+      font-size: 13px;
       color: #374151;
     }
 
@@ -715,6 +717,7 @@
       card.style.gridTemplateColumns = '180px 1fr 320px';
       card.style.gap = '20px';
       card.style.padding = '20px';
+      card.style.alignItems = 'start';
       
       const localizadorCol = document.createElement('div');
       localizadorCol.innerHTML = `

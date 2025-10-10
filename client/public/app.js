@@ -3657,22 +3657,34 @@ window.carregarLancamentosVenda = async function() {
   if (!vendaAtualId) return;
   
   try {
-    const [receberRes, pagarRes] = await Promise.all([
+    const [receberRes, pagarRes, vendaRes] = await Promise.all([
       fetch(`${API_URL}/vendas/${vendaAtualId}/contas-receber`),
-      fetch(`${API_URL}/vendas/${vendaAtualId}/contas-pagar`)
+      fetch(`${API_URL}/vendas/${vendaAtualId}/contas-pagar`),
+      fetch(`${API_URL}/vendas/${vendaAtualId}`)
     ]);
     
     const receber = receberRes.ok ? await receberRes.json() : [];
     const pagar = pagarRes.ok ? await pagarRes.json() : [];
+    const vendaData = vendaRes.ok ? await vendaRes.json() : null;
     
     const tbody = document.getElementById('tbody-lancamentos');
     tbody.innerHTML = '';
     
     let totalReceber = 0;
     let totalPagar = 0;
+    let valorLiquidadoTotal = 0;
+    let valorPendenteTotal = 0;
     
     receber.forEach(r => {
-      if (r.tipo !== 'informativo') totalReceber += parseFloat(r.valor || 0);
+      if (r.tipo !== 'informativo') {
+        totalReceber += parseFloat(r.valor || 0);
+        
+        if (r.status === 'recebido' || r.data_recebimento) {
+          valorLiquidadoTotal += parseFloat(r.valor || 0);
+        } else if (r.status === 'pendente') {
+          valorPendenteTotal += parseFloat(r.valor || 0);
+        }
+      }
       
       const tr = document.createElement('tr');
       tr.style.borderBottom = '1px solid #e2e8f0';
@@ -3707,14 +3719,25 @@ window.carregarLancamentosVenda = async function() {
     });
     
     pagar.forEach(p => {
-      totalPagar += parseFloat(p.valor || 0);
+      const valorLiquidado = parseFloat(p.valor_liquidado || 0);
+      const valorAberto = parseFloat(p.valor_aberto || p.valor || 0);
+      
+      if (p.tipo !== 'informativo') {
+        totalPagar += parseFloat(p.valor || 0);
+        
+        if (p.status === 'pago' || p.status === 'liquidado' || p.data_pagamento || valorLiquidado > 0) {
+          valorLiquidadoTotal += valorLiquidado;
+        }
+        
+        if (p.status === 'pendente' || p.status === 'parcial') {
+          valorPendenteTotal += valorAberto;
+        }
+      }
       
       const tr = document.createElement('tr');
       tr.style.borderBottom = '1px solid #e2e8f0';
       
       const statusBadge = getStatusBadge(p.status);
-      const valorLiquidado = parseFloat(p.valor_liquidado || 0);
-      const valorAberto = parseFloat(p.valor_aberto || p.valor || 0);
       const tipoLabel = p.tipo_origem === 'agencia' ? 'Agência' : (p.fornecedor_nome || 'Fornecedor');
       const comprovante = p.comprovante_anexado ? '📎' : '-';
       
@@ -3743,13 +3766,16 @@ window.carregarLancamentosVenda = async function() {
       tbody.innerHTML = '<tr><td colspan="9" style="padding: 24px; text-align: center; color: #718096;">Nenhum lançamento financeiro encontrado. Clique no botão "+ Novo Lançamento" para criar.</td></tr>';
     }
     
-    const saldo = totalReceber - totalPagar;
-    document.getElementById('saldo-lancamentos').textContent = `R$ ${saldo.toFixed(2)}`;
-    document.getElementById('saldo-lancamentos').style.color = saldo >= 0 ? '#48bb78' : '#f56565';
-    document.getElementById('total-lancamentos').textContent = `R$ ${totalReceber.toFixed(2)}`;
+    const totalServicos = vendaData ? parseFloat(vendaData.total_venda || 0) : 0;
+    
+    document.getElementById('total-servicos').textContent = `R$ ${totalServicos.toFixed(2)}`;
+    document.getElementById('valor-liquidado').textContent = `R$ ${valorLiquidadoTotal.toFixed(2)}`;
+    document.getElementById('valor-pendente').textContent = `R$ ${valorPendenteTotal.toFixed(2)}`;
     
     const alertContainer = document.getElementById('lancamentos-alert-container');
     if (alertContainer) {
+      const saldo = totalReceber - totalPagar;
+      
       if (saldo < 0 && Math.abs(totalReceber) < 0.01 && pagar.length > 0) {
         alertContainer.innerHTML = `
           <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 16px; margin-bottom: 20px; border-radius: 6px;">

@@ -37,7 +37,9 @@ router.get('/', async (req, res) => {
         categoria_id,
         SUM(valor) as total
       FROM contas_receber
-      WHERE status = 'liquidado' ${whereClause}
+      WHERE status = 'liquidado' 
+        AND (tipo IS NULL OR tipo != 'informativo')
+        ${whereClause}
       GROUP BY categoria_id
     `, params);
     

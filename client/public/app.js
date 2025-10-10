@@ -99,7 +99,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas', 'dre', 'contas-receber-pagar', 'canais-venda', 'moedas', 'clausulas'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas', 'dre', 'contas-receber-pagar', 'canais-venda', 'moedas', 'clausulas', 'configuracoes-empresa'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -141,6 +141,8 @@ window.showPage = function(pageName) {
     carregarMoedas();
   } else if (pageName === 'clausulas') {
     carregarClausulas();
+  } else if (pageName === 'configuracoes-empresa') {
+    carregarConfiguracoes();
   } else if (pageName === 'dre') {
     carregarDRE();
   } else if (pageName === 'nova-venda') {
@@ -6728,6 +6730,57 @@ window.excluirAnexo = async function(anexoId) {
     alert('Anexo excluído com sucesso!');
   } catch (error) {
     alert('Erro ao excluir anexo: ' + error.message);
+  }
+};
+
+window.carregarConfiguracoes = async function() {
+  try {
+    const response = await fetch(`${API_URL}/configuracoes`);
+    const config = await response.json();
+    
+    document.getElementById('config-razao-social').value = config.razao_social || '';
+    document.getElementById('config-cnpj').value = config.cnpj || '';
+    document.getElementById('config-telefone').value = config.telefone || '';
+    document.getElementById('config-telefone-suporte').value = config.telefone_suporte || '';
+    document.getElementById('config-email').value = config.email || '';
+    document.getElementById('config-website').value = config.website || '';
+    document.getElementById('config-endereco').value = config.endereco || '';
+    document.getElementById('config-logomarca').value = config.logomarca_url || '';
+  } catch (error) {
+    console.error('Erro ao carregar configurações:', error);
+    mostrarAlerta('Erro ao carregar configurações: ' + error.message, 'error');
+  }
+};
+
+window.salvarConfiguracoes = async function(event) {
+  event.preventDefault();
+  
+  try {
+    const body = {
+      razao_social: document.getElementById('config-razao-social').value,
+      cnpj: document.getElementById('config-cnpj').value,
+      telefone: document.getElementById('config-telefone').value,
+      telefone_suporte: document.getElementById('config-telefone-suporte').value || null,
+      email: document.getElementById('config-email').value,
+      website: document.getElementById('config-website').value || null,
+      endereco: document.getElementById('config-endereco').value,
+      logomarca_url: document.getElementById('config-logomarca').value || null
+    };
+    
+    const response = await fetch(`${API_URL}/configuracoes`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao salvar configurações');
+    }
+    
+    mostrarAlerta('Configurações salvas com sucesso!', 'success');
+  } catch (error) {
+    mostrarAlerta('Erro ao salvar configurações: ' + error.message, 'error');
   }
 };
 

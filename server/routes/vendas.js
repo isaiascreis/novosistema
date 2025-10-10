@@ -857,17 +857,19 @@ router.post('/contas-receber', async (req, res) => {
       data_vencimento,
       descricao,
       observacao,
-      status
+      status,
+      data_recebimento
     } = req.body;
 
     if (!venda_id || !tipo_origem || !valor || !data_vencimento) {
+      console.error('[ERROR] Campos obrigatórios faltando:', { venda_id, tipo_origem, valor, data_vencimento });
       return res.status(400).json({ error: 'Campos obrigatórios faltando' });
     }
 
     const result = await client.query(
       `INSERT INTO contas_receber 
-        (venda_id, tipo, tipo_origem, valor, data_vencimento, descricao, observacao, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        (venda_id, tipo, tipo_origem, valor, data_vencimento, data_recebimento, descricao, observacao, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
       [
         venda_id,
@@ -875,6 +877,7 @@ router.post('/contas-receber', async (req, res) => {
         tipo_origem,
         valor,
         data_vencimento,
+        data_recebimento || null,
         descricao || '',
         observacao || null,
         status || 'pendente'
@@ -925,6 +928,8 @@ router.post('/contas-receber', async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (error) {
     await client.query('ROLLBACK');
+    console.error('[ERROR] Erro ao criar conta a receber:', error);
+    console.error('[ERROR] Body recebido:', req.body);
     res.status(500).json({ error: error.message });
   } finally {
     client.release();

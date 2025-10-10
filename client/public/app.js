@@ -2,6 +2,15 @@ const API_URL = '/api';
 
 let usuarioLogado = null;
 
+function resetarFormularioSeguro(formId) {
+  const form = document.getElementById(formId);
+  if (form && typeof form.reset === 'function') {
+    form.reset();
+    return true;
+  }
+  return false;
+}
+
 async function verificarAutenticacao() {
   try {
     const response = await fetch('/api/auth/me', {
@@ -1675,7 +1684,7 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
 
     if (response.ok) {
       mostrarAlerta('Venda criada com sucesso!', 'success');
-      document.getElementById('venda-form').reset();
+      resetarFormularioSeguro('venda-form');
       itensVenda = [];
       renderizarItensResumo();
       setTimeout(() => showPage('vendas'), 2000);
@@ -1962,9 +1971,11 @@ window.mostrarFormCliente = function() {
 
 window.mostrarFormFornecedor = function() {
   fornecedorEditandoId = null;
-  document.getElementById('fornecedor-form').reset();
-  document.querySelector('#modal-fornecedor h2').textContent = 'Novo Fornecedor';
-  document.getElementById('modal-fornecedor').style.display = 'flex';
+  resetarFormularioSeguro('fornecedor-form');
+  const title = document.querySelector('#modal-fornecedor h2');
+  if (title) title.textContent = 'Novo Fornecedor';
+  const modal = document.getElementById('modal-fornecedor');
+  if (modal) modal.style.display = 'flex';
   
   window.comissoesEspecificas = {};
   
@@ -3793,10 +3804,12 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
       const eraEdicao = pessoaEditandoId !== null;
       alert(eraEdicao ? 'Pessoa atualizada com sucesso!' : 'Pessoa cadastrada com sucesso!');
       
-      document.getElementById('cliente-form').reset();
-      document.getElementById('cliente-idade-display').style.display = 'none';
+      resetarFormularioSeguro('cliente-form');
+      const idadeDisplay = document.getElementById('cliente-idade-display');
+      if (idadeDisplay) idadeDisplay.style.display = 'none';
       pessoaEditandoId = null;
-      document.querySelector('#modal-cliente .modal-title').textContent = 'Novo Cliente';
+      const modalTitle = document.querySelector('#modal-cliente .modal-title');
+      if (modalTitle) modalTitle.textContent = 'Novo Cliente';
       fecharModal('modal-cliente');
       
       await carregarDadosFormulario();
@@ -3882,9 +3895,10 @@ document.getElementById('fornecedor-form').addEventListener('submit', async (e) 
     if (response.ok) {
       const eraEdicao = fornecedorEditandoId !== null;
       alert(eraEdicao ? 'Fornecedor atualizado com sucesso!' : 'Fornecedor cadastrado com sucesso!');
-      document.getElementById('fornecedor-form').reset();
+      resetarFormularioSeguro('fornecedor-form');
       fornecedorEditandoId = null;
-      document.querySelector('#modal-fornecedor h2').textContent = 'Novo Fornecedor';
+      const title = document.querySelector('#modal-fornecedor h2');
+      if (title) title.textContent = 'Novo Fornecedor';
       fecharModal('modal-fornecedor');
       carregarFornecedores();
       carregarDadosFormulario();
@@ -3919,7 +3933,7 @@ document.getElementById('passageiro-form').addEventListener('submit', async (e) 
 
     if (response.ok) {
       alert('Passageiro cadastrado com sucesso!');
-      document.getElementById('passageiro-form').reset();
+      resetarFormularioSeguro('passageiro-form');
       fecharModal('modal-passageiro');
       carregarPassageiros();
       carregarDadosFormulario();
@@ -4354,8 +4368,9 @@ function toggleCargoComissao(checkbox) {
 }
 
 function mostrarFormUsuario() {
-  document.getElementById('usuario-id').value = '';
-  document.getElementById('usuario-form').reset();
+  const usuarioId = document.getElementById('usuario-id');
+  if (usuarioId) usuarioId.value = '';
+  resetarFormularioSeguro('usuario-form');
   
   document.querySelectorAll('.cargo-checkbox').forEach(cb => {
     cb.checked = false;
@@ -4365,8 +4380,10 @@ function mostrarFormUsuario() {
     input.value = '';
   });
   
-  document.getElementById('modal-usuario-titulo').textContent = 'Novo Usuário';
-  document.getElementById('modal-usuario').style.display = 'flex';
+  const titulo = document.getElementById('modal-usuario-titulo');
+  if (titulo) titulo.textContent = 'Novo Usuário';
+  const modal = document.getElementById('modal-usuario');
+  if (modal) modal.style.display = 'flex';
 }
 
 async function salvarUsuario(event) {
@@ -5946,9 +5963,11 @@ async function carregarCanaisVenda() {
 }
 
 window.mostrarFormCanal = function() {
-  document.getElementById('canal-form').reset();
-  document.getElementById('canal-id').value = '';
-  document.getElementById('modal-canal-title').textContent = 'Novo Canal de Venda';
+  resetarFormularioSeguro('canal-form');
+  const canalId = document.getElementById('canal-id');
+  if (canalId) canalId.value = '';
+  const title = document.getElementById('modal-canal-title');
+  if (title) title.textContent = 'Novo Canal de Venda';
   abrirModal('modal-canal');
 };
 
@@ -6062,9 +6081,11 @@ async function carregarMoedas() {
 }
 
 window.mostrarFormMoeda = function() {
-  document.getElementById('moeda-form').reset();
-  document.getElementById('moeda-id').value = '';
-  document.getElementById('modal-moeda-title').textContent = 'Nova Moeda';
+  resetarFormularioSeguro('moeda-form');
+  const moedaId = document.getElementById('moeda-id');
+  if (moedaId) moedaId.value = '';
+  const title = document.getElementById('modal-moeda-title');
+  if (title) title.textContent = 'Nova Moeda';
   abrirModal('modal-moeda');
 };
 
@@ -6736,6 +6757,11 @@ window.excluirAnexo = async function(anexoId) {
 window.carregarConfiguracoes = async function() {
   try {
     const response = await fetch(`${API_URL}/configuracoes`);
+    
+    if (!response.ok) {
+      throw new Error(`Erro HTTP: ${response.status}`);
+    }
+    
     const config = await response.json();
     
     document.getElementById('config-razao-social').value = config.razao_social || '';

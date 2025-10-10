@@ -32,6 +32,7 @@ Preferred communication style: Simple, everyday language.
 - **User List Robustness:** Defensive null checks when rendering user cargos to prevent crashes when cargo fields are null/undefined.
 - **Company Settings:** Centralized configuration page for company details (razão social, CNPJ, telefone, email, endereço, logomarca) that dynamically populate contract headers and documents.
 - **Edit Reservation:** Modal-based editing of sales with proper null handling using nullish coalescing operator (??) to distinguish null (empty) from zero (valid value) in numeric fields; date fields formatted correctly for HTML5 date inputs.
+- **Form Reset Safety:** Implemented `resetarFormularioSeguro()` helper function to prevent "Cannot read properties of null" errors when reopening forms after submission. All form resets (venda, cliente, fornecedor, passageiro, usuario, reserva) use this defensive wrapper with proper null checks.
 
 ## Data Storage
 

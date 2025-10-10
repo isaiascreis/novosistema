@@ -2822,7 +2822,7 @@ window.editarReserva = async function() {
   try {
     const [vendaResp, clientesResp, usuariosResp, canaisResp] = await Promise.all([
       fetch(`${API_URL}/vendas/${vendaAtualId}`),
-      fetch(`${API_URL}/pessoas/clientes`),
+      fetch(`${API_URL}/pessoas`),
       fetch(`${API_URL}/usuarios`),
       fetch(`${API_URL}/canais`)
     ]);

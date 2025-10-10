@@ -61,6 +61,7 @@ router.get('/:id', requireAuth, async (req, res) => {
       LEFT JOIN fornecedores f ON vi.fornecedor_id = f.id
       LEFT JOIN moedas m ON vi.moeda_id = m.id
       WHERE vi.venda_id = $1
+      ORDER BY vi.ordem ASC, vi.id ASC
     `, [req.params.id]);
 
     const itensComCampos = itens.rows.map(item => {
@@ -244,7 +245,8 @@ router.post('/', [
     );
 
     if (itensArray && itensArray.length > 0) {
-      for (const item of itensArray) {
+      for (let i = 0; i < itensArray.length; i++) {
+        const item = itensArray[i];
         const quantidade = item.quantidade || 1;
         const custoUnitario = parseFloat(item.custo_unitario) || 0;
         const precoVendaUnitario = parseFloat(item.preco_venda_unitario) || 0;
@@ -309,15 +311,17 @@ router.post('/', [
             custo_unitario, margem_percentual, preco_venda_unitario, 
             total_custo, total_venda, comissao_fornecedor,
             campos_especificos, passageiros_vinculados, observacoes,
-            forma_liquidacao, origem_comissao, percentual_misto, valor_agencia_misto, valor_direto_misto
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
+            forma_liquidacao, origem_comissao, percentual_misto, valor_agencia_misto, valor_direto_misto,
+            ordem
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
           [
             vendaId, item.tipo_servico, item.descricao, item.fornecedor_id, item.moeda_id || moeda_base_id || 1, quantidade,
             custoUnitario, margemPercentual.toFixed(2), precoVendaUnitario,
             totalCustoItem, totalVendaItem, item.comissao || 0,
             JSON.stringify(camposEspecificos), JSON.stringify(item.passageiros || []), item.observacoes || null,
             item.forma_liquidacao || 'via_agencia', item.origem_comissao || 'fornecedor', 
-            item.percentual_misto, item.valor_agencia_misto, item.valor_direto_misto
+            item.percentual_misto, item.valor_agencia_misto, item.valor_direto_misto,
+            i + 1
           ]
         );
       }
@@ -426,7 +430,7 @@ router.put('/:id', async (req, res) => {
     const vendaAtual = await client.query('SELECT moeda_base_id FROM vendas WHERE id = $1', [req.params.id]);
     const moedaBaseId = vendaAtual.rows.length > 0 ? vendaAtual.rows[0].moeda_base_id : 1;
 
-    const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1', [req.params.id]);
+    const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1 ORDER BY ordem ASC, id ASC', [req.params.id]);
     
     const totais = await calcularTotaisVenda(
       itens.rows, 
@@ -549,25 +553,33 @@ router.post('/:id/itens', async (req, res) => {
         break;
     }
 
+    const ordemResult = await client.query(
+      'SELECT COALESCE(MAX(ordem), 0) + 1 as proxima_ordem FROM venda_itens WHERE venda_id = $1',
+      [vendaId]
+    );
+    const proximaOrdem = ordemResult.rows[0].proxima_ordem;
+
     await client.query(
       `INSERT INTO venda_itens (
         venda_id, tipo_servico, descricao, fornecedor_id, moeda_id, quantidade, 
         custo_unitario, margem_percentual, preco_venda_unitario, 
         total_custo, total_venda, comissao_fornecedor,
         campos_especificos, passageiros_vinculados, observacoes,
-        forma_liquidacao, origem_comissao, percentual_misto, valor_agencia_misto, valor_direto_misto
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
+        forma_liquidacao, origem_comissao, percentual_misto, valor_agencia_misto, valor_direto_misto,
+        ordem
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
       [
         vendaId, item.tipo_servico, item.descricao, item.fornecedor_id, item.moeda_id || venda.moeda_base_id || 1, quantidade,
         custoUnitario, margemPercentual.toFixed(2), precoVendaUnitario,
         totalCustoItem, totalVendaItem, item.comissao || 0,
         JSON.stringify(camposEspecificos), JSON.stringify(item.passageiros || []), item.observacoes || null,
         item.forma_liquidacao || 'via_agencia', item.origem_comissao || 'fornecedor', 
-        item.percentual_misto, item.valor_agencia_misto, item.valor_direto_misto
+        item.percentual_misto, item.valor_agencia_misto, item.valor_direto_misto,
+        proximaOrdem
       ]
     );
 
-    const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1', [vendaId]);
+    const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1 ORDER BY ordem ASC, id ASC', [vendaId]);
     const totais = await calcularTotaisVenda(itens.rows, venda.desconto_percentual, venda.desconto_valor, venda.fee_agencia, venda.acrescimo_valor, venda.moeda_base_id);
 
     await client.query(
@@ -704,7 +716,7 @@ router.put('/itens/:id', async (req, res) => {
     const vendaAtual = await client.query('SELECT moeda_base_id, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor FROM vendas WHERE id = $1', [vendaId]);
     const venda = vendaAtual.rows[0];
     
-    const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1', [vendaId]);
+    const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1 ORDER BY ordem ASC, id ASC', [vendaId]);
     const totais = await calcularTotaisVenda(itens.rows, venda.desconto_percentual, venda.desconto_valor, venda.fee_agencia, venda.acrescimo_valor, venda.moeda_base_id);
 
     await client.query(
@@ -751,7 +763,7 @@ router.delete('/itens/:id', async (req, res) => {
     const vendaAtual = await client.query('SELECT moeda_base_id, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor FROM vendas WHERE id = $1', [vendaId]);
     const venda = vendaAtual.rows[0];
     
-    const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1', [vendaId]);
+    const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1 ORDER BY ordem ASC, id ASC', [vendaId]);
     const totais = await calcularTotaisVenda(itens.rows, venda.desconto_percentual, venda.desconto_valor, venda.fee_agencia, venda.acrescimo_valor, venda.moeda_base_id);
 
     await client.query(
@@ -767,6 +779,42 @@ router.delete('/itens/:id', async (req, res) => {
 
     await client.query('COMMIT');
     res.json({ success: true, message: 'Item excluído com sucesso' });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
+router.put('/:id/itens/reordenar', requireAuth, async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    
+    const vendaId = req.params.id;
+    const { itensOrdenados } = req.body;
+    
+    if (!Array.isArray(itensOrdenados) || itensOrdenados.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Array de itens ordenados é obrigatório' });
+    }
+    
+    const vendaExiste = await client.query('SELECT id FROM vendas WHERE id = $1', [vendaId]);
+    if (vendaExiste.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+    
+    for (let i = 0; i < itensOrdenados.length; i++) {
+      await client.query(
+        'UPDATE venda_itens SET ordem = $1 WHERE id = $2 AND venda_id = $3',
+        [i + 1, itensOrdenados[i], vendaId]
+      );
+    }
+    
+    await client.query('COMMIT');
+    res.json({ success: true, message: 'Ordem dos itens atualizada com sucesso' });
   } catch (error) {
     await client.query('ROLLBACK');
     res.status(500).json({ error: error.message });
@@ -1501,6 +1549,7 @@ router.get('/:id/contrato', async (req, res) => {
       FROM venda_itens vi
       LEFT JOIN fornecedores f ON vi.fornecedor_id = f.id
       WHERE vi.venda_id = $1
+      ORDER BY vi.ordem ASC, vi.id ASC
     `, [req.params.id]);
 
     const passageirosVenda = await db.query(`

@@ -34,6 +34,11 @@ async function requireAuth(req, res, next) {
     req.usuarioId = req.session.usuarioId;
     req.usuarioNome = req.session.usuarioNome;
     req.usuarioCargo = req.session.usuarioCargo;
+    req.usuario = {
+      id: req.session.usuarioId,
+      nome: req.session.usuarioNome,
+      cargo: req.session.usuarioCargo
+    };
     return next();
   }
 

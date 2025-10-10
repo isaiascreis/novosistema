@@ -2792,31 +2792,40 @@ window.verDetalhes = async function(vendaId) {
           <span style="font-size: 18px;">+</span> Incluir Serviço
         </button>
       </div>
-      ${venda.itens && venda.itens.length > 0
-        ? venda.itens.map(item => `
-            <div style="padding: 16px; background: #f7fafc; border-radius: 8px; margin-bottom: 12px;">
-              <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
-                <div style="flex: 1;">
-                  <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">${item.descricao}</div>
-                  <div style="font-size: 12px; color: #718096;">${item.fornecedor_nome || 'Sem fornecedor'} • ${item.tipo_servico}</div>
+      <div id="itens-lista-draggable">
+        ${venda.itens && venda.itens.length > 0
+          ? venda.itens.map((item, index) => `
+              <div class="item-draggable" draggable="true" data-item-id="${item.id}" style="padding: 16px; background: #f7fafc; border-radius: 8px; margin-bottom: 12px; cursor: move; transition: all 0.2s;">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                  <div style="display: flex; align-items: center; gap: 12px; flex: 1;">
+                    <div style="cursor: grab; color: #718096; font-size: 20px; user-select: none;" class="drag-handle">⋮⋮</div>
+                    <div style="flex: 1;">
+                      <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">${item.descricao}</div>
+                      <div style="font-size: 12px; color: #718096;">${item.fornecedor_nome || 'Sem fornecedor'} • ${item.tipo_servico}</div>
+                    </div>
+                  </div>
+                  <div style="text-align: right;">
+                    <div style="font-size: 16px; font-weight: 600; color: #48bb78;">R$ ${parseFloat(item.total_venda || 0).toFixed(2)}</div>
+                    <div style="font-size: 12px; color: #718096;">Custo: R$ ${parseFloat(item.total_custo || 0).toFixed(2)}</div>
+                  </div>
                 </div>
-                <div style="text-align: right;">
-                  <div style="font-size: 16px; font-weight: 600; color: #48bb78;">R$ ${parseFloat(item.total_venda || 0).toFixed(2)}</div>
-                  <div style="font-size: 12px; color: #718096;">Custo: R$ ${parseFloat(item.total_custo || 0).toFixed(2)}</div>
+                <div style="display: flex; justify-content: flex-end; align-items: center;">
+                  <div style="display: flex; gap: 8px;">
+                    <button onclick="visualizarItem(${item.id})" style="padding: 6px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">👁️ Ver</button>
+                    <button onclick="editarItem(${item.id})" style="padding: 6px 12px; background: #48bb78; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️ Editar</button>
+                    <button onclick="excluirItem(${item.id})" style="padding: 6px 12px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑️ Excluir</button>
+                  </div>
                 </div>
               </div>
-              <div style="display: flex; justify-content: flex-end; align-items: center;">
-                <div style="display: flex; gap: 8px;">
-                  <button onclick="visualizarItem(${item.id})" style="padding: 6px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">👁️ Ver</button>
-                  <button onclick="editarItem(${item.id})" style="padding: 6px 12px; background: #48bb78; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️ Editar</button>
-                  <button onclick="excluirItem(${item.id})" style="padding: 6px 12px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑️ Excluir</button>
-                </div>
-              </div>
-            </div>
-          `).join('')
-        : '<p style="color: #718096;">Nenhum item cadastrado.</p>'
-      }
+            `).join('')
+          : '<p style="color: #718096;">Nenhum item cadastrado.</p>'
+        }
+      </div>
     `;
+    
+    if (venda.itens && venda.itens.length > 0) {
+      inicializarDragAndDropItens();
+    }
     
     const conteudoHistorico = document.getElementById('conteudo-historico');
     conteudoHistorico.innerHTML = venda.historico && venda.historico.length > 0
@@ -6878,6 +6887,70 @@ window.salvarConfiguracoes = async function(event) {
     mostrarAlerta('Erro ao salvar configurações: ' + error.message, 'error');
   }
 };
+
+let draggedElement = null;
+
+function inicializarDragAndDropItens() {
+  const itens = document.querySelectorAll('.item-draggable');
+  
+  itens.forEach(item => {
+    item.addEventListener('dragstart', (e) => {
+      draggedElement = item;
+      item.style.opacity = '0.4';
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    
+    item.addEventListener('dragend', (e) => {
+      item.style.opacity = '1';
+      draggedElement = null;
+    });
+    
+    item.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      
+      if (draggedElement && draggedElement !== item) {
+        const rect = item.getBoundingClientRect();
+        const midpoint = rect.top + rect.height / 2;
+        
+        if (e.clientY < midpoint) {
+          item.parentNode.insertBefore(draggedElement, item);
+        } else {
+          item.parentNode.insertBefore(draggedElement, item.nextSibling);
+        }
+      }
+    });
+    
+    item.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      await salvarOrdemItens();
+    });
+  });
+}
+
+async function salvarOrdemItens() {
+  const container = document.getElementById('itens-lista-draggable');
+  const itens = container.querySelectorAll('.item-draggable');
+  const itensOrdenados = Array.from(itens).map(item => parseInt(item.dataset.itemId));
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/itens/reordenar`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itensOrdenados })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao reordenar itens');
+    }
+    
+    mostrarAlerta('Ordem dos itens atualizada!', 'success');
+  } catch (error) {
+    mostrarAlerta('Erro ao salvar ordem: ' + error.message, 'error');
+    await verDetalhes(vendaAtualId);
+  }
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
   await verificarAutenticacao();

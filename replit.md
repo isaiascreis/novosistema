@@ -30,10 +30,12 @@ Preferred communication style: Simple, everyday language.
 - **Item Deletion System:** Transactional delete for sale items with automatic recalculation of sale totals.
 - **Passenger Management:** Consolidated passenger logic for contracts, aggregating unique passengers from sale-level and item-level associations.
 - **User List Robustness:** Defensive null checks when rendering user cargos to prevent crashes when cargo fields are null/undefined.
+- **Company Settings:** Centralized configuration page for company details (razão social, CNPJ, telefone, email, endereço, logomarca) that dynamically populate contract headers and documents.
+- **Edit Reservation:** Modal-based editing of sales with proper null handling using nullish coalescing operator (??) to distinguish null (empty) from zero (valid value) in numeric fields; date fields formatted correctly for HTML5 date inputs.
 
 ## Data Storage
 
-**Database:** PostgreSQL, accessed via the `pg` driver with connection pooling. The schema is normalized and relational, supporting complex travel sales scenarios. Core tables include `clientes`, `passageiros`, `fornecedores`, `usuarios` (employee management), `usuario_cargos` (multi-role support), `vendas`, `venda_itens` (with liquidation configuration), `venda_passageiros`, `venda_status_historico`, `venda_pagamentos`, `formas_pagamento`, `parcelas`, `documentos`, `contas_receber`, `contas_pagar`, `venda_comissoes` (commission management), `contas_bancarias` (bank accounts), and `categorias_plano_contas` (hierarchical chart of accounts).
+**Database:** PostgreSQL, accessed via the `pg` driver with connection pooling. The schema is normalized and relational, supporting complex travel sales scenarios. Core tables include `clientes`, `passageiros`, `fornecedores`, `usuarios` (employee management), `usuario_cargos` (multi-role support), `vendas`, `venda_itens` (with liquidation configuration), `venda_passageiros`, `venda_status_historico`, `venda_pagamentos`, `formas_pagamento`, `parcelas`, `documentos`, `contas_receber`, `contas_pagar`, `venda_comissoes` (commission management), `contas_bancarias` (bank accounts), `categorias_plano_contas` (hierarchical chart of accounts), and `configuracoes_empresa` (company settings for contracts).
 
 # External Dependencies
 

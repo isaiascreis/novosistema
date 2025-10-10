@@ -1638,6 +1638,18 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
     }
   }
 
+  const passageirosUnicos = new Set();
+  itensVenda.forEach(item => {
+    if (item.passageiros && Array.isArray(item.passageiros)) {
+      item.passageiros.forEach(p => {
+        const id = typeof p === 'object' ? p.id : p;
+        if (id && !isNaN(parseInt(id))) {
+          passageirosUnicos.add(parseInt(id));
+        }
+      });
+    }
+  });
+  
   const vendaData = {
     pagante_id: parseInt(document.getElementById('cliente-select').value),
     vendedor_id: vendedorId ? parseInt(vendedorId) : null,
@@ -1648,7 +1660,7 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
     data_fim_viagem: dataFimViagem,
     validade_proposta: validadeProposta || null,
     itens: itensVenda,
-    passageiros: [],
+    passageiros: Array.from(passageirosUnicos).map(id => ({ pessoa_id: id })),
     observacoes: document.getElementById('observacoes').value
   };
 

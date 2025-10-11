@@ -6006,18 +6006,18 @@ async function carregarContasReceber() {
     
     container.innerHTML = `
       <div style="overflow-x: auto;">
-        <table class="data-table">
+        <table class="data-table" style="font-size: 13px;">
           <thead>
-            <tr>
-              <th style="min-width: 150px;">Cliente</th>
-              <th style="min-width: 100px;">Reserva</th>
-              <th style="min-width: 180px;">Categoria</th>
-              <th style="min-width: 110px;">Vencimento</th>
-              <th style="min-width: 110px;">Valor Total</th>
-              <th style="min-width: 110px;">Recebido</th>
-              <th style="min-width: 100px;">Saldo</th>
-              <th style="min-width: 100px;">Status</th>
-              <th style="min-width: 200px; text-align: center;">Ações</th>
+            <tr style="font-size: 14px;">
+              <th style="width: 15%; padding: 6px 10px;">Cliente</th>
+              <th style="width: 8%; padding: 6px 10px;">Reserva</th>
+              <th style="width: 18%; padding: 6px 10px;">Categoria</th>
+              <th style="width: 10%; padding: 6px 10px;">Vencimento</th>
+              <th style="width: 11%; padding: 6px 10px;">Valor Total</th>
+              <th style="width: 10%; padding: 6px 10px;">Recebido</th>
+              <th style="width: 9%; padding: 6px 10px;">Saldo</th>
+              <th style="width: 9%; padding: 6px 10px;">Status</th>
+              <th style="width: 10%; padding: 6px 10px; text-align: center;">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -6028,29 +6028,35 @@ async function carregarContasReceber() {
                                   conta.status === 'cancelado' ? 'badge-error' : 'badge-info';
               const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
               
+              const clienteNome = conta.pessoa_nome || '-';
+              const clienteTruncado = clienteNome.length > 20 ? clienteNome.substring(0, 20) + '...' : clienteNome;
+              
+              const categoriaCompleta = (conta.categoria_codigo ? conta.categoria_codigo + ' - ' : '') + (conta.categoria_descricao || '-');
+              const categoriaTruncada = categoriaCompleta.length > 30 ? categoriaCompleta.substring(0, 30) + '...' : categoriaCompleta;
+              
               return `
                 <tr>
-                  <td><strong>${conta.pessoa_nome || '-'}</strong></td>
-                  <td>${conta.venda_codigo || '-'}</td>
-                  <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
-                  <td>${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
-                  <td><strong style="color: #2563eb;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
-                  <td style="color: #059669;">R$ ${valorRecebido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                  <td style="color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                  <td><span class="badge ${statusClass}">${statusText}</span></td>
-                  <td style="text-align: center;">
-                    <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                  <td style="padding: 6px 10px;" title="${clienteNome}"><strong>${clienteTruncado}</strong></td>
+                  <td style="padding: 6px 10px;">${conta.venda_codigo || '-'}</td>
+                  <td style="padding: 6px 10px; font-size: 12px;" title="${categoriaCompleta}">${categoriaTruncada}</td>
+                  <td style="padding: 6px 10px;">${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+                  <td style="padding: 6px 10px;"><strong style="color: #2563eb;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
+                  <td style="padding: 6px 10px; color: #059669;">R$ ${valorRecebido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td style="padding: 6px 10px; color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td style="padding: 6px 10px;"><span class="badge ${statusClass}" style="font-size: 11px; padding: 3px 8px;">${statusText}</span></td>
+                  <td style="text-align: center; padding: 6px 10px;">
+                    <div style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap;">
                       ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
-                        `<button class="btn btn-sm btn-success" onclick="mostrarFormRecebimento(${conta.id})" style="min-width: 80px;">Receber</button>` : ''
+                        `<button class="btn btn-sm btn-success" onclick="mostrarFormRecebimento(${conta.id})" style="font-size: 12px; padding: 4px 8px; font-weight: 600;">Receber</button>` : ''
                       }
                       ${conta.status === 'liquidado' ? 
-                        `<button class="btn btn-sm" onclick="reverterRecebimento(${conta.id})" style="background: #f59e0b; color: white; min-width: 80px;">Reverter</button>` : ''
+                        `<button class="btn btn-sm" onclick="reverterRecebimento(${conta.id})" style="background: #f59e0b; color: white; font-size: 12px; padding: 4px 8px; font-weight: 600;">Reverter</button>` : ''
                       }
                       ${conta.status === 'pendente' || conta.status === 'parcial' ? 
-                        `<button class="btn btn-sm btn-secondary" onclick="editarContaReceber(${conta.id})" style="min-width: 70px;">Editar</button>` : ''
+                        `<button class="btn btn-sm btn-secondary" onclick="editarContaReceber(${conta.id})" style="font-size: 12px; padding: 4px 8px; font-weight: 600;">Editar</button>` : ''
                       }
                       ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
-                        `<button class="btn btn-sm btn-danger" onclick="cancelarContaReceber(${conta.id})" style="min-width: 80px;">Cancelar</button>` : ''
+                        `<button class="btn btn-sm btn-danger" onclick="cancelarContaReceber(${conta.id})" style="font-size: 12px; padding: 4px 8px; font-weight: 600;">Cancelar</button>` : ''
                       }
                     </div>
                   </td>
@@ -6101,18 +6107,18 @@ async function carregarContasPagar() {
     
     container.innerHTML = `
       <div style="overflow-x: auto;">
-        <table class="data-table">
+        <table class="data-table" style="font-size: 13px;">
           <thead>
-            <tr>
-              <th style="min-width: 150px;">Fornecedor</th>
-              <th style="min-width: 100px;">Reserva</th>
-              <th style="min-width: 180px;">Categoria</th>
-              <th style="min-width: 110px;">Vencimento</th>
-              <th style="min-width: 110px;">Valor Total</th>
-              <th style="min-width: 110px;">Pago</th>
-              <th style="min-width: 100px;">Saldo</th>
-              <th style="min-width: 100px;">Status</th>
-              <th style="min-width: 200px; text-align: center;">Ações</th>
+            <tr style="font-size: 14px;">
+              <th style="width: 15%; padding: 6px 10px;">Fornecedor</th>
+              <th style="width: 8%; padding: 6px 10px;">Reserva</th>
+              <th style="width: 18%; padding: 6px 10px;">Categoria</th>
+              <th style="width: 10%; padding: 6px 10px;">Vencimento</th>
+              <th style="width: 11%; padding: 6px 10px;">Valor Total</th>
+              <th style="width: 10%; padding: 6px 10px;">Pago</th>
+              <th style="width: 9%; padding: 6px 10px;">Saldo</th>
+              <th style="width: 9%; padding: 6px 10px;">Status</th>
+              <th style="width: 10%; padding: 6px 10px; text-align: center;">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -6123,29 +6129,35 @@ async function carregarContasPagar() {
                                   conta.status === 'cancelado' ? 'badge-error' : 'badge-info';
               const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
               
+              const fornecedorNome = conta.fornecedor_nome || '-';
+              const fornecedorTruncado = fornecedorNome.length > 20 ? fornecedorNome.substring(0, 20) + '...' : fornecedorNome;
+              
+              const categoriaCompleta = (conta.categoria_codigo ? conta.categoria_codigo + ' - ' : '') + (conta.categoria_descricao || '-');
+              const categoriaTruncada = categoriaCompleta.length > 30 ? categoriaCompleta.substring(0, 30) + '...' : categoriaCompleta;
+              
               return `
                 <tr>
-                  <td><strong>${conta.fornecedor_nome || '-'}</strong></td>
-                  <td>${conta.venda_codigo || '-'}</td>
-                  <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
-                  <td>${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
-                  <td><strong style="color: #dc2626;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
-                  <td style="color: #059669;">R$ ${valorPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                  <td style="color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                  <td><span class="badge ${statusClass}">${statusText}</span></td>
-                  <td style="text-align: center;">
-                    <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                  <td style="padding: 6px 10px;" title="${fornecedorNome}"><strong>${fornecedorTruncado}</strong></td>
+                  <td style="padding: 6px 10px;">${conta.venda_codigo || '-'}</td>
+                  <td style="padding: 6px 10px; font-size: 12px;" title="${categoriaCompleta}">${categoriaTruncada}</td>
+                  <td style="padding: 6px 10px;">${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+                  <td style="padding: 6px 10px;"><strong style="color: #dc2626;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
+                  <td style="padding: 6px 10px; color: #059669;">R$ ${valorPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td style="padding: 6px 10px; color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td style="padding: 6px 10px;"><span class="badge ${statusClass}" style="font-size: 11px; padding: 3px 8px;">${statusText}</span></td>
+                  <td style="text-align: center; padding: 6px 10px;">
+                    <div style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap;">
                       ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
-                        `<button class="btn btn-sm btn-success" onclick="mostrarFormPagamento(${conta.id})" style="min-width: 80px;">Pagar</button>` : ''
+                        `<button class="btn btn-sm btn-success" onclick="mostrarFormPagamento(${conta.id})" style="font-size: 12px; padding: 4px 8px; font-weight: 600;">Pagar</button>` : ''
                       }
                       ${conta.status === 'liquidado' ? 
-                        `<button class="btn btn-sm" onclick="reverterPagamento(${conta.id})" style="background: #f59e0b; color: white; min-width: 80px;">Reverter</button>` : ''
+                        `<button class="btn btn-sm" onclick="reverterPagamento(${conta.id})" style="background: #f59e0b; color: white; font-size: 12px; padding: 4px 8px; font-weight: 600;">Reverter</button>` : ''
                       }
                       ${conta.status === 'pendente' || conta.status === 'parcial' ? 
-                        `<button class="btn btn-sm btn-secondary" onclick="editarContaPagar(${conta.id})" style="min-width: 70px;">Editar</button>` : ''
+                        `<button class="btn btn-sm btn-secondary" onclick="editarContaPagar(${conta.id})" style="font-size: 12px; padding: 4px 8px; font-weight: 600;">Editar</button>` : ''
                       }
                       ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
-                        `<button class="btn btn-sm btn-danger" onclick="cancelarContaPagar(${conta.id})" style="min-width: 80px;">Cancelar</button>` : ''
+                        `<button class="btn btn-sm btn-danger" onclick="cancelarContaPagar(${conta.id})" style="font-size: 12px; padding: 4px 8px; font-weight: 600;">Cancelar</button>` : ''
                       }
                     </div>
                   </td>

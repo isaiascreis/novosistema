@@ -5582,54 +5582,61 @@ async function carregarContasReceber() {
     }
     
     container.innerHTML = `
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Cliente</th>
-            <th>Reserva</th>
-            <th>Categoria</th>
-            <th>Vencimento</th>
-            <th>Valor Total</th>
-            <th>Recebido</th>
-            <th>Saldo</th>
-            <th>Status</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${contas.map(conta => {
-            const valorRecebido = parseFloat(conta.valor || 0) - parseFloat(conta.saldo_em_aberto || conta.valor || 0);
-            const statusClass = conta.status === 'liquidado' ? 'badge-success' : 
-                                conta.status === 'parcial' ? 'badge-warning' :
-                                conta.status === 'cancelado' ? 'badge-error' : 'badge-info';
-            const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
-            
-            return `
-              <tr>
-                <td>${conta.pessoa_nome || '-'}</td>
-                <td>${conta.venda_codigo || '-'}</td>
-                <td>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</td>
-                <td>${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
-                <td>R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                <td>R$ ${valorRecebido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                <td>R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                <td><span class="badge ${statusClass}">${statusText}</span></td>
-                <td>
-                  ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
-                    `<button class="btn btn-sm btn-success" onclick="mostrarFormRecebimento(${conta.id})">Receber</button>` : ''
-                  }
-                  ${conta.status === 'pendente' || conta.status === 'parcial' ? 
-                    `<button class="btn btn-sm btn-secondary" onclick="editarContaReceber(${conta.id})">Editar</button>` : ''
-                  }
-                  ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
-                    `<button class="btn btn-sm btn-danger" onclick="cancelarContaReceber(${conta.id})">Cancelar</button>` : ''
-                  }
-                </td>
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
+      <div style="overflow-x: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="min-width: 150px;">Cliente</th>
+              <th style="min-width: 100px;">Reserva</th>
+              <th style="min-width: 180px;">Categoria</th>
+              <th style="min-width: 110px;">Vencimento</th>
+              <th style="min-width: 110px;">Valor Total</th>
+              <th style="min-width: 110px;">Recebido</th>
+              <th style="min-width: 100px;">Saldo</th>
+              <th style="min-width: 100px;">Status</th>
+              <th style="min-width: 200px; text-align: center;">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${contas.map(conta => {
+              const valorRecebido = parseFloat(conta.valor || 0) - parseFloat(conta.saldo_em_aberto || conta.valor || 0);
+              const statusClass = conta.status === 'liquidado' ? 'badge-success' : 
+                                  conta.status === 'parcial' ? 'badge-warning' :
+                                  conta.status === 'cancelado' ? 'badge-error' : 'badge-info';
+              const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
+              
+              return `
+                <tr>
+                  <td><strong>${conta.pessoa_nome || '-'}</strong></td>
+                  <td>${conta.venda_codigo || '-'}</td>
+                  <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
+                  <td>${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+                  <td><strong style="color: #2563eb;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
+                  <td style="color: #059669;">R$ ${valorRecebido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td style="color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td><span class="badge ${statusClass}">${statusText}</span></td>
+                  <td style="text-align: center;">
+                    <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                      ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
+                        `<button class="btn btn-sm btn-success" onclick="mostrarFormRecebimento(${conta.id})" style="min-width: 80px;">Receber</button>` : ''
+                      }
+                      ${conta.status === 'liquidado' ? 
+                        `<button class="btn btn-sm" onclick="reverterRecebimento(${conta.id})" style="background: #f59e0b; color: white; min-width: 80px;">Reverter</button>` : ''
+                      }
+                      ${conta.status === 'pendente' || conta.status === 'parcial' ? 
+                        `<button class="btn btn-sm btn-secondary" onclick="editarContaReceber(${conta.id})" style="min-width: 70px;">Editar</button>` : ''
+                      }
+                      ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
+                        `<button class="btn btn-sm btn-danger" onclick="cancelarContaReceber(${conta.id})" style="min-width: 80px;">Cancelar</button>` : ''
+                      }
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
     `;
   } catch (error) {
     console.error('Erro ao carregar contas a receber:', error);
@@ -5670,54 +5677,61 @@ async function carregarContasPagar() {
     }
     
     container.innerHTML = `
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Fornecedor</th>
-            <th>Reserva</th>
-            <th>Categoria</th>
-            <th>Vencimento</th>
-            <th>Valor Total</th>
-            <th>Pago</th>
-            <th>Saldo</th>
-            <th>Status</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${contas.map(conta => {
-            const valorPago = parseFloat(conta.valor || 0) - parseFloat(conta.saldo_em_aberto || conta.valor || 0);
-            const statusClass = conta.status === 'liquidado' ? 'badge-success' : 
-                                conta.status === 'parcial' ? 'badge-warning' :
-                                conta.status === 'cancelado' ? 'badge-error' : 'badge-info';
-            const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
-            
-            return `
-              <tr>
-                <td>${conta.fornecedor_nome || '-'}</td>
-                <td>${conta.venda_codigo || '-'}</td>
-                <td>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</td>
-                <td>${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
-                <td>R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                <td>R$ ${valorPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                <td>R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                <td><span class="badge ${statusClass}">${statusText}</span></td>
-                <td>
-                  ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
-                    `<button class="btn btn-sm btn-success" onclick="mostrarFormPagamento(${conta.id})">Pagar</button>` : ''
-                  }
-                  ${conta.status === 'pendente' || conta.status === 'parcial' ? 
-                    `<button class="btn btn-sm btn-secondary" onclick="editarContaPagar(${conta.id})">Editar</button>` : ''
-                  }
-                  ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
-                    `<button class="btn btn-sm btn-danger" onclick="cancelarContaPagar(${conta.id})">Cancelar</button>` : ''
-                  }
-                </td>
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
+      <div style="overflow-x: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="min-width: 150px;">Fornecedor</th>
+              <th style="min-width: 100px;">Reserva</th>
+              <th style="min-width: 180px;">Categoria</th>
+              <th style="min-width: 110px;">Vencimento</th>
+              <th style="min-width: 110px;">Valor Total</th>
+              <th style="min-width: 110px;">Pago</th>
+              <th style="min-width: 100px;">Saldo</th>
+              <th style="min-width: 100px;">Status</th>
+              <th style="min-width: 200px; text-align: center;">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${contas.map(conta => {
+              const valorPago = parseFloat(conta.valor || 0) - parseFloat(conta.saldo_em_aberto || conta.valor || 0);
+              const statusClass = conta.status === 'liquidado' ? 'badge-success' : 
+                                  conta.status === 'parcial' ? 'badge-warning' :
+                                  conta.status === 'cancelado' ? 'badge-error' : 'badge-info';
+              const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
+              
+              return `
+                <tr>
+                  <td><strong>${conta.fornecedor_nome || '-'}</strong></td>
+                  <td>${conta.venda_codigo || '-'}</td>
+                  <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
+                  <td>${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+                  <td><strong style="color: #dc2626;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
+                  <td style="color: #059669;">R$ ${valorPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td style="color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td><span class="badge ${statusClass}">${statusText}</span></td>
+                  <td style="text-align: center;">
+                    <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                      ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
+                        `<button class="btn btn-sm btn-success" onclick="mostrarFormPagamento(${conta.id})" style="min-width: 80px;">Pagar</button>` : ''
+                      }
+                      ${conta.status === 'liquidado' ? 
+                        `<button class="btn btn-sm" onclick="reverterPagamento(${conta.id})" style="background: #f59e0b; color: white; min-width: 80px;">Reverter</button>` : ''
+                      }
+                      ${conta.status === 'pendente' || conta.status === 'parcial' ? 
+                        `<button class="btn btn-sm btn-secondary" onclick="editarContaPagar(${conta.id})" style="min-width: 70px;">Editar</button>` : ''
+                      }
+                      ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
+                        `<button class="btn btn-sm btn-danger" onclick="cancelarContaPagar(${conta.id})" style="min-width: 80px;">Cancelar</button>` : ''
+                      }
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
     `;
   } catch (error) {
     console.error('Erro ao carregar contas a pagar:', error);

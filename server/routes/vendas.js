@@ -1608,7 +1608,7 @@ router.get('/:id/contrato', async (req, res) => {
     const clausulas = await db.query(`
       SELECT * FROM clausulas 
       WHERE tipo_documento = 'contrato' AND ativo = true
-      ORDER BY topico, id
+      ORDER BY created_at ASC, id ASC
     `);
 
     const lancamentosReceber = await db.query(`
@@ -1721,7 +1721,7 @@ router.get('/:id/contrato/pdf', async (req, res) => {
     const clausulas = await db.query(`
       SELECT * FROM clausulas 
       WHERE tipo_documento = 'contrato' AND ativo = true
-      ORDER BY topico, id
+      ORDER BY created_at ASC, id ASC
     `);
 
     const vendaData = venda.rows[0];

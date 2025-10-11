@@ -1,0 +1,70 @@
+Correção de Funcionalidades — Módulo de Abas (Tela de Vendas/Reservas)
+
+Contexto:
+Após a implementação do sistema de abas para edição de reservas, diversas funcionalidades que antes funcionavam corretamente deixaram de carregar ou exibir informações.
+Precisamos revisar o comportamento de cada aba e restaurar as funções que se perderam no processo.
+
+⚠️ Problemas identificados por aba
+
+Aba “Informações”
+
+Não está exibindo os dados da reserva (cliente, destino, datas, etc.) que apareciam antes.
+
+Parece que o carregamento do objeto principal da venda não está sendo repassado para esta aba.
+
+Aba “Itens”
+
+Não exibe todos os itens adicionados à venda.
+
+Os botões que existiam antes não estão funcionando ou sumiram, incluindo:
+
+✏️ Editar item
+
+🔄 Reordenar itens
+
+👁️ Ver item
+
+❌ Excluir item
+
+Aba “Lançamentos Financeiros”
+
+O painel não está abrindo ou não carrega os lançamentos vinculados à venda.
+
+Nenhuma informação financeira aparece.
+
+Aba “Comissões”
+
+A aba não abre, não exibe conteúdo nem carrega os dados de comissão associados ao vendedor.
+
+Aba “Anexos”
+
+A funcionalidade de anexar e visualizar arquivos não está abrindo.
+
+Parece que o listener de upload não está sendo inicializado após o carregamento via aba.
+
+Aba “Histórico”
+
+Também não abre.
+
+Antes, exibia as movimentações e logs da reserva, mas agora não carrega nada.
+
+🧠 Provável causa técnica
+
+Os módulos e funções que populavam cada uma dessas áreas provavelmente eram carregados apenas no primeiro render da página principal.
+Com a nova estrutura em abas dinâmicas, o sistema precisa reexecutar as funções de inicialização (listeners, fetchs e binds) sempre que uma aba for aberta ou alternada.
+
+🎯 O que precisa ser feito
+
+Revisar o carregamento dos módulos de cada aba (vendasForm, financeiroForm, comissoesForm, etc.).
+
+Garantir que cada aba inicialize seus eventos e dados ao ser aberta.
+
+Recarregar os dados da reserva (JSON principal) corretamente dentro do contexto da aba.
+
+Verificar se o objeto vendaAtual ou equivalente está sendo passado para as funções internas de renderização.
+
+Restaurar os botões e funcionalidades interativas que sumiram (editar, excluir, reordenar, visualizar).
+
+✅ Resultado esperado
+
+Após o ajuste, todas as abas devem funcionar exatamente como antes da mudança, mas mantendo a nova navegação em abas múltiplas — sem perda de dados e com todas as ações ativas.

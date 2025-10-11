@@ -1376,19 +1376,24 @@
         <div class="header">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <div>
-              <h1 id="titulo-detalhes-venda">Detalhes da Venda</h1>
-              <p>Gerencie todas as informações da venda</p>
+              <h1>📋 Reservas Abertas</h1>
+              <p>Gerencie várias reservas simultaneamente</p>
             </div>
             <div style="display: flex; gap: 12px;">
-              <button class="btn btn-primary" onclick="editarReserva()">✏️ Editar Reserva</button>
-              <button class="btn btn-primary" onclick="gerarContrato()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">📄 Gerar Contrato</button>
-              <button class="btn" onclick="cancelarVenda()" style="background: #e53e3e; color: white;">❌ Cancelar Venda</button>
               <button class="btn btn-secondary" onclick="showPage('vendas')">← Voltar para Vendas</button>
             </div>
           </div>
         </div>
 
-        <div class="content-card">
+        <div id="venda-tabs-container" style="background: white; margin: 16px 0;"></div>
+        
+        <div id="venda-tab-content" style="background: white; border-radius: 8px; padding: 20px;">
+          <div style="text-align: center; padding: 40px; color: #718096;">
+            <p>Selecione uma reserva na lista de vendas para começar</p>
+          </div>
+        </div>
+
+        <div class="content-card" style="display: none;">
           <div class="tabs-container" style="border-bottom: 1px solid #e2e8f0; margin-bottom: 24px;">
             <div class="tabs" style="display: flex; gap: 16px;">
               <button class="tab-btn active" onclick="trocarAba('info')" data-tab="info" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Informações</button>
@@ -2610,6 +2615,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-  <script src="/app.js?v=2"></script>
+  <script src="/app.js?v=3"></script>
 </body>
 </html>

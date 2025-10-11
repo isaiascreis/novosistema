@@ -620,6 +620,7 @@
           <tr>
             <th>Nome</th>
             <th>Data Nascimento</th>
+            <th>Idade</th>
             <th>Documento</th>
           </tr>
         </thead>
@@ -765,7 +766,7 @@
       
       if (!passageiros || passageiros.length === 0) {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td colspan="3" style="text-align: center; color: #718096; padding: 20px;">Nenhum passageiro cadastrado nesta venda</td>`;
+        tr.innerHTML = `<td colspan="4" style="text-align: center; color: #718096; padding: 20px;">Nenhum passageiro cadastrado nesta venda</td>`;
         tbodyPassageiros.appendChild(tr);
       } else {
         passageiros.forEach(p => {
@@ -773,6 +774,7 @@
           tr.innerHTML = `
             <td>${p.nome}</td>
             <td>${p.data_nascimento ? formatarData(p.data_nascimento) : '-'}</td>
+            <td>${calcularIdadeComIcone(p.data_nascimento)}</td>
             <td>${p.documento_tipo || '-'}: ${p.documento_numero || '-'}</td>
           `;
           tbodyPassageiros.appendChild(tr);
@@ -1247,6 +1249,30 @@
       if (idade < 2) return 'INF';
       if (idade < 12) return 'CHD';
       return 'ADT';
+    }
+
+    function calcularIdadeComIcone(dataNascimento) {
+      if (!dataNascimento) return '-';
+      
+      const hoje = new Date();
+      const nasc = new Date(dataNascimento);
+      let idade = hoje.getFullYear() - nasc.getFullYear();
+      const m = hoje.getMonth() - nasc.getMonth();
+      
+      if (m < 0 || (m === 0 && hoje.getDate() < nasc.getDate())) {
+        idade--;
+      }
+      
+      let icone = '';
+      if (idade >= 0 && idade <= 2) {
+        icone = '👶'; // Bebê (0-2 anos)
+      } else if (idade > 2 && idade <= 11) {
+        icone = '🧒'; // Criança (2-11 anos)
+      } else {
+        icone = '👤'; // Adulto (12+ anos)
+      }
+      
+      return `${icone} ${idade} anos`;
     }
 
     function formatarData(data) {

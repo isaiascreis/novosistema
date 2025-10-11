@@ -162,6 +162,18 @@ const VendaTabManager = {
   getActiveVendaId() {
     const tab = this.getActiveTab();
     return tab ? tab.vendaId : null;
+  },
+  
+  setTabData(tabId, data) {
+    const tab = this.tabs.find(t => t.id === tabId);
+    if (tab) {
+      tab.data = data;
+    }
+  },
+  
+  getTabData(tabId) {
+    const tab = this.tabs.find(t => t.id === tabId);
+    return tab ? tab.data : null;
   }
 };
 
@@ -3035,12 +3047,16 @@ async function renderVendaDetalhes(venda, tabId) {
     </div>
   `;
   
-  await carregarConteudoAbaInfo(venda, tabId);
-  await carregarConteudoAbaItens(venda, tabId);
-  await carregarResumoLucratividade(venda, tabId);
+  await Promise.all([
+    carregarConteudoAbaInfo(venda, tabId),
+    carregarConteudoAbaItens(venda, tabId),
+    carregarResumoLucratividade(venda, tabId)
+  ]);
+  
+  VendaTabManager.setTabData(tabId, venda);
 }
 
-window.trocarAbaVenda = function(tabId, aba) {
+window.trocarAbaVenda = async function(tabId, aba) {
   const tabs = document.querySelectorAll(`.tab-btn-${tabId}`);
   tabs.forEach(t => {
     t.classList.remove('active');
@@ -3060,6 +3076,22 @@ window.trocarAbaVenda = function(tabId, aba) {
     const el = document.getElementById(`tab-${c}-${tabId}`);
     if (el) el.style.display = c === aba ? 'block' : 'none';
   });
+  
+  const venda = VendaTabManager.getTabData(tabId);
+  if (!venda) return;
+  
+  const container = document.getElementById(`tab-${aba}-${tabId}`);
+  if (!container || container.innerHTML.trim()) return;
+  
+  if (aba === 'lancamentos') {
+    await carregarConteudoAbaLancamentos(venda, tabId);
+  } else if (aba === 'comissoes') {
+    await carregarConteudoAbaComissoes(venda, tabId);
+  } else if (aba === 'anexos') {
+    await carregarConteudoAbaAnexos(venda, tabId);
+  } else if (aba === 'historico') {
+    await carregarConteudoAbaHistorico(venda, tabId);
+  }
 };
 
 async function carregarConteudoAbaInfo(venda, tabId) {
@@ -3132,6 +3164,161 @@ async function carregarResumoLucratividade(venda, tabId) {
         <div style="font-size: 12px; opacity: 0.9; margin-bottom: 4px;">Margem</div>
         <div style="font-size: 20px; font-weight: 700;">${margemPercentual}%</div>
       </div>
+    </div>
+  `;
+}
+
+async function carregarConteudoAbaLancamentos(venda, tabId) {
+  const container = document.getElementById(`tab-lancamentos-${tabId}`);
+  if (!container) return;
+  
+  try {
+    const [receberRes, pagarRes] = await Promise.all([
+      fetch(`${API_URL}/vendas/${venda.id}/contas-receber`),
+      fetch(`${API_URL}/vendas/${venda.id}/contas-pagar`)
+    ]);
+    
+    const receber = receberRes.ok ? await receberRes.json() : [];
+    const pagar = pagarRes.ok ? await pagarRes.json() : [];
+    
+    container.innerHTML = `
+      <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
+        <h4 style="color: #2d3748; margin-bottom: 12px;">💰 Lançamentos Financeiros</h4>
+        ${receber.length === 0 && pagar.length === 0 
+          ? '<p style="color: #718096;">Nenhum lançamento financeiro registrado.</p>' 
+          : `
+            ${receber.length > 0 ? `
+              <div style="margin-bottom: 20px;">
+                <h5 style="color: #48bb78; font-size: 14px; margin-bottom: 8px;">📥 Contas a Receber</h5>
+                ${receber.map(r => `
+                  <div style="padding: 12px; background: white; border-radius: 6px; margin-bottom: 8px; border-left: 3px solid #48bb78;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                      <span style="font-weight: 600;">${r.pessoa_nome || '-'}</span>
+                      <span style="color: #48bb78; font-weight: 600;">R$ ${parseFloat(r.valor || 0).toFixed(2)}</span>
+                    </div>
+                    <div style="font-size: 12px; color: #718096;">
+                      ${r.categoria_descricao || '-'} • Venc: ${r.data_vencimento ? new Date(r.data_vencimento).toLocaleDateString('pt-BR') : '-'}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+            ${pagar.length > 0 ? `
+              <div>
+                <h5 style="color: #f56565; font-size: 14px; margin-bottom: 8px;">📤 Contas a Pagar</h5>
+                ${pagar.map(p => `
+                  <div style="padding: 12px; background: white; border-radius: 6px; margin-bottom: 8px; border-left: 3px solid #f56565;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                      <span style="font-weight: 600;">${p.fornecedor_nome || '-'}</span>
+                      <span style="color: #f56565; font-weight: 600;">R$ ${parseFloat(p.valor || 0).toFixed(2)}</span>
+                    </div>
+                    <div style="font-size: 12px; color: #718096;">
+                      ${p.categoria_descricao || '-'} • Venc: ${p.data_vencimento ? new Date(p.data_vencimento).toLocaleDateString('pt-BR') : '-'}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          `
+        }
+      </div>
+    `;
+  } catch (error) {
+    container.innerHTML = '<p style="color: #f56565;">Erro ao carregar lançamentos financeiros.</p>';
+  }
+}
+
+async function carregarConteudoAbaComissoes(venda, tabId) {
+  const container = document.getElementById(`tab-comissoes-${tabId}`);
+  if (!container) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${venda.id}/comissoes`);
+    const comissoes = await response.json();
+    
+    container.innerHTML = `
+      <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
+        <h4 style="color: #2d3748; margin-bottom: 12px;">💼 Comissões</h4>
+        ${comissoes.length === 0 
+          ? '<p style="color: #718096;">Nenhuma comissão cadastrada.</p>' 
+          : comissoes.map(c => `
+              <div style="padding: 12px; background: white; border-radius: 6px; margin-bottom: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: start;">
+                  <div>
+                    <div style="font-weight: 600; color: #2d3748;">${c.beneficiario_nome}</div>
+                    <div style="font-size: 12px; color: #718096; margin-top: 4px;">
+                      ${c.cargo ? c.cargo.charAt(0).toUpperCase() + c.cargo.slice(1) : '-'} • 
+                      ${c.tipo_valor === 'fixo' ? `R$ ${parseFloat(c.valor_fixo || 0).toFixed(2)}` : `${parseFloat(c.valor_percentual || 0).toFixed(2)}%`}
+                    </div>
+                  </div>
+                  <span style="background: ${c.status_pagamento === 'pago' ? '#c6f6d5' : '#fed7d7'}; color: ${c.status_pagamento === 'pago' ? '#22543d' : '#742a2a'}; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">
+                    ${c.status_pagamento === 'pago' ? 'Pago' : 'Pendente'}
+                  </span>
+                </div>
+              </div>
+            `).join('')
+        }
+      </div>
+    `;
+  } catch (error) {
+    container.innerHTML = '<p style="color: #f56565;">Erro ao carregar comissões.</p>';
+  }
+}
+
+async function carregarConteudoAbaAnexos(venda, tabId) {
+  const container = document.getElementById(`tab-anexos-${tabId}`);
+  if (!container) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${venda.id}/anexos`);
+    const anexos = await response.json();
+    
+    container.innerHTML = `
+      <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
+        <h4 style="color: #2d3748; margin-bottom: 12px;">📎 Anexos</h4>
+        ${anexos.length === 0 
+          ? '<p style="color: #718096;">Nenhum anexo adicionado.</p>' 
+          : anexos.map(a => `
+              <div style="padding: 12px; background: white; border-radius: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <div style="font-weight: 600; color: #2d3748;">📄 ${a.nome_arquivo}</div>
+                  <div style="font-size: 12px; color: #718096; margin-top: 4px;">
+                    ${(a.tamanho_bytes / 1024).toFixed(2)} KB • ${new Date(a.created_at).toLocaleDateString('pt-BR')}
+                    ${a.visibilidade === 'interno' ? ' • 🔒 Interno' : ' • 👤 Cliente'}
+                  </div>
+                </div>
+                <a href="${API_URL}/vendas/${venda.id}/anexos/${a.id}/download" target="_blank" style="padding: 6px 12px; background: #4299e1; color: white; border-radius: 4px; text-decoration: none; font-size: 12px;">
+                  ⬇️ Baixar
+                </a>
+              </div>
+            `).join('')
+        }
+      </div>
+    `;
+  } catch (error) {
+    container.innerHTML = '<p style="color: #f56565;">Erro ao carregar anexos.</p>';
+  }
+}
+
+async function carregarConteudoAbaHistorico(venda, tabId) {
+  const container = document.getElementById(`tab-historico-${tabId}`);
+  if (!container) return;
+  
+  container.innerHTML = `
+    <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
+      <h4 style="color: #2d3748; margin-bottom: 12px;">📋 Histórico de Status</h4>
+      ${venda.historico && venda.historico.length > 0
+        ? `<div style="border-left: 3px solid #4299e1; padding-left: 16px;">
+            ${venda.historico.map(h => `
+              <div style="margin-bottom: 16px;">
+                <div style="font-weight: 600; color: #2d3748;">${formatarStatus(h.status_novo)}</div>
+                <div style="font-size: 12px; color: #718096;">${new Date(h.created_at).toLocaleString('pt-BR')}</div>
+                ${h.observacao ? `<div style="font-size: 14px; color: #4a5568; margin-top: 4px;">${h.observacao}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>`
+        : '<p style="color: #718096;">Sem histórico de status.</p>'
+      }
     </div>
   `;
 }

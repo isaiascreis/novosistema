@@ -2933,23 +2933,44 @@ window.trocarAba = function(aba) {
 };
 
 function criarResumoServicos(itens) {
-  const servicosPorTipo = {};
+  if (!itens || itens.length === 0) {
+    return '<p style="color: #718096; margin: 0;">Nenhum serviço contratado.</p>';
+  }
   
-  itens.forEach(item => {
-    const tipo = item.tipo_servico || 'Não especificado';
-    if (!servicosPorTipo[tipo]) {
-      servicosPorTipo[tipo] = [];
-    }
-    servicosPorTipo[tipo].push(item);
-  });
-  
-  return Object.entries(servicosPorTipo).map(([tipo, items]) => `
-    <div style="margin-bottom: 12px;">
-      <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">
-        ${tipo} (${items.length} ${items.length === 1 ? 'item' : 'itens'})
-      </div>
-      <div style="font-size: 12px; color: #718096; padding-left: 12px;">
-        ${items.map(i => `• ${i.descricao}`).join('<br>')}
+  return itens.map((item, index) => `
+    <div style="padding: 16px; background: white; border-radius: 8px; margin-bottom: 12px; border-left: 4px solid #667eea;">
+      <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+        <div style="flex: 1;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+            <span style="background: #667eea; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">
+              ${item.tipo_servico || 'Não especificado'}
+            </span>
+            <span style="color: #718096; font-size: 12px;">Item #${index + 1}</span>
+          </div>
+          <div style="font-weight: 600; color: #2d3748; font-size: 15px; margin-bottom: 8px;">
+            ${item.descricao || '-'}
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; font-size: 13px; color: #718096;">
+            ${item.data_inicio ? `<div>📅 Início: ${new Date(item.data_inicio + 'T00:00:00').toLocaleDateString('pt-BR')}</div>` : ''}
+            ${item.data_fim ? `<div>📅 Fim: ${new Date(item.data_fim + 'T00:00:00').toLocaleDateString('pt-BR')}</div>` : ''}
+            ${item.custo_fornecedor ? `<div>💰 Custo: R$ ${parseFloat(item.custo_fornecedor).toFixed(2)}</div>` : ''}
+            ${item.valor_venda ? `<div>💵 Venda: R$ ${parseFloat(item.valor_venda).toFixed(2)}</div>` : ''}
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-shrink: 0;">
+          <button onclick="editarItemDetalhes(${item.id}, ${item.venda_id})" 
+                  class="btn btn-sm btn-secondary" 
+                  style="padding: 6px 12px; font-size: 12px;" 
+                  title="Editar item">
+            ✏️
+          </button>
+          <button onclick="excluirItemDetalhes(${item.id}, ${item.venda_id})" 
+                  class="btn btn-sm btn-danger" 
+                  style="padding: 6px 12px; font-size: 12px;" 
+                  title="Excluir item">
+            🗑️
+          </button>
+        </div>
       </div>
     </div>
   `).join('');
@@ -4239,6 +4260,38 @@ window.excluirItem = async function(itemId) {
     
     await verDetalhes(vendaAtualId);
     trocarAba('itens');
+    
+  } catch (error) {
+    mostrarAlerta('Erro ao excluir item: ' + error.message, 'error');
+  }
+};
+
+window.editarItemDetalhes = async function(itemId, vendaId) {
+  alert('Função de edição de item será implementada em breve.');
+};
+
+window.excluirItemDetalhes = async function(itemId, vendaId) {
+  if (!confirm('Tem certeza que deseja excluir este item/produto? Esta ação não pode ser desfeita.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/itens/${itemId}`, {
+      method: 'DELETE'
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao excluir item');
+    }
+    
+    mostrarAlerta('Item excluído com sucesso!', 'success');
+    
+    const activeTabId = VendaTabManager.activeTabId;
+    if (activeTabId) {
+      await VendaTabManager.loadVendaContent(activeTabId, vendaId);
+      await trocarAbaVenda(activeTabId, 'itens');
+    }
     
   } catch (error) {
     mostrarAlerta('Erro ao excluir item: ' + error.message, 'error');

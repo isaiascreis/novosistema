@@ -157,17 +157,6 @@
       letter-spacing: 0.2px;
     }
 
-    .section-title {
-      font-size: 18px;
-      font-weight: 700;
-      color: #C41E3A;
-      margin: 0 0 15px 0;
-      padding-bottom: 8px;
-      border-bottom: 2px solid #ffdddd;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-    }
-
     .info-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -558,9 +547,21 @@
         margin-top: 30px;
       }
 
-      h2, h3, .section-title {
+      h1, h2, h3 {
         page-break-after: avoid;
         page-break-inside: avoid;
+      }
+
+      h1.contrato-title {
+        font-size: 22px;
+      }
+
+      h2 {
+        font-size: 18px;
+      }
+
+      h3 {
+        font-size: 15px;
       }
 
       table thead {

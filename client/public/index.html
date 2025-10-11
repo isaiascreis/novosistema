@@ -1573,6 +1573,34 @@
         </div>
       </div>
 
+      <div id="extrato-bancario-page" class="page-hidden">
+        <div class="header" style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <h1 id="extrato-titulo">📊 Extrato Bancário</h1>
+            <p id="extrato-subtitulo">Visualize todas as movimentações da conta</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="voltarParaContasBancarias()" style="display: flex; align-items: center; gap: 6px;">
+            ← Voltar
+          </button>
+        </div>
+
+        <div id="extrato-resumo-cards" class="content-card" style="margin-bottom: 20px;">
+          <!-- Cards de resumo serão inseridos aqui -->
+        </div>
+
+        <div class="content-card">
+          <div class="card-header" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px;">
+            <h2 class="card-title">Movimentações</h2>
+            <button class="btn btn-primary btn-sm" onclick="novoLancamentoExtrato()" style="display: flex; align-items: center; gap: 6px;">
+              + Novo Lançamento
+            </button>
+          </div>
+          <div id="extrato-movimentacoes-container">
+            <div class="loading">Carregando extrato...</div>
+          </div>
+        </div>
+      </div>
+
       <div id="plano-contas-page" class="page-hidden">
         <div class="header">
           <h1>📊 Plano de Contas / DRE</h1>

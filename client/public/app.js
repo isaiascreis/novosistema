@@ -68,10 +68,10 @@ const VendaTabManager = {
     this.renderTabs();
   },
   
-  switchTab(tabId) {
+  async switchTab(tabId) {
     this.activeTabId = tabId;
     this.renderTabs();
-    this.renderContent();
+    await this.renderContent();
   },
   
   markAsChanged(tabId) {
@@ -117,7 +117,7 @@ const VendaTabManager = {
     `;
   },
   
-  renderContent() {
+  async renderContent() {
     const container = document.getElementById('venda-tab-content');
     if (!container) return;
     
@@ -128,6 +128,10 @@ const VendaTabManager = {
     }
     
     container.innerHTML = `<div id="content-${activeTab.id}"></div>`;
+    
+    if (activeTab.data) {
+      await renderVendaDetalhes(activeTab.data, activeTab.id);
+    }
   },
   
   async loadVendaContent(tabId, vendaId) {

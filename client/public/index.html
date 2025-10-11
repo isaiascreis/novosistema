@@ -1338,6 +1338,7 @@
             <div style="display: flex; gap: 12px;">
               <button class="btn btn-primary" onclick="editarReserva()">✏️ Editar Reserva</button>
               <button class="btn btn-primary" onclick="gerarContrato()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">📄 Gerar Contrato</button>
+              <button class="btn" onclick="cancelarVenda()" style="background: #e53e3e; color: white;">❌ Cancelar Venda</button>
               <button class="btn btn-secondary" onclick="showPage('vendas')">← Voltar para Vendas</button>
             </div>
           </div>
@@ -2082,6 +2083,60 @@
           <button type="submit" class="btn btn-primary">💾 Salvar Alterações</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Cancelar Venda -->
+  <div id="modal-cancelar-venda" class="modal">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2 class="modal-title">❌ Cancelar Venda</h2>
+        <span class="close" onclick="fecharModal('modal-cancelar-venda')">&times;</span>
+      </div>
+      
+      <div id="cancelamento-info" style="margin-bottom: 24px;">
+        <p style="color: #718096; font-size: 14px; margin-bottom: 16px;">
+          Você está prestes a cancelar esta venda. Esta ação irá alterar o status da venda para "Cancelada".
+        </p>
+        
+        <div id="lancamentos-info" style="display: none; background: #fff5f5; border: 1px solid #fc8181; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+          <p style="color: #c53030; font-weight: 600; margin-bottom: 8px;">⚠️ Esta venda possui lançamentos financeiros</p>
+          <p style="color: #742a2a; font-size: 13px; margin: 0;">
+            Escolha se deseja preservar ou excluir os lançamentos financeiros vinculados a esta venda.
+          </p>
+        </div>
+        
+        <div class="form-group">
+          <label style="font-weight: 600; color: #2d3748; margin-bottom: 12px; display: block;">Lançamentos Financeiros</label>
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <label style="display: flex; align-items: start; cursor: pointer; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; transition: all 0.2s;">
+              <input type="radio" name="acao-lancamentos" value="preservar" checked style="margin-top: 4px; margin-right: 12px;">
+              <div>
+                <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">✅ Preservar lançamentos financeiros</div>
+                <div style="font-size: 13px; color: #718096;">Apenas altera o status da venda para "Cancelada", mas mantém os lançamentos no sistema.</div>
+              </div>
+            </label>
+            
+            <label style="display: flex; align-items: start; cursor: pointer; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; transition: all 0.2s;">
+              <input type="radio" name="acao-lancamentos" value="excluir" style="margin-top: 4px; margin-right: 12px;">
+              <div>
+                <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">❌ Excluir lançamentos financeiros</div>
+                <div style="font-size: 13px; color: #718096;">Altera o status da venda para "Cancelada" e remove todos os lançamentos financeiros vinculados.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Motivo do Cancelamento (Opcional)</label>
+          <textarea id="motivo-cancelamento" rows="3" placeholder="Descreva o motivo do cancelamento..."></textarea>
+        </div>
+      </div>
+      
+      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary" onclick="fecharModal('modal-cancelar-venda')">Voltar</button>
+        <button type="button" class="btn" onclick="confirmarCancelamentoVenda()" style="background: #e53e3e; color: white;">Cancelar Venda</button>
+      </div>
     </div>
   </div>
 

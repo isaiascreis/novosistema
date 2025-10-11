@@ -463,6 +463,8 @@ router.post('/:id/cancelar', requireAuth, async (req, res) => {
     const vendaId = req.params.id;
     const usuarioNome = req.usuario?.nome || 'sistema';
 
+    console.log('📋 Cancelando venda:', { vendaId, excluir_lancamentos, usuarioNome });
+
     const vendaAtual = await client.query('SELECT status, vendedor_id FROM vendas WHERE id = $1', [vendaId]);
     
     if (vendaAtual.rows.length === 0) {
@@ -477,21 +479,34 @@ router.post('/:id/cancelar', requireAuth, async (req, res) => {
       ['cancelada', vendaId]
     );
 
+    console.log('✅ Status atualizado para cancelada');
+
     await client.query(
       `INSERT INTO venda_status_historico (venda_id, status_anterior, status_novo, observacao, usuario)
        VALUES ($1, $2, $3, $4, $5)`,
       [vendaId, statusAnterior, 'cancelada', motivo || 'Venda cancelada', usuarioNome]
     );
 
+    console.log('✅ Histórico de status criado');
+
     if (excluir_lancamentos) {
-      await client.query('DELETE FROM contas_receber WHERE venda_id = $1', [vendaId]);
-      await client.query('DELETE FROM contas_pagar WHERE venda_id = $1', [vendaId]);
+      console.log('🗑️ Excluindo lançamentos financeiros...');
+      const deletedReceber = await client.query('DELETE FROM contas_receber WHERE venda_id = $1', [vendaId]);
+      const deletedPagar = await client.query('DELETE FROM contas_pagar WHERE venda_id = $1', [vendaId]);
+      console.log(`✅ Excluídos: ${deletedReceber.rowCount} contas a receber, ${deletedPagar.rowCount} contas a pagar`);
     }
 
     await client.query('COMMIT');
+    console.log('✅ Venda cancelada com sucesso!');
     res.json({ message: 'Venda cancelada com sucesso' });
   } catch (error) {
     await client.query('ROLLBACK');
+    console.error('❌ Erro ao cancelar venda:', {
+      message: error.message,
+      stack: error.stack,
+      detail: error.detail,
+      code: error.code
+    });
     res.status(500).json({ error: error.message });
   } finally {
     client.release();

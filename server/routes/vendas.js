@@ -491,9 +491,19 @@ router.post('/:id/cancelar', requireAuth, async (req, res) => {
 
     if (excluir_lancamentos) {
       console.log('🗑️ Excluindo lançamentos financeiros...');
+      
+      const deletedComissoes = await client.query(
+        `DELETE FROM venda_comissoes 
+         WHERE conta_pagar_id IN (SELECT id FROM contas_pagar WHERE venda_id = $1)`,
+        [vendaId]
+      );
+      console.log(`✅ Excluídas ${deletedComissoes.rowCount} comissões vinculadas`);
+      
       const deletedReceber = await client.query('DELETE FROM contas_receber WHERE venda_id = $1', [vendaId]);
+      console.log(`✅ Excluídas ${deletedReceber.rowCount} contas a receber`);
+      
       const deletedPagar = await client.query('DELETE FROM contas_pagar WHERE venda_id = $1', [vendaId]);
-      console.log(`✅ Excluídos: ${deletedReceber.rowCount} contas a receber, ${deletedPagar.rowCount} contas a pagar`);
+      console.log(`✅ Excluídas ${deletedPagar.rowCount} contas a pagar`);
     }
 
     await client.query('COMMIT');
@@ -1368,21 +1378,31 @@ router.put('/contas-pagar/:id', async (req, res) => {
 });
 
 router.delete('/contas-pagar/:id', async (req, res) => {
+  const client = await db.pool.connect();
   try {
+    await client.query('BEGIN');
+    
     const { id } = req.params;
     
-    const result = await db.pool.query(
+    await client.query('DELETE FROM venda_comissoes WHERE conta_pagar_id = $1', [id]);
+    
+    const result = await client.query(
       'DELETE FROM contas_pagar WHERE id = $1 RETURNING *',
       [id]
     );
     
     if (result.rowCount === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Lançamento não encontrado' });
     }
     
+    await client.query('COMMIT');
     res.json({ message: 'Lançamento excluído com sucesso', lancamento: result.rows[0] });
   } catch (error) {
+    await client.query('ROLLBACK');
     res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
   }
 });
 

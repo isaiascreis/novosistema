@@ -6267,6 +6267,54 @@ window.cancelarContaPagar = async function(contaId) {
   }
 };
 
+window.reverterRecebimento = async function(contaId) {
+  if (!confirm('Tem certeza que deseja reverter este recebimento? O lançamento voltará ao status "Em Aberto".')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/financeiro/contas-receber/${contaId}/reverter`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    
+    if (response.ok) {
+      alert('Recebimento revertido com sucesso!');
+      carregarContasReceber();
+    } else {
+      const error = await response.json();
+      alert('Erro: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    console.error('Erro ao reverter recebimento:', error);
+    alert('Erro ao reverter recebimento');
+  }
+};
+
+window.reverterPagamento = async function(contaId) {
+  if (!confirm('Tem certeza que deseja reverter este pagamento? O lançamento voltará ao status "Em Aberto".')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/financeiro/contas-pagar/${contaId}/reverter`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    
+    if (response.ok) {
+      alert('Pagamento revertido com sucesso!');
+      carregarContasPagar();
+    } else {
+      const error = await response.json();
+      alert('Erro: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    console.error('Erro ao reverter pagamento:', error);
+    alert('Erro ao reverter pagamento');
+  }
+};
+
 window.fecharModalGenerica = function() {
   const modal = document.getElementById('modal-generica');
   if (modal) {

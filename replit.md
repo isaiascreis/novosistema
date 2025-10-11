@@ -36,6 +36,7 @@ Preferred communication style: Simple, everyday language.
 - **Company Settings:** Centralized configuration page for company details (razão social, CNPJ, telefone, email, endereço, logomarca) that dynamically populate contract headers and documents.
 - **Edit Reservation:** Modal-based editing of sales with proper null handling using nullish coalescing operator (??) to distinguish null (empty) from zero (valid value) in numeric fields; date fields formatted correctly for HTML5 date inputs.
 - **Form Reset Safety:** Implemented `resetarFormularioSeguro()` helper function to prevent "Cannot read properties of null" errors when reopening forms after submission. All form resets (venda, cliente, fornecedor, passageiro, usuario, reserva) use this defensive wrapper with proper null checks.
+- **Contract Typography:** Standardized heading hierarchy for professional institutional appearance - H1 (22px) for main contract title "CONTRATO DE VIAGEM", H2 (18px uppercase) for main sections (DADOS DO CLIENTE, PASSAGEIROS, SERVIÇOS CONTRATADOS, LANÇAMENTOS FINANCEIROS, CLÁUSULAS E CONDIÇÕES GERAIS), H3 (15px) for clause topics. Consistent letter-spacing and margins create clean visual hierarchy. Same scale maintained in both screen and print stylesheets.
 
 ## Data Storage
 

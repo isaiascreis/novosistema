@@ -1185,6 +1185,50 @@
           <p>Gerencie todas as vendas do sistema</p>
         </div>
 
+        <div class="content-card" style="margin-bottom: 20px;">
+          <div class="card-header">
+            <h2 class="card-title">🔍 Filtros de Busca</h2>
+            <button class="btn btn-secondary btn-sm" onclick="limparFiltrosVendas()">Limpar Filtros</button>
+          </div>
+          <div id="filtros-vendas">
+            <div class="grid" style="grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px;">
+              <div class="form-group" style="margin: 0;">
+                <label>Número da Reserva</label>
+                <input type="text" id="filtro-numero" placeholder="Ex: 800, 801">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label>Cliente</label>
+                <input type="text" id="filtro-cliente" placeholder="Nome do cliente">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label>Vendedor</label>
+                <select id="filtro-vendedor">
+                  <option value="">Todos os vendedores</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid" style="grid-template-columns: repeat(3, 1fr); gap: 16px;">
+              <div class="form-group" style="margin: 0;">
+                <label>Data de Embarque</label>
+                <input type="date" id="filtro-data-embarque">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label>Data de Retorno</label>
+                <input type="date" id="filtro-data-retorno">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label>Fornecedor</label>
+                <select id="filtro-fornecedor">
+                  <option value="">Todos os fornecedores</option>
+                </select>
+              </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+              <button class="btn btn-primary" onclick="aplicarFiltrosVendas()">Buscar</button>
+            </div>
+          </div>
+        </div>
+
         <div class="content-card">
           <div class="card-header">
             <h2 class="card-title">Lista de Vendas</h2>

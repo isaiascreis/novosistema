@@ -13,6 +13,46 @@ router.get('/', requireAuth, async (req, res) => {
     const incluirCanceladas = req.query.incluir_canceladas === 'true';
     const filtroCancelada = incluirCanceladas ? '' : "AND v.status != 'cancelada'";
     
+    const filtrosAdicionais = [];
+    const valoresFiltro = [...params];
+    
+    if (req.query.numero) {
+      valoresFiltro.push(req.query.numero);
+      filtrosAdicionais.push(`v.numero_venda LIKE $${valoresFiltro.length}`);
+    }
+    
+    if (req.query.cliente) {
+      valoresFiltro.push(`%${req.query.cliente}%`);
+      filtrosAdicionais.push(`p.nome ILIKE $${valoresFiltro.length}`);
+    }
+    
+    if (req.query.vendedor_id) {
+      valoresFiltro.push(req.query.vendedor_id);
+      filtrosAdicionais.push(`v.vendedor_id = $${valoresFiltro.length}`);
+    }
+    
+    if (req.query.data_embarque) {
+      valoresFiltro.push(req.query.data_embarque);
+      filtrosAdicionais.push(`v.data_inicio_viagem = $${valoresFiltro.length}`);
+    }
+    
+    if (req.query.data_retorno) {
+      valoresFiltro.push(req.query.data_retorno);
+      filtrosAdicionais.push(`v.data_fim_viagem = $${valoresFiltro.length}`);
+    }
+    
+    if (req.query.fornecedor_id) {
+      valoresFiltro.push(req.query.fornecedor_id);
+      filtrosAdicionais.push(`EXISTS (
+        SELECT 1 FROM venda_itens vi 
+        WHERE vi.venda_id = v.id AND vi.fornecedor_id = $${valoresFiltro.length}
+      )`);
+    }
+    
+    const filtroAdicional = filtrosAdicionais.length > 0 
+      ? 'AND ' + filtrosAdicionais.join(' AND ') 
+      : '';
+    
     const result = await db.query(`
       SELECT v.*, p.nome as cliente_nome, vend.nome as vendedor_nome, cv.nome as canal_nome,
         (SELECT COUNT(*) FROM venda_itens WHERE venda_id = v.id) as total_itens,
@@ -21,9 +61,9 @@ router.get('/', requireAuth, async (req, res) => {
       LEFT JOIN pessoas p ON v.pagante_id = p.id
       LEFT JOIN usuarios vend ON v.vendedor_id = vend.id
       LEFT JOIN canais_venda cv ON v.canal_venda_id = cv.id
-      ${filtro} ${filtroCancelada}
+      ${filtro} ${filtroCancelada} ${filtroAdicional}
       ORDER BY v.id DESC
-    `, params);
+    `, valoresFiltro);
     res.json(result.rows);
   } catch (error) {
     res.status(500).json({ error: error.message });

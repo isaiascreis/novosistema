@@ -151,6 +151,7 @@ window.showPage = function(pageName) {
     carregarDashboard();
   } else if (pageName === 'vendas') {
     carregarVendas();
+    carregarFiltrosVendas();
   } else if (pageName === 'pessoas') {
     carregarPessoas();
   } else if (pageName === 'fornecedores') {
@@ -227,7 +228,7 @@ async function carregarDashboard() {
         <tbody>
           ${vendasRecentes.map(v => `
             <tr>
-              <td style="font-weight: 500;">${v.numero_venda}</td>
+              <td style="font-weight: 500;">${extrairNumeroReserva(v.numero_venda)}</td>
               <td>${v.cliente_nome || 'N/A'}</td>
               <td style="text-transform: capitalize;">${v.tipo}</td>
               <td>${formatarPeriodoViagem(v)}</td>
@@ -1720,54 +1721,132 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
   }
 });
 
-async function carregarVendas() {
+function extrairNumeroReserva(numeroCompleto) {
+  if (!numeroCompleto) return '';
+  const match = numeroCompleto.match(/\d+/);
+  return match ? `#${match[0]}` : numeroCompleto;
+}
+
+async function carregarVendas(filtros = {}) {
   try {
-    const response = await fetch(`${API_URL}/vendas`);
+    const params = new URLSearchParams();
+    
+    if (filtros.numero) params.append('numero', `VND-${filtros.numero}`);
+    if (filtros.cliente) params.append('cliente', filtros.cliente);
+    if (filtros.vendedor_id) params.append('vendedor_id', filtros.vendedor_id);
+    if (filtros.data_embarque) params.append('data_embarque', filtros.data_embarque);
+    if (filtros.data_retorno) params.append('data_retorno', filtros.data_retorno);
+    if (filtros.fornecedor_id) params.append('fornecedor_id', filtros.fornecedor_id);
+    
+    const url = `${API_URL}/vendas${params.toString() ? '?' + params.toString() : ''}`;
+    const response = await fetch(url);
     const vendas = await response.json();
     
-    const container = document.getElementById('vendas-list');
-    
-    if (vendas.length === 0) {
-      container.innerHTML = '<p style="color: #a0aec0;">Nenhuma venda registrada ainda.</p>';
-      return;
-    }
-
-    container.innerHTML = `
-      <table>
-        <thead>
-          <tr>
-            <th>Número</th>
-            <th>Cliente</th>
-            <th>Vendedor</th>
-            <th>Canal</th>
-            <th>Tipo</th>
-            <th>Data</th>
-            <th>Valor Total</th>
-            <th>Status</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${vendas.map(v => `
-            <tr>
-              <td style="font-weight: 500;">${v.numero_venda}</td>
-              <td>${v.cliente_nome || 'N/A'}</td>
-              <td>${v.vendedor_nome || '-'}</td>
-              <td>${v.canal_nome || '-'}</td>
-              <td style="text-transform: capitalize;">${v.tipo}</td>
-              <td>${formatarPeriodoViagem(v)}</td>
-              <td style="font-weight: 600; color: #4fd1c5;">R$ ${parseFloat(v.total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-              <td><span class="status-badge status-${v.status}">${v.status}</span></td>
-              <td>
-                <button class="btn btn-primary btn-sm" onclick="verDetalhes(${v.id})">Ver Detalhes</button>
-              </td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    `;
+    renderizarListaVendas(vendas);
   } catch (error) {
     console.error('Erro ao carregar vendas:', error);
+  }
+}
+
+function renderizarListaVendas(vendas) {
+  const container = document.getElementById('vendas-list');
+  
+  if (vendas.length === 0) {
+    container.innerHTML = '<p style="color: #a0aec0;">Nenhuma venda encontrada.</p>';
+    return;
+  }
+
+  container.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Número</th>
+          <th>Cliente</th>
+          <th>Vendedor</th>
+          <th>Canal</th>
+          <th>Tipo</th>
+          <th>Data</th>
+          <th>Valor Total</th>
+          <th>Status</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${vendas.map(v => `
+          <tr>
+            <td style="font-weight: 500;">${extrairNumeroReserva(v.numero_venda)}</td>
+            <td>${v.cliente_nome || 'N/A'}</td>
+            <td>${v.vendedor_nome || '-'}</td>
+            <td>${v.canal_nome || '-'}</td>
+            <td style="text-transform: capitalize;">${v.tipo}</td>
+            <td>${formatarPeriodoViagem(v)}</td>
+            <td style="font-weight: 600; color: #4fd1c5;">R$ ${parseFloat(v.total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+            <td><span class="status-badge status-${v.status}">${v.status}</span></td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="verDetalhes(${v.id})">Ver Detalhes</button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function aplicarFiltrosVendas() {
+  const filtros = {};
+  
+  const numero = document.getElementById('filtro-numero').value.trim().replace(/[#\s]/g, '');
+  const cliente = document.getElementById('filtro-cliente').value.trim();
+  const vendedorId = document.getElementById('filtro-vendedor').value;
+  const dataEmbarque = document.getElementById('filtro-data-embarque').value;
+  const dataRetorno = document.getElementById('filtro-data-retorno').value;
+  const fornecedorId = document.getElementById('filtro-fornecedor').value;
+  
+  if (numero) filtros.numero = numero;
+  if (cliente) filtros.cliente = cliente;
+  if (vendedorId) filtros.vendedor_id = vendedorId;
+  if (dataEmbarque) filtros.data_embarque = dataEmbarque;
+  if (dataRetorno) filtros.data_retorno = dataRetorno;
+  if (fornecedorId) filtros.fornecedor_id = fornecedorId;
+  
+  carregarVendas(filtros);
+}
+
+function limparFiltrosVendas() {
+  document.getElementById('filtro-numero').value = '';
+  document.getElementById('filtro-cliente').value = '';
+  document.getElementById('filtro-vendedor').value = '';
+  document.getElementById('filtro-data-embarque').value = '';
+  document.getElementById('filtro-data-retorno').value = '';
+  document.getElementById('filtro-fornecedor').value = '';
+  
+  carregarVendas();
+}
+
+async function carregarFiltrosVendas() {
+  try {
+    const [vendedoresRes, fornecedoresRes] = await Promise.all([
+      fetch(`${API_URL}/usuarios`),
+      fetch(`${API_URL}/fornecedores`)
+    ]);
+    
+    const vendedores = await vendedoresRes.json();
+    const fornecedores = await fornecedoresRes.json();
+    
+    const filtroVendedor = document.getElementById('filtro-vendedor');
+    const filtroFornecedor = document.getElementById('filtro-fornecedor');
+    
+    if (filtroVendedor) {
+      filtroVendedor.innerHTML = '<option value="">Todos os vendedores</option>' +
+        vendedores.map(v => `<option value="${v.id}">${v.nome}</option>`).join('');
+    }
+    
+    if (filtroFornecedor) {
+      filtroFornecedor.innerHTML = '<option value="">Todos os fornecedores</option>' +
+        fornecedores.map(f => `<option value="${f.id}">${f.nome}</option>`).join('');
+    }
+  } catch (error) {
+    console.error('Erro ao carregar filtros:', error);
   }
 }
 

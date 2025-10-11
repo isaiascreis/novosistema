@@ -414,13 +414,14 @@ router.put('/:id/status', [
   }
 });
 
-router.post('/:id/cancelar', async (req, res) => {
+router.post('/:id/cancelar', requireAuth, async (req, res) => {
   const client = await db.pool.connect();
   try {
     await client.query('BEGIN');
 
     const { excluir_lancamentos, motivo } = req.body;
     const vendaId = req.params.id;
+    const usuarioNome = req.usuario?.nome || 'sistema';
 
     const vendaAtual = await client.query('SELECT status, vendedor_id FROM vendas WHERE id = $1', [vendaId]);
     
@@ -439,7 +440,7 @@ router.post('/:id/cancelar', async (req, res) => {
     await client.query(
       `INSERT INTO venda_status_historico (venda_id, status_anterior, status_novo, observacao, usuario)
        VALUES ($1, $2, $3, $4, $5)`,
-      [vendaId, statusAnterior, 'cancelada', motivo || 'Venda cancelada', 'sistema']
+      [vendaId, statusAnterior, 'cancelada', motivo || 'Venda cancelada', usuarioNome]
     );
 
     if (excluir_lancamentos) {

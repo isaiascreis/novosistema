@@ -122,13 +122,50 @@
       margin-bottom: 30px;
     }
 
-    .section-title {
-      font-size: 16px;
-      font-weight: bold;
+    .contrato-title {
+      font-size: 22px;
+      font-weight: 700;
       color: #C41E3A;
-      margin-bottom: 15px;
-      padding-bottom: 5px;
+      margin: 0 0 8px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .contrato-subtitle {
+      font-size: 14px;
+      color: #666;
+      margin: 0;
+      font-weight: 400;
+    }
+
+    h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #C41E3A;
+      margin: 0 0 15px 0;
+      padding-bottom: 8px;
       border-bottom: 2px solid #ffdddd;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #C41E3A;
+      margin: 0 0 10px 0;
+      letter-spacing: 0.2px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #C41E3A;
+      margin: 0 0 15px 0;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #ffdddd;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
 
     .info-grid {
@@ -412,14 +449,7 @@
     }
 
     .clausulas-grupo {
-      margin-bottom: 15px;
-    }
-
-    .clausulas-grupo h4 {
-      font-size: 14px;
-      color: #C41E3A;
-      margin-bottom: 8px;
-      font-weight: bold;
+      margin-bottom: 20px;
     }
 
     .clausula-item {
@@ -581,14 +611,14 @@
       </div>
     </div>
     
-    <div id="section-dados-contrato" style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #e2e8f0;">
-      <h2 style="color: #C41E3A; font-size: 20px; margin-bottom: 5px;">CONTRATO DE VIAGEM</h2>
-      <p id="numero-contrato" style="color: #666; font-size: 14px;"></p>
-      <p id="data-contrato" style="color: #666; font-size: 14px;"></p>
+    <div id="section-dados-contrato" style="text-align: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 2px solid #e2e8f0;">
+      <h1 class="contrato-title">CONTRATO DE VIAGEM</h1>
+      <p id="numero-contrato" class="contrato-subtitle"></p>
+      <p id="data-contrato" class="contrato-subtitle"></p>
     </div>
 
     <div class="section" id="section-dados-cliente">
-      <div class="section-title">DADOS DO CLIENTE</div>
+      <h2>DADOS DO CLIENTE</h2>
       <div class="info-grid">
         <div class="info-item">
           <label>Nome:</label>
@@ -614,7 +644,7 @@
     </div>
 
     <div class="section" id="section-passageiros">
-      <div class="section-title">PASSAGEIROS</div>
+      <h2>PASSAGEIROS</h2>
       <table id="tabela-passageiros">
         <thead>
           <tr>
@@ -629,7 +659,7 @@
     </div>
 
     <div class="section" id="section-servicos">
-      <div class="section-title">SERVIÇOS CONTRATADOS</div>
+      <h2>SERVIÇOS CONTRATADOS</h2>
       <div id="itens-content"></div>
       <div class="valor-total">
         VALOR TOTAL: <span id="valor-total"></span>
@@ -637,12 +667,12 @@
     </div>
 
     <div class="section" id="section-financeiro">
-      <div class="section-title">LANÇAMENTOS FINANCEIROS</div>
+      <h2>LANÇAMENTOS FINANCEIROS</h2>
       <div id="financeiro-content"></div>
     </div>
 
     <div class="section" id="section-clausulas">
-      <div class="section-title">CLÁUSULAS E CONDIÇÕES GERAIS</div>
+      <h2>CLÁUSULAS E CONDIÇÕES GERAIS</h2>
       <div id="clausulas-content"></div>
     </div>
 
@@ -921,7 +951,7 @@
         const grupo = document.createElement('div');
         grupo.className = 'clausulas-grupo';
         
-        const titulo = document.createElement('h4');
+        const titulo = document.createElement('h3');
         titulo.textContent = topico;
         grupo.appendChild(titulo);
 

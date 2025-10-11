@@ -1627,22 +1627,31 @@ router.delete('/comissoes/:id', async (req, res) => {
     );
     
     if (comissaoResult.rows.length === 0) {
-      throw new Error('Comissão não encontrada');
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Comissão não encontrada' });
     }
     
     const contaPagarId = comissaoResult.rows[0].conta_pagar_id;
     
-    if (contaPagarId) {
-      await client.query('DELETE FROM contas_pagar WHERE id = $1', [contaPagarId]);
-    }
-    
     await client.query('DELETE FROM venda_comissoes WHERE id = $1', [id]);
+    
+    if (contaPagarId) {
+      const outrasComissoes = await client.query(
+        'SELECT id FROM venda_comissoes WHERE conta_pagar_id = $1',
+        [contaPagarId]
+      );
+      
+      if (outrasComissoes.rows.length === 0) {
+        await client.query('DELETE FROM contas_pagar WHERE id = $1', [contaPagarId]);
+      }
+    }
     
     await client.query('COMMIT');
     
     res.json({ message: 'Comissão excluída com sucesso' });
   } catch (error) {
     await client.query('ROLLBACK');
+    console.error('❌ Erro ao excluir comissão:', error);
     res.status(500).json({ error: error.message });
   } finally {
     client.release();

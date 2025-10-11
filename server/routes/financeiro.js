@@ -300,6 +300,54 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
   }
 });
 
+router.patch('/contas-receber/:id/reverter', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    
+    const { id } = req.params;
+    
+    const contaAtual = await client.query(
+      'SELECT * FROM contas_receber WHERE id = $1',
+      [id]
+    );
+    
+    if (contaAtual.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Conta a receber não encontrada' });
+    }
+    
+    const conta = contaAtual.rows[0];
+    
+    if (conta.status !== 'liquidado') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Só é possível reverter contas liquidadas' });
+    }
+    
+    const updateResult = await client.query(`
+      UPDATE contas_receber SET
+        saldo_em_aberto = valor,
+        status = 'pendente',
+        data_recebimento = NULL,
+        metodo_pagamento = NULL,
+        conta_bancaria_id = NULL,
+        pagamento_metadata = NULL,
+        comprovante_url = NULL,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = $1
+      RETURNING *
+    `, [id]);
+    
+    await client.query('COMMIT');
+    res.json(updateResult.rows[0]);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
 router.delete('/contas-receber/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -615,6 +663,54 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       observacao,
       id
     ]);
+    
+    await client.query('COMMIT');
+    res.json(updateResult.rows[0]);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
+router.patch('/contas-pagar/:id/reverter', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    
+    const { id } = req.params;
+    
+    const contaAtual = await client.query(
+      'SELECT * FROM contas_pagar WHERE id = $1',
+      [id]
+    );
+    
+    if (contaAtual.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Conta a pagar não encontrada' });
+    }
+    
+    const conta = contaAtual.rows[0];
+    
+    if (conta.status !== 'liquidado') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Só é possível reverter contas liquidadas' });
+    }
+    
+    const updateResult = await client.query(`
+      UPDATE contas_pagar SET
+        saldo_em_aberto = valor,
+        status = 'pendente',
+        data_pagamento = NULL,
+        metodo_pagamento = NULL,
+        conta_bancaria_id = NULL,
+        pagamento_metadata = NULL,
+        comprovante_url = NULL,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = $1
+      RETURNING *
+    `, [id]);
     
     await client.query('COMMIT');
     res.json(updateResult.rows[0]);

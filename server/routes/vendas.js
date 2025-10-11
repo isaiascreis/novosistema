@@ -17,8 +17,8 @@ router.get('/', requireAuth, async (req, res) => {
     const valoresFiltro = [...params];
     
     if (req.query.numero) {
-      valoresFiltro.push(req.query.numero);
-      filtrosAdicionais.push(`v.numero_venda LIKE $${valoresFiltro.length}`);
+      valoresFiltro.push(`%${req.query.numero}%`);
+      filtrosAdicionais.push(`v.numero_venda ILIKE $${valoresFiltro.length}`);
     }
     
     if (req.query.cliente) {

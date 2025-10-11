@@ -1731,7 +1731,7 @@ async function carregarVendas(filtros = {}) {
   try {
     const params = new URLSearchParams();
     
-    if (filtros.numero) params.append('numero', `VND-${filtros.numero}`);
+    if (filtros.numero) params.append('numero', filtros.numero);
     if (filtros.cliente) params.append('cliente', filtros.cliente);
     if (filtros.vendedor_id) params.append('vendedor_id', filtros.vendedor_id);
     if (filtros.data_embarque) params.append('data_embarque', filtros.data_embarque);

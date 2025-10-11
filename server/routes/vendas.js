@@ -10,6 +10,9 @@ router.get('/', requireAuth, async (req, res) => {
     const { cargo, id } = req.usuario;
     const { filtro, params } = aplicarFiltroHierarquico(cargo, id, 'v');
     
+    const incluirCanceladas = req.query.incluir_canceladas === 'true';
+    const filtroCancelada = incluirCanceladas ? '' : "AND v.status != 'cancelada'";
+    
     const result = await db.query(`
       SELECT v.*, p.nome as cliente_nome, vend.nome as vendedor_nome, cv.nome as canal_nome,
         (SELECT COUNT(*) FROM venda_itens WHERE venda_id = v.id) as total_itens,
@@ -18,7 +21,7 @@ router.get('/', requireAuth, async (req, res) => {
       LEFT JOIN pessoas p ON v.pagante_id = p.id
       LEFT JOIN usuarios vend ON v.vendedor_id = vend.id
       LEFT JOIN canais_venda cv ON v.canal_venda_id = cv.id
-      ${filtro}
+      ${filtro} ${filtroCancelada}
       ORDER BY v.id DESC
     `, params);
     res.json(result.rows);
@@ -403,6 +406,49 @@ router.put('/:id/status', [
 
     await client.query('COMMIT');
     res.json(result.rows[0]);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
+router.post('/:id/cancelar', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const { excluir_lancamentos, motivo } = req.body;
+    const vendaId = req.params.id;
+
+    const vendaAtual = await client.query('SELECT status, vendedor_id FROM vendas WHERE id = $1', [vendaId]);
+    
+    if (vendaAtual.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+
+    const statusAnterior = vendaAtual.rows[0].status;
+
+    await client.query(
+      'UPDATE vendas SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+      ['cancelada', vendaId]
+    );
+
+    await client.query(
+      `INSERT INTO venda_status_historico (venda_id, status_anterior, status_novo, observacao, usuario)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [vendaId, statusAnterior, 'cancelada', motivo || 'Venda cancelada', 'sistema']
+    );
+
+    if (excluir_lancamentos) {
+      await client.query('DELETE FROM contas_receber WHERE venda_id = $1', [vendaId]);
+      await client.query('DELETE FROM contas_pagar WHERE venda_id = $1', [vendaId]);
+    }
+
+    await client.query('COMMIT');
+    res.json({ message: 'Venda cancelada com sucesso' });
   } catch (error) {
     await client.query('ROLLBACK');
     res.status(500).json({ error: error.message });

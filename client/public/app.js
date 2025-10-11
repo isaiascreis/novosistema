@@ -3687,6 +3687,68 @@ window.confirmarVenda = async function() {
   }
 };
 
+window.cancelarVenda = async function() {
+  if (!vendaAtualId) return;
+  
+  try {
+    const [receberRes, pagarRes] = await Promise.all([
+      fetch(`${API_URL}/vendas/${vendaAtualId}/contas-receber`),
+      fetch(`${API_URL}/vendas/${vendaAtualId}/contas-pagar`)
+    ]);
+    
+    const receber = receberRes.ok ? await receberRes.json() : [];
+    const pagar = pagarRes.ok ? await pagarRes.json() : [];
+    
+    const temLancamentos = receber.length > 0 || pagar.length > 0;
+    
+    const lancamentosInfo = document.getElementById('lancamentos-info');
+    if (temLancamentos) {
+      lancamentosInfo.style.display = 'block';
+    } else {
+      lancamentosInfo.style.display = 'none';
+    }
+    
+    document.getElementById('motivo-cancelamento').value = '';
+    document.querySelector('input[name="acao-lancamentos"][value="preservar"]').checked = true;
+    
+    document.getElementById('modal-cancelar-venda').style.display = 'flex';
+    
+  } catch (error) {
+    mostrarAlerta('Erro ao verificar lançamentos: ' + error.message, 'error');
+  }
+};
+
+window.confirmarCancelamentoVenda = async function() {
+  if (!vendaAtualId) return;
+  
+  const acaoLancamentos = document.querySelector('input[name="acao-lancamentos"]:checked').value;
+  const motivo = document.getElementById('motivo-cancelamento').value;
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/cancelar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        excluir_lancamentos: acaoLancamentos === 'excluir',
+        motivo: motivo || 'Venda cancelada'
+      })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao cancelar venda');
+    }
+    
+    fecharModal('modal-cancelar-venda');
+    mostrarAlerta('Venda cancelada com sucesso!', 'success');
+    
+    await verDetalhes(vendaAtualId);
+    
+  } catch (error) {
+    mostrarAlerta('Erro ao cancelar venda: ' + error.message, 'error');
+  }
+};
+
 window.carregarLancamentosVenda = async function() {
   if (!vendaAtualId) return;
   

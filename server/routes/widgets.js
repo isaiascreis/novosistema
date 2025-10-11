@@ -18,7 +18,7 @@ router.get('/', requireAuth, async (req, res) => {
        FROM vendas v
        WHERE v.data_inicio_viagem >= CURRENT_DATE
        AND v.data_inicio_viagem <= CURRENT_DATE + INTERVAL '2 days'
-       AND v.status NOT IN ('Cancelado', 'Reembolsado')
+       AND v.status NOT IN ('cancelada', 'reembolsada')
        ${filtro}`,
       params
     );
@@ -28,7 +28,7 @@ router.get('/', requireAuth, async (req, res) => {
        FROM vendas v
        WHERE v.data_fim_viagem >= CURRENT_DATE
        AND v.data_fim_viagem <= CURRENT_DATE + INTERVAL '2 days'
-       AND v.status NOT IN ('Cancelado', 'Reembolsado', 'Concluído')
+       AND v.status NOT IN ('cancelada', 'reembolsada', 'concluida')
        ${filtro}`,
       params
     );
@@ -94,7 +94,7 @@ router.get('/proximas-viagens', requireAuth, async (req, res) => {
        LEFT JOIN pessoas p ON v.pagante_id = p.id
        WHERE v.data_inicio_viagem >= CURRENT_DATE
        AND v.data_inicio_viagem <= CURRENT_DATE + INTERVAL '2 days'
-       AND v.status NOT IN ('Cancelado', 'Reembolsado')
+       AND v.status NOT IN ('cancelada', 'reembolsada')
        ${filtro}
        ORDER BY v.data_inicio_viagem`,
       params
@@ -123,7 +123,7 @@ router.get('/proximos-retornos', requireAuth, async (req, res) => {
        LEFT JOIN pessoas p ON v.pagante_id = p.id
        WHERE v.data_fim_viagem >= CURRENT_DATE
        AND v.data_fim_viagem <= CURRENT_DATE + INTERVAL '2 days'
-       AND v.status NOT IN ('Cancelado', 'Reembolsado', 'Concluído')
+       AND v.status NOT IN ('cancelada', 'reembolsada', 'concluida')
        ${filtro}
        ORDER BY v.data_fim_viagem`,
       params
@@ -312,7 +312,7 @@ router.get('/ranking-vendedores', async (req, res) => {
        LEFT JOIN vendas v ON u.id = v.vendedor_id 
          AND v.data_venda >= $1 
          AND v.data_venda < $2
-         AND v.status NOT IN ('Cancelado', 'Reembolsado')
+         AND v.status NOT IN ('cancelada', 'reembolsada')
        WHERE u.cargo IS NOT NULL
        GROUP BY u.id, u.nome
        HAVING COUNT(v.id) > 0

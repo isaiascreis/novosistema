@@ -97,7 +97,8 @@ router.get('/:id/extrato', async (req, res) => {
         cr.data_recebimento as data_pagamento,
         cr.venda_id,
         v.numero_venda as venda_numero,
-        cr.pagamento_metadata as dados_pagamento
+        cr.pagamento_metadata as dados_pagamento,
+        cr.conciliado
       FROM contas_receber cr
       LEFT JOIN vendas v ON cr.venda_id = v.id
       ${whereClauseReceitas.replace('conta_bancaria_id', 'cr.conta_bancaria_id').replace('status', 'cr.status').replace('data_recebimento', 'cr.data_recebimento')}
@@ -115,7 +116,8 @@ router.get('/:id/extrato', async (req, res) => {
         cp.data_pagamento,
         cp.venda_id,
         v.numero_venda as venda_numero,
-        cp.pagamento_metadata as dados_pagamento
+        cp.pagamento_metadata as dados_pagamento,
+        cp.conciliado
       FROM contas_pagar cp
       LEFT JOIN vendas v ON cp.venda_id = v.id
       ${whereClauseDespesas.replace('conta_bancaria_id', 'cp.conta_bancaria_id').replace('status', 'cp.status').replace('data_pagamento', 'cp.data_pagamento')}
@@ -250,6 +252,56 @@ router.delete('/:id', async (req, res) => {
     );
     
     res.json({ message: 'Conta bancária desativada com sucesso' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.patch('/lancamento/conciliar', async (req, res) => {
+  try {
+    const { tipo, id } = req.body;
+    
+    if (!tipo || !id) {
+      return res.status(400).json({ error: 'Tipo e ID são obrigatórios' });
+    }
+    
+    const tabela = tipo === 'receita' ? 'contas_receber' : 'contas_pagar';
+    
+    const result = await db.pool.query(
+      `UPDATE ${tabela} SET conciliado = true WHERE id = $1 RETURNING *`,
+      [id]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Lançamento não encontrado' });
+    }
+    
+    res.json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.patch('/lancamento/desconciliar', async (req, res) => {
+  try {
+    const { tipo, id } = req.body;
+    
+    if (!tipo || !id) {
+      return res.status(400).json({ error: 'Tipo e ID são obrigatórios' });
+    }
+    
+    const tabela = tipo === 'receita' ? 'contas_receber' : 'contas_pagar';
+    
+    const result = await db.pool.query(
+      `UPDATE ${tabela} SET conciliado = false WHERE id = $1 RETURNING *`,
+      [id]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Lançamento não encontrado' });
+    }
+    
+    res.json(result.rows[0]);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

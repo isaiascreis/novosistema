@@ -157,6 +157,10 @@ router.put('/contas-receber/:id', async (req, res) => {
     
     const conta = contaAtual.rows[0];
     
+    if (conta.conciliado) {
+      return res.status(400).json({ error: 'Não é possível editar um lançamento conciliado' });
+    }
+    
     if (conta.status === 'liquidado') {
       return res.status(400).json({ error: 'Não é possível editar uma conta já liquidada' });
     }
@@ -357,6 +361,19 @@ router.delete('/contas-receber/:id', async (req, res) => {
       return res.status(400).json({ error: 'Motivo do cancelamento é obrigatório' });
     }
     
+    const contaAtual = await db.pool.query(
+      'SELECT * FROM contas_receber WHERE id = $1',
+      [id]
+    );
+    
+    if (contaAtual.rows.length === 0) {
+      return res.status(404).json({ error: 'Conta a receber não encontrada' });
+    }
+    
+    if (contaAtual.rows[0].conciliado) {
+      return res.status(400).json({ error: 'Não é possível excluir um lançamento conciliado' });
+    }
+    
     const result = await db.pool.query(`
       UPDATE contas_receber SET
         status = 'cancelado',
@@ -365,10 +382,6 @@ router.delete('/contas-receber/:id', async (req, res) => {
       WHERE id = $2
       RETURNING *
     `, [motivo_cancelamento, id]);
-    
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Conta a receber não encontrada' });
-    }
     
     res.json({ message: 'Conta a receber cancelada com sucesso', conta: result.rows[0] });
   } catch (error) {
@@ -530,6 +543,10 @@ router.put('/contas-pagar/:id', async (req, res) => {
     }
     
     const conta = contaAtual.rows[0];
+    
+    if (conta.conciliado) {
+      return res.status(400).json({ error: 'Não é possível editar um lançamento conciliado' });
+    }
     
     if (conta.status === 'liquidado') {
       return res.status(400).json({ error: 'Não é possível editar uma conta já liquidada' });
@@ -731,6 +748,19 @@ router.delete('/contas-pagar/:id', async (req, res) => {
       return res.status(400).json({ error: 'Motivo do cancelamento é obrigatório' });
     }
     
+    const contaAtual = await db.pool.query(
+      'SELECT * FROM contas_pagar WHERE id = $1',
+      [id]
+    );
+    
+    if (contaAtual.rows.length === 0) {
+      return res.status(404).json({ error: 'Conta a pagar não encontrada' });
+    }
+    
+    if (contaAtual.rows[0].conciliado) {
+      return res.status(400).json({ error: 'Não é possível excluir um lançamento conciliado' });
+    }
+    
     const result = await db.pool.query(`
       UPDATE contas_pagar SET
         status = 'cancelado',
@@ -739,10 +769,6 @@ router.delete('/contas-pagar/:id', async (req, res) => {
       WHERE id = $2
       RETURNING *
     `, [motivo_cancelamento, id]);
-    
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Conta a pagar não encontrada' });
-    }
     
     res.json({ message: 'Conta a pagar cancelada com sucesso', conta: result.rows[0] });
   } catch (error) {

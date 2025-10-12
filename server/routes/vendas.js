@@ -53,6 +53,8 @@ router.get('/', requireAuth, async (req, res) => {
       ? 'AND ' + filtrosAdicionais.join(' AND ') 
       : '';
     
+    const whereClause = filtro || 'WHERE 1=1';
+    
     const result = await db.query(`
       SELECT v.*, p.nome as cliente_nome, vend.nome as vendedor_nome, cv.nome as canal_nome,
         (SELECT COUNT(*) FROM venda_itens WHERE venda_id = v.id) as total_itens,
@@ -61,7 +63,7 @@ router.get('/', requireAuth, async (req, res) => {
       LEFT JOIN pessoas p ON v.pagante_id = p.id
       LEFT JOIN usuarios vend ON v.vendedor_id = vend.id
       LEFT JOIN canais_venda cv ON v.canal_venda_id = cv.id
-      ${filtro} ${filtroCancelada} ${filtroAdicional}
+      ${whereClause} ${filtroCancelada} ${filtroAdicional}
       ORDER BY v.id DESC
     `, valoresFiltro);
     res.json(result.rows);

@@ -162,18 +162,6 @@ const VendaTabManager = {
   getActiveVendaId() {
     const tab = this.getActiveTab();
     return tab ? tab.vendaId : null;
-  },
-  
-  setTabData(tabId, data) {
-    const tab = this.tabs.find(t => t.id === tabId);
-    if (tab) {
-      tab.data = data;
-    }
-  },
-  
-  getTabData(tabId) {
-    const tab = this.tabs.find(t => t.id === tabId);
-    return tab ? tab.data : null;
   }
 };
 
@@ -2933,44 +2921,23 @@ window.trocarAba = function(aba) {
 };
 
 function criarResumoServicos(itens) {
-  if (!itens || itens.length === 0) {
-    return '<p style="color: #718096; margin: 0;">Nenhum serviço contratado.</p>';
-  }
+  const servicosPorTipo = {};
   
-  return itens.map((item, index) => `
-    <div style="padding: 16px; background: white; border-radius: 8px; margin-bottom: 12px; border-left: 4px solid #667eea;">
-      <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
-        <div style="flex: 1;">
-          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-            <span style="background: #667eea; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">
-              ${item.tipo_servico || 'Não especificado'}
-            </span>
-            <span style="color: #718096; font-size: 12px;">Item #${index + 1}</span>
-          </div>
-          <div style="font-weight: 600; color: #2d3748; font-size: 15px; margin-bottom: 8px;">
-            ${item.descricao || '-'}
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; font-size: 13px; color: #718096;">
-            ${item.data_inicio ? `<div>📅 Início: ${new Date(item.data_inicio + 'T00:00:00').toLocaleDateString('pt-BR')}</div>` : ''}
-            ${item.data_fim ? `<div>📅 Fim: ${new Date(item.data_fim + 'T00:00:00').toLocaleDateString('pt-BR')}</div>` : ''}
-            ${item.custo_fornecedor ? `<div>💰 Custo: R$ ${parseFloat(item.custo_fornecedor).toFixed(2)}</div>` : ''}
-            ${item.valor_venda ? `<div>💵 Venda: R$ ${parseFloat(item.valor_venda).toFixed(2)}</div>` : ''}
-          </div>
-        </div>
-        <div style="display: flex; gap: 8px; flex-shrink: 0;">
-          <button onclick="editarItemDetalhes(${item.id}, ${item.venda_id})" 
-                  class="btn btn-sm btn-secondary" 
-                  style="padding: 6px 12px; font-size: 12px;" 
-                  title="Editar item">
-            ✏️
-          </button>
-          <button onclick="excluirItemDetalhes(${item.id}, ${item.venda_id})" 
-                  class="btn btn-sm btn-danger" 
-                  style="padding: 6px 12px; font-size: 12px;" 
-                  title="Excluir item">
-            🗑️
-          </button>
-        </div>
+  itens.forEach(item => {
+    const tipo = item.tipo_servico || 'Não especificado';
+    if (!servicosPorTipo[tipo]) {
+      servicosPorTipo[tipo] = [];
+    }
+    servicosPorTipo[tipo].push(item);
+  });
+  
+  return Object.entries(servicosPorTipo).map(([tipo, items]) => `
+    <div style="margin-bottom: 12px;">
+      <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">
+        ${tipo} (${items.length} ${items.length === 1 ? 'item' : 'itens'})
+      </div>
+      <div style="font-size: 12px; color: #718096; padding-left: 12px;">
+        ${items.map(i => `• ${i.descricao}`).join('<br>')}
       </div>
     </div>
   `).join('');
@@ -3068,16 +3035,12 @@ async function renderVendaDetalhes(venda, tabId) {
     </div>
   `;
   
-  await Promise.all([
-    carregarConteudoAbaInfo(venda, tabId),
-    carregarConteudoAbaItens(venda, tabId),
-    carregarResumoLucratividade(venda, tabId)
-  ]);
-  
-  VendaTabManager.setTabData(tabId, venda);
+  await carregarConteudoAbaInfo(venda, tabId);
+  await carregarConteudoAbaItens(venda, tabId);
+  await carregarResumoLucratividade(venda, tabId);
 }
 
-window.trocarAbaVenda = async function(tabId, aba) {
+window.trocarAbaVenda = function(tabId, aba) {
   const tabs = document.querySelectorAll(`.tab-btn-${tabId}`);
   tabs.forEach(t => {
     t.classList.remove('active');
@@ -3097,22 +3060,6 @@ window.trocarAbaVenda = async function(tabId, aba) {
     const el = document.getElementById(`tab-${c}-${tabId}`);
     if (el) el.style.display = c === aba ? 'block' : 'none';
   });
-  
-  const venda = VendaTabManager.getTabData(tabId);
-  if (!venda) return;
-  
-  const container = document.getElementById(`tab-${aba}-${tabId}`);
-  if (!container || container.innerHTML.trim()) return;
-  
-  if (aba === 'lancamentos') {
-    await carregarConteudoAbaLancamentos(venda, tabId);
-  } else if (aba === 'comissoes') {
-    await carregarConteudoAbaComissoes(venda, tabId);
-  } else if (aba === 'anexos') {
-    await carregarConteudoAbaAnexos(venda, tabId);
-  } else if (aba === 'historico') {
-    await carregarConteudoAbaHistorico(venda, tabId);
-  }
 };
 
 async function carregarConteudoAbaInfo(venda, tabId) {
@@ -3185,161 +3132,6 @@ async function carregarResumoLucratividade(venda, tabId) {
         <div style="font-size: 12px; opacity: 0.9; margin-bottom: 4px;">Margem</div>
         <div style="font-size: 20px; font-weight: 700;">${margemPercentual}%</div>
       </div>
-    </div>
-  `;
-}
-
-async function carregarConteudoAbaLancamentos(venda, tabId) {
-  const container = document.getElementById(`tab-lancamentos-${tabId}`);
-  if (!container) return;
-  
-  try {
-    const [receberRes, pagarRes] = await Promise.all([
-      fetch(`${API_URL}/vendas/${venda.id}/contas-receber`),
-      fetch(`${API_URL}/vendas/${venda.id}/contas-pagar`)
-    ]);
-    
-    const receber = receberRes.ok ? await receberRes.json() : [];
-    const pagar = pagarRes.ok ? await pagarRes.json() : [];
-    
-    container.innerHTML = `
-      <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
-        <h4 style="color: #2d3748; margin-bottom: 12px;">💰 Lançamentos Financeiros</h4>
-        ${receber.length === 0 && pagar.length === 0 
-          ? '<p style="color: #718096;">Nenhum lançamento financeiro registrado.</p>' 
-          : `
-            ${receber.length > 0 ? `
-              <div style="margin-bottom: 20px;">
-                <h5 style="color: #48bb78; font-size: 14px; margin-bottom: 8px;">📥 Contas a Receber</h5>
-                ${receber.map(r => `
-                  <div style="padding: 12px; background: white; border-radius: 6px; margin-bottom: 8px; border-left: 3px solid #48bb78;">
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                      <span style="font-weight: 600;">${r.pessoa_nome || '-'}</span>
-                      <span style="color: #48bb78; font-weight: 600;">R$ ${parseFloat(r.valor || 0).toFixed(2)}</span>
-                    </div>
-                    <div style="font-size: 12px; color: #718096;">
-                      ${r.categoria_descricao || '-'} • Venc: ${r.data_vencimento ? new Date(r.data_vencimento).toLocaleDateString('pt-BR') : '-'}
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
-            ${pagar.length > 0 ? `
-              <div>
-                <h5 style="color: #f56565; font-size: 14px; margin-bottom: 8px;">📤 Contas a Pagar</h5>
-                ${pagar.map(p => `
-                  <div style="padding: 12px; background: white; border-radius: 6px; margin-bottom: 8px; border-left: 3px solid #f56565;">
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                      <span style="font-weight: 600;">${p.fornecedor_nome || '-'}</span>
-                      <span style="color: #f56565; font-weight: 600;">R$ ${parseFloat(p.valor || 0).toFixed(2)}</span>
-                    </div>
-                    <div style="font-size: 12px; color: #718096;">
-                      ${p.categoria_descricao || '-'} • Venc: ${p.data_vencimento ? new Date(p.data_vencimento).toLocaleDateString('pt-BR') : '-'}
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
-          `
-        }
-      </div>
-    `;
-  } catch (error) {
-    container.innerHTML = '<p style="color: #f56565;">Erro ao carregar lançamentos financeiros.</p>';
-  }
-}
-
-async function carregarConteudoAbaComissoes(venda, tabId) {
-  const container = document.getElementById(`tab-comissoes-${tabId}`);
-  if (!container) return;
-  
-  try {
-    const response = await fetch(`${API_URL}/vendas/${venda.id}/comissoes`);
-    const comissoes = await response.json();
-    
-    container.innerHTML = `
-      <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
-        <h4 style="color: #2d3748; margin-bottom: 12px;">💼 Comissões</h4>
-        ${comissoes.length === 0 
-          ? '<p style="color: #718096;">Nenhuma comissão cadastrada.</p>' 
-          : comissoes.map(c => `
-              <div style="padding: 12px; background: white; border-radius: 6px; margin-bottom: 8px;">
-                <div style="display: flex; justify-content: space-between; align-items: start;">
-                  <div>
-                    <div style="font-weight: 600; color: #2d3748;">${c.beneficiario_nome}</div>
-                    <div style="font-size: 12px; color: #718096; margin-top: 4px;">
-                      ${c.cargo ? c.cargo.charAt(0).toUpperCase() + c.cargo.slice(1) : '-'} • 
-                      ${c.tipo_valor === 'fixo' ? `R$ ${parseFloat(c.valor_fixo || 0).toFixed(2)}` : `${parseFloat(c.valor_percentual || 0).toFixed(2)}%`}
-                    </div>
-                  </div>
-                  <span style="background: ${c.status_pagamento === 'pago' ? '#c6f6d5' : '#fed7d7'}; color: ${c.status_pagamento === 'pago' ? '#22543d' : '#742a2a'}; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">
-                    ${c.status_pagamento === 'pago' ? 'Pago' : 'Pendente'}
-                  </span>
-                </div>
-              </div>
-            `).join('')
-        }
-      </div>
-    `;
-  } catch (error) {
-    container.innerHTML = '<p style="color: #f56565;">Erro ao carregar comissões.</p>';
-  }
-}
-
-async function carregarConteudoAbaAnexos(venda, tabId) {
-  const container = document.getElementById(`tab-anexos-${tabId}`);
-  if (!container) return;
-  
-  try {
-    const response = await fetch(`${API_URL}/vendas/${venda.id}/anexos`);
-    const anexos = await response.json();
-    
-    container.innerHTML = `
-      <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
-        <h4 style="color: #2d3748; margin-bottom: 12px;">📎 Anexos</h4>
-        ${anexos.length === 0 
-          ? '<p style="color: #718096;">Nenhum anexo adicionado.</p>' 
-          : anexos.map(a => `
-              <div style="padding: 12px; background: white; border-radius: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                  <div style="font-weight: 600; color: #2d3748;">📄 ${a.nome_arquivo}</div>
-                  <div style="font-size: 12px; color: #718096; margin-top: 4px;">
-                    ${(a.tamanho_bytes / 1024).toFixed(2)} KB • ${new Date(a.created_at).toLocaleDateString('pt-BR')}
-                    ${a.visibilidade === 'interno' ? ' • 🔒 Interno' : ' • 👤 Cliente'}
-                  </div>
-                </div>
-                <a href="${API_URL}/vendas/${venda.id}/anexos/${a.id}/download" target="_blank" style="padding: 6px 12px; background: #4299e1; color: white; border-radius: 4px; text-decoration: none; font-size: 12px;">
-                  ⬇️ Baixar
-                </a>
-              </div>
-            `).join('')
-        }
-      </div>
-    `;
-  } catch (error) {
-    container.innerHTML = '<p style="color: #f56565;">Erro ao carregar anexos.</p>';
-  }
-}
-
-async function carregarConteudoAbaHistorico(venda, tabId) {
-  const container = document.getElementById(`tab-historico-${tabId}`);
-  if (!container) return;
-  
-  container.innerHTML = `
-    <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
-      <h4 style="color: #2d3748; margin-bottom: 12px;">📋 Histórico de Status</h4>
-      ${venda.historico && venda.historico.length > 0
-        ? `<div style="border-left: 3px solid #4299e1; padding-left: 16px;">
-            ${venda.historico.map(h => `
-              <div style="margin-bottom: 16px;">
-                <div style="font-weight: 600; color: #2d3748;">${formatarStatus(h.status_novo)}</div>
-                <div style="font-size: 12px; color: #718096;">${new Date(h.created_at).toLocaleString('pt-BR')}</div>
-                ${h.observacao ? `<div style="font-size: 14px; color: #4a5568; margin-top: 4px;">${h.observacao}</div>` : ''}
-              </div>
-            `).join('')}
-          </div>`
-        : '<p style="color: #718096;">Sem histórico de status.</p>'
-      }
     </div>
   `;
 }
@@ -4260,38 +4052,6 @@ window.excluirItem = async function(itemId) {
     
     await verDetalhes(vendaAtualId);
     trocarAba('itens');
-    
-  } catch (error) {
-    mostrarAlerta('Erro ao excluir item: ' + error.message, 'error');
-  }
-};
-
-window.editarItemDetalhes = async function(itemId, vendaId) {
-  alert('Função de edição de item será implementada em breve.');
-};
-
-window.excluirItemDetalhes = async function(itemId, vendaId) {
-  if (!confirm('Tem certeza que deseja excluir este item/produto? Esta ação não pode ser desfeita.')) {
-    return;
-  }
-  
-  try {
-    const response = await fetch(`${API_URL}/vendas/itens/${itemId}`, {
-      method: 'DELETE'
-    });
-    
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Erro ao excluir item');
-    }
-    
-    mostrarAlerta('Item excluído com sucesso!', 'success');
-    
-    const activeTabId = VendaTabManager.activeTabId;
-    if (activeTabId) {
-      await VendaTabManager.loadVendaContent(activeTabId, vendaId);
-      await trocarAbaVenda(activeTabId, 'itens');
-    }
     
   } catch (error) {
     mostrarAlerta('Erro ao excluir item: ' + error.message, 'error');
@@ -5596,174 +5356,97 @@ window.editarContaBancaria = async function(id) {
   }
 };
 
-let extratoContaAtual = null;
-
 window.verExtrato = async function(contaId) {
-  extratoContaAtual = contaId;
-  showPage('extrato-bancario');
-  await carregarExtratoBancario(contaId);
-};
-
-async function carregarExtratoBancario(contaId) {
   try {
     const response = await fetch(`${API_URL}/contas-bancarias/${contaId}/extrato`);
     const data = await response.json();
     
-    document.getElementById('extrato-titulo').innerHTML = `📊 Extrato - ${data.conta.nome}`;
-    document.getElementById('extrato-subtitulo').innerHTML = data.conta.banco || 'Conta bancária';
-    
-    const variacao = parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial);
-    const variacaoCor = variacao >= 0 ? '#38a169' : '#e53e3e';
-    const variacaoBg = variacao >= 0 ? '#f0fff4' : '#fff5f5';
-    
-    document.getElementById('extrato-resumo-cards').innerHTML = `
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; padding: 20px;">
-        <div style="background: #f7fafc; padding: 20px; border-radius: 12px; border-left: 4px solid #667eea;">
-          <div style="font-size: 13px; color: #718096; margin-bottom: 6px; font-weight: 500;">Saldo Inicial</div>
-          <div style="font-size: 26px; font-weight: 700; color: #2d3748;">R$ ${parseFloat(data.saldo_inicial).toFixed(2).replace('.', ',')}</div>
-        </div>
-        <div style="background: #e6fffa; padding: 20px; border-radius: 12px; border-left: 4px solid #38b2ac;">
-          <div style="font-size: 13px; color: #38b2ac; margin-bottom: 6px; font-weight: 500;">Saldo Atual</div>
-          <div style="font-size: 26px; font-weight: 700; color: #38b2ac;">R$ ${parseFloat(data.saldo_atual).toFixed(2).replace('.', ',')}</div>
-        </div>
-        <div style="background: ${variacaoBg}; padding: 20px; border-radius: 12px; border-left: 4px solid ${variacaoCor};">
-          <div style="font-size: 13px; color: ${variacaoCor}; margin-bottom: 6px; font-weight: 500;">Variação Total</div>
-          <div style="font-size: 26px; font-weight: 700; color: ${variacaoCor};">
-            ${variacao >= 0 ? '+' : ''}R$ ${variacao.toFixed(2).replace('.', ',')}
+    const modalHtml = `
+      <div id="modal-extrato" class="modal" style="display: flex;">
+        <div class="modal-content" style="max-width: 900px;">
+          <div class="modal-header">
+            <div>
+              <h2 class="modal-title">Extrato - ${data.conta.nome}</h2>
+              <p style="color: #718096; font-size: 14px; margin-top: 4px;">${data.conta.banco || ''}</p>
+            </div>
+            <span class="close" onclick="fecharModal('modal-extrato')">&times;</span>
+          </div>
+          <div class="modal-body">
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;">
+              <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
+                <div style="font-size: 12px; color: #a0aec0; margin-bottom: 4px;">Saldo Inicial</div>
+                <div style="font-size: 20px; font-weight: 700; color: #2d3748;">R$ ${parseFloat(data.saldo_inicial).toFixed(2).replace('.', ',')}</div>
+              </div>
+              <div style="background: #e6fffa; padding: 16px; border-radius: 8px;">
+                <div style="font-size: 12px; color: #38b2ac; margin-bottom: 4px;">Saldo Atual</div>
+                <div style="font-size: 20px; font-weight: 700; color: #38b2ac;">R$ ${parseFloat(data.saldo_atual).toFixed(2).replace('.', ',')}</div>
+              </div>
+              <div style="background: ${parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial) >= 0 ? '#f0fff4' : '#fff5f5'}; padding: 16px; border-radius: 8px;">
+                <div style="font-size: 12px; color: ${parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial) >= 0 ? '#38a169' : '#e53e3e'}; margin-bottom: 4px;">Variação</div>
+                <div style="font-size: 20px; font-weight: 700; color: ${parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial) >= 0 ? '#38a169' : '#e53e3e'};">
+                  ${parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial) >= 0 ? '+' : ''}R$ ${(parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial)).toFixed(2).replace('.', ',')}
+                </div>
+              </div>
+            </div>
+            
+            <div style="max-height: 500px; overflow-y: auto;">
+              ${data.movimentacoes.length === 0 ? 
+                '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma movimentação registrada</p>' :
+                data.movimentacoes.map(mov => {
+                  if (mov.tipo === 'resumo_dia') {
+                    return `
+                      <div style="background: #edf2f7; padding: 12px 16px; margin: 16px 0 8px 0; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+                        <div style="font-weight: 600; color: #2d3748;">📅 ${new Date(mov.data).toLocaleDateString('pt-BR')}</div>
+                        <div style="display: flex; gap: 24px; font-size: 14px;">
+                          <span style="color: #38a169;">▲ R$ ${parseFloat(mov.receitas_dia).toFixed(2).replace('.', ',')}</span>
+                          <span style="color: #e53e3e;">▼ R$ ${parseFloat(mov.despesas_dia).toFixed(2).replace('.', ',')}</span>
+                          <span style="font-weight: 600;">Saldo: R$ ${parseFloat(mov.saldo_dia).toFixed(2).replace('.', ',')}</span>
+                        </div>
+                      </div>
+                    `;
+                  }
+                  
+                  const icone = mov.tipo === 'receita' ? '💰' : '💸';
+                  const cor = mov.tipo === 'receita' ? '#38a169' : '#e53e3e';
+                  
+                  return `
+                    <div style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                      <div style="flex: 1;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                          <span>${icone}</span>
+                          <span style="font-weight: 500; color: #2d3748;">${mov.descricao}</span>
+                          ${mov.venda_numero ? `<span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">${mov.venda_numero}</span>` : ''}
+                        </div>
+                        <div style="font-size: 12px; color: #a0aec0;">
+                          ${mov.dados_pagamento?.metodo ? `${mov.dados_pagamento.metodo.toUpperCase()} • ` : ''}
+                          ${new Date(mov.data_pagamento).toLocaleDateString('pt-BR')}
+                        </div>
+                      </div>
+                      <div style="text-align: right;">
+                        <div style="font-size: 18px; font-weight: 600; color: ${cor};">
+                          ${mov.tipo === 'receita' ? '+' : '-'}R$ ${parseFloat(mov.valor).toFixed(2).replace('.', ',')}
+                        </div>
+                        <div style="font-size: 12px; color: #718096;">
+                          Saldo: R$ ${parseFloat(mov.saldo_apos).toFixed(2).replace('.', ',')}
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')
+              }
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="fecharModal('modal-extrato')">Fechar</button>
           </div>
         </div>
       </div>
     `;
     
-    renderizarMovimentacoesExtrato(data.movimentacoes);
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
   } catch (error) {
-    mostrarAlerta('Erro ao carregar extrato: ' + error.message, 'error');
+    alert('Erro ao carregar extrato: ' + error.message);
   }
-}
-
-function renderizarMovimentacoesExtrato(movimentacoes) {
-  const container = document.getElementById('extrato-movimentacoes-container');
-  
-  if (movimentacoes.length === 0) {
-    container.innerHTML = '<p style="text-align: center; padding: 60px; color: #a0aec0; font-size: 16px;">Nenhuma movimentação registrada nesta conta</p>';
-    return;
-  }
-  
-  const tableHtml = `
-    <div style="overflow-x: auto;">
-      <table style="width: 100%; border-collapse: collapse;">
-        <thead>
-          <tr style="background: #f7fafc; border-bottom: 2px solid #e2e8f0;">
-            <th style="padding: 14px 16px; text-align: left; font-size: 13px; font-weight: 600; color: #4a5568; text-transform: uppercase; letter-spacing: 0.5px;">Data</th>
-            <th style="padding: 14px 16px; text-align: left; font-size: 13px; font-weight: 600; color: #4a5568; text-transform: uppercase; letter-spacing: 0.5px;">Descrição</th>
-            <th style="padding: 14px 16px; text-align: left; font-size: 13px; font-weight: 600; color: #4a5568; text-transform: uppercase; letter-spacing: 0.5px;">Reserva</th>
-            <th style="padding: 14px 16px; text-align: right; font-size: 13px; font-weight: 600; color: #4a5568; text-transform: uppercase; letter-spacing: 0.5px;">Valor</th>
-            <th style="padding: 14px 16px; text-align: right; font-size: 13px; font-weight: 600; color: #4a5568; text-transform: uppercase; letter-spacing: 0.5px;">Saldo</th>
-            <th style="padding: 14px 16px; text-align: center; font-size: 13px; font-weight: 600; color: #4a5568; text-transform: uppercase; letter-spacing: 0.5px; width: 180px;">Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${movimentacoes.map(mov => {
-            if (mov.tipo === 'resumo_dia') {
-              return `
-                <tr style="background: #edf2f7;">
-                  <td colspan="6" style="padding: 14px 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                      <div style="font-weight: 600; color: #2d3748; font-size: 15px;">📅 ${new Date(mov.data).toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
-                      <div style="display: flex; gap: 32px; font-size: 14px;">
-                        <span style="color: #38a169; font-weight: 600;">▲ R$ ${parseFloat(mov.receitas_dia).toFixed(2).replace('.', ',')}</span>
-                        <span style="color: #e53e3e; font-weight: 600;">▼ R$ ${parseFloat(mov.despesas_dia).toFixed(2).replace('.', ',')}</span>
-                        <span style="font-weight: 700; color: #2d3748;">Saldo: R$ ${parseFloat(mov.saldo_dia).toFixed(2).replace('.', ',')}</span>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              `;
-            }
-            
-            const icone = mov.tipo === 'receita' ? '💰' : '💸';
-            const cor = mov.tipo === 'receita' ? '#38a169' : '#e53e3e';
-            const sinal = mov.tipo === 'receita' ? '+' : '-';
-            
-            return `
-              <tr style="border-bottom: 1px solid #e2e8f0; transition: background 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='white'">
-                <td style="padding: 16px; white-space: nowrap;">
-                  <div style="font-weight: 500; color: #2d3748; font-size: 14px;">${new Date(mov.data_pagamento).toLocaleDateString('pt-BR')}</div>
-                  <div style="font-size: 12px; color: #a0aec0;">${mov.dados_pagamento?.metodo ? mov.dados_pagamento.metodo.toUpperCase() : ''}</div>
-                </td>
-                <td style="padding: 16px;">
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 20px;">${icone}</span>
-                    <span style="font-weight: 500; color: #2d3748; font-size: 14px;">${mov.descricao}</span>
-                  </div>
-                </td>
-                <td style="padding: 16px;">
-                  ${mov.venda_numero ? `
-                    <span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 4px 10px; border-radius: 14px; font-size: 12px; font-weight: 600; display: inline-block;">
-                      ${mov.venda_numero}
-                    </span>
-                  ` : '<span style="color: #cbd5e0;">—</span>'}
-                </td>
-                <td style="padding: 16px; text-align: right;">
-                  <div style="font-size: 17px; font-weight: 700; color: ${cor};">
-                    ${sinal}R$ ${parseFloat(mov.valor).toFixed(2).replace('.', ',')}
-                  </div>
-                </td>
-                <td style="padding: 16px; text-align: right;">
-                  <div style="font-size: 15px; font-weight: 600; color: #4a5568;">
-                    R$ ${parseFloat(mov.saldo_apos).toFixed(2).replace('.', ',')}
-                  </div>
-                </td>
-                <td style="padding: 16px; text-align: center;">
-                  <div style="display: flex; gap: 8px; justify-content: center;">
-                    ${mov.lancamento_id ? `
-                      <button onclick="editarLancamentoExtrato('${mov.tipo}', ${mov.lancamento_id})" 
-                              style="padding: 6px 12px; background: #4299e1; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 4px; transition: all 0.2s;"
-                              onmouseover="this.style.background='#3182ce'" 
-                              onmouseout="this.style.background='#4299e1'">
-                        📝 Editar
-                      </button>
-                    ` : ''}
-                    ${mov.venda_id ? `
-                      <button onclick="verReservaExtrato(${mov.venda_id})" 
-                              style="padding: 6px 12px; background: #805ad5; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 4px; transition: all 0.2s;"
-                              onmouseover="this.style.background='#6b46c1'" 
-                              onmouseout="this.style.background='#805ad5'">
-                        🔗 Ver Reserva
-                      </button>
-                    ` : ''}
-                  </div>
-                </td>
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
-    </div>
-  `;
-  
-  container.innerHTML = tableHtml;
-}
-
-window.voltarParaContasBancarias = function() {
-  extratoContaAtual = null;
-  showPage('contas-bancarias');
-};
-
-window.novoLancamentoExtrato = function() {
-  alert('Funcionalidade de novo lançamento será implementada');
-};
-
-window.editarLancamentoExtrato = async function(tipo, lancamentoId) {
-  if (tipo === 'receita') {
-    await editarLancamento(lancamentoId);
-  } else {
-    await editarLancamentoPagar(lancamentoId);
-  }
-};
-
-window.verReservaExtrato = function(vendaId) {
-  verDetalhes(vendaId);
 };
 
 async function carregarCategorias() {
@@ -6246,18 +5929,18 @@ async function carregarContasReceber() {
     
     container.innerHTML = `
       <div style="overflow-x: auto;">
-        <table class="data-table" style="font-size: 13px;">
+        <table class="data-table">
           <thead>
-            <tr style="font-size: 14px;">
-              <th style="width: 15%; padding: 6px 10px;">Cliente</th>
-              <th style="width: 8%; padding: 6px 10px;">Reserva</th>
-              <th style="width: 18%; padding: 6px 10px;">Categoria</th>
-              <th style="width: 10%; padding: 6px 10px;">Vencimento</th>
-              <th style="width: 11%; padding: 6px 10px;">Valor Total</th>
-              <th style="width: 10%; padding: 6px 10px;">Recebido</th>
-              <th style="width: 9%; padding: 6px 10px;">Saldo</th>
-              <th style="width: 9%; padding: 6px 10px;">Status</th>
-              <th style="width: 10%; padding: 6px 10px; text-align: center;">Ações</th>
+            <tr>
+              <th style="min-width: 150px;">Cliente</th>
+              <th style="min-width: 100px;">Reserva</th>
+              <th style="min-width: 180px;">Categoria</th>
+              <th style="min-width: 110px;">Vencimento</th>
+              <th style="min-width: 110px;">Valor Total</th>
+              <th style="min-width: 110px;">Recebido</th>
+              <th style="min-width: 100px;">Saldo</th>
+              <th style="min-width: 100px;">Status</th>
+              <th style="min-width: 200px; text-align: center;">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -6268,35 +5951,29 @@ async function carregarContasReceber() {
                                   conta.status === 'cancelado' ? 'badge-error' : 'badge-info';
               const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
               
-              const clienteNome = conta.pessoa_nome || '-';
-              const clienteTruncado = clienteNome.length > 20 ? clienteNome.substring(0, 20) + '...' : clienteNome;
-              
-              const categoriaCompleta = (conta.categoria_codigo ? conta.categoria_codigo + ' - ' : '') + (conta.categoria_descricao || '-');
-              const categoriaTruncada = categoriaCompleta.length > 30 ? categoriaCompleta.substring(0, 30) + '...' : categoriaCompleta;
-              
               return `
                 <tr>
-                  <td style="padding: 6px 10px;" title="${clienteNome}"><strong>${clienteTruncado}</strong></td>
-                  <td style="padding: 6px 10px;">${conta.venda_codigo || '-'}</td>
-                  <td style="padding: 6px 10px; font-size: 12px;" title="${categoriaCompleta}">${categoriaTruncada}</td>
-                  <td style="padding: 6px 10px;">${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
-                  <td style="padding: 6px 10px;"><strong style="color: #2563eb;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
-                  <td style="padding: 6px 10px; color: #059669;">R$ ${valorRecebido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                  <td style="padding: 6px 10px; color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                  <td style="padding: 6px 10px;"><span class="badge ${statusClass}" style="font-size: 11px; padding: 3px 8px;">${statusText}</span></td>
-                  <td style="text-align: center; padding: 6px 10px;">
-                    <div style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap;">
+                  <td><strong>${conta.pessoa_nome || '-'}</strong></td>
+                  <td>${conta.venda_codigo || '-'}</td>
+                  <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
+                  <td>${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+                  <td><strong style="color: #2563eb;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
+                  <td style="color: #059669;">R$ ${valorRecebido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td style="color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td><span class="badge ${statusClass}">${statusText}</span></td>
+                  <td style="text-align: center;">
+                    <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
                       ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
-                        `<button class="btn btn-sm btn-success" onclick="mostrarFormRecebimento(${conta.id})" style="font-size: 12px; padding: 4px 8px; font-weight: 600;">Receber</button>` : ''
+                        `<button class="btn btn-sm btn-success" onclick="mostrarFormRecebimento(${conta.id})" style="min-width: 80px;">Receber</button>` : ''
                       }
                       ${conta.status === 'liquidado' ? 
-                        `<button class="btn btn-sm" onclick="reverterRecebimento(${conta.id})" style="background: #f59e0b; color: white; font-size: 12px; padding: 4px 8px; font-weight: 600;">Reverter</button>` : ''
+                        `<button class="btn btn-sm" onclick="reverterRecebimento(${conta.id})" style="background: #f59e0b; color: white; min-width: 80px;">Reverter</button>` : ''
                       }
                       ${conta.status === 'pendente' || conta.status === 'parcial' ? 
-                        `<button class="btn btn-sm btn-secondary" onclick="editarContaReceber(${conta.id})" style="font-size: 12px; padding: 4px 8px; font-weight: 600;">Editar</button>` : ''
+                        `<button class="btn btn-sm btn-secondary" onclick="editarContaReceber(${conta.id})" style="min-width: 70px;">Editar</button>` : ''
                       }
                       ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
-                        `<button class="btn btn-sm btn-danger" onclick="cancelarContaReceber(${conta.id})" style="font-size: 12px; padding: 4px 8px; font-weight: 600;">Cancelar</button>` : ''
+                        `<button class="btn btn-sm btn-danger" onclick="cancelarContaReceber(${conta.id})" style="min-width: 80px;">Cancelar</button>` : ''
                       }
                     </div>
                   </td>
@@ -6347,18 +6024,18 @@ async function carregarContasPagar() {
     
     container.innerHTML = `
       <div style="overflow-x: auto;">
-        <table class="data-table" style="font-size: 13px;">
+        <table class="data-table">
           <thead>
-            <tr style="font-size: 14px;">
-              <th style="width: 15%; padding: 6px 10px;">Fornecedor</th>
-              <th style="width: 8%; padding: 6px 10px;">Reserva</th>
-              <th style="width: 18%; padding: 6px 10px;">Categoria</th>
-              <th style="width: 10%; padding: 6px 10px;">Vencimento</th>
-              <th style="width: 11%; padding: 6px 10px;">Valor Total</th>
-              <th style="width: 10%; padding: 6px 10px;">Pago</th>
-              <th style="width: 9%; padding: 6px 10px;">Saldo</th>
-              <th style="width: 9%; padding: 6px 10px;">Status</th>
-              <th style="width: 10%; padding: 6px 10px; text-align: center;">Ações</th>
+            <tr>
+              <th style="min-width: 150px;">Fornecedor</th>
+              <th style="min-width: 100px;">Reserva</th>
+              <th style="min-width: 180px;">Categoria</th>
+              <th style="min-width: 110px;">Vencimento</th>
+              <th style="min-width: 110px;">Valor Total</th>
+              <th style="min-width: 110px;">Pago</th>
+              <th style="min-width: 100px;">Saldo</th>
+              <th style="min-width: 100px;">Status</th>
+              <th style="min-width: 200px; text-align: center;">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -6369,35 +6046,29 @@ async function carregarContasPagar() {
                                   conta.status === 'cancelado' ? 'badge-error' : 'badge-info';
               const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
               
-              const fornecedorNome = conta.fornecedor_nome || '-';
-              const fornecedorTruncado = fornecedorNome.length > 20 ? fornecedorNome.substring(0, 20) + '...' : fornecedorNome;
-              
-              const categoriaCompleta = (conta.categoria_codigo ? conta.categoria_codigo + ' - ' : '') + (conta.categoria_descricao || '-');
-              const categoriaTruncada = categoriaCompleta.length > 30 ? categoriaCompleta.substring(0, 30) + '...' : categoriaCompleta;
-              
               return `
                 <tr>
-                  <td style="padding: 6px 10px;" title="${fornecedorNome}"><strong>${fornecedorTruncado}</strong></td>
-                  <td style="padding: 6px 10px;">${conta.venda_codigo || '-'}</td>
-                  <td style="padding: 6px 10px; font-size: 12px;" title="${categoriaCompleta}">${categoriaTruncada}</td>
-                  <td style="padding: 6px 10px;">${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
-                  <td style="padding: 6px 10px;"><strong style="color: #dc2626;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
-                  <td style="padding: 6px 10px; color: #059669;">R$ ${valorPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                  <td style="padding: 6px 10px; color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                  <td style="padding: 6px 10px;"><span class="badge ${statusClass}" style="font-size: 11px; padding: 3px 8px;">${statusText}</span></td>
-                  <td style="text-align: center; padding: 6px 10px;">
-                    <div style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap;">
+                  <td><strong>${conta.fornecedor_nome || '-'}</strong></td>
+                  <td>${conta.venda_codigo || '-'}</td>
+                  <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
+                  <td>${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+                  <td><strong style="color: #dc2626;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
+                  <td style="color: #059669;">R$ ${valorPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td style="color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td><span class="badge ${statusClass}">${statusText}</span></td>
+                  <td style="text-align: center;">
+                    <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
                       ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
-                        `<button class="btn btn-sm btn-success" onclick="mostrarFormPagamento(${conta.id})" style="font-size: 12px; padding: 4px 8px; font-weight: 600;">Pagar</button>` : ''
+                        `<button class="btn btn-sm btn-success" onclick="mostrarFormPagamento(${conta.id})" style="min-width: 80px;">Pagar</button>` : ''
                       }
                       ${conta.status === 'liquidado' ? 
-                        `<button class="btn btn-sm" onclick="reverterPagamento(${conta.id})" style="background: #f59e0b; color: white; font-size: 12px; padding: 4px 8px; font-weight: 600;">Reverter</button>` : ''
+                        `<button class="btn btn-sm" onclick="reverterPagamento(${conta.id})" style="background: #f59e0b; color: white; min-width: 80px;">Reverter</button>` : ''
                       }
                       ${conta.status === 'pendente' || conta.status === 'parcial' ? 
-                        `<button class="btn btn-sm btn-secondary" onclick="editarContaPagar(${conta.id})" style="font-size: 12px; padding: 4px 8px; font-weight: 600;">Editar</button>` : ''
+                        `<button class="btn btn-sm btn-secondary" onclick="editarContaPagar(${conta.id})" style="min-width: 70px;">Editar</button>` : ''
                       }
                       ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
-                        `<button class="btn btn-sm btn-danger" onclick="cancelarContaPagar(${conta.id})" style="font-size: 12px; padding: 4px 8px; font-weight: 600;">Cancelar</button>` : ''
+                        `<button class="btn btn-sm btn-danger" onclick="cancelarContaPagar(${conta.id})" style="min-width: 80px;">Cancelar</button>` : ''
                       }
                     </div>
                   </td>

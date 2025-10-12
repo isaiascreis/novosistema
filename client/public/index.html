@@ -981,37 +981,6 @@
     .main-content {
       margin-top: 48px;
     }
-
-    /* Estilos compactos para tabelas de Contas a Receber/Pagar */
-    #contas-receber-list table,
-    #contas-pagar-list table {
-      font-size: 13px !important;
-    }
-
-    #contas-receber-list th,
-    #contas-pagar-list th {
-      padding: 6px 10px !important;
-      font-size: 14px !important;
-    }
-
-    #contas-receber-list td,
-    #contas-pagar-list td {
-      padding: 6px 10px !important;
-      font-size: 13px !important;
-    }
-
-    #contas-receber-list .btn,
-    #contas-pagar-list .btn {
-      font-size: 12px !important;
-      padding: 4px 8px !important;
-      font-weight: 600 !important;
-    }
-
-    #contas-receber-list .badge,
-    #contas-pagar-list .badge {
-      font-size: 11px !important;
-      padding: 3px 8px !important;
-    }
   </style>
 </head>
 <body>
@@ -1601,34 +1570,6 @@
             <button class="btn btn-primary btn-sm" onclick="mostrarFormContaBancaria()">+ Nova Conta</button>
           </div>
           <div id="contas-bancarias-list" class="loading">Carregando contas...</div>
-        </div>
-      </div>
-
-      <div id="extrato-bancario-page" class="page-hidden">
-        <div class="header" style="display: flex; justify-content: space-between; align-items: flex-start;">
-          <div>
-            <h1 id="extrato-titulo">📊 Extrato Bancário</h1>
-            <p id="extrato-subtitulo">Visualize todas as movimentações da conta</p>
-          </div>
-          <button class="btn btn-secondary btn-sm" onclick="voltarParaContasBancarias()" style="display: flex; align-items: center; gap: 6px;">
-            ← Voltar
-          </button>
-        </div>
-
-        <div id="extrato-resumo-cards" class="content-card" style="margin-bottom: 20px;">
-          <!-- Cards de resumo serão inseridos aqui -->
-        </div>
-
-        <div class="content-card">
-          <div class="card-header" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px;">
-            <h2 class="card-title">Movimentações</h2>
-            <button class="btn btn-primary btn-sm" onclick="novoLancamentoExtrato()" style="display: flex; align-items: center; gap: 6px;">
-              + Novo Lançamento
-            </button>
-          </div>
-          <div id="extrato-movimentacoes-container">
-            <div class="loading">Carregando extrato...</div>
-          </div>
         </div>
       </div>
 
@@ -2674,6 +2615,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-  <script src="/app.js?v=10"></script>
+  <script src="/app.js?v=4"></script>
 </body>
 </html>

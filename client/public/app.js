@@ -133,7 +133,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'plano-contas', 'dre', 'contas-receber-pagar', 'canais-venda', 'moedas', 'clausulas', 'configuracoes-empresa'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'canais-venda', 'moedas', 'clausulas', 'configuracoes-empresa'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -184,6 +184,37 @@ window.showPage = function(pageName) {
     carregarDadosFormulario();
     itensVenda = [];
     renderizarItensResumo();
+  } else if (pageName === 'extrato-bancario') {
+    carregarContasParaExtrato();
+    if (extratoContaAtual) {
+      carregarExtrato(extratoContaAtual);
+    }
+  }
+}
+
+async function carregarContasParaExtrato() {
+  try {
+    const response = await fetch(`${API_URL}/contas-bancarias`);
+    const contas = await response.json();
+    
+    const select = document.getElementById('extrato-select-conta');
+    select.innerHTML = '<option value="">Selecione uma conta...</option>' + 
+      contas.map(c => `<option value="${c.id}" ${extratoContaAtual == c.id ? 'selected' : ''}>${c.nome}${c.banco ? ' - ' + c.banco : ''}</option>`).join('');
+  } catch (error) {
+    console.error('Erro ao carregar contas:', error);
+  }
+}
+
+window.selecionarContaExtrato = function() {
+  const select = document.getElementById('extrato-select-conta');
+  const contaId = select.value;
+  
+  if (contaId) {
+    extratoContaAtual = parseInt(contaId);
+    carregarExtrato(contaId);
+  } else {
+    extratoContaAtual = null;
+    document.getElementById('extrato-movimentacoes').innerHTML = '<div style="text-align: center; padding: 40px; color: #a0aec0;">Selecione uma conta para visualizar o extrato</div>';
   }
 }
 
@@ -5037,114 +5068,112 @@ window.editarContaBancaria = async function(id) {
   }
 };
 
+let extratoContaAtual = null;
+
 window.verExtrato = async function(contaId) {
+  extratoContaAtual = contaId;
+  showPage('extrato-bancario');
+  carregarExtrato(contaId);
+};
+
+async function carregarExtrato(contaId) {
+  if (!contaId) return;
+  
   try {
     const response = await fetch(`${API_URL}/contas-bancarias/${contaId}/extrato`);
     const data = await response.json();
     
-    const modalHtml = `
-      <div id="modal-extrato" class="modal" style="display: flex;" data-conta-id="${contaId}">
-        <div class="modal-content" style="max-width: 900px;">
-          <div class="modal-header">
-            <div>
-              <h2 class="modal-title">Extrato - ${data.conta.nome}</h2>
-              <p style="color: #718096; font-size: 14px; margin-top: 4px;">${data.conta.banco || ''}</p>
-            </div>
-            <span class="close" onclick="fecharModal('modal-extrato')">&times;</span>
-          </div>
-          <div class="modal-body">
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;">
-              <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
-                <div style="font-size: 12px; color: #a0aec0; margin-bottom: 4px;">Saldo Inicial</div>
-                <div style="font-size: 20px; font-weight: 700; color: #2d3748;">R$ ${parseFloat(data.saldo_inicial).toFixed(2).replace('.', ',')}</div>
-              </div>
-              <div style="background: #e6fffa; padding: 16px; border-radius: 8px;">
-                <div style="font-size: 12px; color: #38b2ac; margin-bottom: 4px;">Saldo Atual</div>
-                <div style="font-size: 20px; font-weight: 700; color: #38b2ac;">R$ ${parseFloat(data.saldo_atual).toFixed(2).replace('.', ',')}</div>
-              </div>
-              <div style="background: ${parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial) >= 0 ? '#f0fff4' : '#fff5f5'}; padding: 16px; border-radius: 8px;">
-                <div style="font-size: 12px; color: ${parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial) >= 0 ? '#38a169' : '#e53e3e'}; margin-bottom: 4px;">Variação</div>
-                <div style="font-size: 20px; font-weight: 700; color: ${parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial) >= 0 ? '#38a169' : '#e53e3e'};">
-                  ${parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial) >= 0 ? '+' : ''}R$ ${(parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial)).toFixed(2).replace('.', ',')}
-                </div>
-              </div>
-            </div>
-            
-            <div style="max-height: 500px; overflow-y: auto;">
-              ${data.movimentacoes.length === 0 ? 
-                '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma movimentação registrada</p>' :
-                data.movimentacoes.map(mov => {
-                  if (mov.tipo === 'resumo_dia') {
-                    return `
-                      <div style="background: #edf2f7; padding: 12px 16px; margin: 16px 0 8px 0; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
-                        <div style="font-weight: 600; color: #2d3748;">📅 ${new Date(mov.data).toLocaleDateString('pt-BR')}</div>
-                        <div style="display: flex; gap: 24px; font-size: 14px;">
-                          <span style="color: #38a169;">▲ R$ ${parseFloat(mov.receitas_dia).toFixed(2).replace('.', ',')}</span>
-                          <span style="color: #e53e3e;">▼ R$ ${parseFloat(mov.despesas_dia).toFixed(2).replace('.', ',')}</span>
-                          <span style="font-weight: 600;">Saldo: R$ ${parseFloat(mov.saldo_dia).toFixed(2).replace('.', ',')}</span>
-                        </div>
-                      </div>
-                    `;
-                  }
-                  
-                  const icone = mov.tipo === 'receita' ? '💰' : '💸';
-                  const cor = mov.tipo === 'receita' ? '#38a169' : '#e53e3e';
-                  const conciliadoBadge = mov.conciliado ? '<span style="background: #48bb78; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; margin-left: 8px;">✓ Conciliado</span>' : '';
-                  
-                  return `
-                    <div style="padding: 14px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 16px;">
-                      <div style="flex: 1;">
-                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                          <span>${icone}</span>
-                          <span style="font-weight: 500; color: #2d3748; font-size: 14px;">${mov.descricao}</span>
-                          ${mov.venda_numero ? `<span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">${mov.venda_numero}</span>` : ''}
-                          ${conciliadoBadge}
-                        </div>
-                        <div style="font-size: 12px; color: #a0aec0;">
-                          ${mov.dados_pagamento?.metodo ? `${mov.dados_pagamento.metodo.toUpperCase()} • ` : ''}
-                          ${new Date(mov.data_pagamento).toLocaleDateString('pt-BR')}
-                        </div>
-                      </div>
-                      <div style="text-align: right;">
-                        <div style="font-size: 16px; font-weight: 600; color: ${cor};">
-                          ${mov.tipo === 'receita' ? '+' : '-'}R$ ${parseFloat(mov.valor).toFixed(2).replace('.', ',')}
-                        </div>
-                        <div style="font-size: 12px; color: #718096;">
-                          Saldo: R$ ${parseFloat(mov.saldo_apos).toFixed(2).replace('.', ',')}
-                        </div>
-                      </div>
-                      <div style="display: flex; gap: 8px; flex-shrink: 0;">
-                        ${mov.venda_id ? `<button onclick="verReserva(${mov.venda_id})" class="btn-icon" title="Ver Reserva" style="background: #667eea; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">🔍</button>` : ''}
-                        ${!mov.conciliado ? `
-                          <button onclick="editarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Editar" style="background: #4299e1; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">✏️</button>
-                          <button onclick="excluirLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Excluir" style="background: #f56565; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">🗑️</button>
-                          <button onclick="conciliarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Conciliar" style="background: #48bb78; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">✓</button>
-                        ` : `
-                          <button onclick="desconciliarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Desconciliar" style="background: #ed8936; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">↩️</button>
-                        `}
-                      </div>
-                    </div>
-                  `;
-                }).join('')
-              }
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button class="btn btn-secondary" onclick="fecharModal('modal-extrato')">Fechar</button>
-          </div>
-        </div>
-      </div>
-    `;
+    document.getElementById('extrato-titulo').textContent = `📄 Extrato - ${data.conta.nome}`;
+    document.getElementById('extrato-subtitulo').textContent = data.conta.banco || 'Visualize todas as movimentações';
     
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    document.getElementById('extrato-saldo-inicial').textContent = `R$ ${parseFloat(data.saldo_inicial).toFixed(2).replace('.', ',')}`;
+    document.getElementById('extrato-saldo-atual').textContent = `R$ ${parseFloat(data.saldo_atual).toFixed(2).replace('.', ',')}`;
+    
+    const variacao = parseFloat(data.saldo_atual) - parseFloat(data.saldo_inicial);
+    const variacaoCard = document.getElementById('extrato-variacao-card');
+    const variacaoLabel = document.getElementById('extrato-variacao-label');
+    const variacaoValor = document.getElementById('extrato-variacao-valor');
+    
+    if (variacao >= 0) {
+      variacaoCard.style.background = '#f0fff4';
+      variacaoCard.style.borderColor = '#9ae6b4';
+      variacaoLabel.style.color = '#38a169';
+      variacaoValor.style.color = '#38a169';
+      variacaoValor.textContent = `+R$ ${variacao.toFixed(2).replace('.', ',')}`;
+    } else {
+      variacaoCard.style.background = '#fff5f5';
+      variacaoCard.style.borderColor = '#fc8181';
+      variacaoLabel.style.color = '#e53e3e';
+      variacaoValor.style.color = '#e53e3e';
+      variacaoValor.textContent = `R$ ${variacao.toFixed(2).replace('.', ',')}`;
+    }
+    
+    const movimentacoesDiv = document.getElementById('extrato-movimentacoes');
+    
+    if (data.movimentacoes.length === 0) {
+      movimentacoesDiv.innerHTML = '<div style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma movimentação registrada</div>';
+    } else {
+      movimentacoesDiv.innerHTML = data.movimentacoes.map(mov => {
+        if (mov.tipo === 'resumo_dia') {
+          return `
+            <div style="background: #edf2f7; padding: 12px 16px; margin: 16px 0 8px 0; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-weight: 600; color: #2d3748;">📅 ${new Date(mov.data).toLocaleDateString('pt-BR')}</div>
+              <div style="display: flex; gap: 24px; font-size: 14px;">
+                <span style="color: #38a169;">▲ R$ ${parseFloat(mov.receitas_dia).toFixed(2).replace('.', ',')}</span>
+                <span style="color: #e53e3e;">▼ R$ ${parseFloat(mov.despesas_dia).toFixed(2).replace('.', ',')}</span>
+                <span style="font-weight: 600;">Saldo: R$ ${parseFloat(mov.saldo_dia).toFixed(2).replace('.', ',')}</span>
+              </div>
+            </div>
+          `;
+        }
+        
+        const icone = mov.tipo === 'receita' ? '💰' : '💸';
+        const cor = mov.tipo === 'receita' ? '#38a169' : '#e53e3e';
+        const conciliadoBadge = mov.conciliado ? '<span style="background: #48bb78; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; margin-left: 8px;">✓ Conciliado</span>' : '';
+        
+        return `
+          <div style="padding: 14px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 16px;">
+            <div style="flex: 1;">
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                <span>${icone}</span>
+                <span style="font-weight: 500; color: #2d3748; font-size: 14px;">${mov.descricao}</span>
+                ${mov.venda_numero ? `<span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">${mov.venda_numero}</span>` : ''}
+                ${conciliadoBadge}
+              </div>
+              <div style="font-size: 12px; color: #a0aec0;">
+                ${mov.dados_pagamento?.metodo ? `${mov.dados_pagamento.metodo.toUpperCase()} • ` : ''}
+                ${new Date(mov.data_pagamento).toLocaleDateString('pt-BR')}
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 16px; font-weight: 600; color: ${cor};">
+                ${mov.tipo === 'receita' ? '+' : '-'}R$ ${parseFloat(mov.valor).toFixed(2).replace('.', ',')}
+              </div>
+              <div style="font-size: 12px; color: #718096;">
+                Saldo: R$ ${parseFloat(mov.saldo_apos).toFixed(2).replace('.', ',')}
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-shrink: 0;">
+              ${mov.venda_id ? `<button onclick="verReserva(${mov.venda_id})" class="btn-icon" title="Ver Reserva" style="background: #667eea; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">🔍</button>` : ''}
+              ${!mov.conciliado ? `
+                <button onclick="editarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Editar" style="background: #4299e1; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">✏️</button>
+                <button onclick="excluirLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Excluir" style="background: #f56565; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">🗑️</button>
+                <button onclick="conciliarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Conciliar" style="background: #48bb78; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">✓</button>
+              ` : `
+                <button onclick="desconciliarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Desconciliar" style="background: #ed8936; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">↩️</button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
   } catch (error) {
     alert('Erro ao carregar extrato: ' + error.message);
   }
-};
+}
 
 window.verReserva = async function(vendaId) {
-  fecharModal('modal-extrato');
-  mostrarAba('vendas');
+  showPage('vendas');
   await carregarVendas();
   setTimeout(() => {
     visualizarVenda(vendaId);
@@ -5168,10 +5197,8 @@ window.conciliarLancamento = async function(tipo, id) {
       throw new Error(error.error || 'Erro ao conciliar lançamento');
     }
     
-    const contaId = document.querySelector('#modal-extrato')?.dataset?.contaId;
-    if (contaId) {
-      fecharModal('modal-extrato');
-      verExtrato(contaId);
+    if (extratoContaAtual) {
+      carregarExtrato(extratoContaAtual);
     }
   } catch (error) {
     alert('Erro ao conciliar: ' + error.message);
@@ -5195,10 +5222,8 @@ window.desconciliarLancamento = async function(tipo, id) {
       throw new Error(error.error || 'Erro ao desconciliar lançamento');
     }
     
-    const contaId = document.querySelector('#modal-extrato')?.dataset?.contaId;
-    if (contaId) {
-      fecharModal('modal-extrato');
-      verExtrato(contaId);
+    if (extratoContaAtual) {
+      carregarExtrato(extratoContaAtual);
     }
   } catch (error) {
     alert('Erro ao desconciliar: ' + error.message);
@@ -5211,8 +5236,7 @@ window.editarLancamento = async function(tipo, id) {
       const response = await fetch(`${API_URL}/contas-receber/${id}`);
       const conta = await response.json();
       
-      fecharModal('modal-extrato');
-      mostrarAba('financeiro');
+      showPage('contas-receber-pagar');
       setTimeout(() => {
         editarContaReceber(id);
       }, 300);
@@ -5220,8 +5244,7 @@ window.editarLancamento = async function(tipo, id) {
       const response = await fetch(`${API_URL}/contas-pagar/${id}`);
       const conta = await response.json();
       
-      fecharModal('modal-extrato');
-      mostrarAba('financeiro');
+      showPage('contas-receber-pagar');
       setTimeout(() => {
         editarContaPagar(id);
       }, 300);
@@ -5250,10 +5273,8 @@ window.excluirLancamento = async function(tipo, id) {
       throw new Error(error.error || 'Erro ao excluir lançamento');
     }
     
-    const contaId = document.querySelector('#modal-extrato')?.dataset?.contaId;
-    if (contaId) {
-      fecharModal('modal-extrato');
-      verExtrato(contaId);
+    if (extratoContaAtual) {
+      carregarExtrato(extratoContaAtual);
     }
   } catch (error) {
     alert('Erro ao excluir: ' + error.message);

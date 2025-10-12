@@ -1568,6 +1568,48 @@
         </div>
       </div>
 
+      <div id="extrato-bancario-page" class="page-hidden">
+        <div class="header">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h1 id="extrato-titulo">📄 Extrato Bancário</h1>
+              <p id="extrato-subtitulo">Visualize todas as movimentações</p>
+            </div>
+            <button class="btn btn-secondary" onclick="showPage('contas-bancarias')">← Voltar para Contas</button>
+          </div>
+        </div>
+
+        <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <label style="font-weight: 600; color: #2d3748;">Selecionar Conta:</label>
+            <select id="extrato-select-conta" onchange="selecionarContaExtrato()" class="form-control" style="max-width: 400px;">
+              <option value="">Carregando contas...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="content-card">
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;">
+            <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
+              <div style="font-size: 13px; color: #a0aec0; margin-bottom: 6px; font-weight: 500;">Saldo Inicial</div>
+              <div id="extrato-saldo-inicial" style="font-size: 24px; font-weight: 700; color: #2d3748;">R$ 0,00</div>
+            </div>
+            <div style="background: #e6fffa; padding: 20px; border-radius: 8px; border: 1px solid #81e6d9;">
+              <div style="font-size: 13px; color: #38b2ac; margin-bottom: 6px; font-weight: 500;">Saldo Atual</div>
+              <div id="extrato-saldo-atual" style="font-size: 24px; font-weight: 700; color: #38b2ac;">R$ 0,00</div>
+            </div>
+            <div id="extrato-variacao-card" style="padding: 20px; border-radius: 8px; border: 1px solid #9ae6b4;">
+              <div id="extrato-variacao-label" style="font-size: 13px; margin-bottom: 6px; font-weight: 500;">Variação</div>
+              <div id="extrato-variacao-valor" style="font-size: 24px; font-weight: 700;">+R$ 0,00</div>
+            </div>
+          </div>
+
+          <div id="extrato-movimentacoes" style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; max-height: calc(100vh - 400px); overflow-y: auto;">
+            <div style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma movimentação registrada</div>
+          </div>
+        </div>
+      </div>
+
       <div id="plano-contas-page" class="page-hidden">
         <div class="header">
           <h1>📊 Plano de Contas / DRE</h1>
@@ -2610,6 +2652,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-  <script src="/app.js?v=4"></script>
+  <script src="/app.js?v=8"></script>
 </body>
 </html>

@@ -5043,7 +5043,7 @@ window.verExtrato = async function(contaId) {
     const data = await response.json();
     
     const modalHtml = `
-      <div id="modal-extrato" class="modal" style="display: flex;">
+      <div id="modal-extrato" class="modal" style="display: flex;" data-conta-id="${contaId}">
         <div class="modal-content" style="max-width: 900px;">
           <div class="modal-header">
             <div>
@@ -5089,14 +5089,16 @@ window.verExtrato = async function(contaId) {
                   
                   const icone = mov.tipo === 'receita' ? '💰' : '💸';
                   const cor = mov.tipo === 'receita' ? '#38a169' : '#e53e3e';
+                  const conciliadoBadge = mov.conciliado ? '<span style="background: #48bb78; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; margin-left: 8px;">✓ Conciliado</span>' : '';
                   
                   return `
-                    <div style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                    <div style="padding: 14px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 16px;">
                       <div style="flex: 1;">
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
                           <span>${icone}</span>
-                          <span style="font-weight: 500; color: #2d3748;">${mov.descricao}</span>
+                          <span style="font-weight: 500; color: #2d3748; font-size: 14px;">${mov.descricao}</span>
                           ${mov.venda_numero ? `<span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">${mov.venda_numero}</span>` : ''}
+                          ${conciliadoBadge}
                         </div>
                         <div style="font-size: 12px; color: #a0aec0;">
                           ${mov.dados_pagamento?.metodo ? `${mov.dados_pagamento.metodo.toUpperCase()} • ` : ''}
@@ -5104,12 +5106,22 @@ window.verExtrato = async function(contaId) {
                         </div>
                       </div>
                       <div style="text-align: right;">
-                        <div style="font-size: 18px; font-weight: 600; color: ${cor};">
+                        <div style="font-size: 16px; font-weight: 600; color: ${cor};">
                           ${mov.tipo === 'receita' ? '+' : '-'}R$ ${parseFloat(mov.valor).toFixed(2).replace('.', ',')}
                         </div>
                         <div style="font-size: 12px; color: #718096;">
                           Saldo: R$ ${parseFloat(mov.saldo_apos).toFixed(2).replace('.', ',')}
                         </div>
+                      </div>
+                      <div style="display: flex; gap: 8px; flex-shrink: 0;">
+                        ${mov.venda_id ? `<button onclick="verReserva(${mov.venda_id})" class="btn-icon" title="Ver Reserva" style="background: #667eea; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">🔍</button>` : ''}
+                        ${!mov.conciliado ? `
+                          <button onclick="editarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Editar" style="background: #4299e1; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">✏️</button>
+                          <button onclick="excluirLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Excluir" style="background: #f56565; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">🗑️</button>
+                          <button onclick="conciliarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Conciliar" style="background: #48bb78; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">✓</button>
+                        ` : `
+                          <button onclick="desconciliarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Desconciliar" style="background: #ed8936; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">↩️</button>
+                        `}
                       </div>
                     </div>
                   `;
@@ -5127,6 +5139,124 @@ window.verExtrato = async function(contaId) {
     document.body.insertAdjacentHTML('beforeend', modalHtml);
   } catch (error) {
     alert('Erro ao carregar extrato: ' + error.message);
+  }
+};
+
+window.verReserva = async function(vendaId) {
+  fecharModal('modal-extrato');
+  mostrarAba('vendas');
+  await carregarVendas();
+  setTimeout(() => {
+    visualizarVenda(vendaId);
+  }, 500);
+};
+
+window.conciliarLancamento = async function(tipo, id) {
+  if (!confirm('Deseja conciliar este lançamento? Uma vez conciliado, ele não poderá ser editado ou excluído.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/contas-bancarias/lancamento/conciliar`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo, id })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao conciliar lançamento');
+    }
+    
+    const contaId = document.querySelector('#modal-extrato')?.dataset?.contaId;
+    if (contaId) {
+      fecharModal('modal-extrato');
+      verExtrato(contaId);
+    }
+  } catch (error) {
+    alert('Erro ao conciliar: ' + error.message);
+  }
+};
+
+window.desconciliarLancamento = async function(tipo, id) {
+  if (!confirm('Deseja desconciliar este lançamento? Ele poderá ser editado ou excluído novamente.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/contas-bancarias/lancamento/desconciliar`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo, id })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao desconciliar lançamento');
+    }
+    
+    const contaId = document.querySelector('#modal-extrato')?.dataset?.contaId;
+    if (contaId) {
+      fecharModal('modal-extrato');
+      verExtrato(contaId);
+    }
+  } catch (error) {
+    alert('Erro ao desconciliar: ' + error.message);
+  }
+};
+
+window.editarLancamento = async function(tipo, id) {
+  try {
+    if (tipo === 'receita') {
+      const response = await fetch(`${API_URL}/contas-receber/${id}`);
+      const conta = await response.json();
+      
+      fecharModal('modal-extrato');
+      mostrarAba('financeiro');
+      setTimeout(() => {
+        editarContaReceber(id);
+      }, 300);
+    } else {
+      const response = await fetch(`${API_URL}/contas-pagar/${id}`);
+      const conta = await response.json();
+      
+      fecharModal('modal-extrato');
+      mostrarAba('financeiro');
+      setTimeout(() => {
+        editarContaPagar(id);
+      }, 300);
+    }
+  } catch (error) {
+    alert('Erro ao editar lançamento: ' + error.message);
+  }
+};
+
+window.excluirLancamento = async function(tipo, id) {
+  const motivo = prompt('Informe o motivo da exclusão:');
+  if (!motivo) {
+    return;
+  }
+  
+  try {
+    const endpoint = tipo === 'receita' ? 'contas-receber' : 'contas-pagar';
+    const response = await fetch(`${API_URL}/${endpoint}/${id}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ motivo_cancelamento: motivo })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao excluir lançamento');
+    }
+    
+    const contaId = document.querySelector('#modal-extrato')?.dataset?.contaId;
+    if (contaId) {
+      fecharModal('modal-extrato');
+      verExtrato(contaId);
+    }
+  } catch (error) {
+    alert('Erro ao excluir: ' + error.message);
   }
 };
 

@@ -111,16 +111,22 @@ let itemAdicionandoAVenda = false;
 let pessoaEditandoId = null;
 
 function formatarPeriodoViagem(venda) {
+  function formatarDataSemTimezone(dataStr) {
+    if (!dataStr) return null;
+    const [ano, mes, dia] = dataStr.split('-');
+    return `${dia}/${mes}/${ano}`;
+  }
+  
   if (venda.data_inicio_viagem && venda.data_fim_viagem) {
-    const inicio = new Date(venda.data_inicio_viagem).toLocaleDateString('pt-BR');
-    const fim = new Date(venda.data_fim_viagem).toLocaleDateString('pt-BR');
+    const inicio = formatarDataSemTimezone(venda.data_inicio_viagem);
+    const fim = formatarDataSemTimezone(venda.data_fim_viagem);
     if (inicio === fim) {
       return inicio;
     }
     return `${inicio} até ${fim}`;
   }
   if (venda.data_viagem) {
-    return new Date(venda.data_viagem).toLocaleDateString('pt-BR');
+    return formatarDataSemTimezone(venda.data_viagem);
   }
   return 'N/A';
 }

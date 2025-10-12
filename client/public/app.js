@@ -1888,15 +1888,22 @@ async function carregarFiltrosVendas() {
   }
 }
 
-async function carregarPessoas() {
+async function carregarPessoas(filtros = {}) {
   try {
-    const response = await fetch(`${API_URL}/pessoas`);
+    const params = new URLSearchParams();
+    
+    if (filtros.nome) params.append('nome', filtros.nome);
+    if (filtros.cpf) params.append('cpf', filtros.cpf);
+    if (filtros.telefone) params.append('telefone', filtros.telefone);
+    
+    const url = `${API_URL}/pessoas${params.toString() ? '?' + params.toString() : ''}`;
+    const response = await fetch(url);
     const pessoas = await response.json();
     
     const container = document.getElementById('pessoas-list');
     
     if (pessoas.length === 0) {
-      container.innerHTML = '<p style="color: #a0aec0;">Nenhum cliente cadastrado ainda.</p>';
+      container.innerHTML = '<p style="color: #a0aec0;">Nenhuma pessoa encontrada.</p>';
       return;
     }
 
@@ -1929,6 +1936,27 @@ async function carregarPessoas() {
   } catch (error) {
     console.error('Erro ao carregar clientes:', error);
   }
+}
+
+function aplicarFiltrosPessoas() {
+  const filtros = {};
+  
+  const nome = document.getElementById('filtro-pessoa-nome').value.trim();
+  const cpf = document.getElementById('filtro-pessoa-cpf').value.trim().replace(/[.\-/]/g, '');
+  const telefone = document.getElementById('filtro-pessoa-telefone').value.trim().replace(/[\s()\-]/g, '');
+  
+  if (nome) filtros.nome = nome;
+  if (cpf) filtros.cpf = cpf;
+  if (telefone) filtros.telefone = telefone;
+  
+  carregarPessoas(filtros);
+}
+
+function limparFiltrosPessoas() {
+  document.getElementById('filtro-pessoa-nome').value = '';
+  document.getElementById('filtro-pessoa-cpf').value = '';
+  document.getElementById('filtro-pessoa-telefone').value = '';
+  carregarPessoas();
 }
 
 async function carregarFornecedores() {

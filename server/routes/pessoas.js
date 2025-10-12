@@ -4,13 +4,38 @@ const db = require('../db');
 
 router.get('/', async (req, res) => {
   try {
-    const { tipo } = req.query;
+    const { tipo, nome, cpf, telefone } = req.query;
+    
+    const whereClauses = [];
+    const params = [];
+    let paramCount = 0;
+    
+    if (nome) {
+      paramCount++;
+      params.push(`%${nome}%`);
+      whereClauses.push(`p.nome ILIKE $${paramCount}`);
+    }
+    
+    if (cpf) {
+      paramCount++;
+      params.push(`%${cpf}%`);
+      whereClauses.push(`REGEXP_REPLACE(p.cpf_cnpj, '[^0-9]', '', 'g') ILIKE $${paramCount}`);
+    }
+    
+    if (telefone) {
+      paramCount++;
+      params.push(`%${telefone}%`);
+      whereClauses.push(`REGEXP_REPLACE(p.telefone, '[^0-9]', '', 'g') ILIKE $${paramCount}`);
+    }
+    
+    const whereClause = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
     
     let query = `
       SELECT DISTINCT p.*,
         ARRAY_AGG(DISTINCT vp.papel) FILTER (WHERE vp.papel IS NOT NULL) as papeis
       FROM pessoas p
       LEFT JOIN venda_pessoas vp ON p.id = vp.pessoa_id
+      ${whereClause}
       GROUP BY p.id
     `;
     
@@ -24,7 +49,7 @@ router.get('/', async (req, res) => {
     
     query += ` ORDER BY p.id DESC`;
     
-    const result = await db.query(query);
+    const result = await db.query(query, params);
     res.json(result.rows);
   } catch (error) {
     res.status(500).json({ error: error.message });

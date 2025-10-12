@@ -1512,6 +1512,28 @@
           <p>Gerencie clientes e passageiros</p>
         </div>
 
+        <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+          <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #2d3748;">🔍 Filtros de Busca</h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+            <div>
+              <label style="font-size: 12px; color: #718096; margin-bottom: 4px; display: block;">Nome</label>
+              <input type="text" id="filtro-pessoa-nome" class="form-control" placeholder="Buscar por nome...">
+            </div>
+            <div>
+              <label style="font-size: 12px; color: #718096; margin-bottom: 4px; display: block;">CPF/CNPJ</label>
+              <input type="text" id="filtro-pessoa-cpf" class="form-control" placeholder="000.000.000-00">
+            </div>
+            <div>
+              <label style="font-size: 12px; color: #718096; margin-bottom: 4px; display: block;">Telefone</label>
+              <input type="text" id="filtro-pessoa-telefone" class="form-control" placeholder="(00) 00000-0000">
+            </div>
+            <div style="display: flex; gap: 8px; align-items: flex-end;">
+              <button class="btn btn-primary" onclick="aplicarFiltrosPessoas()" style="flex: 1;">Filtrar</button>
+              <button class="btn btn-secondary" onclick="limparFiltrosPessoas()" style="flex: 1;">Limpar</button>
+            </div>
+          </div>
+        </div>
+
         <div class="content-card">
           <div class="card-header">
             <h2 class="card-title">Lista de Pessoas</h2>
@@ -2652,6 +2674,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-  <script src="/app.js?v=8"></script>
+  <script src="/app.js?v=9"></script>
 </body>
 </html>

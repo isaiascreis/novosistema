@@ -113,7 +113,8 @@ let pessoaEditandoId = null;
 function formatarPeriodoViagem(venda) {
   function formatarDataSemTimezone(dataStr) {
     if (!dataStr) return null;
-    const [ano, mes, dia] = dataStr.split('-');
+    const dataLimpa = dataStr.split('T')[0];
+    const [ano, mes, dia] = dataLimpa.split('-');
     return `${dia}/${mes}/${ano}`;
   }
   

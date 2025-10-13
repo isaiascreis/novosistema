@@ -163,7 +163,7 @@ async function buscarOuCriarPessoa(numeroWhatsapp, value) {
   }
 }
 
-async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId) {
+async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
   try {
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
     const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
@@ -190,14 +190,15 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId) {
     );
 
     const conversa = await db.query(
-      'SELECT id FROM conversas WHERE numero_whatsapp = $1',
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
       [numeroWhatsapp]
     );
 
     if (conversa.rows.length > 0) {
-      await db.query(
+      const mensagemResult = await db.query(
         `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_por_usuario_id, enviado_em) 
-         VALUES ($1, $2, $3, $4, $5, NOW())`,
+         VALUES ($1, $2, $3, $4, $5, NOW())
+         RETURNING *`,
         [conversa.rows[0].id, 'enviada', mensagem, response.data.messages[0].id, usuarioId]
       );
 
@@ -207,6 +208,19 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId) {
          WHERE id = $2`,
         [mensagem.substring(0, 100), conversa.rows[0].id]
       );
+
+      if (io) {
+        io.emit('nova_mensagem', {
+          conversaId: conversa.rows[0].id,
+          mensagem: mensagemResult.rows[0],
+          conversa: conversa.rows[0]
+        });
+
+        io.emit('conversa_atualizada', {
+          conversaId: conversa.rows[0].id,
+          conversa: conversa.rows[0]
+        });
+      }
     }
 
     return response.data;
@@ -220,12 +234,13 @@ router.post('/enviar', requireAuth, async (req, res) => {
   try {
     const { numeroWhatsapp, mensagem } = req.body;
     const usuarioId = req.usuario?.id;
+    const io = req.app.get('io');
 
     if (!numeroWhatsapp || !mensagem) {
       return res.status(400).json({ error: 'Número e mensagem são obrigatórios' });
     }
 
-    const resultado = await enviarMensagem(numeroWhatsapp, mensagem, usuarioId);
+    const resultado = await enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io);
     res.json({ success: true, data: resultado });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -264,6 +279,13 @@ router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
        LEFT JOIN usuarios u ON m.enviado_por_usuario_id = u.id
        WHERE m.conversa_id = $1
        ORDER BY m.enviado_em ASC`,
+      [id]
+    );
+
+    await db.query(
+      `UPDATE conversas 
+       SET mensagens_nao_lidas = 0, atualizado_em = NOW()
+       WHERE id = $1`,
       [id]
     );
 

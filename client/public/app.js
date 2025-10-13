@@ -2,6 +2,8 @@ const API_URL = '/api';
 
 let usuarioLogado = null;
 let modoAtual = 'erp';
+let socket = null;
+let conversaAtiva = null;
 
 function toggleMode360() {
   const body = document.body;
@@ -24,6 +26,63 @@ function toggleMode360() {
 
 function inicializarAtendimento() {
   console.log('Modo Atendimento ativado');
+  
+  if (!socket) {
+    socket = io();
+    
+    socket.on('connect', () => {
+      console.log('Socket.IO conectado');
+    });
+    
+    socket.on('nova_mensagem', (data) => {
+      console.log('Nova mensagem recebida:', data);
+      if (conversaAtiva && conversaAtiva.id === data.conversaId) {
+        adicionarMensagemNoChat(data.mensagem);
+      }
+      atualizarListaConversas();
+    });
+    
+    socket.on('conversa_atualizada', (data) => {
+      console.log('Conversa atualizada:', data);
+      atualizarListaConversas();
+    });
+
+    socket.on('atendente_digitando', (data) => {
+      if (conversaAtiva && conversaAtiva.id === data.conversaId) {
+        mostrarIndicadorDigitando(data.usuarioNome, data.digitando);
+      }
+    });
+    
+    socket.on('disconnect', () => {
+      console.log('Socket.IO desconectado');
+    });
+  }
+  
+  const inputEl = document.getElementById('input-mensagem');
+  if (inputEl && !inputEl.dataset.digitandoConfigured) {
+    let digitandoTimeout;
+    inputEl.addEventListener('input', () => {
+      if (conversaAtiva && socket && usuarioLogado) {
+        socket.emit('atendente_digitando', {
+          conversaId: conversaAtiva.id,
+          usuarioNome: usuarioLogado.nome,
+          digitando: true
+        });
+
+        clearTimeout(digitandoTimeout);
+        digitandoTimeout = setTimeout(() => {
+          socket.emit('atendente_digitando', {
+            conversaId: conversaAtiva.id,
+            usuarioNome: usuarioLogado.nome,
+            digitando: false
+          });
+        }, 1500);
+      }
+    });
+    inputEl.dataset.digitandoConfigured = 'true';
+  }
+  
+  carregarConversas();
 }
 
 function resetarFormularioSeguro(formId) {
@@ -8963,6 +9022,184 @@ async function carregarHistoricoLancamento(tipo, id) {
   } catch (error) {
     console.error('Erro ao carregar histórico:', error);
     document.getElementById('detalhes-historico').innerHTML = '<div style="padding: 20px; text-align: center; color: #f56565;">Erro ao carregar histórico</div>';
+  }
+}
+
+async function carregarConversas() {
+  try {
+    const response = await fetch('/api/whatsapp/conversas');
+    if (!response.ok) throw new Error('Erro ao carregar conversas');
+    
+    const conversas = await response.json();
+    const listaEl = document.getElementById('lista-conversas');
+    
+    if (conversas.length === 0) {
+      listaEl.innerHTML = '<p style="text-align: center; color: #a0aec0; padding: 40px 0;">Nenhuma conversa ativa</p>';
+      return;
+    }
+    
+    listaEl.innerHTML = conversas.map(c => {
+      const statusColor = c.status === 'aguardando' ? '#f56565' : c.status === 'em_atendimento' ? '#4fd1c5' : '#48bb78';
+      const naoLidas = c.mensagens_nao_lidas > 0 ? `<span style="background: #f56565; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px;">${c.mensagens_nao_lidas}</span>` : '';
+      
+      return `
+        <div onclick="abrirConversa(${c.id})" style="padding: 12px; border-bottom: 1px solid #e2e8f0; cursor: pointer; transition: background 0.2s;" 
+             onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='white'">
+          <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px;">
+            <strong style="font-size: 14px;">${c.pessoa_nome || c.numero_whatsapp}</strong>
+            ${naoLidas}
+          </div>
+          <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">${c.ultima_mensagem || 'Sem mensagens'}</div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11px; color: ${statusColor};">● ${c.status.replace('_', ' ').toUpperCase()}</span>
+            <span style="font-size: 11px; color: #a0aec0;">${new Date(c.ultima_mensagem_em).toLocaleString('pt-BR')}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (error) {
+    console.error('Erro ao carregar conversas:', error);
+  }
+}
+
+function atualizarListaConversas() {
+  carregarConversas();
+}
+
+async function abrirConversa(conversaId) {
+  try {
+    const conversaResponse = await fetch('/api/whatsapp/conversas');
+    const conversas = await conversaResponse.json();
+    const conversa = conversas.find(c => c.id === conversaId);
+    
+    const response = await fetch(`/api/whatsapp/conversas/${conversaId}/mensagens`);
+    if (!response.ok) throw new Error('Erro ao carregar mensagens');
+    
+    const mensagens = await response.json();
+    conversaAtiva = { 
+      id: conversaId, 
+      numeroWhatsapp: conversa?.numero_whatsapp 
+    };
+
+    atualizarListaConversas();
+    
+    const chatEl = document.getElementById('area-chat');
+    
+    if (mensagens.length === 0) {
+      chatEl.innerHTML = '<p style="text-align: center; color: #a0aec0; padding: 40px 0;">Nenhuma mensagem ainda</p>';
+      return;
+    }
+    
+    chatEl.innerHTML = mensagens.map(m => {
+      const isRecebida = m.tipo === 'recebida';
+      const align = isRecebida ? 'flex-start' : 'flex-end';
+      const bg = isRecebida ? '#f7fafc' : '#805ad5';
+      const color = isRecebida ? '#2d3748' : 'white';
+      
+      return `
+        <div style="display: flex; justify-content: ${align}; margin-bottom: 12px;">
+          <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px;">
+            <div style="font-size: 14px; word-wrap: break-word;">${m.conteudo}</div>
+            <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">
+              ${new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    chatEl.scrollTop = chatEl.scrollHeight;
+  } catch (error) {
+    console.error('Erro ao abrir conversa:', error);
+  }
+}
+
+function adicionarMensagemNoChat(mensagem) {
+  const chatEl = document.getElementById('area-chat');
+  
+  if (chatEl.innerHTML.includes('Nenhuma mensagem ainda') || chatEl.innerHTML.includes('Selecione uma conversa')) {
+    chatEl.innerHTML = '';
+  }
+  
+  const isRecebida = mensagem.tipo === 'recebida';
+  const align = isRecebida ? 'flex-start' : 'flex-end';
+  const bg = isRecebida ? '#f7fafc' : '#805ad5';
+  const color = isRecebida ? '#2d3748' : 'white';
+  
+  const div = document.createElement('div');
+  div.style.cssText = `display: flex; justify-content: ${align}; margin-bottom: 12px;`;
+  div.innerHTML = `
+    <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px;">
+      <div style="font-size: 14px; word-wrap: break-word;">${mensagem.conteudo}</div>
+      <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">
+        ${new Date(mensagem.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+      </div>
+    </div>
+  `;
+  
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function mostrarIndicadorDigitando(usuarioNome, digitando) {
+  const chatEl = document.getElementById('area-chat');
+  const indicadorId = 'indicador-digitando';
+  let indicador = document.getElementById(indicadorId);
+  
+  if (digitando) {
+    if (!indicador) {
+      indicador = document.createElement('div');
+      indicador.id = indicadorId;
+      indicador.style.cssText = 'display: flex; justify-content: flex-start; margin-bottom: 12px; align-items: center; gap: 8px;';
+      indicador.innerHTML = `
+        <div style="background: #f7fafc; padding: 8px 12px; border-radius: 12px; font-size: 13px; color: #718096;">
+          <strong>${usuarioNome}</strong> está digitando...
+        </div>
+      `;
+      chatEl.appendChild(indicador);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+  } else {
+    if (indicador) {
+      indicador.remove();
+    }
+  }
+}
+
+async function enviarMensagem() {
+  if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) {
+    alert('Selecione uma conversa primeiro');
+    return;
+  }
+  
+  const inputEl = document.getElementById('input-mensagem');
+  const mensagem = inputEl.value.trim();
+  
+  if (!mensagem) return;
+  
+  try {
+    const response = await fetch('/api/whatsapp/enviar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        numeroWhatsapp: conversaAtiva.numeroWhatsapp,
+        mensagem
+      })
+    });
+    
+    if (!response.ok) throw new Error('Erro ao enviar mensagem');
+    
+    const data = await response.json();
+    adicionarMensagemNoChat({
+      tipo: 'enviada',
+      conteudo: mensagem,
+      enviado_em: new Date()
+    });
+    
+    inputEl.value = '';
+  } catch (error) {
+    console.error('Erro ao enviar mensagem:', error);
+    alert('Erro ao enviar mensagem');
   }
 }
 

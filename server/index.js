@@ -113,6 +113,14 @@ io.on('connection', (socket) => {
     console.log(`Usuário ${usuarioId} entrou no atendimento`);
   });
 
+  socket.on('atendente_digitando', (data) => {
+    socket.broadcast.emit('atendente_digitando', {
+      conversaId: data.conversaId,
+      usuarioNome: data.usuarioNome,
+      digitando: data.digitando
+    });
+  });
+
   socket.on('disconnect', () => {
     console.log('Cliente desconectado:', socket.id);
   });

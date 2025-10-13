@@ -78,7 +78,7 @@ router.post('/', [
     }
     
     const result = await client.query(
-      `INSERT INTO usuarios (nome, cargo, email, telefone, cpf, comissao_percentual, supervisor_id, senha) 
+      `INSERT INTO usuarios (nome, cargo, email, telefone, cpf, comissao_percentual, supervisor_id, senha_hash) 
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) 
        RETURNING *`,
       [nome, cargo, email || null, telefone || null, cpf || null, 0, supervisor_id || null, senhaHash]

@@ -5217,7 +5217,7 @@ window.carregarLancamentosVenda = async function() {
       const dataRecebimento = r.data_recebimento ? new Date(r.data_recebimento).toLocaleDateString('pt-BR') : '-';
       
       const acaoBtn = (r.status === 'pendente' && r.tipo !== 'informativo') 
-        ? `<button onclick='mostrarFormRecebimento(${r.id})' style="padding: 4px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">💰 Lançar</button>`
+        ? `<button onclick='editarLancamentoVenda("receber", ${r.id})' style="padding: 4px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">💰 Lançar</button>`
         : '-';
       
       const acoesHtml = `

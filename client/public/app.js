@@ -9486,7 +9486,7 @@ let lancamentoAtual = null;
 let tipoLancamentoAtual = null;
 let modoLancamento = 'editar';
 
-async function abrirDetalhesLancamento(tipo, id = null) {
+window.abrirDetalhesLancamento = async function(tipo, id = null) {
   try {
     console.log('[VERSÃO 1760318929] abrirDetalhesLancamento chamado:', { tipo, id, modo: id ? 'editar' : 'novo' });
     tipoLancamentoAtual = tipo;

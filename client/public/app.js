@@ -8195,7 +8195,7 @@ let modoLancamento = 'editar';
 
 async function abrirDetalhesLancamento(tipo, id = null) {
   try {
-    console.log('[VERSÃO 1760318642] abrirDetalhesLancamento chamado:', { tipo, id, modo: id ? 'editar' : 'novo' });
+    console.log('[VERSÃO 1760318760] abrirDetalhesLancamento chamado:', { tipo, id, modo: id ? 'editar' : 'novo' });
     tipoLancamentoAtual = tipo;
     modoLancamento = id ? 'editar' : 'novo';
     
@@ -8324,13 +8324,13 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
       fornecedores.map(f => `<option value="${f.id}" ${lancamento.fornecedor_id == f.id ? 'selected' : ''}>${f.nome}</option>`).join('');
   }
   
-  const resCat = await fetch(`${API_URL}/categorias`);
+  const resCat = await fetch(`${API_URL}/categorias-plano-contas`);
   if (!resCat.ok) throw new Error(`Erro ao carregar categorias: ${resCat.status}`);
   const contentTypeCat = resCat.headers.get('content-type');
   if (!contentTypeCat || !contentTypeCat.includes('application/json')) {
     const text = await resCat.text();
-    console.error('GET /categorias retornou não-JSON:', text.substring(0, 200));
-    throw new Error('Endpoint /categorias retornou HTML. Verifique autenticação ou rota.');
+    console.error('GET /categorias-plano-contas retornou não-JSON:', text.substring(0, 200));
+    throw new Error('Endpoint /categorias-plano-contas retornou HTML. Verifique autenticação ou rota.');
   }
   const categorias = await resCat.json();
   const selectCategoria = document.getElementById('detalhes-categoria');

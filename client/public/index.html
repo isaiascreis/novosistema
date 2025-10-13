@@ -1760,6 +1760,165 @@
         </div>
       </div>
 
+      <div id="detalhes-lancamento-page" class="page-hidden">
+        <div class="header">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h1 id="detalhes-lancamento-titulo">📄 Detalhes do Lançamento</h1>
+              <p id="detalhes-lancamento-subtitulo">Visualize e edite todas as informações</p>
+            </div>
+            <button class="btn btn-secondary" onclick="voltarParaListaLancamentos()">← Voltar</button>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+          <div>
+            <div class="content-card" style="margin-bottom: 20px;">
+              <div class="card-header">
+                <h2 class="card-title">📋 Informações Principais</h2>
+              </div>
+              
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+                <div>
+                  <label style="font-size: 12px; color: #718096; display: block; margin-bottom: 4px;">Status</label>
+                  <div id="detalhes-status-badge" style="display: inline-block; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 600;">
+                    Pendente
+                  </div>
+                </div>
+                <div>
+                  <label style="font-size: 12px; color: #718096; display: block; margin-bottom: 4px;">Tipo</label>
+                  <div id="detalhes-tipo" style="font-size: 15px; font-weight: 600; color: #2d3748;">
+                    -
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Descrição *</label>
+                <input type="text" id="detalhes-descricao" class="form-control" placeholder="Descrição do lançamento">
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+                <div class="form-group">
+                  <label>Valor Original *</label>
+                  <input type="number" id="detalhes-valor" class="form-control" step="0.01" min="0" placeholder="0,00">
+                </div>
+                <div class="form-group">
+                  <label>Multa/Juros</label>
+                  <input type="number" id="detalhes-multa" class="form-control" step="0.01" min="0" placeholder="0,00" value="0">
+                </div>
+                <div class="form-group">
+                  <label>Valor Total</label>
+                  <input type="number" id="detalhes-valor-total" class="form-control" step="0.01" disabled style="background: #f7fafc; font-weight: 600;">
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+                <div class="form-group">
+                  <label>Data de Vencimento *</label>
+                  <input type="date" id="detalhes-data-vencimento" class="form-control">
+                </div>
+                <div class="form-group">
+                  <label>Data de Competência</label>
+                  <input type="date" id="detalhes-data-competencia" class="form-control">
+                </div>
+                <div class="form-group">
+                  <label>Data de Liquidação</label>
+                  <input type="date" id="detalhes-data-liquidacao" class="form-control">
+                </div>
+              </div>
+            </div>
+
+            <div class="content-card" style="margin-bottom: 20px;">
+              <div class="card-header">
+                <h2 class="card-title">🏷️ Detalhes e Classificação</h2>
+              </div>
+              
+              <div class="form-group">
+                <label id="detalhes-entidade-label">Cliente/Fornecedor</label>
+                <select id="detalhes-entidade" class="form-control">
+                  <option value="">Selecione...</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Plano de Contas</label>
+                <select id="detalhes-categoria" class="form-control">
+                  <option value="">Selecione uma categoria...</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Conta Bancária</label>
+                <select id="detalhes-conta-bancaria" class="form-control">
+                  <option value="">Selecione uma conta...</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Observações</label>
+                <textarea id="detalhes-observacoes" class="form-control" rows="3" placeholder="Anotações adicionais sobre este lançamento"></textarea>
+              </div>
+            </div>
+
+            <div class="content-card">
+              <div class="card-header">
+                <h2 class="card-title">📎 Comprovantes e Anexos</h2>
+              </div>
+              
+              <div style="border: 2px dashed #e2e8f0; border-radius: 8px; padding: 24px; text-align: center; background: #f7fafc; margin-bottom: 16px;">
+                <input type="file" id="detalhes-upload-anexo" style="display: none;" multiple accept=".pdf,.jpg,.jpeg,.png">
+                <label for="detalhes-upload-anexo" style="cursor: pointer;">
+                  <div style="font-size: 32px; margin-bottom: 8px;">📁</div>
+                  <div style="font-weight: 600; color: #4fd1c5; margin-bottom: 4px;">Clique para fazer upload</div>
+                  <div style="font-size: 13px; color: #718096;">PDF, JPG ou PNG (máx. 10MB cada)</div>
+                </label>
+              </div>
+
+              <div id="detalhes-lista-anexos">
+                <!-- Anexos serão listados aqui -->
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="content-card" style="margin-bottom: 20px;">
+              <div class="card-header">
+                <h2 class="card-title">⚡ Ações Rápidas</h2>
+              </div>
+              
+              <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button class="btn btn-primary" onclick="salvarDetalhesLancamento()" style="width: 100%;">
+                  💾 Salvar Alterações
+                </button>
+                <button class="btn" onclick="marcarComoLiquidado()" style="width: 100%; background: #48bb78; color: white;">
+                  ✅ Marcar como Pago/Recebido
+                </button>
+                <button class="btn" onclick="imprimirRecibo()" style="width: 100%; background: #4299e1; color: white;">
+                  🖨️ Imprimir Recibo
+                </button>
+                <button class="btn btn-secondary" onclick="clonarLancamento()" style="width: 100%;">
+                  📋 Clonar Lançamento
+                </button>
+                <button class="btn" onclick="excluirLancamentoDetalhes()" style="width: 100%; background: #f56565; color: white;">
+                  🗑️ Excluir
+                </button>
+              </div>
+            </div>
+
+            <div class="content-card">
+              <div class="card-header">
+                <h2 class="card-title">📜 Histórico</h2>
+              </div>
+              
+              <div id="detalhes-historico" style="max-height: 400px; overflow-y: auto;">
+                <!-- Timeline de alterações -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div id="projecao-financeira-page" class="page-hidden">
         <div class="header">
           <h1>📈 Projeção Financeira</h1>

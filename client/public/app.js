@@ -134,7 +134,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'configuracoes-empresa'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'configuracoes-empresa'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -8316,6 +8316,245 @@ function renderizarTabelaProjecao(projecao, dados) {
   `;
   
   container.innerHTML = html;
+}
+
+let lancamentoAtual = null;
+let tipoLancamentoAtual = null;
+
+async function abrirDetalhesLancamento(tipo, id) {
+  try {
+    tipoLancamentoAtual = tipo;
+    const endpoint = tipo === 'receber' ? `/financeiro/contas-receber/${id}` : `/financeiro/contas-pagar/${id}`;
+    
+    const response = await fetch(`${API_URL}${endpoint}`);
+    const lancamento = await response.json();
+    lancamentoAtual = lancamento;
+    
+    document.getElementById('detalhes-lancamento-titulo').textContent = `📄 ${tipo === 'receber' ? 'Conta a Receber' : 'Conta a Pagar'} #${id}`;
+    document.getElementById('detalhes-lancamento-subtitulo').textContent = lancamento.descricao || 'Sem descrição';
+    
+    const statusConfig = {
+      'pendente': { label: 'Pendente', color: '#f59e0b', bg: '#fef3c7' },
+      'parcial': { label: 'Parcial', color: '#3b82f6', bg: '#dbeafe' },
+      'recebido': { label: 'Recebido', color: '#10b981', bg: '#d1fae5' },
+      'pago': { label: 'Pago', color: '#10b981', bg: '#d1fae5' },
+      'liquidado': { label: 'Liquidado', color: '#10b981', bg: '#d1fae5' },
+      'cancelado': { label: 'Cancelado', color: '#ef4444', bg: '#fee2e2' }
+    };
+    
+    const statusInfo = statusConfig[lancamento.status] || { label: lancamento.status, color: '#6b7280', bg: '#f3f4f6' };
+    const statusBadge = document.getElementById('detalhes-status-badge');
+    statusBadge.textContent = statusInfo.label;
+    statusBadge.style.backgroundColor = statusInfo.bg;
+    statusBadge.style.color = statusInfo.color;
+    
+    document.getElementById('detalhes-tipo').textContent = tipo === 'receber' ? 'Conta a Receber' : 'Conta a Pagar';
+    
+    document.getElementById('detalhes-descricao').value = lancamento.descricao || '';
+    document.getElementById('detalhes-valor').value = parseFloat(lancamento.valor || 0).toFixed(2);
+    document.getElementById('detalhes-multa').value = parseFloat(lancamento.multa_juros || 0).toFixed(2);
+    calcularValorTotal();
+    
+    document.getElementById('detalhes-data-vencimento').value = lancamento.data_vencimento ? lancamento.data_vencimento.split('T')[0] : '';
+    document.getElementById('detalhes-data-competencia').value = lancamento.data_competencia ? lancamento.data_competencia.split('T')[0] : '';
+    document.getElementById('detalhes-data-liquidacao').value = lancamento.data_recebimento || lancamento.data_pagamento ? (lancamento.data_recebimento || lancamento.data_pagamento).split('T')[0] : '';
+    
+    document.getElementById('detalhes-observacoes').value = lancamento.observacao || '';
+    
+    await carregarOpcoesDetalhes(tipo, lancamento);
+    
+    carregarHistoricoLancamento(tipo, id);
+    
+    showPage('detalhes-lancamento');
+  } catch (error) {
+    console.error('Erro ao carregar detalhes:', error);
+    mostrarAlerta('Erro ao carregar detalhes do lançamento', 'error');
+  }
+}
+
+async function carregarOpcoesDetalhes(tipo, lancamento) {
+  const selectEntidade = document.getElementById('detalhes-entidade');
+  const labelEntidade = document.getElementById('detalhes-entidade-label');
+  
+  if (tipo === 'receber') {
+    labelEntidade.textContent = 'Cliente';
+    const pessoas = await fetch(`${API_URL}/pessoas`).then(r => r.json());
+    selectEntidade.innerHTML = '<option value="">Selecione um cliente...</option>' +
+      pessoas.map(p => `<option value="${p.id}" ${lancamento.pessoa_id == p.id ? 'selected' : ''}>${p.nome}</option>`).join('');
+  } else {
+    labelEntidade.textContent = 'Fornecedor';
+    const fornecedores = await fetch(`${API_URL}/fornecedores`).then(r => r.json());
+    selectEntidade.innerHTML = '<option value="">Selecione um fornecedor...</option>' +
+      fornecedores.map(f => `<option value="${f.id}" ${lancamento.fornecedor_id == f.id ? 'selected' : ''}>${f.nome}</option>`).join('');
+  }
+  
+  const categorias = await fetch(`${API_URL}/categorias`).then(r => r.json());
+  const selectCategoria = document.getElementById('detalhes-categoria');
+  selectCategoria.innerHTML = '<option value="">Selecione uma categoria...</option>' +
+    categorias.map(c => `<option value="${c.id}" ${lancamento.categoria_id == c.id ? 'selected' : ''}>${c.codigo} - ${c.descricao}</option>`).join('');
+  
+  const contas = await fetch(`${API_URL}/contas-bancarias`).then(r => r.json());
+  const selectConta = document.getElementById('detalhes-conta-bancaria');
+  selectConta.innerHTML = '<option value="">Selecione uma conta...</option>' +
+    contas.map(c => `<option value="${c.id}" ${lancamento.conta_bancaria_id == c.id ? 'selected' : ''}>${c.nome} - ${c.banco}</option>`).join('');
+}
+
+function calcularValorTotal() {
+  const valor = parseFloat(document.getElementById('detalhes-valor').value || 0);
+  const multa = parseFloat(document.getElementById('detalhes-multa').value || 0);
+  document.getElementById('detalhes-valor-total').value = (valor + multa).toFixed(2);
+}
+
+document.getElementById('detalhes-valor')?.addEventListener('input', calcularValorTotal);
+document.getElementById('detalhes-multa')?.addEventListener('input', calcularValorTotal);
+
+async function salvarDetalhesLancamento() {
+  try {
+    const endpoint = tipoLancamentoAtual === 'receber' 
+      ? `/financeiro/contas-receber/${lancamentoAtual.id}` 
+      : `/financeiro/contas-pagar/${lancamentoAtual.id}`;
+    
+    const dados = {
+      descricao: document.getElementById('detalhes-descricao').value,
+      valor: parseFloat(document.getElementById('detalhes-valor').value),
+      multa_juros: parseFloat(document.getElementById('detalhes-multa').value) || 0,
+      data_vencimento: document.getElementById('detalhes-data-vencimento').value,
+      data_competencia: document.getElementById('detalhes-data-competencia').value || null,
+      observacao: document.getElementById('detalhes-observacoes').value,
+      categoria_id: document.getElementById('detalhes-categoria').value || null,
+      conta_bancaria_id: document.getElementById('detalhes-conta-bancaria').value || null
+    };
+    
+    if (tipoLancamentoAtual === 'receber') {
+      dados.pessoa_id = document.getElementById('detalhes-entidade').value || null;
+    } else {
+      dados.fornecedor_id = document.getElementById('detalhes-entidade').value || null;
+    }
+    
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dados)
+    });
+    
+    if (response.ok) {
+      mostrarAlerta('Lançamento atualizado com sucesso!', 'success');
+      abrirDetalhesLancamento(tipoLancamentoAtual, lancamentoAtual.id);
+    } else {
+      const error = await response.json();
+      mostrarAlerta('Erro ao salvar: ' + error.error, 'error');
+    }
+  } catch (error) {
+    mostrarAlerta('Erro ao salvar alterações', 'error');
+  }
+}
+
+async function marcarComoLiquidado() {
+  try {
+    const dataLiquidacao = document.getElementById('detalhes-data-liquidacao').value || new Date().toISOString().split('T')[0];
+    const endpoint = tipoLancamentoAtual === 'receber'
+      ? `/financeiro/contas-receber/${lancamentoAtual.id}/recebimento`
+      : `/financeiro/contas-pagar/${lancamentoAtual.id}/pagamento`;
+    
+    const dados = {
+      valor_recebido: parseFloat(document.getElementById('detalhes-valor-total').value),
+      data_recebimento: dataLiquidacao,
+      conta_bancaria_id: document.getElementById('detalhes-conta-bancaria').value || null
+    };
+    
+    if (tipoLancamentoAtual === 'pagar') {
+      dados.data_pagamento = dataLiquidacao;
+      dados.valor_pago = dados.valor_recebido;
+      delete dados.valor_recebido;
+      delete dados.data_recebimento;
+    }
+    
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dados)
+    });
+    
+    if (response.ok) {
+      mostrarAlerta(tipoLancamentoAtual === 'receber' ? 'Marcado como recebido!' : 'Marcado como pago!', 'success');
+      abrirDetalhesLancamento(tipoLancamentoAtual, lancamentoAtual.id);
+    } else {
+      const error = await response.json();
+      mostrarAlerta('Erro: ' + error.error, 'error');
+    }
+  } catch (error) {
+    mostrarAlerta('Erro ao marcar como liquidado', 'error');
+  }
+}
+
+async function excluirLancamentoDetalhes() {
+  if (!confirm('Tem certeza que deseja excluir este lançamento?')) return;
+  
+  try {
+    const endpoint = tipoLancamentoAtual === 'receber'
+      ? `/financeiro/contas-receber/${lancamentoAtual.id}`
+      : `/financeiro/contas-pagar/${lancamentoAtual.id}`;
+    
+    const response = await fetch(`${API_URL}${endpoint}`, { method: 'DELETE' });
+    
+    if (response.ok) {
+      mostrarAlerta('Lançamento excluído com sucesso!', 'success');
+      voltarParaListaLancamentos();
+    } else {
+      const error = await response.json();
+      mostrarAlerta('Erro ao excluir: ' + error.error, 'error');
+    }
+  } catch (error) {
+    mostrarAlerta('Erro ao excluir lançamento', 'error');
+  }
+}
+
+function voltarParaListaLancamentos() {
+  showPage('contas-receber-pagar');
+}
+
+async function imprimirRecibo() {
+  mostrarAlerta('Função de impressão de recibo em desenvolvimento', 'info');
+}
+
+async function clonarLancamento() {
+  mostrarAlerta('Função de clonar lançamento em desenvolvimento', 'info');
+}
+
+async function carregarHistoricoLancamento(tipo, id) {
+  try {
+    const response = await fetch(`${API_URL}/financeiro/lancamentos-audit-log?tipo=${tipo}&lancamento_id=${id}`);
+    const historico = await response.json();
+    
+    const container = document.getElementById('detalhes-historico');
+    
+    if (historico.length === 0) {
+      container.innerHTML = '<div style="padding: 20px; text-align: center; color: #a0aec0;">Nenhum histórico disponível</div>';
+      return;
+    }
+    
+    let html = '<div style="position: relative; padding-left: 20px;">';
+    
+    historico.forEach((log, index) => {
+      const data = new Date(log.timestamp).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const isLast = index === historico.length - 1;
+      
+      html += `
+        <div style="position: relative; padding-bottom: 20px; ${!isLast ? 'border-left: 2px solid #e2e8f0;' : ''} padding-left: 24px; margin-left: -20px;">
+          <div style="position: absolute; left: -6px; top: 4px; width: 12px; height: 12px; background: #4fd1c5; border-radius: 50%; border: 2px solid white;"></div>
+          <div style="font-size: 11px; color: #a0aec0; margin-bottom: 4px;">${data}</div>
+          <div style="font-size: 13px; color: #2d3748; font-weight: 500;">${log.usuario_nome || 'Sistema'}</div>
+          <div style="font-size: 12px; color: #718096; margin-top: 2px;">${log.operacao} - ${log.detalhes || 'Alteração registrada'}</div>
+        </div>
+      `;
+    });
+    
+    html += '</div>';
+    container.innerHTML = html;
+  } catch (error) {
+    console.error('Erro ao carregar histórico:', error);
+    document.getElementById('detalhes-historico').innerHTML = '<div style="padding: 20px; text-align: center; color: #f56565;">Erro ao carregar histórico</div>';
+  }
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

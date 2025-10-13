@@ -820,4 +820,91 @@ router.delete('/contas-pagar/:id', async (req, res) => {
   }
 });
 
+router.get('/projecao', async (req, res) => {
+  try {
+    const { dataInicio, dataFim, contasIds, incluirEmAberto, incluirLiquidados } = req.query;
+    
+    if (!dataInicio || !dataFim) {
+      return res.status(400).json({ error: 'dataInicio e dataFim são obrigatórios' });
+    }
+
+    let contasFiltro = '';
+    const params = [dataInicio, dataFim];
+    
+    if (contasIds && contasIds !== 'all') {
+      const idsArray = contasIds.split(',');
+      contasFiltro = `AND cb.id = ANY($3::int[])`;
+      params.push(idsArray);
+    }
+    
+    const saldoInicial = await db.pool.query(`
+      SELECT COALESCE(SUM(cb.saldo_inicial), 0) as saldo
+      FROM contas_bancarias cb
+      WHERE 1=1 ${contasFiltro}
+    `, contasFiltro ? [params[2]] : []);
+    
+    let statusFiltroReceber = '';
+    let statusFiltroPagar = '';
+    
+    if (incluirEmAberto === 'true' && incluirLiquidados !== 'true') {
+      statusFiltroReceber = `AND cr.status IN ('pendente', 'parcial')`;
+      statusFiltroPagar = `AND cp.status IN ('pendente', 'parcial')`;
+    } else if (incluirLiquidados === 'true' && incluirEmAberto !== 'true') {
+      statusFiltroReceber = `AND cr.status IN ('recebido', 'liquidado')`;
+      statusFiltroPagar = `AND cp.status IN ('pago', 'liquidado')`;
+    } else if (incluirEmAberto === 'true' && incluirLiquidados === 'true') {
+      statusFiltroReceber = ``;
+      statusFiltroPagar = ``;
+    } else {
+      statusFiltroReceber = `AND 1=0`;
+      statusFiltroPagar = `AND 1=0`;
+    }
+
+    const lancamentosReceber = await db.pool.query(`
+      SELECT 
+        cr.id,
+        cr.data_vencimento as data,
+        cr.valor,
+        cr.descricao,
+        cr.status,
+        'receber' as tipo,
+        p.nome as pessoa_nome,
+        f.nome as fornecedor_nome
+      FROM contas_receber cr
+      LEFT JOIN pessoas p ON cr.pessoa_id = p.id
+      LEFT JOIN pessoas f ON cr.fornecedor_id = f.id
+      WHERE cr.data_vencimento BETWEEN $1 AND $2
+        ${statusFiltroReceber}
+      ORDER BY cr.data_vencimento ASC
+    `, [dataInicio, dataFim]);
+
+    const lancamentosPagar = await db.pool.query(`
+      SELECT 
+        cp.id,
+        cp.data_vencimento as data,
+        cp.valor,
+        cp.descricao,
+        cp.status,
+        'pagar' as tipo,
+        f.nome as fornecedor_nome,
+        u.nome as vendedor_nome
+      FROM contas_pagar cp
+      LEFT JOIN fornecedores f ON cp.fornecedor_id = f.id
+      LEFT JOIN usuarios u ON cp.vendedor_id = u.id
+      WHERE cp.data_vencimento BETWEEN $1 AND $2
+        ${statusFiltroPagar}
+      ORDER BY cp.data_vencimento ASC
+    `, [dataInicio, dataFim]);
+
+    res.json({
+      saldoInicial: parseFloat(saldoInicial.rows[0].saldo),
+      lancamentosReceber: lancamentosReceber.rows,
+      lancamentosPagar: lancamentosPagar.rows
+    });
+  } catch (error) {
+    console.error('Erro ao buscar projeção:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

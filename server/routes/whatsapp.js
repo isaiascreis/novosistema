@@ -168,11 +168,18 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
     const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
 
+    console.log('📋 Verificando credenciais...');
+    console.log('   WHATSAPP_TOKEN:', WHATSAPP_TOKEN ? `${WHATSAPP_TOKEN.substring(0, 20)}...` : 'NÃO DEFINIDO');
+    console.log('   WHATSAPP_PHONE_ID:', WHATSAPP_PHONE_ID || 'NÃO DEFINIDO');
+
     if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
       throw new Error('Credenciais do WhatsApp não configuradas');
     }
 
     const url = `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`;
+    console.log('🌐 URL da API:', url);
+    
+    console.log('📤 Enviando mensagem para:', numeroWhatsapp);
     
     const response = await axios.post(
       url,
@@ -188,6 +195,8 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
         }
       }
     );
+
+    console.log('✅ Resposta da API WhatsApp:', response.data);
 
     const conversa = await db.query(
       'SELECT * FROM conversas WHERE numero_whatsapp = $1',
@@ -225,7 +234,14 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
 
     return response.data;
   } catch (error) {
-    console.error('Erro ao enviar mensagem:', error.response?.data || error.message);
+    console.error('❌ ERRO DETALHADO AO ENVIAR MENSAGEM:');
+    console.error('   Mensagem:', error.message);
+    if (error.response) {
+      console.error('   Status:', error.response.status);
+      console.error('   Dados:', JSON.stringify(error.response.data, null, 2));
+    } else {
+      console.error('   Erro completo:', error);
+    }
     throw error;
   }
 }
@@ -236,13 +252,20 @@ router.post('/enviar', requireAuth, async (req, res) => {
     const usuarioId = req.usuario?.id;
     const io = req.app.get('io');
 
+    console.log('\n📨 === NOVA SOLICITAÇÃO DE ENVIO ===');
+    console.log('   Número:', numeroWhatsapp);
+    console.log('   Mensagem:', mensagem.substring(0, 50) + (mensagem.length > 50 ? '...' : ''));
+    console.log('   Usuário ID:', usuarioId);
+
     if (!numeroWhatsapp || !mensagem) {
       return res.status(400).json({ error: 'Número e mensagem são obrigatórios' });
     }
 
     const resultado = await enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io);
+    console.log('✅ Mensagem enviada com sucesso!\n');
     res.json({ success: true, data: resultado });
   } catch (error) {
+    console.error('❌ ERRO NA ROTA /enviar:', error.message, '\n');
     res.status(500).json({ error: error.message });
   }
 });

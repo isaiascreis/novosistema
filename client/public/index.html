@@ -1067,6 +1067,10 @@
           <span class="nav-icon">💰</span>
           <span>Contas a Receber/Pagar</span>
         </div>
+        <div class="nav-item" onclick="showPage('projecao-financeira')">
+          <span class="nav-icon">📈</span>
+          <span>Projeção Financeira</span>
+        </div>
         <div class="nav-item" onclick="showPage('plano-contas')">
           <span class="nav-icon">📊</span>
           <span>Plano de Contas/DRE</span>
@@ -1752,6 +1756,86 @@
               </div>
             </div>
             <div id="contas-pagar-list" class="loading">Carregando contas...</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="projecao-financeira-page" class="page-hidden">
+        <div class="header">
+          <h1>📈 Projeção Financeira</h1>
+          <p>Visualize a evolução do saldo bancário no futuro</p>
+        </div>
+
+        <div class="content-card" style="margin-bottom: 20px;">
+          <div class="card-header" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px;">
+            <h2 class="card-title">Filtros da Projeção</h2>
+          </div>
+          
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-bottom: 20px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Período da Projeção</label>
+              <select id="projecao-periodo" onchange="atualizarPeriodoPersonalizado()" class="form-control">
+                <option value="7">Próximos 7 dias</option>
+                <option value="15">Próximos 15 dias</option>
+                <option value="30" selected>Próximos 30 dias</option>
+                <option value="60">Próximos 60 dias</option>
+                <option value="custom">📅 Período Personalizado</option>
+              </select>
+            </div>
+            
+            <div id="periodo-personalizado" style="display: none; grid-column: span 2;">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label>Data Início</label>
+                  <input type="date" id="projecao-data-inicio" class="form-control">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label>Data Fim</label>
+                  <input type="date" id="projecao-data-fim" class="form-control">
+                </div>
+              </div>
+            </div>
+            
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Contas Bancárias</label>
+              <select id="projecao-contas" class="form-control" multiple style="height: 80px;">
+                <option value="all" selected>Todas as Contas</option>
+              </select>
+              <small style="color: #718096; font-size: 11px;">Ctrl/Cmd + clique para múltipla seleção</small>
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 12px; align-items: center; padding: 12px; background: #f7fafc; border-radius: 6px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="projecao-em-aberto" checked onchange="carregarProjecao()">
+              <span style="font-weight: 500;">Incluir Lançamentos em Aberto</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="projecao-liquidados" onchange="carregarProjecao()">
+              <span style="font-weight: 500;">Incluir Lançamentos Liquidados</span>
+            </label>
+          </div>
+          
+          <div style="margin-top: 16px; text-align: right;">
+            <button class="btn btn-primary" onclick="carregarProjecao()">🔄 Atualizar Projeção</button>
+          </div>
+        </div>
+
+        <div class="content-card" style="margin-bottom: 20px;">
+          <div class="card-header">
+            <h2 class="card-title">Gráfico de Evolução do Saldo</h2>
+          </div>
+          <div style="height: 300px; padding: 20px;">
+            <canvas id="grafico-projecao"></canvas>
+          </div>
+        </div>
+
+        <div class="content-card">
+          <div class="card-header">
+            <h2 class="card-title">Detalhamento Diário</h2>
+          </div>
+          <div id="projecao-detalhes" class="loading">
+            Selecione os filtros e clique em "Atualizar Projeção" para visualizar os dados
           </div>
         </div>
       </div>

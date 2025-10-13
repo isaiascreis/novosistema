@@ -3068,6 +3068,8 @@ window.voltarParaVenda = async function() {
     if (abaLancamentos) {
       abaLancamentos.click();
     }
+    // Atualizar cards de resumo financeiro
+    await carregarLancamentosVenda();
   } else {
     showPage('vendas');
   }

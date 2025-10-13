@@ -525,6 +525,53 @@ router.post('/:id/cancelar', requireAuth, async (req, res) => {
   }
 });
 
+router.post('/:id/auditar', requireAuth, async (req, res) => {
+  try {
+    const vendaId = req.params.id;
+    const usuarioId = req.usuario?.id;
+    const usuarioNome = req.usuario?.nome;
+    const usuarioPerfil = req.usuario?.perfil;
+
+    if (usuarioPerfil !== 'diretor') {
+      return res.status(403).json({ error: 'Apenas diretores podem auditar vendas' });
+    }
+
+    const vendaResult = await db.pool.query('SELECT * FROM vendas WHERE id = $1', [vendaId]);
+    
+    if (vendaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+
+    const venda = vendaResult.rows[0];
+
+    if (venda.auditada) {
+      return res.status(400).json({ error: 'Esta venda já foi auditada' });
+    }
+
+    const result = await db.pool.query(
+      `UPDATE vendas 
+       SET auditada = true, data_auditoria = CURRENT_TIMESTAMP, auditada_por_usuario_id = $1, updated_at = CURRENT_TIMESTAMP 
+       WHERE id = $2 
+       RETURNING *`,
+      [usuarioId, vendaId]
+    );
+
+    await db.pool.query(
+      `INSERT INTO venda_status_historico (venda_id, status_anterior, status_novo, observacao, usuario)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [vendaId, venda.status, venda.status, `Venda auditada por ${usuarioNome}`, usuarioNome]
+    );
+
+    res.json({ 
+      message: 'Venda auditada com sucesso',
+      venda: result.rows[0]
+    });
+  } catch (error) {
+    console.error('Erro ao auditar venda:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.put('/:id', async (req, res) => {
   const client = await db.pool.connect();
   try {
@@ -545,7 +592,13 @@ router.put('/:id', async (req, res) => {
       tarifa_reembolsavel
     } = req.body;
 
-    const vendaAtual = await client.query('SELECT moeda_base_id FROM vendas WHERE id = $1', [req.params.id]);
+    const vendaAtual = await client.query('SELECT moeda_base_id, auditada FROM vendas WHERE id = $1', [req.params.id]);
+    
+    if (vendaAtual.rows.length > 0 && vendaAtual.rows[0].auditada) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Não é possível editar uma venda auditada' });
+    }
+    
     const moedaBaseId = vendaAtual.rows.length > 0 ? vendaAtual.rows[0].moeda_base_id : 1;
 
     const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1 ORDER BY ordem ASC, id ASC', [req.params.id]);

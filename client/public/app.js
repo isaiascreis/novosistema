@@ -7204,21 +7204,59 @@ window.trocarAbaFinanceiro = function(aba) {
   }
 };
 
+window.toggleTodosStatus = function(tipo) {
+  const todosCheckbox = document.getElementById(`filtro-${tipo}-todos`);
+  const checkboxes = document.querySelectorAll(`.filtro-${tipo}-status-item`);
+  
+  checkboxes.forEach(cb => {
+    cb.checked = todosCheckbox.checked;
+  });
+  
+  if (tipo === 'receber') {
+    carregarContasReceber();
+  } else {
+    carregarContasPagar();
+  }
+};
+
+window.atualizarFiltroStatus = function(tipo) {
+  const todosCheckbox = document.getElementById(`filtro-${tipo}-todos`);
+  const checkboxes = document.querySelectorAll(`.filtro-${tipo}-status-item`);
+  const algumMarcado = Array.from(checkboxes).some(cb => cb.checked);
+  const todosMarcados = Array.from(checkboxes).every(cb => cb.checked);
+  
+  todosCheckbox.checked = todosMarcados;
+  
+  if (tipo === 'receber') {
+    carregarContasReceber();
+  } else {
+    carregarContasPagar();
+  }
+};
+
 async function carregarContasReceber() {
   try {
     const response = await fetch(`${API_URL}/financeiro/contas-receber`);
     let contas = await response.json();
     
-    const filtroStatus = document.getElementById('filtro-receber-status')?.value || '';
+    const checkboxes = document.querySelectorAll('.filtro-receber-status-item:checked');
+    const statusSelecionados = Array.from(checkboxes).map(cb => cb.value);
+    
+    if (statusSelecionados.length > 0) {
+      contas = contas.filter(c => {
+        if (statusSelecionados.includes('vencido')) {
+          const hoje = new Date();
+          const isVencido = c.status === 'pendente' && new Date(c.data_vencimento) < hoje;
+          if (isVencido) return true;
+        }
+        return statusSelecionados.includes(c.status);
+      });
+    } else {
+      contas = contas.filter(c => c.status !== 'cancelado');
+    }
+    
     const filtroCliente = document.getElementById('filtro-receber-cliente')?.value.toLowerCase() || '';
     const filtroValor = document.getElementById('filtro-receber-valor')?.value || '';
-    
-    if (filtroStatus === 'vencido') {
-      const hoje = new Date();
-      contas = contas.filter(c => c.status === 'pendente' && new Date(c.data_vencimento) < hoje);
-    } else if (filtroStatus) {
-      contas = contas.filter(c => c.status === filtroStatus);
-    }
     
     if (filtroCliente) {
       contas = contas.filter(c => c.pessoa_nome?.toLowerCase().includes(filtroCliente));
@@ -7304,16 +7342,24 @@ async function carregarContasPagar() {
     const response = await fetch(`${API_URL}/financeiro/contas-pagar`);
     let contas = await response.json();
     
-    const filtroStatus = document.getElementById('filtro-pagar-status')?.value || '';
+    const checkboxes = document.querySelectorAll('.filtro-pagar-status-item:checked');
+    const statusSelecionados = Array.from(checkboxes).map(cb => cb.value);
+    
+    if (statusSelecionados.length > 0) {
+      contas = contas.filter(c => {
+        if (statusSelecionados.includes('vencido')) {
+          const hoje = new Date();
+          const isVencido = c.status === 'pendente' && new Date(c.data_vencimento) < hoje;
+          if (isVencido) return true;
+        }
+        return statusSelecionados.includes(c.status);
+      });
+    } else {
+      contas = contas.filter(c => c.status !== 'cancelado');
+    }
+    
     const filtroFornecedor = document.getElementById('filtro-pagar-fornecedor')?.value.toLowerCase() || '';
     const filtroValor = document.getElementById('filtro-pagar-valor')?.value || '';
-    
-    if (filtroStatus === 'vencido') {
-      const hoje = new Date();
-      contas = contas.filter(c => c.status === 'pendente' && new Date(c.data_vencimento) < hoje);
-    } else if (filtroStatus) {
-      contas = contas.filter(c => c.status === filtroStatus);
-    }
     
     if (filtroFornecedor) {
       contas = contas.filter(c => c.fornecedor_nome?.toLowerCase().includes(filtroFornecedor));

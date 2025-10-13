@@ -9027,7 +9027,9 @@ async function carregarHistoricoLancamento(tipo, id) {
 
 async function carregarConversas() {
   try {
-    const response = await fetch('/api/whatsapp/conversas');
+    const response = await fetch('/api/whatsapp/conversas', {
+      credentials: 'include'
+    });
     if (!response.ok) throw new Error('Erro ao carregar conversas');
     
     const conversas = await response.json();
@@ -9068,11 +9070,15 @@ function atualizarListaConversas() {
 
 async function abrirConversa(conversaId) {
   try {
-    const conversaResponse = await fetch('/api/whatsapp/conversas');
+    const conversaResponse = await fetch('/api/whatsapp/conversas', {
+      credentials: 'include'
+    });
     const conversas = await conversaResponse.json();
     const conversa = conversas.find(c => c.id === conversaId);
     
-    const response = await fetch(`/api/whatsapp/conversas/${conversaId}/mensagens`);
+    const response = await fetch(`/api/whatsapp/conversas/${conversaId}/mensagens`, {
+      credentials: 'include'
+    });
     if (!response.ok) throw new Error('Erro ao carregar mensagens');
     
     const mensagens = await response.json();
@@ -9181,6 +9187,7 @@ async function enviarMensagem() {
     const response = await fetch('/api/whatsapp/enviar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({
         numeroWhatsapp: conversaAtiva.numeroWhatsapp,
         mensagem

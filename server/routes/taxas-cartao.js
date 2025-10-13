@@ -5,7 +5,7 @@ const { requireAuth } = require('../middleware/auth');
 
 router.get('/', requireAuth, async (req, res) => {
   try {
-    const result = await db.query(`
+    const result = await db.pool.query(`
       SELECT 
         tc.*,
         c.descricao as categoria_descricao
@@ -24,7 +24,7 @@ router.get('/', requireAuth, async (req, res) => {
 router.get('/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await db.query(`
+    const result = await db.pool.query(`
       SELECT 
         tc.*,
         c.descricao as categoria_descricao
@@ -56,7 +56,7 @@ router.post('/', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Tipo deve ser "debito" ou "credito"' });
     }
     
-    const result = await db.query(`
+    const result = await db.pool.query(`
       INSERT INTO taxas_cartao (nome, tipo, percentual, categoria_despesa_id)
       VALUES ($1, $2, $3, $4)
       RETURNING *
@@ -82,7 +82,7 @@ router.put('/:id', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Tipo deve ser "debito" ou "credito"' });
     }
     
-    const result = await db.query(`
+    const result = await db.pool.query(`
       UPDATE taxas_cartao 
       SET nome = $1, tipo = $2, percentual = $3, categoria_despesa_id = $4, updated_at = CURRENT_TIMESTAMP
       WHERE id = $5
@@ -104,7 +104,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     
-    await db.query('UPDATE taxas_cartao SET ativo = false WHERE id = $1', [id]);
+    await db.pool.query('UPDATE taxas_cartao SET ativo = false WHERE id = $1', [id]);
     
     res.json({ message: 'Taxa de cartão desativada com sucesso' });
   } catch (error) {

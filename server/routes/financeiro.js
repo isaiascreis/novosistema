@@ -279,7 +279,10 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
       pagamento_metadata,
       comprovante_url,
       observacao,
-      categoria_id
+      categoria_id,
+      taxa_cartao_percentual,
+      taxa_cartao_valor,
+      taxa_cartao_categoria_id
     } = req.body;
     
     console.log('🔍 DEBUG LIQUIDAÇÃO RECEBIMENTO:', {
@@ -289,6 +292,9 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
       metodo_pagamento,
       conta_bancaria_id,
       categoria_id,
+      taxa_cartao_percentual,
+      taxa_cartao_valor,
+      taxa_cartao_categoria_id,
       body: req.body
     });
     
@@ -305,6 +311,15 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
     if (!metodo_pagamento) {
       await client.query('ROLLBACK');
       return res.status(400).json({ error: 'Forma de pagamento é obrigatória' });
+    }
+    
+    if ((metodo_pagamento === 'cartao_credito' || metodo_pagamento === 'cartao_debito')) {
+      if (!taxa_cartao_percentual || !taxa_cartao_categoria_id) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ 
+          error: 'Para pagamentos via cartão, é obrigatório informar o percentual e a categoria da taxa' 
+        });
+      }
     }
     
     const contaAtual = await client.query(
@@ -374,6 +389,11 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
       params.push(categoria_id);
     }
     
+    if (taxa_cartao_valor) {
+      updateFields.push(`taxa_cartao_valor = $${params.length + 1}`);
+      params.push(taxa_cartao_valor);
+    }
+    
     params.push(id);
     
     const updateResult = await client.query(`
@@ -382,6 +402,42 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
       WHERE id = $${params.length}
       RETURNING *
     `, params);
+    
+    if (taxa_cartao_valor && taxa_cartao_valor > 0 && taxa_cartao_categoria_id) {
+      console.log('💳 Criando lançamento automático de taxa de cartão...');
+      
+      await client.query(`
+        INSERT INTO contas_pagar (
+          venda_id,
+          categoria_id,
+          valor,
+          saldo_em_aberto,
+          data_vencimento,
+          descricao,
+          observacao,
+          status,
+          metodo_pagamento,
+          data_pagamento,
+          conta_bancaria_id,
+          taxa_cartao_valor
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      `, [
+        conta.venda_id,
+        taxa_cartao_categoria_id,
+        taxa_cartao_valor,
+        0,
+        data_recebimento,
+        `Taxa de Cartão (${taxa_cartao_percentual}%) - ${conta.descricao}`,
+        `Taxa de cartão aplicada automaticamente no recebimento. Ref: Conta a Receber #${id}`,
+        'liquidado',
+        metodo_pagamento,
+        data_recebimento,
+        conta_bancaria_id,
+        taxa_cartao_valor
+      ]);
+      
+      console.log('✅ Taxa de cartão lançada com sucesso!');
+    }
     
     await client.query('COMMIT');
     res.json(updateResult.rows[0]);
@@ -764,7 +820,10 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       pagamento_metadata,
       comprovante_url,
       observacao,
-      categoria_id
+      categoria_id,
+      taxa_cartao_percentual,
+      taxa_cartao_valor,
+      taxa_cartao_categoria_id
     } = req.body;
     
     if (!data_pagamento) {
@@ -780,6 +839,15 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
     if (!metodo_pagamento) {
       await client.query('ROLLBACK');
       return res.status(400).json({ error: 'Forma de pagamento é obrigatória' });
+    }
+    
+    if ((metodo_pagamento === 'cartao_credito' || metodo_pagamento === 'cartao_debito')) {
+      if (!taxa_cartao_percentual || !taxa_cartao_categoria_id) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ 
+          error: 'Para pagamentos via cartão, é obrigatório informar o percentual e a categoria da taxa' 
+        });
+      }
     }
     
     const contaAtual = await client.query(
@@ -849,6 +917,11 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       params.push(categoria_id);
     }
     
+    if (taxa_cartao_valor) {
+      updateFields.push(`taxa_cartao_valor = $${params.length + 1}`);
+      params.push(taxa_cartao_valor);
+    }
+    
     params.push(id);
     
     const updateResult = await client.query(`
@@ -857,6 +930,42 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       WHERE id = $${params.length}
       RETURNING *
     `, params);
+    
+    if (taxa_cartao_valor && taxa_cartao_valor > 0 && taxa_cartao_categoria_id) {
+      console.log('💳 Criando lançamento automático de taxa de cartão...');
+      
+      await client.query(`
+        INSERT INTO contas_pagar (
+          venda_id,
+          categoria_id,
+          valor,
+          saldo_em_aberto,
+          data_vencimento,
+          descricao,
+          observacao,
+          status,
+          metodo_pagamento,
+          data_pagamento,
+          conta_bancaria_id,
+          taxa_cartao_valor
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      `, [
+        conta.venda_id,
+        taxa_cartao_categoria_id,
+        taxa_cartao_valor,
+        0,
+        data_pagamento,
+        `Taxa de Cartão (${taxa_cartao_percentual}%) - ${conta.descricao}`,
+        `Taxa de cartão aplicada automaticamente no pagamento. Ref: Conta a Pagar #${id}`,
+        'liquidado',
+        metodo_pagamento,
+        data_pagamento,
+        conta_bancaria_id,
+        taxa_cartao_valor
+      ]);
+      
+      console.log('✅ Taxa de cartão lançada com sucesso!');
+    }
     
     await client.query('COMMIT');
     res.json(updateResult.rows[0]);

@@ -9850,8 +9850,14 @@ function toggleRecorrenciaPersonalizada() {
 
 async function marcarComoLiquidado() {
   try {
-    const contasBancRes = await fetch(`${API_URL}/contas-bancarias`);
+    const [contasBancRes, categoriasRes] = await Promise.all([
+      fetch(`${API_URL}/contas-bancarias`),
+      fetch(`${API_URL}/plano-contas`)
+    ]);
     const contasBanc = await contasBancRes.json();
+    const todasCategorias = await categoriasRes.json();
+    
+    const categoriasDespesa = todasCategorias.filter(c => c.tipo === 'despesa');
     
     const valorTotal = parseFloat(lancamentoAtual.valor || 0);
     const saldoAberto = parseFloat(lancamentoAtual.saldo_em_aberto || valorTotal);
@@ -9881,7 +9887,7 @@ async function marcarComoLiquidado() {
               
               <div class="form-group">
                 <label>Forma de Pagamento *</label>
-                <select id="liq-metodo" required>
+                <select id="liq-metodo" required onchange="toggleCamposTaxaCartao()">
                   <option value="">Selecione...</option>
                   <option value="dinheiro">💵 Dinheiro</option>
                   <option value="pix">📱 PIX</option>
@@ -9901,6 +9907,30 @@ async function marcarComoLiquidado() {
                 </select>
               </div>
               
+              <div id="campos-taxa-cartao" style="display: none; background: #fff5e6; padding: 15px; border-radius: 8px; margin: 15px 0; border: 2px dashed #ff9800;">
+                <h4 style="margin: 0 0 15px 0; color: #ff9800; font-size: 14px;">💳 Taxa de Cartão</h4>
+                
+                <div class="form-group">
+                  <label>Percentual da Taxa (%) *</label>
+                  <input type="number" id="liq-taxa-percentual" step="0.01" min="0" max="100" oninput="calcularValorTaxaCartao()">
+                  <small style="color: #718096;">Ex: 2.5 para 2,5% de taxa</small>
+                </div>
+                
+                <div class="form-group">
+                  <label>Valor da Taxa</label>
+                  <input type="text" id="liq-taxa-valor-display" readonly style="background: #f7fafc; font-weight: 600; color: #e53e3e;">
+                </div>
+                
+                <div class="form-group">
+                  <label>Categoria de Despesa *</label>
+                  <select id="liq-taxa-categoria">
+                    <option value="">Selecione...</option>
+                    ${categoriasDespesa.map(c => `<option value="${c.id}">${c.codigo} - ${c.descricao}</option>`).join('')}
+                  </select>
+                  <small style="color: #718096;">A taxa será lançada automaticamente nesta categoria</small>
+                </div>
+              </div>
+              
               <div class="form-group">
                 <label>Tipo de Liquidação *</label>
                 <select id="liq-tipo" required onchange="toggleValorParcial()">
@@ -9912,7 +9942,7 @@ async function marcarComoLiquidado() {
               <div id="campo-valor-parcial" style="display: none;">
                 <div class="form-group">
                   <label>${labelValor} *</label>
-                  <input type="number" id="liq-valor-parcial" step="0.01" min="0.01" max="${saldoAberto}">
+                  <input type="number" id="liq-valor-parcial" step="0.01" min="0.01" max="${saldoAberto}" oninput="calcularValorTaxaCartao()">
                   <small style="color: #718096;">Máximo: R$ ${saldoAberto.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</small>
                 </div>
               </div>
@@ -9950,6 +9980,47 @@ window.toggleValorParcial = function() {
     campoParcial.style.display = 'none';
     document.getElementById('liq-valor-parcial').required = false;
   }
+  calcularValorTaxaCartao();
+};
+
+window.toggleCamposTaxaCartao = function() {
+  const metodo = document.getElementById('liq-metodo').value;
+  const camposTaxa = document.getElementById('campos-taxa-cartao');
+  const percentualInput = document.getElementById('liq-taxa-percentual');
+  const categoriaSelect = document.getElementById('liq-taxa-categoria');
+  
+  if (metodo === 'cartao_credito' || metodo === 'cartao_debito') {
+    camposTaxa.style.display = 'block';
+    percentualInput.required = true;
+    categoriaSelect.required = true;
+  } else {
+    camposTaxa.style.display = 'none';
+    percentualInput.required = false;
+    categoriaSelect.required = false;
+    percentualInput.value = '';
+    categoriaSelect.value = '';
+    document.getElementById('liq-taxa-valor-display').value = '';
+  }
+};
+
+window.calcularValorTaxaCartao = function() {
+  const metodo = document.getElementById('liq-metodo').value;
+  if (metodo !== 'cartao_credito' && metodo !== 'cartao_debito') {
+    return;
+  }
+  
+  const tipo = document.getElementById('liq-tipo').value;
+  const saldoAberto = parseFloat(lancamentoAtual.saldo_em_aberto || lancamentoAtual.valor);
+  const valorLiquidacao = tipo === 'total' 
+    ? saldoAberto 
+    : (parseFloat(document.getElementById('liq-valor-parcial').value) || 0);
+  
+  const percentual = parseFloat(document.getElementById('liq-taxa-percentual').value) || 0;
+  const valorTaxa = (valorLiquidacao * percentual) / 100;
+  
+  document.getElementById('liq-taxa-valor-display').value = valorTaxa > 0 
+    ? `R$ ${valorTaxa.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`
+    : '';
 };
 
 window.fecharModalLiquidacao = function() {
@@ -9976,15 +10047,29 @@ window.confirmarLiquidacao = async function() {
       return;
     }
     
+    const metodo = document.getElementById('liq-metodo').value;
+    
     const endpoint = tipoLancamentoAtual === 'receber'
       ? `/financeiro/contas-receber/${lancamentoAtual.id}/recebimento`
       : `/financeiro/contas-pagar/${lancamentoAtual.id}/pagamento`;
     
     const dados = {
-      metodo_pagamento: document.getElementById('liq-metodo').value,
+      metodo_pagamento: metodo,
       conta_bancaria_id: document.getElementById('liq-conta-bancaria').value || null,
       observacao: document.getElementById('liq-observacao').value || null
     };
+    
+    if (metodo === 'cartao_credito' || metodo === 'cartao_debito') {
+      const percentual = parseFloat(document.getElementById('liq-taxa-percentual').value) || 0;
+      const categoriaId = document.getElementById('liq-taxa-categoria').value;
+      
+      if (percentual > 0 && categoriaId) {
+        const valorTaxa = (valorLiquidacao * percentual) / 100;
+        dados.taxa_cartao_percentual = percentual;
+        dados.taxa_cartao_valor = valorTaxa;
+        dados.taxa_cartao_categoria_id = categoriaId;
+      }
+    }
     
     if (tipoLancamentoAtual === 'receber') {
       dados.data_recebimento = document.getElementById('liq-data').value;

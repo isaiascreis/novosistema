@@ -2953,30 +2953,34 @@ window.abrirModalNovoLancamento = async function() {
 
 async function carregarFornecedoresVenda() {
   try {
-    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}`);
-    if (!response.ok) throw new Error('Erro ao carregar venda');
-    
-    const venda = await response.json();
     const fornecedorSelect = document.getElementById('novo-fornecedor');
+    fornecedorSelect.innerHTML = '<option value="">Carregando...</option>';
+    fornecedorSelect.disabled = true;
+    
+    const response = await fetch(`${API_URL}/fornecedores`);
+    if (!response.ok) throw new Error('Erro ao carregar fornecedores');
+    
+    const fornecedores = await response.json();
     fornecedorSelect.innerHTML = '<option value="">Selecione o fornecedor...</option>';
     
-    const fornecedoresUnicos = new Map();
-    if (venda.itens) {
-      venda.itens.forEach(item => {
-        if (item.fornecedor_id && item.fornecedor_nome) {
-          fornecedoresUnicos.set(item.fornecedor_id, item.fornecedor_nome);
-        }
+    if (fornecedores && fornecedores.length > 0) {
+      fornecedores.forEach(fornecedor => {
+        const option = document.createElement('option');
+        option.value = fornecedor.id;
+        option.textContent = fornecedor.nome;
+        fornecedorSelect.appendChild(option);
       });
+      fornecedorSelect.disabled = false;
+    } else {
+      fornecedorSelect.innerHTML = '<option value="">Nenhum fornecedor cadastrado</option>';
+      fornecedorSelect.disabled = true;
     }
-    
-    fornecedoresUnicos.forEach((nome, id) => {
-      const option = document.createElement('option');
-      option.value = id;
-      option.textContent = nome;
-      fornecedorSelect.appendChild(option);
-    });
   } catch (error) {
     console.error('Erro ao carregar fornecedores:', error);
+    const fornecedorSelect = document.getElementById('novo-fornecedor');
+    fornecedorSelect.innerHTML = '<option value="">Erro ao carregar fornecedores</option>';
+    fornecedorSelect.disabled = true;
+    mostrarAlerta('Erro ao carregar lista de fornecedores', 'error');
   }
 }
 
@@ -3082,12 +3086,14 @@ document.getElementById('novo-lancamento-form').addEventListener('submit', async
   }
   
   if ((tipoLancamento === 'pagar_agencia_fornecedor' || tipoLancamento === 'informativo_cliente_fornecedor') && !fornecedorId) {
-    alert('Selecione um fornecedor');
+    mostrarAlerta('Por favor, selecione um fornecedor', 'error');
+    document.getElementById('novo-fornecedor').focus();
     return;
   }
   
   if (tipoLancamento === 'pagar_agencia_vendedor' && !vendedorId) {
-    alert('Informe o ID do vendedor');
+    mostrarAlerta('Por favor, informe o vendedor', 'error');
+    document.getElementById('novo-vendedor').focus();
     return;
   }
   

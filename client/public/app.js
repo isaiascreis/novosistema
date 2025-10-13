@@ -3257,7 +3257,7 @@ async function carregarContasBancariasNovoLancamento() {
     contas.forEach(conta => {
       const option = document.createElement('option');
       option.value = conta.id;
-      option.textContent = `${conta.banco} - ${conta.tipo_conta} (${conta.numero_conta})`;
+      option.textContent = `${conta.banco} - ${conta.tipo} (${conta.conta})`;
       select.appendChild(option);
     });
   } catch (error) {

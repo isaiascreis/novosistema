@@ -2471,15 +2471,19 @@ window.verPerfilPessoa = async function(pessoaId) {
               ${data.reservas.length === 0 ? 
                 '<p style="color: #a0aec0; text-align: center; padding: 20px;">Nenhuma reserva encontrada</p>' :
                 `<div style="max-height: 300px; overflow-y: auto;">
-                  ${data.reservas.slice(0, 10).map(v => `
+                  ${data.reservas.slice(0, 10).map(v => {
+                    const papeis = v.papeis || [];
+                    const isPagante = papeis.includes('pagante') || papeis.includes('pagante_passageiro');
+                    const isPassageiro = papeis.includes('passageiro') || papeis.includes('pagante_passageiro');
+                    return `
                     <div style="background: white; padding: 14px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;" onclick="verDetalhes(${v.id}); fecharModal('modal-perfil-pessoa'); showPage('vendas');">
                       <div style="display: flex; justify-content: space-between; align-items: center;">
                         <div style="flex: 1;">
                           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
                             <span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;">#${v.numero_venda.replace('VND-', '')}</span>
                             ${getStatusBadge(v.status)}
-                            ${v.papel === 'pagante' || v.papel === 'pagante_passageiro' ? '<span style="background: #fef3c7; color: #d97706; padding: 2px 8px; border-radius: 12px; font-size: 10px;">PAGANTE</span>' : ''}
-                            ${v.papel === 'passageiro' || v.papel === 'pagante_passageiro' ? '<span style="background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 12px; font-size: 10px;">PASSAGEIRO</span>' : ''}
+                            ${isPagante ? '<span style="background: #fef3c7; color: #d97706; padding: 2px 8px; border-radius: 12px; font-size: 10px;">PAGANTE</span>' : ''}
+                            ${isPassageiro ? '<span style="background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 12px; font-size: 10px;">PASSAGEIRO</span>' : ''}
                           </div>
                           <div style="font-size: 12px; color: #718096;">
                             ${v.data_inicio_viagem ? new Date(v.data_inicio_viagem).toLocaleDateString('pt-BR') : '-'}
@@ -2488,7 +2492,7 @@ window.verPerfilPessoa = async function(pessoaId) {
                         <div style="font-size: 14px; font-weight: 600; color: #4a5568;">R$ ${parseFloat(v.total_venda).toFixed(2).replace('.', ',')}</div>
                       </div>
                     </div>
-                  `).join('')}
+                  `;}).join('')}
                 </div>`
               }
             </div>

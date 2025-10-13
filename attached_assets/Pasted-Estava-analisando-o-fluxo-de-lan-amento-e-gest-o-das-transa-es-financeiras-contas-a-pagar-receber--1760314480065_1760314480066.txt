@@ -1,0 +1,91 @@
+Estava analisando o fluxo de lançamento e gestão das transações financeiras (contas a pagar/receber) e gostaria de propor uma melhoria significativa na interface.
+
+1. Contexto (O Problema)
+Atualmente, utilizamos um modal para exibir e editar as informações de um lançamento. No entanto, a quantidade de dados necessários para um lançamento completo é grande e complexa, o que torna a experiência no modal limitada e pouco produtiva.
+
+Um lançamento financeiro robusto precisa comportar:
+
+Dados básicos (valor, data de vencimento, descrição).
+
+Relacionamentos (cliente/fornecedor, plano de contas).
+
+Ações (anexar comprovantes, imprimir recibo).
+
+Metadados (data de liquidação, status do pagamento).
+
+Histórico (logs de alterações).
+
+Tentar encaixar tudo isso em um modal pequeno resulta em uma interface poluída, com muitas rolagens, e dificulta a visualização completa do status da transação.
+
+2. Proposta (A Solução)
+Sugiro substituirmos o modal por uma tela dedicada (view) para a visualização e edição de cada lançamento financeiro. Essa tela funcionaria como uma "página de detalhes" do lançamento, acessada ao clicar em uma transação na listagem principal.
+
+Essa mudança nos dará o espaço necessário para organizar as informações de forma lógica e escalável.
+
+3. Requisitos e Componentes da Nova Tela
+A tela dedicada deve ser estruturada para apresentar claramente as seguintes seções:
+
+Seção 1: Informações Principais
+
+Título: Exibir o nome do fornecedor/cliente e a descrição do lançamento.
+
+Status: Um indicador visual claro (ex: "A Pagar", "Pago", "Em Atraso").
+
+Valores: Valor original, multas/juros (se houver) e valor liquidado.
+
+Datas Importantes:
+
+Data de Vencimento
+
+Data de Competência
+
+Data de Liquidação: Campo editável para registrar quando o pagamento foi efetivamente realizado.
+
+Seção 2: Detalhes e Classificação
+
+Cliente/Fornecedor: Link para o cadastro completo da entidade.
+
+Plano de Contas: Campo de seleção (dropdown com busca) para categorizar a despesa/receita.
+
+Centro de Custo: (Se aplicável) Outro campo de seleção para classificação interna.
+
+Seção 3: Comprovantes e Anexos
+
+Área de Upload: Permitir que o usuário anexe um ou mais arquivos (PDF, JPG, PNG) como comprovante de pagamento ou boleto.
+
+Galeria de Anexos: Visualização em miniatura dos arquivos já anexados, com opções para baixar ou excluir.
+
+Seção 4: Ações
+
+Um conjunto de botões de ação bem visíveis:
+
+Salvar Alterações
+
+Marcar como Pago / Reverter Pagamento
+
+Imprimir Recibo (Gerar um PDF com os detalhes da transação para o cliente/fornecedor).
+
+Clonar Lançamento
+
+Excluir
+
+Seção 5: Histórico (Logs)
+
+Uma timeline ou tabela que registra todas as alterações feitas no lançamento.
+
+Exemplo:
+
+[10/10/2025 10:30] - Usuário 'Admin' criou o lançamento.
+
+[11/10/2025 15:00] - Usuário 'Financeiro' anexou o arquivo 'comprovante.pdf'.
+
+[12/10/2025 09:15] - Usuário 'Financeiro' alterou o status para 'Pago' e definiu a data de liquidação.
+
+4. Benefícios da Mudança
+Melhora na Usabilidade (UX): O usuário terá uma visão completa e organizada de todas as informações em um só lugar, sem a necessidade de scroll excessivo ou abas dentro de um modal apertado.
+
+Escalabilidade: A tela dedicada nos dá espaço para adicionar novos campos e funcionalidades no futuro (ex: parcelamentos, integrações) sem comprometer o layout.
+
+Clareza e Redução de Erros: Com todas as informações visíveis, a chance de o usuário cometer erros (como esquecer de anexar um comprovante ou preencher a data de liquidação) é menor.
+
+Rastreabilidade: A seção de logs será fundamental para auditorias e para entender o ciclo de vida de cada transação.

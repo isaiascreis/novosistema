@@ -218,7 +218,7 @@ router.get('/:id/perfil', async (req, res) => {
     const pessoa = pessoaResult.rows[0];
     
     const reservasResult = await db.query(`
-      SELECT DISTINCT 
+      SELECT 
         v.id,
         v.numero_venda,
         v.status,
@@ -226,7 +226,7 @@ router.get('/:id/perfil', async (req, res) => {
         v.data_fim_viagem,
         v.total_venda,
         v.created_at,
-        vp.papel,
+        ARRAY_AGG(DISTINCT vp.papel) as papeis,
         (SELECT nome FROM pessoas WHERE id = (
           SELECT pessoa_id FROM venda_pessoas WHERE venda_id = v.id AND papel IN ('pagante', 'pagante_passageiro') LIMIT 1
         )) as pagante_nome
@@ -234,23 +234,25 @@ router.get('/:id/perfil', async (req, res) => {
       INNER JOIN venda_pessoas vp ON v.id = vp.venda_id
       WHERE vp.pessoa_id = $1
         AND v.status != 'cancelada'
+      GROUP BY v.id, v.numero_venda, v.status, v.data_inicio_viagem, v.data_fim_viagem, v.total_venda, v.created_at
       ORDER BY v.data_inicio_viagem DESC
     `, [pessoaId]);
     
     const proximasViagensResult = await db.query(`
-      SELECT DISTINCT 
+      SELECT 
         v.id,
         v.numero_venda,
         v.status,
         v.data_inicio_viagem,
         v.data_fim_viagem,
         v.total_venda,
-        vp.papel
+        ARRAY_AGG(DISTINCT vp.papel) as papeis
       FROM vendas v
       INNER JOIN venda_pessoas vp ON v.id = vp.venda_id
       WHERE vp.pessoa_id = $1
         AND v.data_inicio_viagem >= CURRENT_DATE
         AND v.status NOT IN ('cancelada', 'concluida')
+      GROUP BY v.id, v.numero_venda, v.status, v.data_inicio_viagem, v.data_fim_viagem, v.total_venda
       ORDER BY v.data_inicio_viagem ASC
       LIMIT 5
     `, [pessoaId]);

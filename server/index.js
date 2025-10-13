@@ -97,11 +97,21 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'API funcionando corretamente' });
 });
 
+app.get('/app.js', (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+  res.sendFile(path.join(__dirname, '../client/public/app.js'));
+});
+
 app.get('*', (req, res) => {
   if (req.path.endsWith('.html') && req.path !== '/') {
     const filePath = req.path.startsWith('/') ? req.path.slice(1) : req.path;
     return res.sendFile(path.join(__dirname, '../client/public', filePath));
   }
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
   res.sendFile(path.join(__dirname, '../client/public/index.html'));
 });
 

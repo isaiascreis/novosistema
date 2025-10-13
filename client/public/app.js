@@ -8203,6 +8203,18 @@ async function abrirDetalhesLancamento(tipo, id = null) {
     if (id) {
       const endpoint = tipo === 'receber' ? `/financeiro/contas-receber/${id}` : `/financeiro/contas-pagar/${id}`;
       const response = await fetch(`${API_URL}${endpoint}`);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        console.error('Resposta não-JSON recebida:', text.substring(0, 200));
+        throw new Error('Servidor retornou HTML ao invés de JSON. Verifique se o endpoint existe.');
+      }
+      
       lancamento = await response.json();
     }
     

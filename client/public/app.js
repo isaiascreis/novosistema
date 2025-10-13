@@ -6360,13 +6360,15 @@ window.mostrarFormRecebimento = async function(contaId) {
   if (!modal) return;
   
   try {
-    const [contaRes, contasBancRes] = await Promise.all([
+    const [contaRes, contasBancRes, categoriasRes] = await Promise.all([
       fetch(`${API_URL}/financeiro/contas-receber/${contaId}`),
-      fetch(`${API_URL}/contas-bancarias`)
+      fetch(`${API_URL}/contas-bancarias`),
+      fetch(`${API_URL}/categorias-plano-contas`)
     ]);
     
     const conta = await contaRes.json();
     const contasBanc = await contasBancRes.json();
+    const categorias = await categoriasRes.json();
     
     modal.querySelector('.modal-title').textContent = 'Registrar Recebimento';
     modal.querySelector('.modal-body').innerHTML = `
@@ -6374,6 +6376,7 @@ window.mostrarFormRecebimento = async function(contaId) {
         <p><strong>Conta:</strong> ${conta.descricao}</p>
         <p><strong>Valor Total:</strong> R$ ${parseFloat(conta.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</p>
         <p><strong>Saldo em Aberto:</strong> R$ ${parseFloat(conta.saldo_em_aberto || conta.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</p>
+        ${conta.categoria_descricao ? `<p><strong>Categoria Atual:</strong> ${conta.categoria_codigo} - ${conta.categoria_descricao}</p>` : ''}
       </div>
       
       <form id="form-recebimento">
@@ -6411,6 +6414,14 @@ window.mostrarFormRecebimento = async function(contaId) {
         </div>
         
         <div class="form-group">
+          <label>Plano de Contas</label>
+          <select id="rec-categoria">
+            <option value="">Selecione...</option>
+            ${categorias.map(cat => `<option value="${cat.id}" ${conta.categoria_id == cat.id ? 'selected' : ''}>${cat.codigo} - ${cat.descricao}</option>`).join('')}
+          </select>
+        </div>
+        
+        <div class="form-group">
           <label>Observações</label>
           <textarea id="rec-obs" rows="2"></textarea>
         </div>
@@ -6436,12 +6447,15 @@ window.salvarRecebimento = async function(contaId) {
     return;
   }
   
+  const categoriaId = document.getElementById('rec-categoria').value;
+  
   const dados = {
     data_recebimento: document.getElementById('rec-data').value,
     valor_recebido: parseFloat(document.getElementById('rec-valor').value),
     metodo_pagamento: document.getElementById('rec-metodo').value,
     conta_bancaria_id: parseInt(document.getElementById('rec-conta-bancaria').value),
-    observacao: document.getElementById('rec-obs').value || null
+    observacao: document.getElementById('rec-obs').value || null,
+    categoria_id: categoriaId ? parseInt(categoriaId) : null
   };
   
   try {

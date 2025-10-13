@@ -1318,4 +1318,68 @@ router.post('/transferencias', async (req, res) => {
   }
 });
 
+router.get('/analise-despesas', async (req, res) => {
+  try {
+    const { data_inicio, data_fim, categoria_id } = req.query;
+    
+    if (!data_inicio || !data_fim) {
+      return res.status(400).json({ error: 'Data de início e fim são obrigatórias' });
+    }
+    
+    let query = `
+      SELECT 
+        cat.id as categoria_id,
+        cat.codigo as categoria_codigo,
+        cat.descricao as categoria_descricao,
+        SUM(cp.valor) as total_valor,
+        COUNT(cp.id) as total_lancamentos,
+        TO_CHAR(cp.data_vencimento, 'YYYY-MM') as mes_ano
+      FROM contas_pagar cp
+      LEFT JOIN categorias_plano_contas cat ON cp.categoria_id = cat.id
+      WHERE cp.data_vencimento >= $1 
+        AND cp.data_vencimento <= $2
+        AND cp.status != 'cancelado'
+    `;
+    
+    const params = [data_inicio, data_fim];
+    let paramIndex = 3;
+    
+    if (categoria_id) {
+      query += ` AND cp.categoria_id = $${paramIndex}`;
+      params.push(categoria_id);
+      paramIndex++;
+    }
+    
+    query += `
+      GROUP BY cat.id, cat.codigo, cat.descricao, mes_ano
+      ORDER BY mes_ano DESC, total_valor DESC
+    `;
+    
+    const result = await db.pool.query(query, params);
+    
+    const totalGeralQuery = `
+      SELECT 
+        SUM(cp.valor) as total_geral,
+        COUNT(cp.id) as total_lancamentos_geral
+      FROM contas_pagar cp
+      WHERE cp.data_vencimento >= $1 
+        AND cp.data_vencimento <= $2
+        AND cp.status != 'cancelado'
+    `;
+    
+    const totalResult = await db.pool.query(totalGeralQuery, [data_inicio, data_fim]);
+    
+    res.json({
+      detalhes: result.rows,
+      resumo: {
+        total_geral: parseFloat(totalResult.rows[0].total_geral || 0),
+        total_lancamentos_geral: parseInt(totalResult.rows[0].total_lancamentos_geral || 0)
+      }
+    });
+  } catch (error) {
+    console.error('Erro ao buscar análise de despesas:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

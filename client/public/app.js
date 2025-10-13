@@ -3038,7 +3038,10 @@ window.abrirPaginaNovoLancamento = async function() {
     return;
   }
   
-  // Limpar formulário
+  // Navegar para a página primeiro
+  showPage('novo-lancamento');
+  
+  // Depois limpar formulário (agora os elementos existem)
   limparFormularioNovoLancamento();
   
   // Carregar dados necessários
@@ -3048,9 +3051,6 @@ window.abrirPaginaNovoLancamento = async function() {
     carregarCategoriasNovoLancamento(),
     carregarContasBancariasNovoLancamento()
   ]);
-  
-  // Navegar para a página
-  showPage('novo-lancamento');
 };
 
 window.voltarParaVenda = function() {

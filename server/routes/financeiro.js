@@ -952,11 +952,15 @@ router.get('/projecao', async (req, res) => {
     let statusFiltroPagar = '';
     let contasFiltroReceber = '';
     let contasFiltroPagar = '';
+    let queryParamsReceber = [dataInicio, dataFim];
+    let queryParamsPagar = [dataInicio, dataFim];
     
     if (contasIds && contasIds !== 'all') {
       const idsArray = contasIds.split(',').map(id => parseInt(id));
-      contasFiltroReceber = `AND cr.conta_bancaria_id = ANY(ARRAY[${idsArray.join(',')}])`;
-      contasFiltroPagar = `AND cp.conta_bancaria_id = ANY(ARRAY[${idsArray.join(',')}])`;
+      contasFiltroReceber = `AND cr.conta_bancaria_id = ANY($3)`;
+      contasFiltroPagar = `AND cp.conta_bancaria_id = ANY($3)`;
+      queryParamsReceber.push(idsArray);
+      queryParamsPagar.push(idsArray);
     }
     
     if (incluirEmAberto === 'true' && incluirLiquidados !== 'true') {
@@ -991,7 +995,7 @@ router.get('/projecao', async (req, res) => {
         ${contasFiltroReceber}
         ${statusFiltroReceber}
       ORDER BY cr.data_vencimento ASC
-    `, [dataInicio, dataFim]);
+    `, queryParamsReceber);
 
     const lancamentosPagar = await db.pool.query(`
       SELECT 
@@ -1012,7 +1016,7 @@ router.get('/projecao', async (req, res) => {
         ${contasFiltroPagar}
         ${statusFiltroPagar}
       ORDER BY cp.data_vencimento ASC
-    `, [dataInicio, dataFim]);
+    `, queryParamsPagar);
 
     res.json({
       saldoInicial: parseFloat(saldoInicial.rows[0].saldo),

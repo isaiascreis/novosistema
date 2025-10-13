@@ -598,6 +598,10 @@ router.get('/contas-pagar/:id', async (req, res) => {
         p.cpf_cnpj as pessoa_cpf_cnpj,
         p.email as pessoa_email,
         p.telefone as pessoa_telefone,
+        vend.nome as vendedor_nome,
+        vend.cpf as vendedor_cpf,
+        sup.nome as supervisor_nome,
+        sup.cpf as supervisor_cpf,
         v.numero_venda as venda_codigo,
         vi.descricao as item_descricao,
         cb.nome as conta_bancaria_nome,
@@ -606,6 +610,8 @@ router.get('/contas-pagar/:id', async (req, res) => {
       FROM contas_pagar cp
       LEFT JOIN pessoas f ON cp.fornecedor_id = f.id
       LEFT JOIN pessoas p ON cp.pessoa_id = p.id
+      LEFT JOIN usuarios vend ON cp.vendedor_id = vend.id
+      LEFT JOIN usuarios sup ON cp.supervisor_id = sup.id
       LEFT JOIN vendas v ON cp.venda_id = v.id
       LEFT JOIN venda_itens vi ON cp.venda_item_id = vi.id
       LEFT JOIN contas_bancarias cb ON cp.conta_bancaria_id = cb.id
@@ -630,6 +636,8 @@ router.post('/contas-pagar', async (req, res) => {
       venda_item_id,
       fornecedor_id,
       pessoa_id,
+      vendedor_id,
+      supervisor_id,
       categoria_id,
       centro_custo,
       valor,
@@ -688,15 +696,16 @@ router.post('/contas-pagar', async (req, res) => {
         
         const result = await db.pool.query(`
           INSERT INTO contas_pagar (
-            venda_id, venda_item_id, fornecedor_id, pessoa_id, categoria_id, centro_custo,
-            valor, saldo_em_aberto, data_vencimento, descricao, observacao, anexos, status,
-            grupo_recorrencia, numero_parcela_recorrencia, total_parcelas_recorrencia
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, 'pendente', $12, $13, $14)
+            venda_id, venda_item_id, fornecedor_id, pessoa_id, vendedor_id, supervisor_id, 
+            categoria_id, centro_custo, valor, saldo_em_aberto, data_vencimento, descricao, 
+            observacao, anexos, status, grupo_recorrencia, numero_parcela_recorrencia, 
+            total_parcelas_recorrencia
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10, $11, $12, $13, 'pendente', $14, $15, $16)
           RETURNING *
         `, [
-          venda_id, venda_item_id, fornecedor_id, pessoa_id, categoria_id, centro_custo, 
-          valor, dataAtual, descricaoRecorrente, observacao, JSON.stringify(anexos || []),
-          grupoRecorrencia, i, totalParcelas
+          venda_id, venda_item_id, fornecedor_id, pessoa_id, vendedor_id, supervisor_id,
+          categoria_id, centro_custo, valor, dataAtual, descricaoRecorrente, observacao, 
+          JSON.stringify(anexos || []), grupoRecorrencia, i, totalParcelas
         ]);
         
         lancamentos.push(result.rows[0]);
@@ -715,11 +724,12 @@ router.post('/contas-pagar', async (req, res) => {
     
     const result = await db.pool.query(`
       INSERT INTO contas_pagar (
-        venda_id, venda_item_id, fornecedor_id, pessoa_id, categoria_id, centro_custo,
-        valor, saldo_em_aberto, data_vencimento, descricao, observacao, anexos, status
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, 'pendente')
+        venda_id, venda_item_id, fornecedor_id, pessoa_id, vendedor_id, supervisor_id,
+        categoria_id, centro_custo, valor, saldo_em_aberto, data_vencimento, descricao, 
+        observacao, anexos, status
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10, $11, $12, $13, 'pendente')
       RETURNING *
-    `, [venda_id, venda_item_id, fornecedor_id, pessoa_id, categoria_id, centro_custo, valor, data_vencimento, descricao, observacao, JSON.stringify(anexos || [])]);
+    `, [venda_id, venda_item_id, fornecedor_id, pessoa_id, vendedor_id, supervisor_id, categoria_id, centro_custo, valor, data_vencimento, descricao, observacao, JSON.stringify(anexos || [])]);
     
     res.status(201).json(result.rows[0]);
   } catch (error) {
@@ -735,6 +745,8 @@ router.put('/contas-pagar/:id', async (req, res) => {
       venda_item_id,
       fornecedor_id,
       pessoa_id,
+      vendedor_id,
+      supervisor_id,
       categoria_id,
       centro_custo,
       valor,
@@ -784,12 +796,13 @@ router.put('/contas-pagar/:id', async (req, res) => {
     
     const result = await db.pool.query(`
       UPDATE contas_pagar SET
-        venda_id = $1, venda_item_id = $2, fornecedor_id = $3, pessoa_id = $4, categoria_id = $5,
-        centro_custo = $6, valor = $7, saldo_em_aberto = $8, data_vencimento = $9,
-        descricao = $10, observacao = $11, anexos = $12, status = $13, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $14
+        venda_id = $1, venda_item_id = $2, fornecedor_id = $3, pessoa_id = $4, vendedor_id = $5,
+        supervisor_id = $6, categoria_id = $7, centro_custo = $8, valor = $9, saldo_em_aberto = $10, 
+        data_vencimento = $11, descricao = $12, observacao = $13, anexos = $14, status = $15, 
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = $16
       RETURNING *
-    `, [venda_id, venda_item_id, fornecedor_id, pessoa_id, categoria_id, centro_custo, valor, novoSaldoAberto, data_vencimento, descricao, observacao, JSON.stringify(anexos || []), novoStatus, id]);
+    `, [venda_id, venda_item_id, fornecedor_id, pessoa_id, vendedor_id, supervisor_id, categoria_id, centro_custo, valor, novoSaldoAberto, data_vencimento, descricao, observacao, JSON.stringify(anexos || []), novoStatus, id]);
     
     res.json(result.rows[0]);
   } catch (error) {

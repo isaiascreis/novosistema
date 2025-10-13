@@ -28,6 +28,7 @@ Preferred communication style: Simple, everyday language.
 - **Chart of Accounts Assignment:** Payment/receipt recording modals include "Plano de Contas" dropdown for categorizing financial transactions. PATCH endpoints `/financeiro/contas-receber/:id/recebimento` and `/financeiro/contas-pagar/:id/pagamento` accept optional `categoria_id` parameter with conditional SQL updates for security. Modals load categories, display current assignment (código + descrição), and allow selection/modification during payment registration. Field is optional for backwards compatibility.
 - **Cross-Entity Financial Forms:** Contas a Receber accepts both clients (pessoa_id) and suppliers (fornecedor_id), while Contas a Pagar accepts both suppliers (fornecedor_id) and clients (pessoa_id). Forms use dynamic search inputs with real-time filtering, replacing static dropdowns. Backend uses entity prefix system (P=pessoa, F=fornecedor) for flexible selection. GET endpoints include LEFT JOINs for cross-entity data (fornecedor_nome in contas_receber, pessoa_nome in contas_pagar). Edit functions properly populate cross-entity data and submit via PUT with correct entity IDs.
 - **Automatic REPASSE System:** When creating "Cliente → Fornecedor" transactions, the system automatically creates liquidated payables (contas_pagar) with tipo_origem='repasse_cliente_fornecedor', status='liquidado', and saldo_em_aberto=0. Description is prefixed with "REPASSE:" and includes explanatory observation. These are displayed as "REPASSE Cliente → Fornecedor" in listings and correctly included in financial calculations, reflecting the actual cash flow where the client paid the supplier directly but the agency still owes the supplier.
+- **Financial Projection (Cash Flow):** Strategic tool for visualizing daily bank balance evolution. Features include: customizable period filters (7, 15, 30, 60 days, or custom range), multi-account selection, toggle for pending/settled transactions, Chart.js line graph showing balance progression with visual alerts for negative balances (red points), detailed daily breakdown table with grouped entries/exits, automatic calculation (Daily Balance = Previous Balance + Entries - Exits), summary metrics (initial balance, total entries/exits, projected final balance), and prominent alerts when projected balance goes negative to help prevent liquidity issues.
 
 ## Data Storage
 
@@ -43,6 +44,10 @@ Preferred communication style: Simple, everyday language.
 - `express-validator`: Request validation middleware.
 - `pdfkit`: PDF document generation library.
 - `uuid`: Unique identifier generation.
+
+**Frontend Libraries (CDN):**
+- `flatpickr`: Date picker for forms.
+- `Chart.js`: Data visualization library for financial projection graphs.
 
 **Database:**
 - PostgreSQL database (connection via `DATABASE_URL` environment variable).

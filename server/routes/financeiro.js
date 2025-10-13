@@ -828,20 +828,21 @@ router.get('/projecao', async (req, res) => {
       return res.status(400).json({ error: 'dataInicio e dataFim são obrigatórios' });
     }
 
-    let contasFiltro = '';
-    const params = [dataInicio, dataFim];
+    let saldoInicial;
     
     if (contasIds && contasIds !== 'all') {
-      const idsArray = contasIds.split(',');
-      contasFiltro = `AND cb.id = ANY($3::int[])`;
-      params.push(idsArray);
+      const idsArray = contasIds.split(',').map(id => parseInt(id));
+      saldoInicial = await db.pool.query(`
+        SELECT COALESCE(SUM(cb.saldo_inicial), 0) as saldo
+        FROM contas_bancarias cb
+        WHERE cb.id = ANY($1)
+      `, [idsArray]);
+    } else {
+      saldoInicial = await db.pool.query(`
+        SELECT COALESCE(SUM(cb.saldo_inicial), 0) as saldo
+        FROM contas_bancarias cb
+      `);
     }
-    
-    const saldoInicial = await db.pool.query(`
-      SELECT COALESCE(SUM(cb.saldo_inicial), 0) as saldo
-      FROM contas_bancarias cb
-      WHERE 1=1 ${contasFiltro}
-    `, contasFiltro ? [params[2]] : []);
     
     let statusFiltroReceber = '';
     let statusFiltroPagar = '';

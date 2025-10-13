@@ -5087,6 +5087,12 @@ function mostrarFormUsuario() {
   const campoSupervisor = document.getElementById('campo-supervisor');
   if (campoSupervisor) campoSupervisor.style.display = 'none';
   
+  const campoSenha = document.getElementById('usuario-senha').closest('.form-group');
+  if (campoSenha) campoSenha.style.display = 'block';
+  
+  const labelSenha = document.getElementById('usuario-senha-label');
+  if (labelSenha) labelSenha.textContent = 'Senha *';
+  
   const titulo = document.getElementById('modal-usuario-titulo');
   if (titulo) titulo.textContent = 'Novo Usuário';
   const modal = document.getElementById('modal-usuario');

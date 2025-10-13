@@ -8191,18 +8191,30 @@ function renderizarTabelaProjecao(projecao, dados) {
 
 let lancamentoAtual = null;
 let tipoLancamentoAtual = null;
+let modoLancamento = 'editar';
 
-async function abrirDetalhesLancamento(tipo, id) {
+async function abrirDetalhesLancamento(tipo, id = null) {
   try {
     tipoLancamentoAtual = tipo;
-    const endpoint = tipo === 'receber' ? `/financeiro/contas-receber/${id}` : `/financeiro/contas-pagar/${id}`;
+    modoLancamento = id ? 'editar' : 'novo';
     
-    const response = await fetch(`${API_URL}${endpoint}`);
-    const lancamento = await response.json();
+    let lancamento = {};
+    
+    if (id) {
+      const endpoint = tipo === 'receber' ? `/financeiro/contas-receber/${id}` : `/financeiro/contas-pagar/${id}`;
+      const response = await fetch(`${API_URL}${endpoint}`);
+      lancamento = await response.json();
+    }
+    
     lancamentoAtual = lancamento;
     
-    document.getElementById('detalhes-lancamento-titulo').textContent = `📄 ${tipo === 'receber' ? 'Conta a Receber' : 'Conta a Pagar'} #${id}`;
-    document.getElementById('detalhes-lancamento-subtitulo').textContent = lancamento.descricao || 'Sem descrição';
+    const tituloTipo = tipo === 'receber' ? 'Conta a Receber' : 'Conta a Pagar';
+    document.getElementById('detalhes-lancamento-titulo').textContent = modoLancamento === 'novo' 
+      ? `📄 Nova ${tituloTipo}` 
+      : `📄 ${tituloTipo} #${id}`;
+    document.getElementById('detalhes-lancamento-subtitulo').textContent = modoLancamento === 'novo'
+      ? 'Preencha os dados abaixo'
+      : (lancamento.descricao || 'Sem descrição');
     
     const statusConfig = {
       'pendente': { label: 'Pendente', color: '#f59e0b', bg: '#fef3c7' },
@@ -8213,7 +8225,9 @@ async function abrirDetalhesLancamento(tipo, id) {
       'cancelado': { label: 'Cancelado', color: '#ef4444', bg: '#fee2e2' }
     };
     
-    const statusInfo = statusConfig[lancamento.status] || { label: lancamento.status, color: '#6b7280', bg: '#f3f4f6' };
+    const statusInfo = modoLancamento === 'novo' 
+      ? { label: 'Novo', color: '#3b82f6', bg: '#dbeafe' }
+      : (statusConfig[lancamento.status] || { label: lancamento.status, color: '#6b7280', bg: '#f3f4f6' });
     const statusBadge = document.getElementById('detalhes-status-badge');
     statusBadge.textContent = statusInfo.label;
     statusBadge.style.backgroundColor = statusInfo.bg;
@@ -8234,7 +8248,29 @@ async function abrirDetalhesLancamento(tipo, id) {
     
     await carregarOpcoesDetalhes(tipo, lancamento);
     
-    carregarHistoricoLancamento(tipo, id);
+    if (modoLancamento === 'editar' && id) {
+      carregarHistoricoLancamento(tipo, id);
+      document.getElementById('detalhes-historico-section').style.display = 'block';
+    } else {
+      document.getElementById('detalhes-historico-section').style.display = 'none';
+    }
+    
+    const btnMarcarLiquidado = document.querySelector('[onclick="marcarComoLiquidado()"]');
+    const btnExcluir = document.querySelector('[onclick="excluirLancamentoDetalhes()"]');
+    const btnClonar = document.querySelector('[onclick="clonarLancamento()"]');
+    const btnImprimir = document.querySelector('[onclick="imprimirRecibo()"]');
+    
+    if (modoLancamento === 'novo') {
+      if (btnMarcarLiquidado) btnMarcarLiquidado.style.display = 'none';
+      if (btnExcluir) btnExcluir.style.display = 'none';
+      if (btnClonar) btnClonar.style.display = 'none';
+      if (btnImprimir) btnImprimir.style.display = 'none';
+    } else {
+      if (btnMarcarLiquidado) btnMarcarLiquidado.style.display = 'inline-block';
+      if (btnExcluir) btnExcluir.style.display = 'inline-block';
+      if (btnClonar) btnClonar.style.display = 'inline-block';
+      if (btnImprimir) btnImprimir.style.display = 'inline-block';
+    }
     
     showPage('detalhes-lancamento');
   } catch (error) {
@@ -8281,10 +8317,6 @@ document.getElementById('detalhes-multa')?.addEventListener('input', calcularVal
 
 async function salvarDetalhesLancamento() {
   try {
-    const endpoint = tipoLancamentoAtual === 'receber' 
-      ? `/financeiro/contas-receber/${lancamentoAtual.id}` 
-      : `/financeiro/contas-pagar/${lancamentoAtual.id}`;
-    
     const dados = {
       descricao: document.getElementById('detalhes-descricao').value,
       valor: parseFloat(document.getElementById('detalhes-valor').value),
@@ -8302,15 +8334,28 @@ async function salvarDetalhesLancamento() {
       dados.fornecedor_id = document.getElementById('detalhes-entidade').value || null;
     }
     
+    const isNovo = modoLancamento === 'novo';
+    const method = isNovo ? 'POST' : 'PUT';
+    const baseEndpoint = tipoLancamentoAtual === 'receber' 
+      ? '/financeiro/contas-receber' 
+      : '/financeiro/contas-pagar';
+    const endpoint = isNovo ? baseEndpoint : `${baseEndpoint}/${lancamentoAtual.id}`;
+    
     const response = await fetch(`${API_URL}${endpoint}`, {
-      method: 'PUT',
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(dados)
     });
     
     if (response.ok) {
-      mostrarAlerta('Lançamento atualizado com sucesso!', 'success');
-      abrirDetalhesLancamento(tipoLancamentoAtual, lancamentoAtual.id);
+      const result = await response.json();
+      mostrarAlerta(isNovo ? 'Lançamento criado com sucesso!' : 'Lançamento atualizado com sucesso!', 'success');
+      
+      if (isNovo) {
+        voltarParaListaLancamentos();
+      } else {
+        abrirDetalhesLancamento(tipoLancamentoAtual, lancamentoAtual.id);
+      }
     } else {
       const error = await response.json();
       mostrarAlerta('Erro ao salvar: ' + error.error, 'error');

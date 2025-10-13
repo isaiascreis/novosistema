@@ -1705,7 +1705,7 @@
           <div class="content-card">
             <div class="card-header">
               <h2 class="card-title">Contas a Receber</h2>
-              <button class="btn btn-primary btn-sm" onclick="mostrarFormContaReceber()">+ Novo Lançamento</button>
+              <button class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('receber')">+ Novo Lançamento</button>
             </div>
             <div style="background: #f7fafc; padding: 16px; border-radius: 8px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
               <div class="form-group" style="margin: 0;">
@@ -1734,7 +1734,7 @@
           <div class="content-card">
             <div class="card-header">
               <h2 class="card-title">Contas a Pagar</h2>
-              <button class="btn btn-primary btn-sm" onclick="mostrarFormContaPagar()">+ Novo Lançamento</button>
+              <button class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('pagar')">+ Novo Lançamento</button>
             </div>
             <div style="background: #f7fafc; padding: 16px; border-radius: 8px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
               <div class="form-group" style="margin: 0;">
@@ -2960,6 +2960,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/app.js?v=24"></script>
+  <script src="/app.js?v=25"></script>
 </body>
 </html>

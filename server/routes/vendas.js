@@ -1252,10 +1252,14 @@ router.post('/contas-pagar', async (req, res) => {
       tipo_origem,
       valor,
       data_vencimento,
+      data_competencia,
       descricao,
       observacao,
       status,
-      data_pagamento
+      data_pagamento,
+      categoria_id,
+      conta_bancaria_id,
+      metodo_pagamento
     } = req.body;
 
     if (!venda_id || !tipo_origem || !valor || !data_vencimento) {
@@ -1266,8 +1270,8 @@ router.post('/contas-pagar', async (req, res) => {
 
     const result = await client.query(
       `INSERT INTO contas_pagar 
-        (venda_id, fornecedor_id, vendedor_id, tipo_origem, valor, saldo_em_aberto, data_vencimento, data_pagamento, descricao, observacao, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        (venda_id, fornecedor_id, vendedor_id, tipo_origem, valor, saldo_em_aberto, data_vencimento, data_pagamento, data_competencia, descricao, observacao, status, categoria_id, conta_bancaria_id, metodo_pagamento)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
        RETURNING *`,
       [
         venda_id,
@@ -1278,9 +1282,13 @@ router.post('/contas-pagar', async (req, res) => {
         saldoEmAberto,
         data_vencimento,
         data_pagamento || null,
+        data_competencia || null,
         descricao || '',
         observacao || null,
-        status || 'pendente'
+        status || 'pendente',
+        categoria_id || null,
+        conta_bancaria_id || null,
+        metodo_pagamento || null
       ]
     );
 

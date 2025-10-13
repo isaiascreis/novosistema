@@ -7281,6 +7281,8 @@ window.mostrarComissoesPendentes = async function() {
     const response = await fetch(`${API_URL}/widgets/comissoes-pendentes`);
     const data = await response.json();
     
+    const totalComissoes = data.reduce((sum, comissao) => sum + parseFloat(comissao.valor || 0), 0);
+    
     const modalHtml = `
       <div id="modal-comissoes-pendentes" class="modal" style="display: flex;">
         <div class="modal-content" style="max-width: 800px;">
@@ -7334,6 +7336,21 @@ window.mostrarComissoesPendentes = async function() {
                 `;
               }).join('')
             }
+            ${data.length > 0 ? `
+              <div style="margin-top: 20px; padding: 20px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 12px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div style="color: white;">
+                    <div style="font-size: 14px; font-weight: 600; opacity: 0.9; margin-bottom: 4px;">💵 Total de Comissões em Aberto</div>
+                    <div style="font-size: 12px; opacity: 0.8;">${data.length} ${data.length === 1 ? 'comissão pendente' : 'comissões pendentes'}</div>
+                  </div>
+                  <div style="text-align: right;">
+                    <div style="font-size: 32px; font-weight: 800; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">
+                      R$ ${totalComissoes.toFixed(2).replace('.', ',')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
           </div>
           <div class="modal-footer">
             <button class="btn btn-secondary" onclick="fecharModal('modal-comissoes-pendentes')">Fechar</button>

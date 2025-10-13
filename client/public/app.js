@@ -3236,7 +3236,7 @@ async function carregarCategoriasNovoLancamento() {
     categoriasDespesa.forEach(cat => {
       const option = document.createElement('option');
       option.value = cat.id;
-      option.textContent = `${cat.codigo} - ${cat.nome}`;
+      option.textContent = `${cat.codigo} - ${cat.descricao}`;
       select.appendChild(option);
     });
   } catch (error) {

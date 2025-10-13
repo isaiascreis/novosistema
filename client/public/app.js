@@ -2932,6 +2932,31 @@ document.getElementById('pagamento-form').addEventListener('submit', async (e) =
 
 let vendaAtualId = null;
 
+window.trocarAbaFinanceiro = function(aba) {
+  const tabReceber = document.getElementById('tab-receber');
+  const tabPagar = document.getElementById('tab-pagar');
+  const contentReceber = document.getElementById('contas-receber-content');
+  const contentPagar = document.getElementById('contas-pagar-content');
+  
+  if (aba === 'receber') {
+    tabReceber.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+    tabReceber.style.color = 'white';
+    tabPagar.style.background = '#f7fafc';
+    tabPagar.style.color = '#64748b';
+    contentReceber.style.display = 'block';
+    contentPagar.style.display = 'none';
+    carregarContasReceber();
+  } else {
+    tabPagar.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+    tabPagar.style.color = 'white';
+    tabReceber.style.background = '#f7fafc';
+    tabReceber.style.color = '#64748b';
+    contentPagar.style.display = 'block';
+    contentReceber.style.display = 'none';
+    carregarContasPagar();
+  }
+};
+
 window.trocarAba = function(aba) {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.classList.remove('active');
@@ -8195,7 +8220,7 @@ let modoLancamento = 'editar';
 
 async function abrirDetalhesLancamento(tipo, id = null) {
   try {
-    console.log('[VERSÃO 1760318760] abrirDetalhesLancamento chamado:', { tipo, id, modo: id ? 'editar' : 'novo' });
+    console.log('[VERSÃO 1760318929] abrirDetalhesLancamento chamado:', { tipo, id, modo: id ? 'editar' : 'novo' });
     tipoLancamentoAtual = tipo;
     modoLancamento = id ? 'editar' : 'novo';
     
@@ -8261,11 +8286,14 @@ async function abrirDetalhesLancamento(tipo, id = null) {
     
     await carregarOpcoesDetalhes(tipo, lancamento);
     
-    if (modoLancamento === 'editar' && id) {
-      carregarHistoricoLancamento(tipo, id);
-      document.getElementById('detalhes-historico-section').style.display = 'block';
-    } else {
-      document.getElementById('detalhes-historico-section').style.display = 'none';
+    const historicoSection = document.getElementById('detalhes-historico-section');
+    if (historicoSection) {
+      if (modoLancamento === 'editar' && id) {
+        carregarHistoricoLancamento(tipo, id);
+        historicoSection.style.display = 'block';
+      } else {
+        historicoSection.style.display = 'none';
+      }
     }
     
     const btnMarcarLiquidado = document.querySelector('[onclick="marcarComoLiquidado()"]');

@@ -1687,30 +1687,30 @@
       </div>
 
       <div id="contas-receber-pagar-page" class="page-hidden">
-        <div class="header">
-          <h1>💰 Contas a Receber / Pagar</h1>
-          <p>Gerencie as contas financeiras da agência</p>
+        <div class="header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 32px; border-radius: 12px; margin-bottom: 24px;">
+          <h1 style="font-size: 28px; margin-bottom: 8px; font-weight: 700;">💰 Contas a Receber / Pagar</h1>
+          <p style="font-size: 16px; opacity: 0.95; margin: 0;">Gerencie as contas financeiras da agência</p>
         </div>
 
-        <div class="tabs">
-          <div class="tab active" id="tab-receber" onclick="trocarAbaFinanceiro('receber')">
+        <div class="tabs" style="background: white; border-radius: 12px; padding: 8px; display: flex; gap: 8px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);">
+          <div class="tab active" id="tab-receber" onclick="trocarAbaFinanceiro('receber')" style="flex: 1; padding: 16px; border-radius: 8px; cursor: pointer; text-align: center; font-size: 16px; font-weight: 600; transition: all 0.3s; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
             <span>📥 A Receber</span>
           </div>
-          <div class="tab" id="tab-pagar" onclick="trocarAbaFinanceiro('pagar')">
+          <div class="tab" id="tab-pagar" onclick="trocarAbaFinanceiro('pagar')" style="flex: 1; padding: 16px; border-radius: 8px; cursor: pointer; text-align: center; font-size: 16px; font-weight: 600; transition: all 0.3s; background: #f7fafc; color: #64748b;">
             <span>📤 A Pagar</span>
           </div>
         </div>
 
         <div id="contas-receber-content" class="tab-content">
-          <div class="content-card">
-            <div class="card-header">
-              <h2 class="card-title">Contas a Receber</h2>
-              <button class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('receber')">+ Novo Lançamento</button>
+          <div class="content-card" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);">
+            <div class="card-header" style="padding: 24px; border-bottom: 2px solid #f1f5f9;">
+              <h2 class="card-title" style="font-size: 22px; color: #1e293b; font-weight: 700;">Contas a Receber</h2>
+              <button class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('receber')" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 12px 24px; font-size: 15px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: transform 0.2s;">+ Novo Lançamento</button>
             </div>
-            <div style="background: #f7fafc; padding: 16px; border-radius: 8px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+            <div style="background: linear-gradient(135deg, #f8f9ff 0%, #faf5ff 100%); padding: 20px; margin: 20px; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
               <div class="form-group" style="margin: 0;">
-                <label style="font-size: 13px; margin-bottom: 6px;">Status</label>
-                <select id="filtro-receber-status" onchange="carregarContasReceber()" style="padding: 8px; font-size: 13px;">
+                <label style="font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Status</label>
+                <select id="filtro-receber-status" onchange="carregarContasReceber()" style="padding: 12px; font-size: 15px; border: 2px solid #e2e8f0; border-radius: 8px; width: 100%; background: white;">
                   <option value="">Todos</option>
                   <option value="pendente">Em Aberto</option>
                   <option value="liquidado">Liquidados</option>
@@ -1718,28 +1718,28 @@
                 </select>
               </div>
               <div class="form-group" style="margin: 0;">
-                <label style="font-size: 13px; margin-bottom: 6px;">Cliente</label>
-                <input type="text" id="filtro-receber-cliente" onkeyup="carregarContasReceber()" placeholder="Buscar por nome..." style="padding: 8px; font-size: 13px;">
+                <label style="font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Cliente</label>
+                <input type="text" id="filtro-receber-cliente" onkeyup="carregarContasReceber()" placeholder="Buscar por nome..." style="padding: 12px; font-size: 15px; border: 2px solid #e2e8f0; border-radius: 8px; width: 100%; background: white;">
               </div>
               <div class="form-group" style="margin: 0;">
-                <label style="font-size: 13px; margin-bottom: 6px;">Valor</label>
-                <input type="number" id="filtro-receber-valor" onkeyup="carregarContasReceber()" placeholder="Buscar por valor..." style="padding: 8px; font-size: 13px;" step="0.01">
+                <label style="font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Valor</label>
+                <input type="number" id="filtro-receber-valor" onkeyup="carregarContasReceber()" placeholder="Buscar por valor..." style="padding: 12px; font-size: 15px; border: 2px solid #e2e8f0; border-radius: 8px; width: 100%; background: white;" step="0.01">
               </div>
             </div>
-            <div id="contas-receber-list" class="loading">Carregando contas...</div>
+            <div id="contas-receber-list" class="loading" style="padding: 20px;">Carregando contas...</div>
           </div>
         </div>
 
         <div id="contas-pagar-content" class="tab-content" style="display: none;">
-          <div class="content-card">
-            <div class="card-header">
-              <h2 class="card-title">Contas a Pagar</h2>
-              <button class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('pagar')">+ Novo Lançamento</button>
+          <div class="content-card" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);">
+            <div class="card-header" style="padding: 24px; border-bottom: 2px solid #f1f5f9;">
+              <h2 class="card-title" style="font-size: 22px; color: #1e293b; font-weight: 700;">Contas a Pagar</h2>
+              <button class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('pagar')" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 12px 24px; font-size: 15px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: transform 0.2s;">+ Novo Lançamento</button>
             </div>
-            <div style="background: #f7fafc; padding: 16px; border-radius: 8px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+            <div style="background: linear-gradient(135deg, #f8f9ff 0%, #faf5ff 100%); padding: 20px; margin: 20px; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
               <div class="form-group" style="margin: 0;">
-                <label style="font-size: 13px; margin-bottom: 6px;">Status</label>
-                <select id="filtro-pagar-status" onchange="carregarContasPagar()" style="padding: 8px; font-size: 13px;">
+                <label style="font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Status</label>
+                <select id="filtro-pagar-status" onchange="carregarContasPagar()" style="padding: 12px; font-size: 15px; border: 2px solid #e2e8f0; border-radius: 8px; width: 100%; background: white;">
                   <option value="">Todos</option>
                   <option value="pendente">Em Aberto</option>
                   <option value="liquidado">Liquidados</option>
@@ -1747,15 +1747,15 @@
                 </select>
               </div>
               <div class="form-group" style="margin: 0;">
-                <label style="font-size: 13px; margin-bottom: 6px;">Fornecedor</label>
-                <input type="text" id="filtro-pagar-fornecedor" onkeyup="carregarContasPagar()" placeholder="Buscar por nome..." style="padding: 8px; font-size: 13px;">
+                <label style="font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Fornecedor</label>
+                <input type="text" id="filtro-pagar-fornecedor" onkeyup="carregarContasPagar()" placeholder="Buscar por nome..." style="padding: 12px; font-size: 15px; border: 2px solid #e2e8f0; border-radius: 8px; width: 100%; background: white;">
               </div>
               <div class="form-group" style="margin: 0;">
-                <label style="font-size: 13px; margin-bottom: 6px;">Valor</label>
-                <input type="number" id="filtro-pagar-valor" onkeyup="carregarContasPagar()" placeholder="Buscar por valor..." style="padding: 8px; font-size: 13px;" step="0.01">
+                <label style="font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Valor</label>
+                <input type="number" id="filtro-pagar-valor" onkeyup="carregarContasPagar()" placeholder="Buscar por valor..." style="padding: 12px; font-size: 15px; border: 2px solid #e2e8f0; border-radius: 8px; width: 100%; background: white;" step="0.01">
               </div>
             </div>
-            <div id="contas-pagar-list" class="loading">Carregando contas...</div>
+            <div id="contas-pagar-list" class="loading" style="padding: 20px;">Carregando contas...</div>
           </div>
         </div>
       </div>
@@ -2960,6 +2960,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/app.js?v=1760318760"></script>
+  <script src="/app.js?v=1760319044"></script>
 </body>
 </html>

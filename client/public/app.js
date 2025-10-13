@@ -6352,6 +6352,7 @@ window.salvarContaReceber = async function() {
       alert(`Conta a receber ${editandoId ? 'atualizada' : 'criada'} com sucesso!`);
       fecharModalGenerica();
       carregarContasReceber();
+      await carregarWidgets();
     } else {
       const error = await response.json();
       alert('Erro: ' + (error.error || 'Erro desconhecido'));
@@ -6575,6 +6576,7 @@ window.salvarContaPagar = async function() {
       alert(`Conta a pagar ${editandoId ? 'atualizada' : 'criada'} com sucesso!`);
       fecharModalGenerica();
       carregarContasPagar();
+      await carregarWidgets();
     } else {
       const error = await response.json();
       alert('Erro: ' + (error.error || 'Erro desconhecido'));
@@ -6700,6 +6702,7 @@ window.salvarRecebimento = async function(contaId) {
       alert('Recebimento registrado com sucesso!');
       fecharModalGenerica();
       carregarContasReceber();
+      await carregarWidgets();
     } else {
       const error = await response.json();
       alert('Erro: ' + (error.error || 'Erro desconhecido'));
@@ -6824,6 +6827,7 @@ window.salvarPagamento = async function(contaId) {
       alert('Pagamento registrado com sucesso!');
       fecharModalGenerica();
       carregarContasPagar();
+      await carregarWidgets();
     } else {
       const error = await response.json();
       alert('Erro: ' + (error.error || 'Erro desconhecido'));
@@ -8514,6 +8518,8 @@ async function salvarDetalhesLancamento() {
         mostrarAlerta(isNovo ? 'Lançamento criado com sucesso!' : 'Lançamento atualizado com sucesso!', 'success');
       }
       
+      await carregarWidgets();
+      
       if (isNovo) {
         voltarParaListaLancamentos();
       } else {
@@ -8590,6 +8596,7 @@ async function marcarComoLiquidado() {
     
     if (response.ok) {
       mostrarAlerta(tipoLancamentoAtual === 'receber' ? 'Marcado como recebido!' : 'Marcado como pago!', 'success');
+      await carregarWidgets();
       abrirDetalhesLancamento(tipoLancamentoAtual, lancamentoAtual.id);
     } else {
       const error = await response.json();
@@ -8612,6 +8619,7 @@ async function excluirLancamentoDetalhes() {
     
     if (response.ok) {
       mostrarAlerta('Lançamento excluído com sucesso!', 'success');
+      await carregarWidgets();
       voltarParaListaLancamentos();
     } else {
       const error = await response.json();

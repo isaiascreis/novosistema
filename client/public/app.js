@@ -329,6 +329,7 @@ async function carregarDashboard() {
     document.getElementById('total-clientes').textContent = pessoasData.length;
     document.getElementById('total-fornecedores').textContent = fornecedoresData.length;
 
+    carregarMetasAtivas();
     carregarRankingVendedores();
 
     const container = document.getElementById('vendas-recentes-list');
@@ -372,6 +373,139 @@ async function carregarDashboard() {
     `;
   } catch (error) {
     console.error('Erro ao carregar dashboard:', error);
+  }
+}
+
+async function carregarMetasAtivas() {
+  try {
+    const response = await fetch(`${API_URL}/metas/ativas-com-progresso`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      console.error('Erro ao carregar metas');
+      return;
+    }
+    
+    const metas = await response.json();
+    const widgetMetas = document.getElementById('widget-metas');
+    
+    if (!widgetMetas) return;
+    
+    if (metas.length === 0) {
+      widgetMetas.style.display = 'none';
+      return;
+    }
+    
+    const meta = metas[0];
+    const percentual = Math.min(meta.percentual || 0, 100);
+    const valorAtual = meta.valor_atual || 0;
+    const valorAlvo = parseFloat(meta.valor_alvo);
+    const falta = Math.max(valorAlvo - valorAtual, 0);
+    
+    const tipoLabel = meta.tipo === 'vendas' ? 'Vendas' : meta.tipo === 'lucro' ? 'Lucro' : 'Reservas';
+    const isMoeda = meta.tipo !== 'reservas';
+    
+    const formatarValor = (valor) => {
+      if (isMoeda) {
+        return `R$ ${parseFloat(valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+      }
+      return `${Math.round(valor)} reserva${Math.round(valor) !== 1 ? 's' : ''}`;
+    };
+    
+    let statusBadge = '';
+    let statusColor = '';
+    
+    if (meta.atingida) {
+      statusBadge = '✅ Meta Atingida!';
+      statusColor = '#10b981';
+    } else if (percentual >= 80) {
+      statusBadge = '🔥 Quase lá!';
+      statusColor = '#f59e0b';
+    } else if (percentual >= 50) {
+      statusBadge = '📈 No caminho';
+      statusColor = '#3b82f6';
+    } else {
+      statusBadge = '🎯 Em andamento';
+      statusColor = '#6366f1';
+    }
+    
+    const incentivos = [];
+    if (meta.dobra_comissao && meta.dobra_ativa) {
+      incentivos.push('🔥 Comissão em dobro ativada!');
+    } else if (meta.dobra_comissao && !meta.dobra_ativa) {
+      const faltaDobra = parseFloat(meta.dobra_valor_minimo) - valorAtual;
+      if (faltaDobra > 0) {
+        incentivos.push(`📈 Faltam ${formatarValor(faltaDobra)} para dobrar comissão`);
+      }
+    }
+    
+    if (meta.bonus_fixo && meta.bonus_conquistado) {
+      incentivos.push(`💰 Bônus de ${formatarValor(meta.bonus_valor)} conquistado!`);
+    } else if (meta.bonus_fixo && !meta.bonus_conquistado) {
+      const faltaBonus = parseFloat(meta.bonus_valor_minimo) - valorAtual;
+      if (faltaBonus > 0) {
+        incentivos.push(`💰 Faltam ${formatarValor(faltaBonus)} para ganhar bônus de ${formatarValor(meta.bonus_valor)}`);
+      }
+    }
+    
+    if (meta.premiacao_folga && meta.atingida) {
+      incentivos.push(`🎁 ${meta.premiacao_folga_descricao}`);
+    }
+    
+    widgetMetas.innerHTML = `
+      <div class="content-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 20px;">
+          <div>
+            <h2 style="margin: 0 0 8px 0; font-size: 22px; font-weight: 700; color: white;">🎯 ${meta.titulo}</h2>
+            <p style="margin: 0; opacity: 0.9; font-size: 14px;">
+              ${new Date(meta.data_inicio).toLocaleDateString('pt-BR')} até ${new Date(meta.data_fim).toLocaleDateString('pt-BR')}
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 14px;">
+            ${statusBadge}
+          </div>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 20px;">
+          <div style="background: rgba(255,255,255,0.15); padding: 20px; border-radius: 12px; backdrop-filter: blur(10px);">
+            <div style="font-size: 13px; opacity: 0.9; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Já Vendido</div>
+            <div style="font-size: 32px; font-weight: 700;">${formatarValor(valorAtual)}</div>
+          </div>
+          <div style="background: rgba(255,255,255,0.15); padding: 20px; border-radius: 12px; backdrop-filter: blur(10px);">
+            <div style="font-size: 13px; opacity: 0.9; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Falta para a Meta</div>
+            <div style="font-size: 32px; font-weight: 700;">${falta > 0 ? formatarValor(falta) : '🎉 Atingida!'}</div>
+          </div>
+        </div>
+        
+        <div style="background: rgba(255,255,255,0.2); border-radius: 12px; padding: 4px; margin-bottom: 16px;">
+          <div style="background: linear-gradient(90deg, #10b981 0%, #34d399 100%); height: 32px; border-radius: 8px; width: ${percentual}%; display: flex; align-items: center; justify-content: center; min-width: 40px; transition: width 0.5s ease;">
+            <span style="font-weight: 700; font-size: 14px; color: white;">${percentual.toFixed(1)}%</span>
+          </div>
+        </div>
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.2);">
+          <div style="font-size: 14px; opacity: 0.9;">
+            Meta: ${formatarValor(valorAlvo)}
+          </div>
+          ${incentivos.length > 0 ? `
+            <div style="font-size: 13px; opacity: 0.95;">
+              ${incentivos[0]}
+            </div>
+          ` : ''}
+        </div>
+        
+        ${incentivos.length > 1 ? `
+          <div style="margin-top: 12px; padding: 12px; background: rgba(255,255,255,0.15); border-radius: 8px;">
+            ${incentivos.slice(1).map(inc => `<div style="font-size: 13px; margin-top: 4px;">• ${inc}</div>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+    
+    widgetMetas.style.display = 'block';
+  } catch (error) {
+    console.error('Erro ao carregar metas:', error);
   }
 }
 

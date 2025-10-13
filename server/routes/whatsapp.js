@@ -247,6 +247,10 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
 }
 
 router.post('/enviar', requireAuth, async (req, res) => {
+  console.log('🔥🔥🔥 ROTA /enviar CHAMADA! 🔥🔥🔥');
+  console.log('Body:', req.body);
+  console.log('Usuario:', req.usuario);
+  
   try {
     const { numeroWhatsapp, mensagem } = req.body;
     const usuarioId = req.usuario?.id;
@@ -254,7 +258,7 @@ router.post('/enviar', requireAuth, async (req, res) => {
 
     console.log('\n📨 === NOVA SOLICITAÇÃO DE ENVIO ===');
     console.log('   Número:', numeroWhatsapp);
-    console.log('   Mensagem:', mensagem.substring(0, 50) + (mensagem.length > 50 ? '...' : ''));
+    console.log('   Mensagem:', mensagem?.substring(0, 50) + (mensagem?.length > 50 ? '...' : ''));
     console.log('   Usuário ID:', usuarioId);
 
     if (!numeroWhatsapp || !mensagem) {

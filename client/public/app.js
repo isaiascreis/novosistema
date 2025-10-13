@@ -3340,7 +3340,7 @@ window.salvarNovoLancamento = async function() {
   const vendedorId = document.getElementById('novo-lanc-vendedor').value;
   const categoriaId = document.getElementById('novo-lanc-categoria').value;
   const contaBancariaId = document.getElementById('novo-lanc-conta-bancaria').value;
-  const metodoPagamento = document.getElementById('novo-lanc-metodo-pagamento').value;
+  const metodoPagamento = document.getElementById('novo-lanc-metodo-pagamento').value?.toLowerCase() || null;
   const observacoes = document.getElementById('novo-lanc-observacoes').value;
   
   // Validações

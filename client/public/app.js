@@ -3042,6 +3042,12 @@ window.editarLancamentoVenda = async function(tipo, id) {
 };
 
 window.excluirLancamento = async function(tipo, id) {
+  const motivo = prompt('Digite o motivo do cancelamento:');
+  if (!motivo || motivo.trim() === '') {
+    mostrarAlerta('Motivo do cancelamento é obrigatório', 'error');
+    return;
+  }
+  
   if (!confirm('Deseja realmente excluir este lançamento?')) {
     return;
   }
@@ -3052,7 +3058,9 @@ window.excluirLancamento = async function(tipo, id) {
       : `${API_URL}/vendas/contas-pagar/${id}`;
     
     const response = await fetch(endpoint, {
-      method: 'DELETE'
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ motivo_cancelamento: motivo.trim() })
     });
     
     if (response.ok) {
@@ -3063,6 +3071,7 @@ window.excluirLancamento = async function(tipo, id) {
       mostrarAlerta('Erro ao excluir lançamento: ' + (error.error || 'Erro desconhecido'), 'error');
     }
   } catch (error) {
+    console.error('Erro ao excluir:', error);
     mostrarAlerta('Erro ao excluir lançamento: ' + error.message, 'error');
   }
 };

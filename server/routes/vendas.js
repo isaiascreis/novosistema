@@ -1264,6 +1264,20 @@ router.post('/contas-pagar', async (req, res) => {
 
     const saldoEmAberto = status === 'liquidado' ? 0 : valor;
 
+    console.log('[DEBUG] Tentando inserir em contas_pagar:', {
+      venda_id,
+      fornecedor_id,
+      vendedor_id,
+      tipo_origem,
+      valor,
+      saldoEmAberto,
+      data_vencimento,
+      data_pagamento,
+      descricao,
+      observacao,
+      status
+    });
+
     const result = await client.query(
       `INSERT INTO contas_pagar 
         (venda_id, fornecedor_id, vendedor_id, tipo_origem, valor, saldo_em_aberto, data_vencimento, data_pagamento, descricao, observacao, status)
@@ -1285,9 +1299,13 @@ router.post('/contas-pagar', async (req, res) => {
     );
 
     await client.query('COMMIT');
+    console.log('[DEBUG] Conta a pagar criada com sucesso:', result.rows[0]);
     res.status(201).json(result.rows[0]);
   } catch (error) {
     await client.query('ROLLBACK');
+    console.error('[ERROR] Erro ao criar conta a pagar:', error.message);
+    console.error('[ERROR] Stack:', error.stack);
+    console.error('[ERROR] Body recebido:', req.body);
     res.status(500).json({ error: error.message });
   } finally {
     client.release();

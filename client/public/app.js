@@ -5887,7 +5887,7 @@ async function carregarContasPagar() {
               const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
               
               return `
-                <tr>
+                <tr data-conta-pagar-id="${conta.id}">
                   <td><strong>${conta.fornecedor_nome || '-'}</strong></td>
                   <td>${conta.venda_codigo || '-'}</td>
                   <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
@@ -6843,21 +6843,25 @@ window.mostrarComissoesPendentes = async function() {
                   <div style="background: #f7fafc; padding: 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
                     <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
                       <div style="flex: 1;">
-                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                          <span style="font-weight: 600; color: #2d3748;">${comissao.beneficiario_nome || 'Não identificado'}</span>
-                          <span style="background: ${cargoColor}; color: white; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Comissão de ${cargoLabel}</span>
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                          <span style="font-weight: 600; color: #2d3748; font-size: 15px;">${comissao.beneficiario_nome || 'Não identificado'}</span>
+                          <span style="background: ${cargoColor}; color: white; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Comissão de ${cargoLabel}</span>
                         </div>
-                        <div style="font-size: 12px; color: #718096;">
+                        <div style="font-size: 13px; color: #718096; margin-bottom: 8px;">
                           ${comissao.venda_numero ? `Venda: ${comissao.venda_numero}` : comissao.descricao || 'Sem descrição'}
+                        </div>
+                        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 6px 10px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px;">
+                          <span style="font-size: 11px; font-weight: 600; color: white; letter-spacing: 0.3px;">📅 Previsão</span>
+                          <span style="font-size: 12px; font-weight: 700; color: white;">${new Date(comissao.data_vencimento).toLocaleDateString('pt-BR')}</span>
                         </div>
                       </div>
                       <div style="text-align: right;">
-                        <div style="font-size: 18px; font-weight: 600; color: #38a169;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
+                        <div style="font-size: 20px; font-weight: 700; color: #38a169; margin-bottom: 4px;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
                       </div>
                     </div>
-                    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 8px 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px;">
-                      <span style="font-size: 11px; font-weight: 700; color: white; letter-spacing: 0.5px; text-transform: uppercase;">📅 Previsão de Recebimento da Comissão</span>
-                      <span style="font-size: 13px; font-weight: 700; color: white;">${new Date(comissao.data_vencimento).toLocaleDateString('pt-BR')}</span>
+                    <div style="display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
+                      ${comissao.venda_id ? `<button onclick="irParaReservaComissao(${comissao.venda_id})" class="btn btn-primary btn-sm" style="flex: 1; font-size: 13px;">🔍 Ver Reserva</button>` : ''}
+                      ${comissao.conta_pagar_id ? `<button onclick="irParaContaPagarComissao(${comissao.conta_pagar_id})" class="btn btn-secondary btn-sm" style="flex: 1; font-size: 13px;">💰 Ver Contas a Pagar</button>` : ''}
                     </div>
                   </div>
                 `;
@@ -6875,6 +6879,45 @@ window.mostrarComissoesPendentes = async function() {
   } catch (error) {
     alert('Erro ao carregar comissões pendentes: ' + error.message);
   }
+};
+
+window.irParaReservaComissao = async function(vendaId) {
+  fecharModal('modal-comissoes-pendentes');
+  showPage('vendas');
+  await carregarVendas();
+  setTimeout(() => {
+    visualizarVenda(vendaId);
+  }, 500);
+};
+
+window.irParaContaPagarComissao = async function(contaPagarId) {
+  fecharModal('modal-comissoes-pendentes');
+  showPage('contas-receber-pagar');
+  
+  setTimeout(async () => {
+    const tabPagar = document.getElementById('tab-contas-pagar');
+    if (tabPagar) {
+      document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.style.display = 'none');
+      
+      const btnPagar = Array.from(document.querySelectorAll('.tab-button')).find(btn => btn.textContent.includes('Contas a Pagar'));
+      if (btnPagar) btnPagar.classList.add('active');
+      
+      tabPagar.style.display = 'block';
+      await carregarContasPagar();
+      
+      setTimeout(() => {
+        const contaPagarRow = document.querySelector(`[data-conta-pagar-id="${contaPagarId}"]`);
+        if (contaPagarRow) {
+          contaPagarRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          contaPagarRow.style.background = '#fef3c7';
+          setTimeout(() => {
+            contaPagarRow.style.background = '';
+          }, 2000);
+        }
+      }, 500);
+    }
+  }, 300);
 };
 
 window.mostrarProximosRetornos = async function() {

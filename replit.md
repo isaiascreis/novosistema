@@ -5,6 +5,13 @@ This ERP system is a full-stack web application designed for travel agencies, pr
 # Recent Changes
 
 **October 13, 2025 (Latest):**
+- **🔧 Critical Bug Fixes - Multiple System Errors Resolved:**
+  - **Field Mapping Errors Fixed:** Corrigidos campos "undefined" em selects de Plano de Contas (cat.nome → cat.descricao) e Contas Bancárias (tipo_conta → tipo, numero_conta → conta) na página de novo lançamento financeiro.
+  - **SQL Error in Widgets:** Removida duplicação de parâmetros no UNION ALL query que causava erro "bind message supplies 2 parameters, but prepared statement requires 1".
+  - **Metas Endpoint 500 Error:** Substituído `db.query()` por `db.pool.query()` em todas as queries do arquivo metas.js, resolvendo erro 500 em /api/metas/ativas-com-progresso.
+  - **Duplicate Function Error:** Renomeada função `excluirLancamento` duplicada para `excluirLancamentoExtrato` no módulo de extrato bancário, preservando a função original para vendas.
+  - **Payment Method Lowercase:** Sistema agora converte método de pagamento para minúsculo antes de salvar (constraint do banco requer 'pix', 'cartao', etc.).
+  - **Migration Endpoint:** Criado endpoint temporário `/api/migration/fix-constraint-tipo-origem` para atualizar constraint de produção com tipo 'repasse_cliente_fornecedor'.
 - **🔧 Critical Bug Fix - DELETE Operations Error Handling:** Corrigido erro "Unexpected token '<', '<!DOCTYPE '... is not valid JSON" que ocorria ao excluir lançamentos financeiros, itens, comissões, fornecedores e usuários. Todas as funções DELETE agora fazem tratamento seguro de resposta com try/catch ao fazer parse de JSON, evitando crashes quando o servidor retorna HTML ao invés de JSON. Funções corrigidas: excluirLancamento (2 versões), excluirItem, excluirComissao, excluirFornecedor, desativarUsuario, excluirLancamentoDetalhes.
 
 **October 13, 2025:**

@@ -6377,7 +6377,7 @@ async function carregarExtrato(contaId) {
               ${mov.venda_id ? `<button onclick="verReserva(${mov.venda_id})" class="btn-icon" title="Ver Reserva" style="background: #667eea; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">🔍</button>` : ''}
               ${!mov.conciliado ? `
                 <button onclick="editarLancamentoExtrato('${mov.tipo}', ${mov.id})" class="btn-icon" title="Editar" style="background: #4299e1; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">✏️</button>
-                <button onclick="excluirLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Excluir" style="background: #f56565; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">🗑️</button>
+                <button onclick="excluirLancamentoExtrato('${mov.tipo}', ${mov.id})" class="btn-icon" title="Excluir" style="background: #f56565; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">🗑️</button>
                 <button onclick="conciliarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Conciliar" style="background: #48bb78; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">✓</button>
               ` : `
                 <button onclick="desconciliarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Desconciliar" style="background: #ed8936; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">↩️</button>
@@ -6462,7 +6462,7 @@ window.editarLancamentoExtrato = async function(tipo, id) {
   }
 };
 
-window.excluirLancamento = async function(tipo, id) {
+window.excluirLancamentoExtrato = async function(tipo, id) {
   const motivo = prompt('Informe o motivo da exclusão:');
   if (!motivo || motivo.trim() === '') {
     mostrarAlerta('Motivo da exclusão é obrigatório', 'error');

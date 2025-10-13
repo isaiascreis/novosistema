@@ -16,7 +16,7 @@ router.get('/', async (req, res) => {
     
     query += ' ORDER BY data_inicio DESC';
     
-    const result = await db.query(query, params);
+    const result = await db.pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
     console.error('Erro ao buscar metas:', error);
@@ -26,7 +26,7 @@ router.get('/', async (req, res) => {
 
 router.get('/ativas-com-progresso', async (req, res) => {
   try {
-    const metasResult = await db.query(`
+    const metasResult = await db.pool.query(`
       SELECT * FROM metas 
       WHERE ativa = true 
       AND CURRENT_DATE BETWEEN data_inicio AND data_fim
@@ -39,7 +39,7 @@ router.get('/ativas-com-progresso', async (req, res) => {
       let valorAtual = 0;
       
       if (meta.tipo === 'vendas') {
-        const result = await db.query(`
+        const result = await db.pool.query(`
           SELECT COALESCE(SUM(total_venda), 0) as total
           FROM vendas
           WHERE data_venda BETWEEN $1 AND $2
@@ -47,7 +47,7 @@ router.get('/ativas-com-progresso', async (req, res) => {
         `, [meta.data_inicio, meta.data_fim]);
         valorAtual = parseFloat(result.rows[0].total);
       } else if (meta.tipo === 'lucro') {
-        const result = await db.query(`
+        const result = await db.pool.query(`
           SELECT COALESCE(SUM(total_lucro), 0) as total
           FROM vendas
           WHERE data_venda BETWEEN $1 AND $2
@@ -55,7 +55,7 @@ router.get('/ativas-com-progresso', async (req, res) => {
         `, [meta.data_inicio, meta.data_fim]);
         valorAtual = parseFloat(result.rows[0].total);
       } else if (meta.tipo === 'reservas') {
-        const result = await db.query(`
+        const result = await db.pool.query(`
           SELECT COUNT(*) as total
           FROM vendas
           WHERE data_venda BETWEEN $1 AND $2
@@ -91,7 +91,7 @@ router.get('/ativas-com-progresso', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await db.query('SELECT * FROM metas WHERE id = $1', [id]);
+    const result = await db.pool.query('SELECT * FROM metas WHERE id = $1', [id]);
     
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Meta não encontrada' });
@@ -135,7 +135,7 @@ router.post('/', [
       premiacao_folga_descricao
     } = req.body;
 
-    const result = await db.query(
+    const result = await db.pool.query(
       `INSERT INTO metas (
         titulo, tipo, periodo, data_inicio, data_fim, valor_alvo, ativa,
         dobra_comissao, dobra_valor_minimo,
@@ -178,7 +178,7 @@ router.put('/:id', async (req, res) => {
       premiacao_folga_descricao
     } = req.body;
 
-    const result = await db.query(
+    const result = await db.pool.query(
       `UPDATE metas SET
         titulo = $1,
         tipo = $2,
@@ -221,7 +221,7 @@ router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
     
-    const result = await db.query('DELETE FROM metas WHERE id = $1 RETURNING *', [id]);
+    const result = await db.pool.query('DELETE FROM metas WHERE id = $1 RETURNING *', [id]);
     
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Meta não encontrada' });

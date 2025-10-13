@@ -52,14 +52,14 @@ router.get('/relatorio', async (req, res) => {
     }
     
     if (status) {
-      if (status === 'liquidado') {
-        query += ` AND cp.status = 'liquidado'`;
-      } else if (status === 'em_aberto') {
-        query += ` AND (cp.status IS NULL OR cp.status = 'em_aberto') AND v.status != 'cancelada'`;
-      } else if (status === 'cancelado') {
-        query += ` AND v.status = 'cancelada'`;
-      } else if (status === 'prejuizo') {
+      if (status === 'prejuizo') {
         query += ` AND (v.total_venda < 0 OR (cp.status = 'liquidado' AND v.status = 'cancelada'))`;
+      } else if (status === 'liquidado') {
+        query += ` AND cp.status = 'liquidado' AND v.total_venda >= 0 AND v.status != 'cancelada'`;
+      } else if (status === 'cancelado') {
+        query += ` AND v.status = 'cancelada' AND NOT (cp.status = 'liquidado' AND v.status = 'cancelada') AND v.total_venda >= 0`;
+      } else if (status === 'em_aberto') {
+        query += ` AND (cp.status IS NULL OR cp.status = 'em_aberto') AND v.status != 'cancelada' AND v.total_venda >= 0`;
       }
     }
     
@@ -70,12 +70,12 @@ router.get('/relatorio', async (req, res) => {
     const comissoes = result.rows.map(row => {
       let statusComissao = 'em_aberto';
       
-      if (row.status_venda === 'cancelada') {
+      if (parseFloat(row.valor_venda) < 0 || (row.liquidado && row.status_venda === 'cancelada')) {
+        statusComissao = 'prejuizo';
+      } else if (row.status_venda === 'cancelada') {
         statusComissao = 'cancelado';
       } else if (row.liquidado) {
         statusComissao = 'liquidado';
-      } else if (parseFloat(row.valor_venda) < 0 || (row.liquidado && row.status_venda === 'cancelada')) {
-        statusComissao = 'prejuizo';
       }
       
       return {

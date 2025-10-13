@@ -847,11 +847,13 @@
       });
       
       lancamentosPagar.forEach(lanc => {
-        todosLancamentos.push({
-          ...lanc,
-          categoria: 'pagar',
-          tipo_label: getTipoOrigemLabel(lanc.tipo_origem)
-        });
+        if (lanc.tipo_origem !== 'agencia_vendedor') {
+          todosLancamentos.push({
+            ...lanc,
+            categoria: 'pagar',
+            tipo_label: getTipoOrigemLabel(lanc.tipo_origem)
+          });
+        }
       });
       
       if (todosLancamentos.length > 0) {
@@ -1228,6 +1230,40 @@
           <div class="hotel-info-linha">
             <span class="info-label">Noites:</span>
             <span class="info-valor">${noites}</span>
+          </div>
+        `;
+        
+        detalhesCol.appendChild(infoBox);
+      } else if (tipo.includes('transporte') || tipo.includes('transfer') || tipo.includes('translado')) {
+        const infoBox = document.createElement('div');
+        infoBox.className = 'hotel-info-box';
+        
+        const hora = campos.hora_servico || campos.horario || '-';
+        const embarque = campos.origem || campos.local_embarque || '-';
+        const transporte = campos.tipo_veiculo || campos.tipo_transporte || item.tipo_servico || '-';
+        const detalhes = campos.detalhes || campos.observacoes || '-';
+        const empresa = item.fornecedor_nome || campos.empresa || '-';
+        
+        infoBox.innerHTML = `
+          <div class="hotel-info-linha">
+            <span class="info-label">Hora:</span>
+            <span class="info-valor">${hora}</span>
+          </div>
+          <div class="hotel-info-linha">
+            <span class="info-label">Embarque:</span>
+            <span class="info-valor">${embarque}</span>
+          </div>
+          <div class="hotel-info-linha">
+            <span class="info-label">Transporte:</span>
+            <span class="info-valor">${transporte}</span>
+          </div>
+          <div class="hotel-info-linha">
+            <span class="info-label">Detalhes:</span>
+            <span class="info-valor">${detalhes}</span>
+          </div>
+          <div class="hotel-info-linha">
+            <span class="info-label">Empresa:</span>
+            <span class="info-valor">${empresa}</span>
           </div>
         `;
         

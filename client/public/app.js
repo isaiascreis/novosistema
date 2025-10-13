@@ -2504,7 +2504,7 @@ window.atualizarCamposLancamento = function() {
   }
 };
 
-window.editarLancamento = async function(tipo, id) {
+window.editarLancamentoVenda = async function(tipo, id) {
   try {
     const endpoint = tipo === 'receber' 
       ? `${API_URL}/vendas/contas-receber/${id}`
@@ -3941,7 +3941,7 @@ window.carregarLancamentosVenda = async function() {
       
       const acoesHtml = `
         <div style="display: flex; gap: 6px; justify-content: center;">
-          <button onclick="editarLancamento('receber', ${r.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>
+          <button onclick="editarLancamentoVenda('receber', ${r.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>
           <button onclick="excluirLancamento('receber', ${r.id})" title="Excluir" style="padding: 4px 8px; background: #fee2e2; color: #e53e3e; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑️</button>
         </div>
       `;
@@ -3980,7 +3980,7 @@ window.carregarLancamentosVenda = async function() {
       
       const acoesHtml = `
         <div style="display: flex; gap: 6px; justify-content: center;">
-          <button onclick="editarLancamento('pagar', ${p.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>
+          <button onclick="editarLancamentoVenda('pagar', ${p.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>
           <button onclick="excluirLancamento('pagar', ${p.id})" title="Excluir" style="padding: 4px 8px; background: #fee2e2; color: #e53e3e; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑️</button>
         </div>
       `;
@@ -5185,7 +5185,7 @@ async function carregarExtrato(contaId) {
             <div style="display: flex; gap: 8px; flex-shrink: 0;">
               ${mov.venda_id ? `<button onclick="verReserva(${mov.venda_id})" class="btn-icon" title="Ver Reserva" style="background: #667eea; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">🔍</button>` : ''}
               ${!mov.conciliado ? `
-                <button onclick="editarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Editar" style="background: #4299e1; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">✏️</button>
+                <button onclick="editarLancamentoExtrato('${mov.tipo}', ${mov.id})" class="btn-icon" title="Editar" style="background: #4299e1; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">✏️</button>
                 <button onclick="excluirLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Excluir" style="background: #f56565; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">🗑️</button>
                 <button onclick="conciliarLancamento('${mov.tipo}', ${mov.id})" class="btn-icon" title="Conciliar" style="background: #48bb78; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;">✓</button>
               ` : `
@@ -5205,7 +5205,7 @@ window.verReserva = async function(vendaId) {
   showPage('vendas');
   await carregarVendas();
   setTimeout(() => {
-    visualizarVenda(vendaId);
+    verDetalhes(vendaId);
   }, 500);
 };
 
@@ -5259,10 +5259,10 @@ window.desconciliarLancamento = async function(tipo, id) {
   }
 };
 
-window.editarLancamento = async function(tipo, id) {
+window.editarLancamentoExtrato = async function(tipo, id) {
   try {
     if (tipo === 'receita') {
-      const response = await fetch(`${API_URL}/contas-receber/${id}`);
+      const response = await fetch(`${API_URL}/financeiro/contas-receber/${id}`);
       const conta = await response.json();
       
       showPage('contas-receber-pagar');
@@ -5270,7 +5270,7 @@ window.editarLancamento = async function(tipo, id) {
         editarContaReceber(id);
       }, 300);
     } else {
-      const response = await fetch(`${API_URL}/contas-pagar/${id}`);
+      const response = await fetch(`${API_URL}/financeiro/contas-pagar/${id}`);
       const conta = await response.json();
       
       showPage('contas-receber-pagar');

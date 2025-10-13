@@ -5987,7 +5987,7 @@ async function carregarContasReceber() {
                         `<button class="btn btn-sm" onclick="reverterRecebimento(${conta.id})" style="background: #f59e0b; color: white; min-width: 80px;">Reverter</button>` : ''
                       }
                       ${conta.status === 'pendente' || conta.status === 'parcial' ? 
-                        `<button class="btn btn-sm btn-secondary" onclick="editarContaReceber(${conta.id})" style="min-width: 70px;">Editar</button>` : ''
+                        `<button class="btn btn-sm btn-secondary" onclick="abrirDetalhesLancamento('receber', ${conta.id})" style="min-width: 70px;">Editar</button>` : ''
                       }
                       ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
                         `<button class="btn btn-sm btn-danger" onclick="cancelarContaReceber(${conta.id})" style="min-width: 80px;">Cancelar</button>` : ''
@@ -6082,7 +6082,7 @@ async function carregarContasPagar() {
                         `<button class="btn btn-sm" onclick="reverterPagamento(${conta.id})" style="background: #f59e0b; color: white; min-width: 80px;">Reverter</button>` : ''
                       }
                       ${conta.status === 'pendente' || conta.status === 'parcial' ? 
-                        `<button class="btn btn-sm btn-secondary" onclick="editarContaPagar(${conta.id})" style="min-width: 70px;">Editar</button>` : ''
+                        `<button class="btn btn-sm btn-secondary" onclick="abrirDetalhesLancamento('pagar', ${conta.id})" style="min-width: 70px;">Editar</button>` : ''
                       }
                       ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
                         `<button class="btn btn-sm btn-danger" onclick="cancelarContaPagar(${conta.id})" style="min-width: 80px;">Cancelar</button>` : ''

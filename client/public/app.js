@@ -134,7 +134,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'canais-venda', 'moedas', 'clausulas', 'configuracoes-empresa'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'configuracoes-empresa'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -171,6 +171,8 @@ window.showPage = function(pageName) {
     carregarCategorias();
   } else if (pageName === 'contas-receber-pagar') {
     carregarContasReceber();
+  } else if (pageName === 'projecao-financeira') {
+    carregarContasProjecao();
   } else if (pageName === 'canais-venda') {
     carregarCanaisVenda();
   } else if (pageName === 'moedas') {
@@ -7984,6 +7986,336 @@ async function salvarOrdemItens() {
     mostrarAlerta('Erro ao salvar ordem: ' + error.message, 'error');
     await verDetalhes(vendaAtualId);
   }
+}
+
+let chartProjecao = null;
+
+async function carregarContasProjecao() {
+  try {
+    const response = await fetch(`${API_URL}/contas-bancarias`);
+    const contas = await response.json();
+    
+    const select = document.getElementById('projecao-contas');
+    select.innerHTML = '<option value="all" selected>Todas as Contas</option>';
+    
+    contas.forEach(conta => {
+      const option = document.createElement('option');
+      option.value = conta.id;
+      option.textContent = `${conta.nome} (${conta.banco})`;
+      select.appendChild(option);
+    });
+  } catch (error) {
+    console.error('Erro ao carregar contas:', error);
+  }
+}
+
+function atualizarPeriodoPersonalizado() {
+  const periodo = document.getElementById('projecao-periodo').value;
+  const divPersonalizado = document.getElementById('periodo-personalizado');
+  
+  if (periodo === 'custom') {
+    divPersonalizado.style.display = 'block';
+    const hoje = new Date().toISOString().split('T')[0];
+    document.getElementById('projecao-data-inicio').value = hoje;
+    const umMesDepois = new Date();
+    umMesDepois.setDate(umMesDepois.getDate() + 30);
+    document.getElementById('projecao-data-fim').value = umMesDepois.toISOString().split('T')[0];
+  } else {
+    divPersonalizado.style.display = 'none';
+  }
+}
+
+async function carregarProjecao() {
+  try {
+    const periodo = document.getElementById('projecao-periodo').value;
+    let dataInicio, dataFim;
+    
+    if (periodo === 'custom') {
+      dataInicio = document.getElementById('projecao-data-inicio').value;
+      dataFim = document.getElementById('projecao-data-fim').value;
+      
+      if (!dataInicio || !dataFim) {
+        mostrarAlerta('Selecione as datas de início e fim', 'error');
+        return;
+      }
+    } else {
+      const hoje = new Date();
+      dataInicio = hoje.toISOString().split('T')[0];
+      const futuro = new Date();
+      futuro.setDate(futuro.getDate() + parseInt(periodo));
+      dataFim = futuro.toISOString().split('T')[0];
+    }
+    
+    const selectContas = document.getElementById('projecao-contas');
+    const contasSelecionadas = Array.from(selectContas.selectedOptions).map(opt => opt.value);
+    const contasIds = contasSelecionadas.includes('all') ? 'all' : contasSelecionadas.join(',');
+    
+    const incluirEmAberto = document.getElementById('projecao-em-aberto').checked;
+    const incluirLiquidados = document.getElementById('projecao-liquidados').checked;
+    
+    const params = new URLSearchParams({
+      dataInicio,
+      dataFim,
+      contasIds,
+      incluirEmAberto,
+      incluirLiquidados
+    });
+    
+    const response = await fetch(`${API_URL}/financeiro/projecao?${params}`);
+    const dados = await response.json();
+    
+    const projecao = calcularProjecaoDiaria(dados, dataInicio, dataFim);
+    
+    renderizarGraficoProjecao(projecao);
+    renderizarTabelaProjecao(projecao, dados);
+    
+  } catch (error) {
+    console.error('Erro ao carregar projeção:', error);
+    mostrarAlerta('Erro ao carregar projeção financeira', 'error');
+  }
+}
+
+function calcularProjecaoDiaria(dados, dataInicio, dataFim) {
+  const projecao = [];
+  const inicio = new Date(dataInicio + 'T00:00:00');
+  const fim = new Date(dataFim + 'T00:00:00');
+  
+  let saldoAtual = dados.saldoInicial;
+  const lancamentosPorData = {};
+  
+  dados.lancamentosReceber.forEach(lanc => {
+    const data = lanc.data.split('T')[0];
+    if (!lancamentosPorData[data]) {
+      lancamentosPorData[data] = { entradas: [], saidas: [] };
+    }
+    lancamentosPorData[data].entradas.push(lanc);
+  });
+  
+  dados.lancamentosPagar.forEach(lanc => {
+    const data = lanc.data.split('T')[0];
+    if (!lancamentosPorData[data]) {
+      lancamentosPorData[data] = { entradas: [], saidas: [] };
+    }
+    lancamentosPorData[data].saidas.push(lanc);
+  });
+  
+  for (let d = new Date(inicio); d <= fim; d.setDate(d.getDate() + 1)) {
+    const dataStr = d.toISOString().split('T')[0];
+    const lancamentos = lancamentosPorData[dataStr] || { entradas: [], saidas: [] };
+    
+    const totalEntradas = lancamentos.entradas.reduce((sum, l) => sum + parseFloat(l.valor), 0);
+    const totalSaidas = lancamentos.saidas.reduce((sum, l) => sum + parseFloat(l.valor), 0);
+    
+    const saldoAnterior = saldoAtual;
+    saldoAtual = saldoAtual + totalEntradas - totalSaidas;
+    
+    projecao.push({
+      data: new Date(d),
+      dataStr,
+      saldoInicial: saldoAnterior,
+      entradas: lancamentos.entradas,
+      saidas: lancamentos.saidas,
+      totalEntradas,
+      totalSaidas,
+      saldoFinal: saldoAtual
+    });
+  }
+  
+  return projecao;
+}
+
+function renderizarGraficoProjecao(projecao) {
+  const ctx = document.getElementById('grafico-projecao').getContext('2d');
+  
+  if (chartProjecao) {
+    chartProjecao.destroy();
+  }
+  
+  const labels = projecao.map(p => p.data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }));
+  const valores = projecao.map(p => p.saldoFinal);
+  const cores = projecao.map(p => p.saldoFinal < 0 ? 'rgba(239, 68, 68, 0.6)' : 'rgba(72, 187, 120, 0.6)');
+  
+  chartProjecao = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Saldo Projetado',
+        data: valores,
+        borderColor: '#4fd1c5',
+        backgroundColor: 'rgba(79, 209, 197, 0.1)',
+        tension: 0.3,
+        fill: true,
+        pointBackgroundColor: cores,
+        pointBorderColor: cores,
+        pointRadius: 4,
+        pointHoverRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: true,
+          position: 'top'
+        },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              return 'Saldo: R$ ' + context.parsed.y.toFixed(2).replace('.', ',');
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: false,
+          ticks: {
+            callback: function(value) {
+              return 'R$ ' + value.toFixed(2);
+            }
+          },
+          grid: {
+            color: function(context) {
+              if (context.tick.value === 0) {
+                return 'rgba(0, 0, 0, 0.3)';
+              }
+              return 'rgba(0, 0, 0, 0.05)';
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderizarTabelaProjecao(projecao, dados) {
+  const container = document.getElementById('projecao-detalhes');
+  
+  if (projecao.length === 0) {
+    container.innerHTML = '<div style="padding: 24px; text-align: center; color: #718096;">Nenhum dado disponível para o período selecionado.</div>';
+    return;
+  }
+  
+  let html = `
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+          <tr style="background: #f7fafc; border-bottom: 2px solid #e2e8f0;">
+            <th style="padding: 12px; text-align: left; font-weight: 600; color: #2d3748;">Data</th>
+            <th style="padding: 12px; text-align: left; font-weight: 600; color: #2d3748;">Lançamentos</th>
+            <th style="padding: 12px; text-align: right; font-weight: 600; color: #48bb78;">Entradas</th>
+            <th style="padding: 12px; text-align: right; font-weight: 600; color: #f56565;">Saídas</th>
+            <th style="padding: 12px; text-align: right; font-weight: 600; color: #2d3748;">Saldo Final</th>
+          </tr>
+        </thead>
+        <tbody>
+  `;
+  
+  projecao.forEach(dia => {
+    const temLancamentos = dia.entradas.length > 0 || dia.saidas.length > 0;
+    const corSaldo = dia.saldoFinal < 0 ? '#f56565' : '#48bb78';
+    const bgSaldo = dia.saldoFinal < 0 ? '#fee2e2' : '#f0fff4';
+    
+    if (!temLancamentos) {
+      html += `
+        <tr style="border-bottom: 1px solid #f0f0f0;">
+          <td style="padding: 12px;">${dia.data.toLocaleDateString('pt-BR')}</td>
+          <td style="padding: 12px; color: #a0aec0; font-style: italic;">Sem lançamentos</td>
+          <td style="padding: 12px; text-align: right;">-</td>
+          <td style="padding: 12px; text-align: right;">-</td>
+          <td style="padding: 12px; text-align: right; font-weight: 600; color: ${corSaldo}; background: ${bgSaldo};">
+            R$ ${dia.saldoFinal.toFixed(2)}
+          </td>
+        </tr>
+      `;
+    } else {
+      html += `
+        <tr style="border-bottom: 1px solid #e2e8f0; background: #fafafa;">
+          <td style="padding: 12px; font-weight: 600; vertical-align: top;">${dia.data.toLocaleDateString('pt-BR')}</td>
+          <td style="padding: 8px;">
+            ${dia.entradas.map(e => `
+              <div style="padding: 6px; margin-bottom: 4px; background: #ecfdf5; border-left: 3px solid #48bb78; border-radius: 4px;">
+                <div style="font-size: 13px; font-weight: 500; color: #065f46;">
+                  ↓ ${e.descricao || 'Recebimento'}
+                </div>
+                <div style="font-size: 12px; color: #059669; margin-top: 2px;">
+                  ${e.pessoa_nome || e.fornecedor_nome || '-'} • R$ ${parseFloat(e.valor).toFixed(2)}
+                </div>
+              </div>
+            `).join('')}
+            ${dia.saidas.map(s => `
+              <div style="padding: 6px; margin-bottom: 4px; background: #fef2f2; border-left: 3px solid #f56565; border-radius: 4px;">
+                <div style="font-size: 13px; font-weight: 500; color: #991b1b;">
+                  ↑ ${s.descricao || 'Pagamento'}
+                </div>
+                <div style="font-size: 12px; color: #dc2626; margin-top: 2px;">
+                  ${s.fornecedor_nome || s.vendedor_nome || '-'} • R$ ${parseFloat(s.valor).toFixed(2)}
+                </div>
+              </div>
+            `).join('')}
+          </td>
+          <td style="padding: 12px; text-align: right; font-weight: 600; color: #48bb78; vertical-align: top;">
+            ${dia.totalEntradas > 0 ? 'R$ ' + dia.totalEntradas.toFixed(2) : '-'}
+          </td>
+          <td style="padding: 12px; text-align: right; font-weight: 600; color: #f56565; vertical-align: top;">
+            ${dia.totalSaidas > 0 ? 'R$ ' + dia.totalSaidas.toFixed(2) : '-'}
+          </td>
+          <td style="padding: 12px; text-align: right; font-weight: 600; color: ${corSaldo}; background: ${bgSaldo}; vertical-align: top;">
+            R$ ${dia.saldoFinal.toFixed(2)}
+          </td>
+        </tr>
+      `;
+    }
+  });
+  
+  html += `
+        </tbody>
+      </table>
+    </div>
+    
+    <div style="margin-top: 20px; padding: 16px; background: #f7fafc; border-radius: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+      <div>
+        <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Saldo Inicial</div>
+        <div style="font-size: 20px; font-weight: 600; color: #2d3748;">R$ ${dados.saldoInicial.toFixed(2)}</div>
+      </div>
+      <div>
+        <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Total de Entradas</div>
+        <div style="font-size: 20px; font-weight: 600; color: #48bb78;">
+          R$ ${projecao.reduce((sum, p) => sum + p.totalEntradas, 0).toFixed(2)}
+        </div>
+      </div>
+      <div>
+        <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Total de Saídas</div>
+        <div style="font-size: 20px; font-weight: 600; color: #f56565;">
+          R$ ${projecao.reduce((sum, p) => sum + p.totalSaidas, 0).toFixed(2)}
+        </div>
+      </div>
+      <div>
+        <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Saldo Final Projetado</div>
+        <div style="font-size: 20px; font-weight: 600; color: ${projecao[projecao.length - 1].saldoFinal < 0 ? '#f56565' : '#48bb78'};">
+          R$ ${projecao[projecao.length - 1].saldoFinal.toFixed(2)}
+        </div>
+      </div>
+    </div>
+    
+    ${projecao.some(p => p.saldoFinal < 0) ? `
+      <div style="margin-top: 20px; padding: 16px; background: #fee2e2; border-left: 4px solid #f56565; border-radius: 6px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span style="font-size: 24px;">⚠️</span>
+          <div>
+            <div style="font-weight: 600; color: #991b1b; margin-bottom: 4px;">Alerta: Saldo Negativo Detectado</div>
+            <div style="color: #7f1d1d; font-size: 14px;">
+              Há dias com saldo negativo no período. Considere reagendar pagamentos ou antecipar recebimentos para evitar problemas de liquidez.
+            </div>
+          </div>
+        </div>
+      </div>
+    ` : ''}
+  `;
+  
+  container.innerHTML = html;
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

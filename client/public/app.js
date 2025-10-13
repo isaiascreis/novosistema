@@ -2932,23 +2932,41 @@ function abrirModalPagamento(tipo, conta) {
 
 window.abrirModalNovoLancamento = async function() {
   if (!vendaAtualId) {
-    alert('Erro: Nenhuma venda selecionada');
+    mostrarAlerta('Erro: Nenhuma venda selecionada', 'error');
     return;
   }
   
-  document.getElementById('novo-tipo-lancamento').value = '';
-  document.getElementById('novo-descricao').value = '';
-  document.getElementById('novo-valor').value = '';
-  document.getElementById('novo-vencimento').value = '';
-  document.getElementById('novo-data-pagamento').value = '';
-  document.getElementById('novo-observacao').value = '';
+  const elementos = {
+    tipo: document.getElementById('novo-tipo-lancamento'),
+    descricao: document.getElementById('novo-descricao'),
+    valor: document.getElementById('novo-valor'),
+    vencimento: document.getElementById('novo-vencimento'),
+    dataPagamento: document.getElementById('novo-data-pagamento'),
+    observacao: document.getElementById('novo-observacao'),
+    campoFornecedor: document.getElementById('campo-fornecedor'),
+    campoVendedor: document.getElementById('campo-vendedor'),
+    modal: document.getElementById('modal-novo-lancamento')
+  };
   
-  document.getElementById('campo-fornecedor').style.display = 'none';
-  document.getElementById('campo-vendedor').style.display = 'none';
+  if (!elementos.tipo || !elementos.modal) {
+    mostrarAlerta('Erro ao carregar modal. Por favor, atualize a página (Ctrl+Shift+R)', 'error');
+    console.error('Elementos do modal não encontrados. Pode ser necessário limpar o cache do navegador.');
+    return;
+  }
+  
+  if (elementos.tipo) elementos.tipo.value = '';
+  if (elementos.descricao) elementos.descricao.value = '';
+  if (elementos.valor) elementos.valor.value = '';
+  if (elementos.vencimento) elementos.vencimento.value = '';
+  if (elementos.dataPagamento) elementos.dataPagamento.value = '';
+  if (elementos.observacao) elementos.observacao.value = '';
+  
+  if (elementos.campoFornecedor) elementos.campoFornecedor.style.display = 'none';
+  if (elementos.campoVendedor) elementos.campoVendedor.style.display = 'none';
   
   await carregarFornecedoresVenda();
   
-  document.getElementById('modal-novo-lancamento').style.display = 'flex';
+  elementos.modal.style.display = 'flex';
 };
 
 async function carregarFornecedoresVenda() {

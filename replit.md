@@ -8,6 +8,8 @@ This ERP system is a full-stack web application designed for travel agencies, pr
 - **Bug Fix - REPASSE Cliente x Fornecedor:** Corrigida constraint SQL em `contas_pagar` para permitir o tipo `repasse_cliente_fornecedor`. Sistema agora salva corretamente lançamentos de pagamento direto cliente→fornecedor. Modal de lançamento agora carrega todos os fornecedores cadastrados (via `/api/fornecedores`) com feedback visual de carregamento/erro.
 - **Aluguel de Carro Service:** Novo tipo de serviço adicionado com formulário completo (locadora, veículo, retirada/devolução, proteções, políticas). Integrado em todo o sistema com ícone 🚗.
 - **Contract Enhancement:** Contratos agora exibem informações específicas de Transfer (Origem, Destino, Data e Hora) e Transporte (Hora, Embarque, Transporte, Detalhes, Empresa) extraídas de `campos_especificos`. Comissões de vendedores (tipo_origem = 'agencia_vendedor') foram removidas da visualização do contrato para melhor clareza documental.
+- **Critical Bug Fix - Deletion of Financial Entries:** Resolved production error "Unexpected token '<', '<!DOCTYPE '... is not valid JSON" when deleting financial entries. Both deletion functions (`excluirLancamento` and `excluirLancamentoDetalhes`) now properly prompt for cancellation reason (`motivo_cancelamento`) and send it with correct JSON headers to backend DELETE endpoints. Enhanced error handling with console logging and user-friendly alerts.
+- **Transport Services Contract Display:** Contratos de transporte agora exibem datas de Ida e Volta quando disponíveis, buscando de múltiplos campos (`data_servico`, `data_ida`, `data_inicio`, `data_retorno`, `data_volta`, `data_fim`) com exibição condicional.
 
 # User Preferences
 

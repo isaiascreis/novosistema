@@ -222,7 +222,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa', 'taxas-cartao'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'analise-despesas', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa', 'taxas-cartao'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -278,6 +278,9 @@ window.showPage = function(pageName) {
     carregarConfiguracoes();
   } else if (pageName === 'dre') {
     carregarDRE();
+  } else if (pageName === 'analise-despesas') {
+    atualizarDatasAnalise();
+    carregarCategoriasAnalise();
   } else if (pageName === 'nova-venda') {
     carregarDadosFormulario();
     itensVenda = [];
@@ -11308,6 +11311,397 @@ window.excluirTaxaCartao = async function(id) {
   }
 };
 
+let graficoPizzaDespesas = null;
+let graficoBarrasDespesas = null;
+
+window.atualizarDatasAnalise = function() {
+  const periodo = document.getElementById('analise-periodo').value;
+  const container = document.getElementById('analise-datas-personalizadas');
+  const dataInicio = document.getElementById('analise-data-inicio');
+  const dataFim = document.getElementById('analise-data-fim');
+  
+  if (periodo === 'personalizado') {
+    container.style.display = 'flex';
+  } else {
+    container.style.display = 'none';
+    
+    const hoje = new Date();
+    let inicio, fim;
+    
+    if (periodo === 'mes-atual') {
+      inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+      fim = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
+    } else if (periodo === 'mes-anterior') {
+      inicio = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
+      fim = new Date(hoje.getFullYear(), hoje.getMonth(), 0);
+    } else if (periodo === 'trimestre') {
+      inicio = new Date(hoje.getFullYear(), hoje.getMonth() - 2, 1);
+      fim = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
+    } else if (periodo === 'ano') {
+      inicio = new Date(hoje.getFullYear(), 0, 1);
+      fim = new Date(hoje.getFullYear(), 11, 31);
+    }
+    
+    if (inicio && fim) {
+      dataInicio.value = inicio.toISOString().split('T')[0];
+      dataFim.value = fim.toISOString().split('T')[0];
+    }
+  }
+};
+
+window.carregarAnaliseDespesas = async function() {
+  try {
+    const dataInicio = document.getElementById('analise-data-inicio').value;
+    const dataFim = document.getElementById('analise-data-fim').value;
+    const categoriaId = document.getElementById('analise-categoria').value;
+    
+    if (!dataInicio || !dataFim) {
+      mostrarAlerta('Selecione o período para análise', 'error');
+      return;
+    }
+    
+    let url = `${API_URL}/financeiro/analise-despesas?data_inicio=${dataInicio}&data_fim=${dataFim}`;
+    if (categoriaId) {
+      url += `&categoria_id=${categoriaId}`;
+    }
+    
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Erro ao carregar análise');
+    
+    const dados = await response.json();
+    
+    atualizarCardsResumo(dados, dataInicio, dataFim);
+    renderizarGraficoPizza(dados);
+    renderizarGraficoBarras(dados);
+    renderizarDetalhamento(dados);
+    
+  } catch (error) {
+    console.error('Erro ao carregar análise:', error);
+    mostrarAlerta('Erro ao carregar análise de despesas', 'error');
+  }
+};
+
+function atualizarCardsResumo(dados, dataInicio, dataFim) {
+  const totalGeral = dados.resumo.total_geral;
+  document.getElementById('analise-total').textContent = formatarMoeda(totalGeral);
+  
+  const categoriasPorTotal = {};
+  dados.detalhes.forEach(item => {
+    const catId = item.categoria_id || 'sem_categoria';
+    const catDesc = item.categoria_descricao || 'Sem Categoria';
+    if (!categoriasPorTotal[catId]) {
+      categoriasPorTotal[catId] = {
+        descricao: catDesc,
+        total: 0
+      };
+    }
+    categoriasPorTotal[catId].total += parseFloat(item.total_valor);
+  });
+  
+  const categorias = Object.values(categoriasPorTotal);
+  categorias.sort((a, b) => b.total - a.total);
+  
+  if (categorias.length > 0) {
+    const maiorCategoria = categorias[0];
+    document.getElementById('analise-maior-categoria').textContent = maiorCategoria.descricao;
+    document.getElementById('analise-maior-valor').textContent = formatarMoeda(maiorCategoria.total);
+  } else {
+    document.getElementById('analise-maior-categoria').textContent = '-';
+    document.getElementById('analise-maior-valor').textContent = 'R$ 0,00';
+  }
+  
+  const inicio = new Date(dataInicio);
+  const fim = new Date(dataFim);
+  const diffTime = Math.abs(fim - inicio);
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  const meses = diffDays / 30;
+  const mediaMensal = meses > 0 ? totalGeral / meses : totalGeral;
+  
+  document.getElementById('analise-media-mensal').textContent = formatarMoeda(mediaMensal);
+}
+
+function renderizarGraficoPizza(dados) {
+  const categoriasPorTotal = {};
+  dados.detalhes.forEach(item => {
+    const catId = item.categoria_id || 'sem_categoria';
+    const catDesc = item.categoria_descricao || 'Sem Categoria';
+    if (!categoriasPorTotal[catId]) {
+      categoriasPorTotal[catId] = {
+        descricao: catDesc,
+        total: 0
+      };
+    }
+    categoriasPorTotal[catId].total += parseFloat(item.total_valor);
+  });
+  
+  const labels = [];
+  const valores = [];
+  const cores = [
+    '#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6',
+    '#ec4899', '#f97316', '#14b8a6', '#6366f1', '#84cc16'
+  ];
+  
+  Object.values(categoriasPorTotal).forEach(cat => {
+    labels.push(cat.descricao);
+    valores.push(cat.total);
+  });
+  
+  const ctx = document.getElementById('grafico-pizza-despesas');
+  if (graficoPizzaDespesas) {
+    graficoPizzaDespesas.destroy();
+  }
+  
+  graficoPizzaDespesas = new Chart(ctx, {
+    type: 'pie',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: valores,
+        backgroundColor: cores.slice(0, valores.length),
+        borderWidth: 2,
+        borderColor: '#ffffff'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          position: 'right',
+          labels: {
+            padding: 15,
+            font: { size: 12 }
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              const valor = context.parsed;
+              const total = context.dataset.data.reduce((a, b) => a + b, 0);
+              const percentual = ((valor / total) * 100).toFixed(1);
+              return `${context.label}: R$ ${valor.toFixed(2)} (${percentual}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderizarGraficoBarras(dados) {
+  const mesesCategorias = {};
+  
+  dados.detalhes.forEach(item => {
+    const mes = item.mes_ano;
+    const catDesc = item.categoria_descricao || 'Sem Categoria';
+    
+    if (!mesesCategorias[mes]) {
+      mesesCategorias[mes] = {};
+    }
+    
+    if (!mesesCategorias[mes][catDesc]) {
+      mesesCategorias[mes][catDesc] = 0;
+    }
+    
+    mesesCategorias[mes][catDesc] += parseFloat(item.total_valor);
+  });
+  
+  const mesesOrdenados = Object.keys(mesesCategorias).sort();
+  const todasCategorias = new Set();
+  Object.values(mesesCategorias).forEach(mes => {
+    Object.keys(mes).forEach(cat => todasCategorias.add(cat));
+  });
+  
+  const cores = [
+    '#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6',
+    '#ec4899', '#f97316', '#14b8a6', '#6366f1', '#84cc16'
+  ];
+  
+  const datasets = Array.from(todasCategorias).map((cat, index) => ({
+    label: cat,
+    data: mesesOrdenados.map(mes => mesesCategorias[mes][cat] || 0),
+    backgroundColor: cores[index % cores.length],
+    borderColor: cores[index % cores.length],
+    borderWidth: 1
+  }));
+  
+  const ctx = document.getElementById('grafico-barras-despesas');
+  if (graficoBarrasDespesas) {
+    graficoBarrasDespesas.destroy();
+  }
+  
+  graficoBarrasDespesas = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: mesesOrdenados.map(mes => {
+        const [ano, mesNum] = mes.split('-');
+        const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        return `${meses[parseInt(mesNum) - 1]}/${ano}`;
+      }),
+      datasets: datasets
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      scales: {
+        x: {
+          stacked: true
+        },
+        y: {
+          stacked: true,
+          ticks: {
+            callback: function(value) {
+              return 'R$ ' + value.toFixed(0);
+            }
+          }
+        }
+      },
+      plugins: {
+        legend: {
+          position: 'top'
+        },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              return `${context.dataset.label}: R$ ${context.parsed.y.toFixed(2)}`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderizarDetalhamento(dados) {
+  const categoriasPorTotal = {};
+  dados.detalhes.forEach(item => {
+    const catId = item.categoria_id || 'sem_categoria';
+    const catDesc = item.categoria_descricao || 'Sem Categoria';
+    if (!categoriasPorTotal[catId]) {
+      categoriasPorTotal[catId] = {
+        descricao: catDesc,
+        codigo: item.categoria_codigo || '',
+        total: 0,
+        quantidade: 0
+      };
+    }
+    categoriasPorTotal[catId].total += parseFloat(item.total_valor);
+    categoriasPorTotal[catId].quantidade += parseInt(item.total_lancamentos);
+  });
+  
+  const categorias = Object.entries(categoriasPorTotal).map(([id, dados]) => ({
+    id,
+    ...dados
+  }));
+  categorias.sort((a, b) => b.total - a.total);
+  
+  const totalGeral = categorias.reduce((sum, cat) => sum + cat.total, 0);
+  
+  let html = `
+    <table style="width: 100%; border-collapse: collapse;">
+      <thead>
+        <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0;">
+          <th style="padding: 16px; text-align: left; font-weight: 600; color: #475569;">Categoria</th>
+          <th style="padding: 16px; text-align: center; font-weight: 600; color: #475569;">Quantidade</th>
+          <th style="padding: 16px; text-align: right; font-weight: 600; color: #475569;">Valor Total</th>
+          <th style="padding: 16px; text-align: center; font-weight: 600; color: #475569;">% do Total</th>
+          <th style="padding: 16px; text-align: center; font-weight: 600; color: #475569;">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  
+  categorias.forEach((cat, index) => {
+    const percentual = totalGeral > 0 ? ((cat.total / totalGeral) * 100).toFixed(1) : 0;
+    const bgColor = index % 2 === 0 ? '#ffffff' : '#f8fafc';
+    
+    html += `
+      <tr style="background: ${bgColor}; border-bottom: 1px solid #e2e8f0;">
+        <td style="padding: 16px;">
+          <div style="font-weight: 600; color: #1e293b;">${cat.codigo ? cat.codigo + ' - ' : ''}${cat.descricao}</div>
+        </td>
+        <td style="padding: 16px; text-align: center; color: #64748b;">${cat.quantidade}</td>
+        <td style="padding: 16px; text-align: right; font-weight: 600; color: #ef4444; font-size: 16px;">${formatarMoeda(cat.total)}</td>
+        <td style="padding: 16px; text-align: center;">
+          <span style="background: #fee2e2; color: #dc2626; padding: 4px 12px; border-radius: 12px; font-weight: 600; font-size: 13px;">
+            ${percentual}%
+          </span>
+        </td>
+        <td style="padding: 16px; text-align: center;">
+          <button onclick="verDetalhesCategoria('${cat.id}')" class="btn btn-sm" style="background: #3b82f6; color: white; border: none; padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;">
+            📋 Ver Detalhes
+          </button>
+        </td>
+      </tr>
+    `;
+  });
+  
+  html += `
+      </tbody>
+    </table>
+  `;
+  
+  document.getElementById('analise-detalhamento').innerHTML = html;
+}
+
+window.verDetalhesCategoria = async function(categoriaId) {
+  const dataInicio = document.getElementById('analise-data-inicio').value;
+  const dataFim = document.getElementById('analise-data-fim').value;
+  
+  try {
+    let url = `${API_URL}/financeiro/contas-pagar?`;
+    const params = new URLSearchParams();
+    
+    if (categoriaId !== 'sem_categoria') {
+      params.append('categoria_id', categoriaId);
+    }
+    
+    const response = await fetch(url + params.toString());
+    if (!response.ok) throw new Error('Erro ao carregar lançamentos');
+    
+    const lancamentos = await response.json();
+    
+    const lancamentosFiltrados = lancamentos.filter(l => {
+      const dataVenc = l.data_vencimento.split('T')[0];
+      return dataVenc >= dataInicio && dataVenc <= dataFim && l.status !== 'cancelado';
+    });
+    
+    if (lancamentosFiltrados.length === 0) {
+      mostrarAlerta('Nenhum lançamento encontrado para esta categoria no período', 'info');
+      return;
+    }
+    
+    tipoLancamentoAtual = 'pagar';
+    showPage('contas-receber-pagar');
+    trocarAbaFinanceiro('pagar');
+    
+  } catch (error) {
+    console.error('Erro ao carregar detalhes:', error);
+    mostrarAlerta('Erro ao carregar detalhes da categoria', 'error');
+  }
+};
+
+async function carregarCategoriasAnalise() {
+  try {
+    const response = await fetch(`${API_URL}/categorias-plano-contas`);
+    if (!response.ok) throw new Error('Erro ao carregar categorias');
+    
+    const categorias = await response.json();
+    const select = document.getElementById('analise-categoria');
+    
+    select.innerHTML = '<option value="">Todas as Categorias</option>' +
+      categorias.map(c => `<option value="${c.id}">${c.codigo} - ${c.descricao}</option>`).join('');
+    
+  } catch (error) {
+    console.error('Erro ao carregar categorias:', error);
+  }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   await verificarAutenticacao();
+  
+  if (document.getElementById('analise-periodo')) {
+    atualizarDatasAnalise();
+    await carregarCategoriasAnalise();
+  }
 });

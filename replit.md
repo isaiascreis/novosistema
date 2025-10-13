@@ -5,9 +5,9 @@ This ERP system is a full-stack web application designed for travel agencies, pr
 # Recent Changes
 
 **October 13, 2025:**
-- **Bug Fix - REPASSE Cliente x Fornecedor:** Corrigida constraint SQL em `contas_pagar` para permitir o tipo `repasse_cliente_fornecedor`. Sistema agora salva corretamente lançamentos de pagamento direto cliente→fornecedor.
+- **Bug Fix - REPASSE Cliente x Fornecedor:** Corrigida constraint SQL em `contas_pagar` para permitir o tipo `repasse_cliente_fornecedor`. Sistema agora salva corretamente lançamentos de pagamento direto cliente→fornecedor. Modal de lançamento agora carrega todos os fornecedores cadastrados (via `/api/fornecedores`) com feedback visual de carregamento/erro.
 - **Aluguel de Carro Service:** Novo tipo de serviço adicionado com formulário completo (locadora, veículo, retirada/devolução, proteções, políticas). Integrado em todo o sistema com ícone 🚗.
-- **Contract Enhancement:** Contratos agora exibem informações específicas de Transfer (Origem, Destino, Data e Hora) extraídas de `campos_especificos`, melhorando clareza documental.
+- **Contract Enhancement:** Contratos agora exibem informações específicas de Transfer (Origem, Destino, Data e Hora) e Transporte (Hora, Embarque, Transporte, Detalhes, Empresa) extraídas de `campos_especificos`. Comissões de vendedores (tipo_origem = 'agencia_vendedor') foram removidas da visualização do contrato para melhor clareza documental.
 
 # User Preferences
 

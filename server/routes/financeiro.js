@@ -979,6 +979,7 @@ router.get('/projecao', async (req, res) => {
       LEFT JOIN pessoas p ON cr.pessoa_id = p.id
       LEFT JOIN pessoas f ON cr.fornecedor_id = f.id
       WHERE cr.data_vencimento BETWEEN $1 AND $2
+        AND cr.conta_bancaria_id IS NOT NULL
         ${statusFiltroReceber}
       ORDER BY cr.data_vencimento ASC
     `, [dataInicio, dataFim]);
@@ -997,6 +998,8 @@ router.get('/projecao', async (req, res) => {
       LEFT JOIN fornecedores f ON cp.fornecedor_id = f.id
       LEFT JOIN usuarios u ON cp.vendedor_id = u.id
       WHERE cp.data_vencimento BETWEEN $1 AND $2
+        AND (cp.tipo_origem IS NULL OR cp.tipo_origem != 'repasse_cliente_fornecedor')
+        AND cp.conta_bancaria_id IS NOT NULL
         ${statusFiltroPagar}
       ORDER BY cp.data_vencimento ASC
     `, [dataInicio, dataFim]);

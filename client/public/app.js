@@ -222,7 +222,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -3027,6 +3027,466 @@ window.atualizarCamposLancamento = function() {
     document.getElementById('novo-vendedor').required = true;
   }
 };
+
+// ==================== NOVA PÁGINA DE LANÇAMENTO FINANCEIRO ====================
+
+let anexosNovoLancamento = [];
+
+window.abrirPaginaNovoLancamento = async function() {
+  if (!vendaAtualId) {
+    mostrarAlerta('Erro: Nenhuma venda selecionada', 'error');
+    return;
+  }
+  
+  // Limpar formulário
+  limparFormularioNovoLancamento();
+  
+  // Carregar dados necessários
+  await Promise.all([
+    carregarFornecedoresNovoLancamento(),
+    carregarVendedoresNovoLancamento(),
+    carregarCategoriasNovoLancamento(),
+    carregarContasBancariasNovoLancamento()
+  ]);
+  
+  // Navegar para a página
+  showPage('novo-lancamento');
+};
+
+window.voltarParaVenda = function() {
+  if (vendaAtualId) {
+    carregarDetalhesVenda(vendaAtualId);
+  } else {
+    showPage('vendas');
+  }
+};
+
+window.atualizarCamposNovoLancamento = function() {
+  const tipo = document.getElementById('novo-lanc-tipo').value;
+  const campoFornecedor = document.getElementById('novo-lanc-campo-fornecedor');
+  const campoVendedor = document.getElementById('novo-lanc-campo-vendedor');
+  const infoFornecedor = document.getElementById('novo-lanc-info-fornecedor');
+  
+  // Resetar campos
+  campoFornecedor.style.display = 'none';
+  campoVendedor.style.display = 'none';
+  infoFornecedor.style.display = 'none';
+  
+  document.getElementById('novo-lanc-fornecedor').required = false;
+  document.getElementById('novo-lanc-vendedor').required = false;
+  
+  // Mostrar campos baseado no tipo
+  if (tipo === 'pagar_agencia_fornecedor' || tipo === 'informativo_cliente_fornecedor') {
+    campoFornecedor.style.display = 'block';
+    document.getElementById('novo-lanc-fornecedor').required = true;
+  } else if (tipo === 'pagar_agencia_vendedor') {
+    campoVendedor.style.display = 'block';
+    document.getElementById('novo-lanc-vendedor').required = true;
+  }
+  
+  atualizarStatusPagamento();
+};
+
+window.calcularSaldoAberto = function() {
+  const valorTotal = parseFloat(document.getElementById('novo-lanc-valor-total').value) || 0;
+  const valorLiquidado = parseFloat(document.getElementById('novo-lanc-valor-liquidado').value) || 0;
+  const saldoAberto = Math.max(0, valorTotal - valorLiquidado);
+  
+  document.getElementById('novo-lanc-saldo-aberto').value = saldoAberto.toFixed(2);
+  
+  // Atualizar resumo
+  document.getElementById('resumo-valor-total').textContent = `R$ ${valorTotal.toFixed(2)}`;
+  document.getElementById('resumo-valor-pago').textContent = `R$ ${valorLiquidado.toFixed(2)}`;
+  document.getElementById('resumo-saldo-aberto').textContent = `R$ ${saldoAberto.toFixed(2)}`;
+  
+  atualizarStatusPagamento();
+};
+
+function atualizarStatusPagamento() {
+  const valorTotal = parseFloat(document.getElementById('novo-lanc-valor-total').value) || 0;
+  const valorLiquidado = parseFloat(document.getElementById('novo-lanc-valor-liquidado').value) || 0;
+  const badge = document.getElementById('status-pagamento-badge');
+  
+  if (valorTotal === 0) {
+    badge.style.background = '#fef5e7';
+    badge.style.color = '#d35400';
+    badge.innerHTML = '⏳ Aguardando Informações';
+  } else if (valorLiquidado === 0) {
+    badge.style.background = '#fee';
+    badge.style.color = '#c53030';
+    badge.innerHTML = '❌ Não Pago';
+  } else if (valorLiquidado < valorTotal) {
+    badge.style.background = '#fef5e7';
+    badge.style.color = '#d68910';
+    badge.innerHTML = '⚠️ Pago Parcialmente';
+  } else {
+    badge.style.background = '#e6fffa';
+    badge.style.color = '#38a169';
+    badge.innerHTML = '✅ Totalmente Pago';
+  }
+}
+
+window.carregarDetalhesFornecedor = async function() {
+  const fornecedorId = document.getElementById('novo-lanc-fornecedor').value;
+  const infoCard = document.getElementById('novo-lanc-info-fornecedor');
+  
+  if (!fornecedorId) {
+    infoCard.style.display = 'none';
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/fornecedores/${fornecedorId}`);
+    if (!response.ok) throw new Error('Erro ao carregar fornecedor');
+    
+    const fornecedor = await response.json();
+    
+    document.getElementById('fornecedor-nome').textContent = fornecedor.nome || '-';
+    document.getElementById('fornecedor-cpf-cnpj').textContent = fornecedor.cpf_cnpj || '-';
+    document.getElementById('fornecedor-telefone').textContent = fornecedor.telefone || '-';
+    document.getElementById('fornecedor-email').textContent = fornecedor.email || '-';
+    document.getElementById('fornecedor-tipo').textContent = fornecedor.tipo_servico || '-';
+    
+    infoCard.style.display = 'block';
+  } catch (error) {
+    console.error('Erro ao carregar detalhes do fornecedor:', error);
+    mostrarAlerta('Erro ao carregar detalhes do fornecedor', 'error');
+  }
+};
+
+async function carregarFornecedoresNovoLancamento() {
+  try {
+    const select = document.getElementById('novo-lanc-fornecedor');
+    select.innerHTML = '<option value="">Carregando...</option>';
+    select.disabled = true;
+    
+    const response = await fetch(`${API_URL}/fornecedores`);
+    if (!response.ok) throw new Error('Erro ao carregar fornecedores');
+    
+    const fornecedores = await response.json();
+    select.innerHTML = '<option value="">Selecione o fornecedor...</option>';
+    
+    if (fornecedores && fornecedores.length > 0) {
+      fornecedores.forEach(fornecedor => {
+        const option = document.createElement('option');
+        option.value = fornecedor.id;
+        option.textContent = fornecedor.nome;
+        select.appendChild(option);
+      });
+      select.disabled = false;
+    } else {
+      select.innerHTML = '<option value="">Nenhum fornecedor cadastrado</option>';
+    }
+  } catch (error) {
+    console.error('Erro ao carregar fornecedores:', error);
+    mostrarAlerta('Erro ao carregar fornecedores', 'error');
+  }
+}
+
+async function carregarVendedoresNovoLancamento() {
+  try {
+    const select = document.getElementById('novo-lanc-vendedor');
+    select.innerHTML = '<option value="">Carregando...</option>';
+    select.disabled = true;
+    
+    const response = await fetch(`${API_URL}/usuarios?tipo=vendedor`);
+    if (!response.ok) throw new Error('Erro ao carregar vendedores');
+    
+    const vendedores = await response.json();
+    select.innerHTML = '<option value="">Selecione o vendedor...</option>';
+    
+    if (vendedores && vendedores.length > 0) {
+      vendedores.forEach(vendedor => {
+        const option = document.createElement('option');
+        option.value = vendedor.id;
+        option.textContent = vendedor.nome;
+        select.appendChild(option);
+      });
+      select.disabled = false;
+    } else {
+      select.innerHTML = '<option value="">Nenhum vendedor cadastrado</option>';
+    }
+  } catch (error) {
+    console.error('Erro ao carregar vendedores:', error);
+  }
+}
+
+async function carregarCategoriasNovoLancamento() {
+  try {
+    const select = document.getElementById('novo-lanc-categoria');
+    const response = await fetch(`${API_URL}/categorias`);
+    if (!response.ok) throw new Error('Erro ao carregar categorias');
+    
+    const categorias = await response.json();
+    select.innerHTML = '<option value="">Selecione uma categoria...</option>';
+    
+    categorias.forEach(cat => {
+      const option = document.createElement('option');
+      option.value = cat.id;
+      option.textContent = `${cat.codigo} - ${cat.nome}`;
+      select.appendChild(option);
+    });
+  } catch (error) {
+    console.error('Erro ao carregar categorias:', error);
+  }
+}
+
+async function carregarContasBancariasNovoLancamento() {
+  try {
+    const select = document.getElementById('novo-lanc-conta-bancaria');
+    const response = await fetch(`${API_URL}/contas-bancarias`);
+    if (!response.ok) throw new Error('Erro ao carregar contas');
+    
+    const contas = await response.json();
+    select.innerHTML = '<option value="">Selecione uma conta...</option>';
+    
+    contas.forEach(conta => {
+      const option = document.createElement('option');
+      option.value = conta.id;
+      option.textContent = `${conta.banco} - ${conta.tipo_conta} (${conta.numero_conta})`;
+      select.appendChild(option);
+    });
+  } catch (error) {
+    console.error('Erro ao carregar contas bancárias:', error);
+  }
+}
+
+// Upload de anexos
+document.addEventListener('DOMContentLoaded', function() {
+  const uploadInput = document.getElementById('novo-lanc-upload-anexo');
+  if (uploadInput) {
+    uploadInput.addEventListener('change', handleAnexosUpload);
+  }
+});
+
+function handleAnexosUpload(event) {
+  const files = Array.from(event.target.files);
+  const listaAnexos = document.getElementById('novo-lanc-lista-anexos');
+  
+  files.forEach(file => {
+    if (file.size > 10 * 1024 * 1024) {
+      mostrarAlerta(`Arquivo ${file.name} excede 10MB`, 'error');
+      return;
+    }
+    
+    anexosNovoLancamento.push(file);
+    
+    const anexoDiv = document.createElement('div');
+    anexoDiv.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px;';
+    anexoDiv.innerHTML = `
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="font-size: 24px;">${file.type.includes('pdf') ? '📄' : '🖼️'}</span>
+        <div>
+          <div style="font-weight: 600; color: #2d3748;">${file.name}</div>
+          <div style="font-size: 12px; color: #718096;">${(file.size / 1024).toFixed(2)} KB</div>
+        </div>
+      </div>
+      <button type="button" onclick="removerAnexo('${file.name}')" style="background: #f56565; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+        🗑️ Remover
+      </button>
+    `;
+    listaAnexos.appendChild(anexoDiv);
+  });
+  
+  event.target.value = '';
+}
+
+window.removerAnexo = function(fileName) {
+  anexosNovoLancamento = anexosNovoLancamento.filter(f => f.name !== fileName);
+  const listaAnexos = document.getElementById('novo-lanc-lista-anexos');
+  listaAnexos.innerHTML = '';
+  anexosNovoLancamento.forEach(file => {
+    const anexoDiv = document.createElement('div');
+    anexoDiv.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px;';
+    anexoDiv.innerHTML = `
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="font-size: 24px;">${file.type.includes('pdf') ? '📄' : '🖼️'}</span>
+        <div>
+          <div style="font-weight: 600; color: #2d3748;">${file.name}</div>
+          <div style="font-size: 12px; color: #718096;">${(file.size / 1024).toFixed(2)} KB</div>
+        </div>
+      </div>
+      <button type="button" onclick="removerAnexo('${file.name}')" style="background: #f56565; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+        🗑️ Remover
+      </button>
+    `;
+    listaAnexos.appendChild(anexoDiv);
+  });
+};
+
+window.salvarNovoLancamento = async function() {
+  const tipo = document.getElementById('novo-lanc-tipo').value;
+  const descricao = document.getElementById('novo-lanc-descricao').value;
+  const valorTotal = parseFloat(document.getElementById('novo-lanc-valor-total').value);
+  const valorLiquidado = parseFloat(document.getElementById('novo-lanc-valor-liquidado').value) || 0;
+  const vencimento = document.getElementById('novo-lanc-vencimento').value;
+  const competencia = document.getElementById('novo-lanc-competencia').value;
+  const liquidacao = document.getElementById('novo-lanc-liquidacao').value;
+  const fornecedorId = document.getElementById('novo-lanc-fornecedor').value;
+  const vendedorId = document.getElementById('novo-lanc-vendedor').value;
+  const categoriaId = document.getElementById('novo-lanc-categoria').value;
+  const contaBancariaId = document.getElementById('novo-lanc-conta-bancaria').value;
+  const metodoPagamento = document.getElementById('novo-lanc-metodo-pagamento').value;
+  const observacoes = document.getElementById('novo-lanc-observacoes').value;
+  
+  // Validações
+  if (!tipo) {
+    mostrarAlerta('Selecione o tipo de lançamento', 'error');
+    document.getElementById('novo-lanc-tipo').focus();
+    return;
+  }
+  
+  if (!descricao) {
+    mostrarAlerta('Preencha a descrição', 'error');
+    document.getElementById('novo-lanc-descricao').focus();
+    return;
+  }
+  
+  if (!valorTotal || valorTotal <= 0) {
+    mostrarAlerta('Informe um valor total válido', 'error');
+    document.getElementById('novo-lanc-valor-total').focus();
+    return;
+  }
+  
+  if (!vencimento) {
+    mostrarAlerta('Informe a data de vencimento', 'error');
+    document.getElementById('novo-lanc-vencimento').focus();
+    return;
+  }
+  
+  if ((tipo === 'pagar_agencia_fornecedor' || tipo === 'informativo_cliente_fornecedor') && !fornecedorId) {
+    mostrarAlerta('Selecione um fornecedor', 'error');
+    document.getElementById('novo-lanc-fornecedor').focus();
+    return;
+  }
+  
+  if (tipo === 'pagar_agencia_vendedor' && !vendedorId) {
+    mostrarAlerta('Selecione um vendedor', 'error');
+    document.getElementById('novo-lanc-vendedor').focus();
+    return;
+  }
+  
+  // Determinar status
+  let status = 'pendente';
+  if (liquidacao || valorLiquidado >= valorTotal) {
+    status = 'liquidado';
+  } else if (valorLiquidado > 0) {
+    status = 'parcial';
+  }
+  
+  // Montar payload
+  let endpoint, body;
+  
+  if (tipo === 'receber_cliente_agencia') {
+    endpoint = '/vendas/contas-receber';
+    body = {
+      venda_id: vendaAtualId,
+      tipo_origem: 'cliente_agencia',
+      valor: valorTotal,
+      data_vencimento: vencimento,
+      data_competencia: competencia || null,
+      descricao: descricao,
+      observacao: observacoes,
+      status: status,
+      categoria_id: categoriaId || null,
+      conta_bancaria_id: contaBancariaId || null,
+      metodo_pagamento: metodoPagamento || null
+    };
+    if (liquidacao) body.data_recebimento = liquidacao;
+  } else if (tipo === 'pagar_agencia_fornecedor') {
+    endpoint = '/vendas/contas-pagar';
+    body = {
+      venda_id: vendaAtualId,
+      fornecedor_id: fornecedorId,
+      tipo_origem: 'agencia_fornecedor',
+      valor: valorTotal,
+      data_vencimento: vencimento,
+      data_competencia: competencia || null,
+      descricao: descricao,
+      observacao: observacoes,
+      status: status,
+      categoria_id: categoriaId || null,
+      conta_bancaria_id: contaBancariaId || null,
+      metodo_pagamento: metodoPagamento || null
+    };
+    if (liquidacao) body.data_pagamento = liquidacao;
+  } else if (tipo === 'pagar_agencia_vendedor') {
+    endpoint = '/vendas/contas-pagar';
+    body = {
+      venda_id: vendaAtualId,
+      vendedor_id: parseInt(vendedorId),
+      tipo_origem: 'agencia_vendedor',
+      valor: valorTotal,
+      data_vencimento: vencimento,
+      data_competencia: competencia || null,
+      descricao: descricao,
+      observacao: observacoes,
+      status: status,
+      categoria_id: categoriaId || null,
+      conta_bancaria_id: contaBancariaId || null,
+      metodo_pagamento: metodoPagamento || null
+    };
+    if (liquidacao) body.data_pagamento = liquidacao;
+  } else if (tipo === 'informativo_cliente_fornecedor') {
+    endpoint = '/vendas/contas-pagar';
+    body = {
+      venda_id: vendaAtualId,
+      fornecedor_id: fornecedorId,
+      tipo_origem: 'repasse_cliente_fornecedor',
+      valor: valorTotal,
+      data_vencimento: vencimento,
+      data_competencia: competencia || null,
+      descricao: `REPASSE: ${descricao}`,
+      observacao: `Cliente pagou diretamente ao fornecedor. ${observacoes || ''}`.trim(),
+      status: 'liquidado',
+      data_pagamento: liquidacao || vencimento,
+      categoria_id: categoriaId || null,
+      conta_bancaria_id: contaBancariaId || null,
+      metodo_pagamento: metodoPagamento || null
+    };
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    
+    if (response.ok) {
+      mostrarAlerta('Lançamento criado com sucesso!', 'success');
+      voltarParaVenda();
+    } else {
+      const error = await response.json();
+      mostrarAlerta(`Erro ao criar lançamento: ${error.error}`, 'error');
+    }
+  } catch (error) {
+    mostrarAlerta(`Erro ao criar lançamento: ${error.message}`, 'error');
+  }
+};
+
+window.limparFormularioNovoLancamento = function() {
+  document.getElementById('novo-lanc-tipo').value = '';
+  document.getElementById('novo-lanc-descricao').value = '';
+  document.getElementById('novo-lanc-valor-total').value = '';
+  document.getElementById('novo-lanc-valor-liquidado').value = '0';
+  document.getElementById('novo-lanc-saldo-aberto').value = '';
+  document.getElementById('novo-lanc-vencimento').value = '';
+  document.getElementById('novo-lanc-competencia').value = '';
+  document.getElementById('novo-lanc-liquidacao').value = '';
+  document.getElementById('novo-lanc-categoria').value = '';
+  document.getElementById('novo-lanc-conta-bancaria').value = '';
+  document.getElementById('novo-lanc-metodo-pagamento').value = '';
+  document.getElementById('novo-lanc-observacoes').value = '';
+  document.getElementById('novo-lanc-campo-fornecedor').style.display = 'none';
+  document.getElementById('novo-lanc-campo-vendedor').style.display = 'none';
+  document.getElementById('novo-lanc-info-fornecedor').style.display = 'none';
+  document.getElementById('novo-lanc-lista-anexos').innerHTML = '';
+  anexosNovoLancamento = [];
+  calcularSaldoAberto();
+};
+
+// ==================== FIM NOVA PÁGINA ====================
 
 window.editarLancamentoVenda = async function(tipo, id) {
   try {

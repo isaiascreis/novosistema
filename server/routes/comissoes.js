@@ -8,23 +8,24 @@ router.get('/relatorio', async (req, res) => {
     
     let query = `
       SELECT 
-        c.id,
-        c.vendedor_id,
-        c.venda_id,
-        c.valor AS valor_comissao,
-        c.percentual,
-        c.data_pagamento,
-        c.liquidado,
-        c.observacoes,
-        c.created_at,
+        vc.id,
+        vc.usuario_id AS vendedor_id,
+        vc.venda_id,
+        vc.valor_calculado AS valor_comissao,
+        vc.valor_percentual AS percentual,
+        cp.data_pagamento,
+        CASE WHEN cp.status = 'liquidado' THEN true ELSE false END AS liquidado,
+        COALESCE(vc.observacoes, cp.observacao) AS observacoes,
+        vc.created_at,
         v.numero_venda,
         v.total_venda AS valor_venda,
         v.data_venda,
         v.status AS status_venda,
         u.nome AS vendedor_nome
-      FROM comissoes c
-      INNER JOIN vendas v ON c.venda_id = v.id
-      INNER JOIN usuarios u ON c.vendedor_id = u.id
+      FROM venda_comissoes vc
+      INNER JOIN vendas v ON vc.venda_id = v.id
+      INNER JOIN usuarios u ON vc.usuario_id = u.id
+      LEFT JOIN contas_pagar cp ON cp.id = vc.conta_pagar_id
       WHERE 1=1
     `;
     
@@ -33,7 +34,7 @@ router.get('/relatorio', async (req, res) => {
     
     if (vendedor_ids && vendedor_ids.length > 0) {
       const ids = Array.isArray(vendedor_ids) ? vendedor_ids : vendedor_ids.split(',');
-      query += ` AND c.vendedor_id = ANY($${paramCount}::int[])`;
+      query += ` AND vc.usuario_id = ANY($${paramCount}::int[])`;
       params.push(ids);
       paramCount++;
     }
@@ -52,17 +53,17 @@ router.get('/relatorio', async (req, res) => {
     
     if (status) {
       if (status === 'liquidado') {
-        query += ` AND c.liquidado = true`;
+        query += ` AND cp.status = 'liquidado'`;
       } else if (status === 'em_aberto') {
-        query += ` AND c.liquidado = false AND v.status != 'cancelada'`;
+        query += ` AND (cp.status IS NULL OR cp.status = 'em_aberto') AND v.status != 'cancelada'`;
       } else if (status === 'cancelado') {
         query += ` AND v.status = 'cancelada'`;
       } else if (status === 'prejuizo') {
-        query += ` AND (v.total_venda < 0 OR (c.liquidado = true AND v.status = 'cancelada'))`;
+        query += ` AND (v.total_venda < 0 OR (cp.status = 'liquidado' AND v.status = 'cancelada'))`;
       }
     }
     
-    query += ' ORDER BY v.data_venda DESC, c.created_at DESC';
+    query += ' ORDER BY v.data_venda DESC, vc.created_at DESC';
     
     const result = await db.query(query, params);
     
@@ -124,21 +125,36 @@ router.post('/liquidar/:id', async (req, res) => {
     const { id } = req.params;
     const { data_pagamento, observacoes } = req.body;
     
-    const result = await db.query(
-      `UPDATE comissoes 
-       SET liquidado = true, 
-           data_pagamento = $1,
-           observacoes = COALESCE($2, observacoes)
-       WHERE id = $3 
-       RETURNING *`,
-      [data_pagamento || new Date(), observacoes, id]
+    const comissaoResult = await db.query(
+      'SELECT * FROM venda_comissoes WHERE id = $1',
+      [id]
     );
     
-    if (result.rows.length === 0) {
+    if (comissaoResult.rows.length === 0) {
       return res.status(404).json({ error: 'Comissão não encontrada' });
     }
     
-    res.json(result.rows[0]);
+    const comissao = comissaoResult.rows[0];
+    
+    if (comissao.conta_pagar_id) {
+      await db.query(
+        `UPDATE contas_pagar 
+         SET status = 'liquidado', 
+             data_pagamento = $1,
+             observacao = COALESCE($2, observacao)
+         WHERE id = $3`,
+        [data_pagamento || new Date(), observacoes, comissao.conta_pagar_id]
+      );
+    }
+    
+    await db.query(
+      `UPDATE venda_comissoes 
+       SET observacoes = COALESCE($1, observacoes)
+       WHERE id = $2`,
+      [observacoes, id]
+    );
+    
+    res.json({ success: true, message: 'Comissão liquidada com sucesso' });
   } catch (error) {
     console.error('Erro ao liquidar comissão:', error);
     res.status(500).json({ error: error.message });

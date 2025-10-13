@@ -220,7 +220,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'configuracoes-empresa'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -267,6 +267,9 @@ window.showPage = function(pageName) {
     carregarClausulas();
   } else if (pageName === 'metas') {
     carregarMetas();
+  } else if (pageName === 'comissoes') {
+    carregarVendedoresComissoes();
+    carregarComissoes();
   } else if (pageName === 'configuracoes-empresa') {
     carregarConfiguracoes();
   } else if (pageName === 'dre') {
@@ -9613,6 +9616,189 @@ function ajustarPeriodoMeta() {
   if (periodo !== 'personalizado') {
     dataFim.value = fim.toISOString().split('T')[0];
   }
+}
+
+async function carregarVendedoresComissoes() {
+  try {
+    const response = await fetch(`${API_URL}/usuarios`, {
+      credentials: 'include'
+    });
+    const usuarios = await response.json();
+    
+    const vendedores = usuarios.filter(u => ['vendedor', 'supervisor', 'diretor'].includes(u.cargo));
+    const select = document.getElementById('filtro-comissao-vendedor');
+    
+    if (select) {
+      select.innerHTML = vendedores.map(v => 
+        `<option value="${v.id}">${v.nome}</option>`
+      ).join('');
+    }
+  } catch (error) {
+    console.error('Erro ao carregar vendedores:', error);
+  }
+}
+
+async function carregarComissoes(filtros = {}) {
+  try {
+    const container = document.getElementById('comissoes-list');
+    container.innerHTML = '<div class="loading">Carregando comissões...</div>';
+    
+    const params = new URLSearchParams();
+    if (filtros.vendedor_ids && filtros.vendedor_ids.length > 0) {
+      params.append('vendedor_ids', filtros.vendedor_ids.join(','));
+    }
+    if (filtros.data_inicio) params.append('data_inicio', filtros.data_inicio);
+    if (filtros.data_fim) params.append('data_fim', filtros.data_fim);
+    if (filtros.status) params.append('status', filtros.status);
+    
+    const response = await fetch(`${API_URL}/comissoes/relatorio?${params}`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao carregar comissões');
+    
+    const data = await response.json();
+    
+    document.getElementById('total-comissoes-pagas').textContent = 
+      `R$ ${parseFloat(data.resumo.total_pagas || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    document.getElementById('total-comissoes-aberto').textContent = 
+      `R$ ${parseFloat(data.resumo.total_em_aberto || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    document.getElementById('total-comissoes-cancelado').textContent = 
+      `R$ ${parseFloat(data.resumo.total_cancelado || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    document.getElementById('total-comissoes-prejuizo').textContent = 
+      `R$ ${parseFloat(data.resumo.total_prejuizo || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    
+    if (data.comissoes.length === 0) {
+      container.innerHTML = '<div class="empty-state">Nenhuma comissão encontrada</div>';
+      return;
+    }
+    
+    const getStatusBadge = (status) => {
+      const badges = {
+        'liquidado': '<span style="background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;">✅ Liquidado</span>',
+        'em_aberto': '<span style="background: #fef3c7; color: #d97706; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;">⏳ Em Aberto</span>',
+        'cancelado': '<span style="background: #fee2e2; color: #dc2626; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;">❌ Cancelado</span>',
+        'prejuizo': '<span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;">⚠️ Prejuízo</span>'
+      };
+      return badges[status] || status;
+    };
+    
+    const totalComissoes = data.comissoes.reduce((sum, c) => sum + parseFloat(c.valor_comissao || 0), 0);
+    
+    container.innerHTML = `
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Vendedor</th>
+              <th>Venda/Reserva</th>
+              <th>Valor da Venda</th>
+              <th>% Comissão</th>
+              <th>Valor Comissão</th>
+              <th>Status</th>
+              <th>Data Pagamento</th>
+              <th>Observações</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.comissoes.map(c => `
+              <tr>
+                <td>${new Date(c.data_venda).toLocaleDateString('pt-BR')}</td>
+                <td>${c.vendedor_nome}</td>
+                <td>
+                  <a href="#" onclick="verDetalhes(${c.venda_id}); showPage('vendas'); return false;" 
+                     style="color: #667eea; font-weight: 600; text-decoration: none;">
+                    #${c.numero_venda.replace('VND-', '')}
+                  </a>
+                </td>
+                <td style="font-weight: 600;">R$ ${parseFloat(c.valor_venda).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                <td>${parseFloat(c.percentual).toFixed(2)}%</td>
+                <td style="font-weight: 600; color: #10b981;">R$ ${parseFloat(c.valor_comissao).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                <td>${getStatusBadge(c.status_comissao)}</td>
+                <td>${c.data_pagamento ? new Date(c.data_pagamento).toLocaleDateString('pt-BR') : '-'}</td>
+                <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" 
+                    title="${c.observacoes || ''}">${c.observacoes || '-'}</td>
+                <td>
+                  ${c.status_comissao === 'em_aberto' ? `
+                    <button class="btn btn-sm btn-primary" onclick="liquidarComissao(${c.id})">
+                      Liquidar
+                    </button>
+                  ` : '-'}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr style="background: #f7fafc; font-weight: 700;">
+              <td colspan="5" style="text-align: right; padding: 16px;">TOTAL:</td>
+              <td style="color: #10b981; font-size: 16px;">R$ ${totalComissoes.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+              <td colspan="4"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar comissões:', error);
+    document.getElementById('comissoes-list').innerHTML = '<div class="error-state">Erro ao carregar comissões</div>';
+  }
+}
+
+function aplicarFiltrosComissoes() {
+  const vendedorSelect = document.getElementById('filtro-comissao-vendedor');
+  const vendedorIds = Array.from(vendedorSelect.selectedOptions).map(opt => opt.value).filter(v => v);
+  
+  const filtros = {
+    vendedor_ids: vendedorIds,
+    data_inicio: document.getElementById('filtro-comissao-data-inicio').value,
+    data_fim: document.getElementById('filtro-comissao-data-fim').value,
+    status: document.getElementById('filtro-comissao-status').value
+  };
+  
+  carregarComissoes(filtros);
+}
+
+function limparFiltrosComissoes() {
+  document.getElementById('filtro-comissao-vendedor').selectedIndex = -1;
+  document.getElementById('filtro-comissao-data-inicio').value = '';
+  document.getElementById('filtro-comissao-data-fim').value = '';
+  document.getElementById('filtro-comissao-status').value = '';
+  carregarComissoes();
+}
+
+async function liquidarComissao(comissaoId) {
+  const dataPagamento = prompt('Data do pagamento (deixe vazio para hoje):');
+  const observacoes = prompt('Observações (opcional):');
+  
+  try {
+    const response = await fetch(`${API_URL}/comissoes/liquidar/${comissaoId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        data_pagamento: dataPagamento || new Date().toISOString().split('T')[0],
+        observacoes
+      })
+    });
+    
+    if (!response.ok) throw new Error('Erro ao liquidar comissão');
+    
+    alert('Comissão liquidada com sucesso!');
+    aplicarFiltrosComissoes();
+  } catch (error) {
+    console.error('Erro ao liquidar comissão:', error);
+    alert('Erro ao liquidar comissão');
+  }
+}
+
+function exportarComissoesPDF() {
+  alert('Funcionalidade de exportação PDF em desenvolvimento');
+}
+
+function exportarComissoesExcel() {
+  alert('Funcionalidade de exportação Excel em desenvolvimento');
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

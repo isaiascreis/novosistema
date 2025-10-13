@@ -40,7 +40,7 @@ router.get('/ativas-com-progresso', async (req, res) => {
       
       if (meta.tipo === 'vendas') {
         const result = await db.query(`
-          SELECT COALESCE(SUM(valor_total), 0) as total
+          SELECT COALESCE(SUM(total_venda), 0) as total
           FROM vendas
           WHERE data_venda BETWEEN $1 AND $2
           AND status != 'cancelada'
@@ -48,7 +48,7 @@ router.get('/ativas-com-progresso', async (req, res) => {
         valorAtual = parseFloat(result.rows[0].total);
       } else if (meta.tipo === 'lucro') {
         const result = await db.query(`
-          SELECT COALESCE(SUM(markup_valor), 0) as total
+          SELECT COALESCE(SUM(total_lucro), 0) as total
           FROM vendas
           WHERE data_venda BETWEEN $1 AND $2
           AND status != 'cancelada'

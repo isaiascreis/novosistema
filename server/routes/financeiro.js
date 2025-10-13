@@ -138,6 +138,7 @@ router.put('/contas-receber/:id', async (req, res) => {
       venda_id,
       venda_item_id,
       pessoa_id,
+      fornecedor_id,
       categoria_id,
       centro_custo,
       valor,
@@ -187,12 +188,12 @@ router.put('/contas-receber/:id', async (req, res) => {
     
     const result = await db.pool.query(`
       UPDATE contas_receber SET
-        venda_id = $1, venda_item_id = $2, pessoa_id = $3, categoria_id = $4,
-        centro_custo = $5, valor = $6, saldo_em_aberto = $7, data_vencimento = $8,
-        descricao = $9, observacao = $10, anexos = $11, status = $12, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $13
+        venda_id = $1, venda_item_id = $2, pessoa_id = $3, fornecedor_id = $4, categoria_id = $5,
+        centro_custo = $6, valor = $7, saldo_em_aberto = $8, data_vencimento = $9,
+        descricao = $10, observacao = $11, anexos = $12, status = $13, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $14
       RETURNING *
-    `, [venda_id, venda_item_id, pessoa_id, categoria_id, centro_custo, valor, novoSaldoAberto, data_vencimento, descricao, observacao, JSON.stringify(anexos || []), novoStatus, id]);
+    `, [venda_id, venda_item_id, pessoa_id, fornecedor_id, categoria_id, centro_custo, valor, novoSaldoAberto, data_vencimento, descricao, observacao, JSON.stringify(anexos || []), novoStatus, id]);
     
     res.json(result.rows[0]);
   } catch (error) {
@@ -539,6 +540,7 @@ router.put('/contas-pagar/:id', async (req, res) => {
       venda_id,
       venda_item_id,
       fornecedor_id,
+      pessoa_id,
       categoria_id,
       centro_custo,
       valor,
@@ -588,12 +590,12 @@ router.put('/contas-pagar/:id', async (req, res) => {
     
     const result = await db.pool.query(`
       UPDATE contas_pagar SET
-        venda_id = $1, venda_item_id = $2, fornecedor_id = $3, categoria_id = $4,
-        centro_custo = $5, valor = $6, saldo_em_aberto = $7, data_vencimento = $8,
-        descricao = $9, observacao = $10, anexos = $11, status = $12, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $13
+        venda_id = $1, venda_item_id = $2, fornecedor_id = $3, pessoa_id = $4, categoria_id = $5,
+        centro_custo = $6, valor = $7, saldo_em_aberto = $8, data_vencimento = $9,
+        descricao = $10, observacao = $11, anexos = $12, status = $13, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $14
       RETURNING *
-    `, [venda_id, venda_item_id, fornecedor_id, categoria_id, centro_custo, valor, novoSaldoAberto, data_vencimento, descricao, observacao, JSON.stringify(anexos || []), novoStatus, id]);
+    `, [venda_id, venda_item_id, fornecedor_id, pessoa_id, categoria_id, centro_custo, valor, novoSaldoAberto, data_vencimento, descricao, observacao, JSON.stringify(anexos || []), novoStatus, id]);
     
     res.json(result.rows[0]);
   } catch (error) {

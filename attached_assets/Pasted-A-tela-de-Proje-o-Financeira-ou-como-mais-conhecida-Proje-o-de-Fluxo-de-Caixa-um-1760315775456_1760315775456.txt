@@ -1,0 +1,70 @@
+A tela de **"Projeção Financeira"** (ou, como é mais conhecida, **Projeção de Fluxo de Caixa**) é uma das ferramentas mais estratégicas que um sistema financeiro pode oferecer. Ela transforma uma simples lista de lançamentos em uma poderosa ferramenta de tomada de decisão.
+
+O foco que você descreveu está perfeito. O objetivo principal é dar ao usuário a capacidade de "viajar no tempo" financeiramente para responder a perguntas críticas como:
+
+* "Terei dinheiro para pagar a folha de pagamento na próxima semana?"
+* "Qual é o melhor dia para agendar o pagamento daquele fornecedor grande?"
+* "Se aquele cliente atrasar o pagamento, meu saldo ficará negativo?"
+
+Vamos estruturar e melhorar essa ideia para que você possa apresentá-la de forma clara e completa.
+
+---
+
+### Proposta: Tela de Projeção de Fluxo de Caixa
+
+#### 1. O Foco Principal (O "Porquê")
+
+O objetivo não é apenas listar lançamentos, mas sim **calcular e visualizar a evolução diária do saldo bancário no futuro**. A tela deve mostrar claramente os "altos e baixos" do caixa, permitindo que o gestor se antecipe a possíveis problemas de liquidez (falta de dinheiro) ou identifique oportunidades de investimento (excesso de dinheiro).
+
+#### 2. Componentes Essenciais da Tela (O "Como")
+
+A tela deve ser dividida em duas áreas principais: **Filtros** e **Visualização**.
+
+**A. Filtros (Para o Usuário Controlar a Visão):**
+
+* **Período da Projeção:** Essencial. O usuário precisa definir o horizonte da análise.
+    * Opções rápidas: "Próximos 7 dias", "Próximos 15 dias", "Este Mês", "Próximos 30 dias".
+    * Seleção de período personalizado (Data de Início e Fim).
+* **Contas Bancárias:** Permitir que o usuário selecione uma ou mais contas bancárias para incluir na projeção. A opção "Todas as Contas" deve ser o padrão.
+* **Incluir Lançamentos:**
+    * `[X]` **Em Aberto (Não Liquidados):** Este é o coração da projeção. Sempre marcado.
+    * `[ ]` **Liquidados:** Útil para analisar o passado recente e entender como o saldo inicial foi formado, mas para a projeção futura, pode ser opcional.
+
+**B. Visualização (A Apresentação dos Dados):**
+
+A melhor abordagem é combinar um gráfico com uma tabela detalhada.
+
+* **Gráfico de Linha (Visão Rápida):**
+    * **Eixo X (Horizontal):** A linha do tempo (dias).
+    * **Eixo Y (Vertical):** O valor do saldo bancário.
+    * A linha mostrará a "montanha-russa" do saldo projetado, facilitando a identificação imediata de picos e vales (risco de saldo negativo).
+
+* **Tabela Detalhada (A Prova dos Números):**
+    * Agrupada por dia, mostrando a evolução do saldo.
+    * **Saldo Inicial:** Começa com o saldo real e somado de todas as contas selecionadas na `Data de Início`.
+    * Para cada dia, a tabela lista:
+        * Todos os lançamentos a receber e a pagar com vencimento naquele dia.
+        * Um subtotal de "Entradas do Dia" e "Saídas do Dia".
+        * **O Saldo Final Projetado do Dia**, que é a informação mais importante.
+
+**Exemplo da Lógica da Tabela: no print**
+
+
+
+A fórmula é simples: `Saldo do Dia = Saldo do Dia Anterior + Total de Entradas do Dia - Total de Saídas do Dia`.
+
+#### 3. O que Podemos Melhorar? (Funcionalidades Avançadas)
+
+Aqui estão as ideias que realmente elevam o nível da sua ferramenta:
+
+1.  **Incluir Lançamentos Recorrentes:** A projeção só conhece o que foi lançado. E as contas que se repetem todo mês (salários, aluguel, software), mas que ainda não foram lançadas para os meses futuros? Crie uma opção `[X] Incluir previsões de lançamentos recorrentes`. Isso tornará a projeção de longo prazo muito mais precisa.
+
+2.  **Análise de Cenários ("E se?"):** Permita que o usuário simule situações.
+    * **"E se o Cliente X atrasar o pagamento?":** O usuário poderia clicar em um lançamento a receber e "adiar" sua data na simulação para ver o impacto no saldo futuro.
+    * **"E se eu fizer uma nova contratação?":** Permitir adicionar uma despesa recorrente "fantasma" na simulação para ver como isso afetaria o caixa nos próximos meses.
+
+3.  **Alertas Visuais de Saldo Negativo:** No gráfico e na tabela, qualquer dia em que o saldo projetado fique negativo deve ser destacado em **vermelho**. Isso chama a atenção do usuário para os pontos críticos.
+
+4.  **Considerar Faturas de Cartão de Crédito:** Em vez de mostrar cada compra pequena, o sistema deveria agrupar todas as compras do cartão e lançá-las como uma única grande saída na data de vencimento da fatura. Isso simula a realidade do fluxo de caixa.
+
+Ao apresentar essa estrutura, você mostra que não quer apenas uma lista, mas sim uma ferramenta de inteligência financeira que ajuda a prever o futuro e a tomar melhores decisões.

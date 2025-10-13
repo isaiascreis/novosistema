@@ -76,6 +76,7 @@ const dreRoutes = require('./routes/dre');
 const configuracoesRoutes = require('./routes/configuracoes');
 const whatsappRoutes = require('./routes/whatsapp');
 const metasRoutes = require('./routes/metas');
+const comissoesRoutes = require('./routes/comissoes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/pessoas', pessoasRoutes);
@@ -96,6 +97,7 @@ app.use('/api/dre', dreRoutes);
 app.use('/api/configuracoes', configuracoesRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/metas', metasRoutes);
+app.use('/api/comissoes', comissoesRoutes);
 app.use('/api', anexosRoutes);
 
 app.get('/api/health', (req, res) => {

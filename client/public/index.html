@@ -2197,6 +2197,103 @@
         </div>
       </div>
 
+      <div id="comissoes-page" class="page-hidden">
+        <div class="header">
+          <h1>💰 Relatório de Comissões</h1>
+          <p>Acompanhe comissões pagas, em aberto, canceladas e eventuais prejuízos</p>
+        </div>
+
+        <div class="content-card" style="margin-bottom: 24px;">
+          <div class="card-header">
+            <h2 class="card-title">🔍 Filtros</h2>
+            <button class="btn btn-secondary btn-sm" onclick="limparFiltrosComissoes()">Limpar Filtros</button>
+          </div>
+          <div class="grid-3" style="margin-bottom: 16px;">
+            <div class="form-group" style="margin: 0;">
+              <label>Vendedor</label>
+              <select id="filtro-comissao-vendedor" multiple style="height: 80px;">
+                <option value="">Carregando...</option>
+              </select>
+              <small style="color: #718096;">Ctrl+Click para selecionar múltiplos</small>
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Data Inicial</label>
+              <input type="date" id="filtro-comissao-data-inicio">
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Data Final</label>
+              <input type="date" id="filtro-comissao-data-fim">
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group" style="margin: 0;">
+              <label>Status</label>
+              <select id="filtro-comissao-status">
+                <option value="">Todos</option>
+                <option value="liquidado">✅ Liquidado (paga)</option>
+                <option value="em_aberto">⏳ Em aberto</option>
+                <option value="cancelado">❌ Cancelado</option>
+                <option value="prejuizo">⚠️ Prejuízo</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin: 0; display: flex; align-items: flex-end;">
+              <button class="btn btn-primary" onclick="aplicarFiltrosComissoes()" style="width: 100%;">
+                Filtrar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics-grid" style="margin-bottom: 24px;">
+          <div class="metric-card">
+            <div class="metric-header">
+              <div class="metric-icon" style="background: #d1fae5; color: #065f46;">✅</div>
+            </div>
+            <div class="metric-value" id="total-comissoes-pagas" style="color: #065f46;">R$ 0,00</div>
+            <div class="metric-label">Comissões Pagas</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <div class="metric-icon" style="background: #fef3c7; color: #d97706;">⏳</div>
+            </div>
+            <div class="metric-value" id="total-comissoes-aberto" style="color: #d97706;">R$ 0,00</div>
+            <div class="metric-label">Em Aberto</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <div class="metric-icon" style="background: #fee2e2; color: #dc2626;">❌</div>
+            </div>
+            <div class="metric-value" id="total-comissoes-cancelado" style="color: #dc2626;">R$ 0,00</div>
+            <div class="metric-label">Cancelado</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <div class="metric-icon" style="background: #fef3c7; color: #b45309;">⚠️</div>
+            </div>
+            <div class="metric-value" id="total-comissoes-prejuizo" style="color: #b45309;">R$ 0,00</div>
+            <div class="metric-label">Prejuízo</div>
+          </div>
+        </div>
+
+        <div class="content-card">
+          <div class="card-header">
+            <h2 class="card-title">📋 Extrato Detalhado</h2>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-secondary btn-sm" onclick="exportarComissoesPDF()">
+                📥 Exportar PDF
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="exportarComissoesExcel()">
+                📊 Exportar Excel
+              </button>
+            </div>
+          </div>
+          <div id="comissoes-list" class="loading">Carregando comissões...</div>
+        </div>
+      </div>
+
       <div id="configuracoes-empresa-page" class="page-hidden">
         <div class="header">
           <h1>⚙️ Configurações da Empresa</h1>

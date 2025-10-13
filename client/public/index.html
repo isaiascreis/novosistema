@@ -1632,7 +1632,245 @@
         </div>
       </div>
 
+      <!-- Página Novo Lançamento Financeiro -->
+      <div id="novo-lancamento-page" class="page-hidden">
+        <div class="header">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h1>💰 Novo Lançamento Financeiro</h1>
+              <p id="novo-lancamento-subtitulo">Adicione um novo pagamento ou recebimento</p>
+            </div>
+            <button class="btn btn-secondary" onclick="voltarParaVenda()">← Voltar para Venda</button>
+          </div>
+        </div>
 
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+          <!-- Coluna Principal -->
+          <div>
+            <!-- Tipo de Lançamento -->
+            <div class="content-card" style="margin-bottom: 20px;">
+              <div class="card-header">
+                <h2 class="card-title">📋 Tipo de Lançamento</h2>
+              </div>
+              
+              <div class="form-group">
+                <label>Tipo de Movimentação *</label>
+                <select id="novo-lanc-tipo" class="form-control" onchange="atualizarCamposNovoLancamento()" required>
+                  <option value="">Selecione...</option>
+                  <optgroup label="🟢 A Receber (Cliente paga você)">
+                    <option value="receber_cliente_agencia">Cliente → Agência</option>
+                  </optgroup>
+                  <optgroup label="🔴 A Pagar (Você paga)">
+                    <option value="pagar_agencia_fornecedor">Agência → Fornecedor</option>
+                    <option value="pagar_agencia_vendedor">Agência → Vendedor (Comissão)</option>
+                  </optgroup>
+                  <optgroup label="ℹ️ Pagamento Direto (Informativo)">
+                    <option value="informativo_cliente_fornecedor">Cliente → Fornecedor (REPASSE)</option>
+                  </optgroup>
+                </select>
+              </div>
+            </div>
+
+            <!-- Informações Principais -->
+            <div class="content-card" style="margin-bottom: 20px;">
+              <div class="card-header">
+                <h2 class="card-title">📝 Informações do Lançamento</h2>
+              </div>
+
+              <!-- Fornecedor/Vendedor -->
+              <div id="novo-lanc-campo-fornecedor" class="form-group" style="display: none;">
+                <label>Fornecedor *</label>
+                <select id="novo-lanc-fornecedor" class="form-control" onchange="carregarDetalhesFornecedor()">
+                  <option value="">Carregando fornecedores...</option>
+                </select>
+              </div>
+
+              <div id="novo-lanc-campo-vendedor" class="form-group" style="display: none;">
+                <label>Vendedor *</label>
+                <select id="novo-lanc-vendedor" class="form-control">
+                  <option value="">Selecione o vendedor...</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Descrição *</label>
+                <input type="text" id="novo-lanc-descricao" class="form-control" placeholder="Ex: Pagamento Hotel - Reserva XYZ" required>
+              </div>
+
+              <!-- Valores -->
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+                <div class="form-group">
+                  <label>Valor Total (R$) *</label>
+                  <input type="number" id="novo-lanc-valor-total" class="form-control" step="0.01" min="0.01" placeholder="0,00" onchange="calcularSaldoAberto()" required>
+                </div>
+                <div class="form-group">
+                  <label>Valor Liquidado (R$)</label>
+                  <input type="number" id="novo-lanc-valor-liquidado" class="form-control" step="0.01" min="0" placeholder="0,00" value="0" onchange="calcularSaldoAberto()">
+                  <small style="color: #718096; font-size: 12px;">Se pago parcialmente</small>
+                </div>
+                <div class="form-group">
+                  <label>Saldo em Aberto (R$)</label>
+                  <input type="number" id="novo-lanc-saldo-aberto" class="form-control" step="0.01" disabled style="background: #fef5e7; font-weight: 600; color: #d35400;">
+                </div>
+              </div>
+
+              <!-- Datas -->
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+                <div class="form-group">
+                  <label>Data de Vencimento *</label>
+                  <input type="date" id="novo-lanc-vencimento" class="form-control" required>
+                </div>
+                <div class="form-group">
+                  <label>Data de Competência</label>
+                  <input type="date" id="novo-lanc-competencia" class="form-control">
+                </div>
+                <div class="form-group">
+                  <label>Data de Liquidação</label>
+                  <input type="date" id="novo-lanc-liquidacao" class="form-control">
+                  <small style="color: #718096; font-size: 12px;">Se já foi pago/recebido</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- Classificação e Detalhes -->
+            <div class="content-card" style="margin-bottom: 20px;">
+              <div class="card-header">
+                <h2 class="card-title">🏷️ Classificação Contábil</h2>
+              </div>
+
+              <div class="form-group">
+                <label>Plano de Contas</label>
+                <select id="novo-lanc-categoria" class="form-control">
+                  <option value="">Selecione uma categoria...</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Conta Bancária</label>
+                <select id="novo-lanc-conta-bancaria" class="form-control">
+                  <option value="">Selecione uma conta...</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Forma de Pagamento</label>
+                <select id="novo-lanc-metodo-pagamento" class="form-control">
+                  <option value="">Selecione...</option>
+                  <option value="Dinheiro">💵 Dinheiro</option>
+                  <option value="PIX">📱 PIX</option>
+                  <option value="Cartão de Crédito">💳 Cartão de Crédito</option>
+                  <option value="Cartão de Débito">💳 Cartão de Débito</option>
+                  <option value="Transferência Bancária">🏦 Transferência Bancária</option>
+                  <option value="Boleto">📄 Boleto</option>
+                  <option value="Cheque">📝 Cheque</option>
+                  <option value="Outro">➕ Outro</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Observações</label>
+                <textarea id="novo-lanc-observacoes" class="form-control" rows="3" placeholder="Informações adicionais sobre este lançamento"></textarea>
+              </div>
+            </div>
+
+            <!-- Comprovantes e Anexos -->
+            <div class="content-card">
+              <div class="card-header">
+                <h2 class="card-title">📎 Comprovantes de Pagamento</h2>
+              </div>
+              
+              <div style="border: 2px dashed #e2e8f0; border-radius: 8px; padding: 32px; text-align: center; background: #f7fafc; margin-bottom: 16px; transition: all 0.3s;" id="upload-area">
+                <input type="file" id="novo-lanc-upload-anexo" style="display: none;" multiple accept=".pdf,.jpg,.jpeg,.png">
+                <label for="novo-lanc-upload-anexo" style="cursor: pointer; display: block;">
+                  <div style="font-size: 48px; margin-bottom: 12px;">📁</div>
+                  <div style="font-weight: 600; color: #667eea; margin-bottom: 8px; font-size: 16px;">Clique para fazer upload</div>
+                  <div style="font-size: 13px; color: #718096;">ou arraste arquivos aqui</div>
+                  <div style="font-size: 12px; color: #a0aec0; margin-top: 8px;">PDF, JPG ou PNG (máx. 10MB cada)</div>
+                </label>
+              </div>
+
+              <div id="novo-lanc-lista-anexos">
+                <!-- Anexos serão listados aqui -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Coluna Lateral -->
+          <div>
+            <!-- Ações Rápidas -->
+            <div class="content-card" style="margin-bottom: 20px;">
+              <div class="card-header">
+                <h2 class="card-title">⚡ Ações</h2>
+              </div>
+              
+              <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button class="btn btn-primary" onclick="salvarNovoLancamento()" style="width: 100%; font-size: 16px; padding: 14px;">
+                  💾 Salvar Lançamento
+                </button>
+                <button class="btn btn-secondary" onclick="limparFormularioNovoLancamento()" style="width: 100%;">
+                  🔄 Limpar Formulário
+                </button>
+              </div>
+            </div>
+
+            <!-- Detalhes do Fornecedor -->
+            <div id="novo-lanc-info-fornecedor" class="content-card" style="display: none;">
+              <div class="card-header">
+                <h2 class="card-title">🏢 Detalhes do Fornecedor</h2>
+              </div>
+              
+              <div id="novo-lanc-fornecedor-detalhes" style="font-size: 14px; color: #4a5568;">
+                <div style="margin-bottom: 12px;">
+                  <div style="color: #718096; font-size: 12px; margin-bottom: 4px;">Nome</div>
+                  <div id="fornecedor-nome" style="font-weight: 600;">-</div>
+                </div>
+                <div style="margin-bottom: 12px;">
+                  <div style="color: #718096; font-size: 12px; margin-bottom: 4px;">CNPJ/CPF</div>
+                  <div id="fornecedor-cpf-cnpj">-</div>
+                </div>
+                <div style="margin-bottom: 12px;">
+                  <div style="color: #718096; font-size: 12px; margin-bottom: 4px;">Telefone</div>
+                  <div id="fornecedor-telefone">-</div>
+                </div>
+                <div style="margin-bottom: 12px;">
+                  <div style="color: #718096; font-size: 12px; margin-bottom: 4px;">Email</div>
+                  <div id="fornecedor-email">-</div>
+                </div>
+                <div>
+                  <div style="color: #718096; font-size: 12px; margin-bottom: 4px;">Tipo de Serviço</div>
+                  <div id="fornecedor-tipo" style="display: inline-block; padding: 4px 8px; background: #edf2f7; border-radius: 4px; font-size: 12px;">-</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Resumo Financeiro -->
+            <div class="content-card">
+              <div class="card-header">
+                <h2 class="card-title">📊 Resumo Financeiro</h2>
+              </div>
+              
+              <div style="background: #f7fafc; padding: 16px; border-radius: 8px; margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                  <span style="color: #718096; font-size: 13px;">Valor Total:</span>
+                  <span id="resumo-valor-total" style="font-weight: 600; color: #2d3748;">R$ 0,00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                  <span style="color: #718096; font-size: 13px;">Valor Pago:</span>
+                  <span id="resumo-valor-pago" style="font-weight: 600; color: #38a169;">R$ 0,00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding-top: 8px; border-top: 2px solid #e2e8f0;">
+                  <span style="color: #d35400; font-size: 14px; font-weight: 600;">Saldo em Aberto:</span>
+                  <span id="resumo-saldo-aberto" style="font-weight: 700; color: #d35400; font-size: 16px;">R$ 0,00</span>
+                </div>
+              </div>
+
+              <div id="status-pagamento-badge" style="text-align: center; padding: 12px; border-radius: 8px; font-weight: 600; background: #fef5e7; color: #d35400;">
+                ⏳ Aguardando Informações
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div id="fornecedores-page" class="page-hidden">
         <div class="header">

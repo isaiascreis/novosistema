@@ -26,6 +26,7 @@ Preferred communication style: Simple, everyday language.
 - **User Interface & Experience:** Standardized typography for contracts, age display with icons for passengers, comprehensive client/passenger profile views, and advanced filtering for sales and people lists.
 - **System Robustness:** Defensive null checks in UI rendering, safe form reset functions, and clear separation of concerns for transaction editing contexts.
 - **Chart of Accounts Assignment:** Payment/receipt recording modals include "Plano de Contas" dropdown for categorizing financial transactions. PATCH endpoints `/financeiro/contas-receber/:id/recebimento` and `/financeiro/contas-pagar/:id/pagamento` accept optional `categoria_id` parameter with conditional SQL updates for security. Modals load categories, display current assignment (código + descrição), and allow selection/modification during payment registration. Field is optional for backwards compatibility.
+- **Cross-Entity Financial Forms:** Contas a Receber accepts both clients (pessoa_id) and suppliers (fornecedor_id), while Contas a Pagar accepts both suppliers (fornecedor_id) and clients (pessoa_id). Forms use dynamic search inputs with real-time filtering, replacing static dropdowns. Backend uses entity prefix system (P=pessoa, F=fornecedor) for flexible selection. GET endpoints include LEFT JOINs for cross-entity data (fornecedor_nome in contas_receber, pessoa_nome in contas_pagar). Edit functions properly populate cross-entity data and submit via PUT with correct entity IDs.
 
 ## Data Storage
 

@@ -5439,21 +5439,9 @@ window.desconciliarLancamento = async function(tipo, id) {
 window.editarLancamentoExtrato = async function(tipo, id) {
   try {
     if (tipo === 'receita') {
-      const response = await fetch(`${API_URL}/financeiro/contas-receber/${id}`);
-      const conta = await response.json();
-      
-      showPage('contas-receber-pagar');
-      setTimeout(() => {
-        editarContaReceber(id);
-      }, 300);
+      abrirDetalhesLancamento('receber', id);
     } else {
-      const response = await fetch(`${API_URL}/financeiro/contas-pagar/${id}`);
-      const conta = await response.json();
-      
-      showPage('contas-receber-pagar');
-      setTimeout(() => {
-        editarContaPagar(id);
-      }, 300);
+      abrirDetalhesLancamento('pagar', id);
     }
   } catch (error) {
     alert('Erro ao editar lançamento: ' + error.message);
@@ -6326,49 +6314,6 @@ window.salvarContaReceber = async function() {
   }
 };
 
-window.editarContaReceber = async function(id) {
-  try {
-    const response = await fetch(`${API_URL}/financeiro/contas-receber/${id}`);
-    if (!response.ok) throw new Error('Erro ao carregar conta');
-    
-    const conta = await response.json();
-    
-    await mostrarFormContaReceber();
-    
-    setTimeout(() => {
-      document.getElementById('modal-generica').querySelector('.modal-title').textContent = 'Editar Conta a Receber';
-      
-      const entityId = conta.pessoa_id ? `P${conta.pessoa_id}` : (conta.fornecedor_id ? `F${conta.fornecedor_id}` : '');
-      const entityName = conta.pessoa_nome || conta.fornecedor_nome || '';
-      
-      document.getElementById('cr-pessoa-busca').value = entityName;
-      document.getElementById('cr-pessoa-id').value = entityId;
-      
-      if (conta.venda_id) {
-        document.getElementById('cr-venda-busca').value = `#${conta.venda_codigo || conta.venda_id}`;
-        document.getElementById('cr-venda-id').value = conta.venda_id;
-      }
-      
-      document.getElementById('cr-categoria-id').value = conta.categoria_id || '';
-      document.getElementById('cr-centro-custo').value = conta.centro_custo || '';
-      document.getElementById('cr-valor').value = conta.valor || '';
-      document.getElementById('cr-data-vencimento').value = conta.data_vencimento?.split('T')[0] || '';
-      document.getElementById('cr-descricao').value = conta.descricao || '';
-      document.getElementById('cr-observacao').value = conta.observacao || '';
-      
-      let editandoInput = document.getElementById('cr-editando-id');
-      if (!editandoInput) {
-        editandoInput = document.createElement('input');
-        editandoInput.type = 'hidden';
-        editandoInput.id = 'cr-editando-id';
-        document.getElementById('form-conta-receber').appendChild(editandoInput);
-      }
-      editandoInput.value = id;
-    }, 100);
-  } catch (error) {
-    alert('Erro ao carregar conta: ' + error.message);
-  }
-};
 
 window.mostrarFormContaPagar = async function() {
   const modal = document.getElementById('modal-generica');
@@ -6592,49 +6537,6 @@ window.salvarContaPagar = async function() {
   }
 };
 
-window.editarContaPagar = async function(id) {
-  try {
-    const response = await fetch(`${API_URL}/financeiro/contas-pagar/${id}`);
-    if (!response.ok) throw new Error('Erro ao carregar conta');
-    
-    const conta = await response.json();
-    
-    await mostrarFormContaPagar();
-    
-    setTimeout(() => {
-      document.getElementById('modal-generica').querySelector('.modal-title').textContent = 'Editar Conta a Pagar';
-      
-      const entityId = conta.fornecedor_id ? `F${conta.fornecedor_id}` : (conta.pessoa_id ? `P${conta.pessoa_id}` : '');
-      const entityName = conta.fornecedor_nome || conta.pessoa_nome || '';
-      
-      document.getElementById('cp-fornecedor-busca').value = entityName;
-      document.getElementById('cp-fornecedor-id').value = entityId;
-      
-      if (conta.venda_id) {
-        document.getElementById('cp-venda-busca').value = `#${conta.venda_codigo || conta.venda_id}`;
-        document.getElementById('cp-venda-id').value = conta.venda_id;
-      }
-      
-      document.getElementById('cp-categoria-id').value = conta.categoria_id || '';
-      document.getElementById('cp-centro-custo').value = conta.centro_custo || '';
-      document.getElementById('cp-valor').value = conta.valor || '';
-      document.getElementById('cp-data-vencimento').value = conta.data_vencimento?.split('T')[0] || '';
-      document.getElementById('cp-descricao').value = conta.descricao || '';
-      document.getElementById('cp-observacao').value = conta.observacao || '';
-      
-      let editandoInput = document.getElementById('cp-editando-id');
-      if (!editandoInput) {
-        editandoInput = document.createElement('input');
-        editandoInput.type = 'hidden';
-        editandoInput.id = 'cp-editando-id';
-        document.getElementById('form-conta-pagar').appendChild(editandoInput);
-      }
-      editandoInput.value = id;
-    }, 100);
-  } catch (error) {
-    alert('Erro ao carregar conta: ' + error.message);
-  }
-};
 
 window.mostrarFormRecebimento = async function(contaId) {
   const modal = document.getElementById('modal-generica');

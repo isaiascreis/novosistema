@@ -1245,6 +1245,8 @@ router.post('/contas-pagar', async (req, res) => {
   try {
     await client.query('BEGIN');
 
+    console.log('📥 POST /contas-pagar - Body recebido:', JSON.stringify(req.body, null, 2));
+
     const {
       venda_id,
       fornecedor_id,
@@ -1262,11 +1264,27 @@ router.post('/contas-pagar', async (req, res) => {
       metodo_pagamento
     } = req.body;
 
+    console.log('🔍 Validação - venda_id:', venda_id, 'tipo_origem:', tipo_origem, 'valor:', valor, 'data_vencimento:', data_vencimento);
+
     if (!venda_id || !tipo_origem || !valor || !data_vencimento) {
+      console.error('❌ Validação falhou - campos obrigatórios faltando');
       return res.status(400).json({ error: 'Campos obrigatórios faltando' });
     }
 
     const saldoEmAberto = status === 'liquidado' ? 0 : valor;
+
+    console.log('💾 Tentando inserir no banco com valores:', {
+      venda_id,
+      fornecedor_id: fornecedor_id || null,
+      vendedor_id: vendedor_id || null,
+      tipo_origem,
+      valor,
+      saldoEmAberto,
+      data_vencimento,
+      data_pagamento: data_pagamento || null,
+      data_competencia: data_competencia || null,
+      status: status || 'pendente'
+    });
 
     const result = await client.query(
       `INSERT INTO contas_pagar 
@@ -1292,11 +1310,16 @@ router.post('/contas-pagar', async (req, res) => {
       ]
     );
 
+    console.log('✅ Conta a pagar criada com sucesso:', result.rows[0].id);
+
     await client.query('COMMIT');
     res.status(201).json(result.rows[0]);
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('Erro ao criar conta a pagar:', error.message);
+    console.error('❌ ERRO ao criar conta a pagar:');
+    console.error('   Mensagem:', error.message);
+    console.error('   Stack:', error.stack);
+    console.error('   Body:', req.body);
     res.status(500).json({ error: error.message });
   } finally {
     client.release();

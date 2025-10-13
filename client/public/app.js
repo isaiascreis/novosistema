@@ -8563,29 +8563,148 @@ function toggleRecorrenciaPersonalizada() {
 
 async function marcarComoLiquidado() {
   try {
-    const metodoPagamento = document.getElementById('detalhes-metodo-pagamento').value;
-    if (!metodoPagamento) {
-      mostrarAlerta('Por favor, selecione a forma de pagamento', 'error');
+    const contasBancRes = await fetch(`${API_URL}/contas-bancarias`);
+    const contasBanc = await contasBancRes.json();
+    
+    const valorTotal = parseFloat(lancamentoAtual.valor || 0);
+    const saldoAberto = parseFloat(lancamentoAtual.saldo_em_aberto || valorTotal);
+    
+    const tituloModal = tipoLancamentoAtual === 'receber' ? 'LIQUIDAÇÃO - RECEBIMENTO' : 'LIQUIDAÇÃO - PAGAMENTO';
+    const labelValor = tipoLancamentoAtual === 'receber' ? 'Valor Recebido' : 'Valor Pago';
+    
+    const modalHtml = `
+      <div id="modal-liquidacao" class="modal" style="display: flex;">
+        <div class="modal-content" style="max-width: 600px;">
+          <div class="modal-header">
+            <h2 class="modal-title">${tituloModal}</h2>
+            <span class="close" onclick="fecharModalLiquidacao()">&times;</span>
+          </div>
+          <div class="modal-body">
+            <div class="info-box" style="background: #f7fafc; padding: 12px; border-radius: 6px; margin-bottom: 20px;">
+              <p style="margin: 4px 0;"><strong>Descrição:</strong> ${lancamentoAtual.descricao}</p>
+              <p style="margin: 4px 0;"><strong>Valor Total:</strong> R$ ${valorTotal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</p>
+              <p style="margin: 4px 0;"><strong>Saldo em Aberto:</strong> <span style="color: #e53e3e; font-weight: 600;">R$ ${saldoAberto.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</span></p>
+            </div>
+            
+            <form id="form-liquidacao">
+              <div class="form-group">
+                <label>Data ${tipoLancamentoAtual === 'receber' ? 'do Recebimento' : 'do Pagamento'} *</label>
+                <input type="date" id="liq-data" value="${new Date().toISOString().split('T')[0]}" required>
+              </div>
+              
+              <div class="form-group">
+                <label>Forma de Pagamento *</label>
+                <select id="liq-metodo" required>
+                  <option value="">Selecione...</option>
+                  <option value="dinheiro">💵 Dinheiro</option>
+                  <option value="pix">📱 PIX</option>
+                  <option value="cartao_credito">💳 Cartão de Crédito</option>
+                  <option value="cartao_debito">💳 Cartão de Débito</option>
+                  <option value="transferencia">🏦 Transferência</option>
+                  <option value="boleto">📄 Boleto</option>
+                  <option value="cheque">📝 Cheque</option>
+                </select>
+              </div>
+              
+              <div class="form-group">
+                <label>Conta Bancária</label>
+                <select id="liq-conta-bancaria">
+                  <option value="">Selecione...</option>
+                  ${contasBanc.map(c => `<option value="${c.id}">${c.nome} - ${c.banco}</option>`).join('')}
+                </select>
+              </div>
+              
+              <div class="form-group">
+                <label>Tipo de Liquidação *</label>
+                <select id="liq-tipo" required onchange="toggleValorParcial()">
+                  <option value="total">✅ Liquidação Total (R$ ${saldoAberto.toLocaleString('pt-BR', {minimumFractionDigits: 2})})</option>
+                  <option value="parcial">📊 Liquidação Parcial</option>
+                </select>
+              </div>
+              
+              <div id="campo-valor-parcial" style="display: none;">
+                <div class="form-group">
+                  <label>${labelValor} *</label>
+                  <input type="number" id="liq-valor-parcial" step="0.01" min="0.01" max="${saldoAberto}">
+                  <small style="color: #718096;">Máximo: R$ ${saldoAberto.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</small>
+                </div>
+              </div>
+              
+              <div class="form-group">
+                <label>Observações</label>
+                <textarea id="liq-observacao" rows="3"></textarea>
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="fecharModalLiquidacao()">Cancelar</button>
+            <button type="button" class="btn btn-primary" onclick="confirmarLiquidacao()">
+              ${tipoLancamentoAtual === 'receber' ? '💰 Confirmar Recebimento' : '💸 Confirmar Pagamento'}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+  } catch (error) {
+    mostrarAlerta('Erro ao abrir modal de liquidação', 'error');
+  }
+}
+
+window.toggleValorParcial = function() {
+  const tipo = document.getElementById('liq-tipo').value;
+  const campoParcial = document.getElementById('campo-valor-parcial');
+  
+  if (tipo === 'parcial') {
+    campoParcial.style.display = 'block';
+    document.getElementById('liq-valor-parcial').required = true;
+  } else {
+    campoParcial.style.display = 'none';
+    document.getElementById('liq-valor-parcial').required = false;
+  }
+};
+
+window.fecharModalLiquidacao = function() {
+  const modal = document.getElementById('modal-liquidacao');
+  if (modal) modal.remove();
+};
+
+window.confirmarLiquidacao = async function() {
+  const form = document.getElementById('form-liquidacao');
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+  
+  try {
+    const tipo = document.getElementById('liq-tipo').value;
+    const saldoAberto = parseFloat(lancamentoAtual.saldo_em_aberto || lancamentoAtual.valor);
+    const valorLiquidacao = tipo === 'total' 
+      ? saldoAberto 
+      : parseFloat(document.getElementById('liq-valor-parcial').value);
+    
+    if (tipo === 'parcial' && valorLiquidacao >= saldoAberto) {
+      mostrarAlerta('Para liquidação parcial, o valor deve ser menor que o saldo em aberto', 'error');
       return;
     }
     
-    const dataLiquidacao = document.getElementById('detalhes-data-liquidacao').value || new Date().toISOString().split('T')[0];
     const endpoint = tipoLancamentoAtual === 'receber'
       ? `/financeiro/contas-receber/${lancamentoAtual.id}/recebimento`
       : `/financeiro/contas-pagar/${lancamentoAtual.id}/pagamento`;
     
     const dados = {
-      valor_recebido: parseFloat(document.getElementById('detalhes-valor-total').value),
-      data_recebimento: dataLiquidacao,
-      metodo_pagamento: metodoPagamento,
-      conta_bancaria_id: document.getElementById('detalhes-conta-bancaria').value || null
+      metodo_pagamento: document.getElementById('liq-metodo').value,
+      conta_bancaria_id: document.getElementById('liq-conta-bancaria').value || null,
+      observacao: document.getElementById('liq-observacao').value || null
     };
     
-    if (tipoLancamentoAtual === 'pagar') {
-      dados.data_pagamento = dataLiquidacao;
-      dados.valor_pago = dados.valor_recebido;
-      delete dados.valor_recebido;
-      delete dados.data_recebimento;
+    if (tipoLancamentoAtual === 'receber') {
+      dados.data_recebimento = document.getElementById('liq-data').value;
+      dados.valor_recebido = valorLiquidacao;
+    } else {
+      dados.data_pagamento = document.getElementById('liq-data').value;
+      dados.valor_pago = valorLiquidacao;
     }
     
     const response = await fetch(`${API_URL}${endpoint}`, {
@@ -8594,18 +8713,61 @@ async function marcarComoLiquidado() {
       body: JSON.stringify(dados)
     });
     
-    if (response.ok) {
-      mostrarAlerta(tipoLancamentoAtual === 'receber' ? 'Marcado como recebido!' : 'Marcado como pago!', 'success');
-      await carregarWidgets();
-      abrirDetalhesLancamento(tipoLancamentoAtual, lancamentoAtual.id);
-    } else {
+    if (!response.ok) {
       const error = await response.json();
-      mostrarAlerta('Erro: ' + error.error, 'error');
+      throw new Error(error.error || 'Erro ao processar liquidação');
     }
+    
+    const result = await response.json();
+    
+    if (tipo === 'parcial') {
+      const saldoRestante = saldoAberto - valorLiquidacao;
+      
+      const novaContaDados = {
+        descricao: `${lancamentoAtual.descricao} (2/2)`,
+        valor: saldoRestante,
+        data_vencimento: document.getElementById('liq-data').value,
+        observacao: `Saldo restante da liquidação parcial. Ref: ${lancamentoAtual.descricao}`,
+        categoria_id: lancamentoAtual.categoria_id || null,
+        conta_bancaria_id: lancamentoAtual.conta_bancaria_id || null
+      };
+      
+      if (tipoLancamentoAtual === 'receber') {
+        novaContaDados.pessoa_id = lancamentoAtual.pessoa_id || null;
+        novaContaDados.fornecedor_id = lancamentoAtual.fornecedor_id || null;
+      } else {
+        novaContaDados.fornecedor_id = lancamentoAtual.fornecedor_id || null;
+        novaContaDados.pessoa_id = lancamentoAtual.pessoa_id || null;
+      }
+      
+      const endpointNovaConta = tipoLancamentoAtual === 'receber'
+        ? '/financeiro/contas-receber'
+        : '/financeiro/contas-pagar';
+      
+      const respNovaConta = await fetch(`${API_URL}${endpointNovaConta}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(novaContaDados)
+      });
+      
+      if (!respNovaConta.ok) {
+        console.error('Erro ao criar segunda parcela');
+      }
+    }
+    
+    fecharModalLiquidacao();
+    mostrarAlerta(
+      tipo === 'total' 
+        ? (tipoLancamentoAtual === 'receber' ? 'Recebimento confirmado!' : 'Pagamento confirmado!')
+        : `Liquidação parcial registrada! Saldo restante lançado como nova conta.`,
+      'success'
+    );
+    await carregarWidgets();
+    abrirDetalhesLancamento(tipoLancamentoAtual, lancamentoAtual.id);
   } catch (error) {
-    mostrarAlerta('Erro ao marcar como liquidado', 'error');
+    mostrarAlerta('Erro ao confirmar liquidação: ' + error.message, 'error');
   }
-}
+};
 
 async function excluirLancamentoDetalhes() {
   if (!confirm('Tem certeza que deseja excluir este lançamento?')) return;

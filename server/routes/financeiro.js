@@ -631,6 +631,8 @@ router.get('/contas-pagar/:id', async (req, res) => {
 
 router.post('/contas-pagar', async (req, res) => {
   try {
+    console.log('📥 Dados recebidos em POST /contas-pagar:', JSON.stringify(req.body, null, 2));
+    
     let {
       venda_id,
       venda_item_id,
@@ -649,14 +651,17 @@ router.post('/contas-pagar', async (req, res) => {
     } = req.body;
     
     if (!categoria_id) {
+      console.log('❌ Erro: Categoria não fornecida');
       return res.status(400).json({ error: 'Categoria é obrigatória' });
     }
     
     if (!valor || valor <= 0) {
+      console.log('❌ Erro: Valor inválido:', valor);
       return res.status(400).json({ error: 'Valor deve ser maior que zero' });
     }
     
     if (!data_vencimento) {
+      console.log('❌ Erro: Data de vencimento não fornecida');
       return res.status(400).json({ error: 'Data de vencimento é obrigatória' });
     }
     

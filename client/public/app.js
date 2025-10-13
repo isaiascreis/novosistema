@@ -9844,6 +9844,49 @@ window.atualizarEntidadeAposCadastro = async function(tipo, novaEntidadeId) {
   configurarBuscaEntidade();
 };
 
+window.mostrarListaEntidades = function() {
+  const container = document.getElementById('lista-entidades-container');
+  const inputBusca = document.getElementById('detalhes-entidade-busca');
+  const selectEntidade = document.getElementById('detalhes-entidade');
+  
+  if (!container || !selectEntidade) return;
+  
+  const options = Array.from(selectEntidade.options).filter(opt => opt.value);
+  
+  const html = options.map(opt => `
+    <div 
+      onclick="selecionarEntidade('${opt.value}', '${opt.textContent.replace(/'/g, "\\'")}')"
+      style="padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #f0f0f0; transition: background 0.2s;"
+      onmouseover="this.style.background='#f7fafc'"
+      onmouseout="this.style.background='white'"
+    >
+      ${opt.textContent}
+    </div>
+  `).join('');
+  
+  container.innerHTML = html;
+  container.style.display = 'block';
+};
+
+window.selecionarEntidade = function(value, text) {
+  const inputBusca = document.getElementById('detalhes-entidade-busca');
+  const selectEntidade = document.getElementById('detalhes-entidade');
+  const container = document.getElementById('lista-entidades-container');
+  
+  selectEntidade.value = value;
+  inputBusca.value = text;
+  container.style.display = 'none';
+};
+
+document.addEventListener('click', function(e) {
+  const container = document.getElementById('lista-entidades-container');
+  const inputBusca = document.getElementById('detalhes-entidade-busca');
+  
+  if (container && inputBusca && !container.contains(e.target) && e.target !== inputBusca) {
+    container.style.display = 'none';
+  }
+});
+
 function configurarBuscaEntidade() {
   const inputBusca = document.getElementById('detalhes-entidade-busca');
   const selectEntidade = document.getElementById('detalhes-entidade');

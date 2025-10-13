@@ -2216,17 +2216,20 @@
               
               <div class="form-group">
                 <label id="detalhes-entidade-label">Cliente</label>
-                <div style="display: flex; gap: 8px; align-items: start;">
-                  <div style="flex: 1;">
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <div style="flex: 1; position: relative;">
                     <input 
                       type="text" 
                       id="detalhes-entidade-busca" 
                       class="form-control" 
                       placeholder="🔍 Buscar por nome, CPF/CNPJ ou código..."
                       autocomplete="off"
-                      style="margin-bottom: 8px;"
+                      onfocus="mostrarListaEntidades()"
+                      style="position: relative; z-index: 1;"
                     >
-                    <select id="detalhes-entidade" class="form-control" size="8" style="max-height: 240px; overflow-y: auto;">
+                    <div id="lista-entidades-container" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #e2e8f0; border-radius: 6px; margin-top: 4px; max-height: 300px; overflow-y: auto; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 1000;">
+                    </div>
+                    <select id="detalhes-entidade" class="form-control" style="display: none;">
                       <option value="">Selecione...</option>
                     </select>
                   </div>

@@ -21,7 +21,7 @@ Preferred communication style: Simple, everyday language.
 - **Financial Integration:** Automatic generation of accounts receivable and payable, DRE report system, full-page interactive bank statement with reconciliation, cross-entity financial forms, and an automatic REPASSE system for client-to-supplier payments. Features intelligent revenue recognition for supplier overpayments, creating paired financial transactions for profit accounting. All financial transactions are mandatorily linked to sales for traceability.
 - **Workflow & Status:** Implements a state machine for the sales lifecycle and handles legitimate zero values for numeric inputs.
 - **Authentication & Authorization:** CPF-based login with Argon2id hashing, session management, account lockout, and hierarchical role-based access control.
-- **Document Generation:** Server-side PDF generation for contracts using PDFKit, with dynamic content population and print-optimized CSS.
+- **Document Generation:** Server-side PDF generation for contracts using PDFKit, with dynamic content population and print-optimized CSS. Contracts use client-friendly language, replacing technical terms like "REPASSE" with simple "Pagamento" labels.
 - **Data Management:** Transactional item deletion and reordering, consolidated passenger logic, and robust deletion safety.
 - **User Interface & Experience:** Standardized typography, age display with icons for passengers, comprehensive client/passenger profile views, advanced filtering for lists, and a dedicated full-screen financial launch page.
 - **System Robustness:** Defensive null checks, safe form reset functions, and clear separation of concerns. Robust error handling is implemented across various modules, including financial operations and API calls.

@@ -5337,7 +5337,8 @@ function getTipoOrigemLabel(tipoOrigem) {
     'fornecedor_agencia': 'Fornecedor → Agência',
     'cliente_fornecedor': 'Cliente → Fornecedor',
     'agencia_vendedor': 'Agência → Vendedor',
-    'repasse_cliente_fornecedor': 'REPASSE Cliente → Fornecedor'
+    'repasse_cliente_fornecedor': 'Cliente → Fornecedor (Direto)',
+    'lucro_pagamento_fornecedor': 'Lucro - Pagamento Fornecedor'
   };
   return labels[tipoOrigem] || tipoOrigem;
 }

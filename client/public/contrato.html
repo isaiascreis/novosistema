@@ -839,19 +839,27 @@
       const todosLancamentos = [];
       
       lancamentosReceber.forEach(lanc => {
+        let tipoLabel = getTipoOrigemLabel(lanc.tipo_origem);
+        if (lanc.tipo_origem === 'repasse_cliente_fornecedor' && lanc.metodo_pagamento) {
+          tipoLabel = `Pagamento - ${lanc.metodo_pagamento}`;
+        }
         todosLancamentos.push({
           ...lanc,
           categoria: 'receber',
-          tipo_label: getTipoOrigemLabel(lanc.tipo_origem)
+          tipo_label: tipoLabel
         });
       });
       
       lancamentosPagar.forEach(lanc => {
         if (lanc.tipo_origem !== 'agencia_vendedor') {
+          let tipoLabel = getTipoOrigemLabel(lanc.tipo_origem);
+          if (lanc.tipo_origem === 'repasse_cliente_fornecedor' && lanc.metodo_pagamento) {
+            tipoLabel = `Pagamento - ${lanc.metodo_pagamento}`;
+          }
           todosLancamentos.push({
             ...lanc,
             categoria: 'pagar',
-            tipo_label: getTipoOrigemLabel(lanc.tipo_origem)
+            tipo_label: tipoLabel
           });
         }
       });
@@ -931,12 +939,15 @@
       
       function getTipoOrigemLabel(tipo_origem) {
         const labels = {
-          'cliente_agencia': 'Cliente → Agência',
-          'agencia_fornecedor': 'Agência → Fornecedor',
-          'cliente_fornecedor': 'Cliente → Fornecedor',
-          'fornecedor_agencia': 'Fornecedor → Agência'
+          'cliente_agencia': 'Pagamento do Cliente',
+          'agencia_fornecedor': 'Pagamento ao Fornecedor',
+          'cliente_fornecedor': 'Pagamento Direto',
+          'fornecedor_agencia': 'Reembolso do Fornecedor',
+          'repasse_cliente_fornecedor': 'Pagamento',
+          'agencia_vendedor': 'Comissão',
+          'lucro_pagamento_fornecedor': 'Receita'
         };
-        return labels[tipo_origem] || tipo_origem;
+        return labels[tipo_origem] || 'Pagamento';
       }
 
       const clausulasContent = document.getElementById('clausulas-content');

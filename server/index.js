@@ -45,6 +45,9 @@ app.use(session({
 }));
 
 app.use((req, res, next) => {
+  if (req.path.includes('/whatsapp')) {
+    console.log(`📥 ${req.method} ${req.path} - Cookie: ${req.headers.cookie ? 'PRESENTE' : 'AUSENTE'}`);
+  }
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.set('Pragma', 'no-cache');
   res.set('Expires', '0');

@@ -25,6 +25,7 @@ Preferred communication style: Simple, everyday language.
 - **Data Management:** Transactional item deletion and reordering (drag-and-drop), consolidated passenger logic for contracts, and robust deletion safety with foreign key constraint handling.
 - **User Interface & Experience:** Standardized typography for contracts, age display with icons for passengers, comprehensive client/passenger profile views, and advanced filtering for sales and people lists.
 - **System Robustness:** Defensive null checks in UI rendering, safe form reset functions, and clear separation of concerns for transaction editing contexts.
+- **Chart of Accounts Assignment:** Payment/receipt recording modals include "Plano de Contas" dropdown for categorizing financial transactions. PATCH endpoints `/financeiro/contas-receber/:id/recebimento` and `/financeiro/contas-pagar/:id/pagamento` accept optional `categoria_id` parameter with conditional SQL updates for security. Modals load categories, display current assignment (código + descrição), and allow selection/modification during payment registration. Field is optional for backwards compatibility.
 
 ## Data Storage
 

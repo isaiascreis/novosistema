@@ -167,6 +167,7 @@ const TIPO_SERVICO_MAP = {
   'Aéreo': 'aereo',
   'Hotel': 'hotel',
   'Transfer': 'transfer',
+  'Aluguel de Carro': 'aluguel-carro',
   'Pacote': 'pacote',
   'Ingresso': 'ingresso',
   'Seguro Viagem': 'seguro',
@@ -177,6 +178,7 @@ const TIPO_MODAL_TO_SERVICO = {
   'aereo': 'Aéreo',
   'hotel': 'Hotel',
   'transfer': 'Transfer',
+  'aluguel-carro': 'Aluguel de Carro',
   'pacote': 'Pacote',
   'ingresso': 'Ingresso',
   'seguro': 'Seguro Viagem',
@@ -625,6 +627,7 @@ window.abrirModalItem = function(tipo) {
     aereo: '✈️',
     hotel: '🏨',
     transfer: '🚐',
+    'aluguel-carro': '🚗',
     pacote: '📦',
     ingresso: '🎫',
     seguro: '🛡️',
@@ -635,6 +638,7 @@ window.abrirModalItem = function(tipo) {
     aereo: 'Serviço Aéreo',
     hotel: 'Hotel/Hospedagem',
     transfer: 'Transfer/Locação',
+    'aluguel-carro': 'Aluguel de Carro',
     pacote: 'Pacote',
     ingresso: 'Ingresso/Experiência',
     seguro: 'Seguro Viagem',
@@ -1308,6 +1312,113 @@ function gerarFormularioItem(tipo) {
       `;
       break;
 
+    case 'aluguel-carro':
+      camposEspecificos = `
+        <div class="modal-section">
+          <div class="modal-section-title">🚗 Identificação</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Localizador/Código Reserva</label>
+              <input type="text" id="item-localizador-carro" placeholder="Ex: CAR123456">
+            </div>
+            <div class="form-group">
+              <label>Locadora *</label>
+              <input type="text" id="item-locadora" placeholder="Ex: Localiza, Movida" required>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">🚙 Veículo</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Categoria do Veículo *</label>
+              <select id="item-categoria-veiculo" required>
+                <option value="">Selecione</option>
+                <option value="economico">Econômico</option>
+                <option value="compacto">Compacto</option>
+                <option value="sedan">Sedan</option>
+                <option value="suv">SUV</option>
+                <option value="van">Van/Minivan</option>
+                <option value="luxo">Luxo</option>
+                <option value="esportivo">Esportivo</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Modelo do Veículo</label>
+              <input type="text" id="item-modelo-veiculo" placeholder="Ex: Onix, HB20">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📍 Retirada e Devolução</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Local de Retirada *</label>
+              <input type="text" id="item-local-retirada" placeholder="Ex: Aeroporto GRU" required>
+            </div>
+            <div class="form-group">
+              <label>Data/Hora Retirada *</label>
+              <input type="datetime-local" id="item-data-retirada" required>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Local de Devolução *</label>
+              <input type="text" id="item-local-devolucao" placeholder="Ex: Aeroporto GRU" required>
+            </div>
+            <div class="form-group">
+              <label>Data/Hora Devolução *</label>
+              <input type="datetime-local" id="item-data-devolucao" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Quantidade de Diárias</label>
+            <input type="number" id="item-diarias-carro" min="1" placeholder="Ex: 5">
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">🛡️ Proteções e Adicionais</div>
+          <div class="form-group">
+            <label>Proteção/Seguro</label>
+            <select id="item-protecao-carro">
+              <option value="">Nenhuma</option>
+              <option value="basica">Básica</option>
+              <option value="completa">Completa</option>
+              <option value="premium">Premium</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Adicionais</label>
+            <textarea id="item-adicionais-carro" rows="2" placeholder="Ex: GPS, Cadeirinha Infantil, Motorista Adicional"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-title">📋 Políticas e Observações</div>
+          <div class="form-group">
+            <label>Política de Combustível</label>
+            <select id="item-politica-combustivel">
+              <option value="">Selecione</option>
+              <option value="cheio_cheio">Cheio/Cheio</option>
+              <option value="cheio_vazio">Cheio/Vazio</option>
+              <option value="tanque_pago">Tanque Pago</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Quilometragem</label>
+            <input type="text" id="item-km-carro" placeholder="Ex: Livre, 300km/dia">
+          </div>
+          <div class="form-group">
+            <label>Observações</label>
+            <textarea id="item-obs-carro" rows="2" placeholder="Informações adicionais"></textarea>
+          </div>
+        </div>
+      `;
+      break;
+
     case 'taxa':
       camposEspecificos = `
         <div class="modal-section">
@@ -1717,6 +1828,23 @@ window.salvarItem = function() {
       item.obs_passageiro = document.getElementById('item-obs-passageiro-seguro')?.value;
       break;
       
+    case 'aluguel-carro':
+      item.localizador_carro = document.getElementById('item-localizador-carro')?.value;
+      item.locadora = document.getElementById('item-locadora')?.value;
+      item.categoria_veiculo = document.getElementById('item-categoria-veiculo')?.value;
+      item.modelo_veiculo = document.getElementById('item-modelo-veiculo')?.value;
+      item.local_retirada = document.getElementById('item-local-retirada')?.value;
+      item.data_retirada = document.getElementById('item-data-retirada')?.value;
+      item.local_devolucao = document.getElementById('item-local-devolucao')?.value;
+      item.data_devolucao = document.getElementById('item-data-devolucao')?.value;
+      item.diarias_carro = document.getElementById('item-diarias-carro')?.value;
+      item.protecao_carro = document.getElementById('item-protecao-carro')?.value;
+      item.adicionais_carro = document.getElementById('item-adicionais-carro')?.value;
+      item.politica_combustivel = document.getElementById('item-politica-combustivel')?.value;
+      item.km_carro = document.getElementById('item-km-carro')?.value;
+      item.obs_carro = document.getElementById('item-obs-carro')?.value;
+      break;
+
     case 'taxa':
       item.tipo_taxa = document.getElementById('item-tipo-taxa')?.value;
       item.base_calculo = document.getElementById('item-base-calculo')?.value;
@@ -2202,7 +2330,8 @@ async function carregarFornecedores() {
     const icones = {
       'Aéreo': '✈️',
       'Hotel': '🏨',
-      'Transfer': '🚗',
+      'Transfer': '🚐',
+      'Aluguel de Carro': '🚗',
       'Pacote': '📦',
       'Ingresso': '🎫',
       'Seguro Viagem': '🛡️',
@@ -2399,7 +2528,8 @@ function atualizarComissoesEspecificas() {
   const icones = {
     'Aéreo': '✈️',
     'Hotel': '🏨',
-    'Transfer': '🚗',
+    'Transfer': '🚐',
+    'Aluguel de Carro': '🚗',
     'Pacote': '📦',
     'Ingresso': '🎫',
     'Seguro Viagem': '🛡️',
@@ -3397,6 +3527,14 @@ window.verDetalhes = async function(vendaId) {
         return formatarDataSegura(campos.data_servico);
       }
       
+      if (item.tipo_servico === 'Aluguel de Carro' && campos.data_retirada && campos.data_devolucao) {
+        const retirada = formatarDataSegura(campos.data_retirada);
+        const devolucao = formatarDataSegura(campos.data_devolucao);
+        if (retirada && devolucao) {
+          return `${retirada} a ${devolucao}`;
+        }
+      }
+      
       return null;
     }
     
@@ -4205,6 +4343,23 @@ window.editarItem = async function(itemId) {
           if (document.getElementById('item-cobertura')) document.getElementById('item-cobertura').value = item.cobertura || '';
           break;
           
+        case 'aluguel-carro':
+          if (document.getElementById('item-localizador-carro')) document.getElementById('item-localizador-carro').value = item.localizador_carro || '';
+          if (document.getElementById('item-locadora')) document.getElementById('item-locadora').value = item.locadora || '';
+          if (document.getElementById('item-categoria-veiculo')) document.getElementById('item-categoria-veiculo').value = item.categoria_veiculo || '';
+          if (document.getElementById('item-modelo-veiculo')) document.getElementById('item-modelo-veiculo').value = item.modelo_veiculo || '';
+          if (document.getElementById('item-local-retirada')) document.getElementById('item-local-retirada').value = item.local_retirada || '';
+          if (document.getElementById('item-data-retirada')) document.getElementById('item-data-retirada').value = item.data_retirada || '';
+          if (document.getElementById('item-local-devolucao')) document.getElementById('item-local-devolucao').value = item.local_devolucao || '';
+          if (document.getElementById('item-data-devolucao')) document.getElementById('item-data-devolucao').value = item.data_devolucao || '';
+          if (document.getElementById('item-diarias-carro')) document.getElementById('item-diarias-carro').value = item.diarias_carro || '';
+          if (document.getElementById('item-protecao-carro')) document.getElementById('item-protecao-carro').value = item.protecao_carro || '';
+          if (document.getElementById('item-adicionais-carro')) document.getElementById('item-adicionais-carro').value = item.adicionais_carro || '';
+          if (document.getElementById('item-politica-combustivel')) document.getElementById('item-politica-combustivel').value = item.politica_combustivel || '';
+          if (document.getElementById('item-km-carro')) document.getElementById('item-km-carro').value = item.km_carro || '';
+          if (document.getElementById('item-obs-carro')) document.getElementById('item-obs-carro').value = item.obs_carro || '';
+          break;
+
         case 'taxa':
           if (document.getElementById('item-tipo-taxa')) document.getElementById('item-tipo-taxa').value = item.tipo_taxa || '';
           break;

@@ -8286,6 +8286,8 @@ async function abrirDetalhesLancamento(tipo, id = null) {
     
     await carregarOpcoesDetalhes(tipo, lancamento);
     
+    document.getElementById('detalhes-metodo-pagamento').value = lancamento.metodo_pagamento || '';
+    
     const historicoSection = document.getElementById('detalhes-historico-section');
     if (historicoSection) {
       if (modoLancamento === 'editar' && id) {
@@ -8440,6 +8442,12 @@ async function salvarDetalhesLancamento() {
 
 async function marcarComoLiquidado() {
   try {
+    const metodoPagamento = document.getElementById('detalhes-metodo-pagamento').value;
+    if (!metodoPagamento) {
+      mostrarAlerta('Por favor, selecione a forma de pagamento', 'error');
+      return;
+    }
+    
     const dataLiquidacao = document.getElementById('detalhes-data-liquidacao').value || new Date().toISOString().split('T')[0];
     const endpoint = tipoLancamentoAtual === 'receber'
       ? `/financeiro/contas-receber/${lancamentoAtual.id}/recebimento`
@@ -8448,6 +8456,7 @@ async function marcarComoLiquidado() {
     const dados = {
       valor_recebido: parseFloat(document.getElementById('detalhes-valor-total').value),
       data_recebimento: dataLiquidacao,
+      metodo_pagamento: metodoPagamento,
       conta_bancaria_id: document.getElementById('detalhes-conta-bancaria').value || null
     };
     

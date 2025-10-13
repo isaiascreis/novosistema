@@ -1258,10 +1258,7 @@ router.post('/contas-pagar', async (req, res) => {
       data_pagamento
     } = req.body;
 
-    console.log('[DEBUG] POST /contas-pagar recebido:', { venda_id, fornecedor_id, tipo_origem, valor, status });
-
     if (!venda_id || !tipo_origem || !valor || !data_vencimento) {
-      console.log('[DEBUG] Campos obrigatórios faltando:', { venda_id, tipo_origem, valor, data_vencimento });
       return res.status(400).json({ error: 'Campos obrigatórios faltando' });
     }
 

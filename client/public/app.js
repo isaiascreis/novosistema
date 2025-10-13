@@ -3153,8 +3153,6 @@ document.getElementById('novo-lancamento-form').addEventListener('submit', async
     };
   }
   
-  console.log('[DEBUG] Salvando lançamento:', { endpoint, body });
-  
   try {
     const response = await fetch(`${API_URL}${endpoint}`, {
       method: 'POST',
@@ -3951,16 +3949,35 @@ function atualizarPreviewContrato() {
         'taxa': '💰'
       }[item.tipo_servico] || '📍';
       
+      const campos = item.campos_especificos || {};
+      
       html += `
         <div class="contrato-item">
           <div style="font-weight: 700; font-size: 14px; margin-bottom: 8px; color: #2d3748;">
             ${icon} ${item.descricao}
           </div>
           <div class="contrato-texto">
-            <strong>Fornecedor:</strong> ${item.fornecedor_nome || 'Não especificado'}<br>
-            <strong>Tipo:</strong> ${item.tipo_servico}<br>
-            ${item.data_inicio ? `<strong>Período:</strong> ${new Date(item.data_inicio).toLocaleDateString('pt-BR')} ${item.data_fim ? `até ${new Date(item.data_fim).toLocaleDateString('pt-BR')}` : ''}<br>` : ''}
-            <strong>Valor:</strong> R$ ${parseFloat(item.total_venda || 0).toFixed(2).replace('.', ',')}
+            <strong>Fornecedor:</strong> ${item.fornecedor_nome || 'Não especificado'}<br>`;
+      
+      if (item.tipo_servico === 'transfer' && (campos.origem || campos.destino || campos.data_servico || campos.hora_servico)) {
+        if (campos.origem) html += `<strong>Origem:</strong> ${campos.origem}<br>`;
+        if (campos.destino) html += `<strong>Destino:</strong> ${campos.destino}<br>`;
+        if (campos.data_servico) {
+          const dataFormatada = new Date(campos.data_servico + 'T00:00:00').toLocaleDateString('pt-BR');
+          html += `<strong>Data:</strong> ${dataFormatada}`;
+          if (campos.hora_servico) html += ` às ${campos.hora_servico}`;
+          html += '<br>';
+        } else if (campos.hora_servico) {
+          html += `<strong>Hora:</strong> ${campos.hora_servico}<br>`;
+        }
+      } else {
+        html += `<strong>Tipo:</strong> ${item.tipo_servico}<br>`;
+        if (item.data_inicio) {
+          html += `<strong>Período:</strong> ${new Date(item.data_inicio).toLocaleDateString('pt-BR')} ${item.data_fim ? `até ${new Date(item.data_fim).toLocaleDateString('pt-BR')}` : ''}<br>`;
+        }
+      }
+      
+      html += `<strong>Valor:</strong> R$ ${parseFloat(item.total_venda || 0).toFixed(2).replace('.', ',')}
           </div>
         </div>
       `;

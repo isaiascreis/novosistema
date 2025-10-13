@@ -77,6 +77,7 @@ const configuracoesRoutes = require('./routes/configuracoes');
 const whatsappRoutes = require('./routes/whatsapp');
 const metasRoutes = require('./routes/metas');
 const comissoesRoutes = require('./routes/comissoes');
+const migrationTempRoutes = require('./routes/migration-temp');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/pessoas', pessoasRoutes);
@@ -99,6 +100,7 @@ app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/metas', metasRoutes);
 app.use('/api/comissoes', comissoesRoutes);
 app.use('/api', anexosRoutes);
+app.use('/api/migration', migrationTempRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'API funcionando corretamente' });

@@ -3221,13 +3221,19 @@ async function carregarVendedoresNovoLancamento() {
 async function carregarCategoriasNovoLancamento() {
   try {
     const select = document.getElementById('novo-lanc-categoria');
-    const response = await fetch(`${API_URL}/categorias`);
-    if (!response.ok) throw new Error('Erro ao carregar categorias');
+    const response = await fetch(`${API_URL}/categorias-plano-contas`);
+    
+    if (!response.ok) {
+      throw new Error(`Erro ao carregar categorias: ${response.status}`);
+    }
     
     const categorias = await response.json();
     select.innerHTML = '<option value="">Selecione uma categoria...</option>';
     
-    categorias.forEach(cat => {
+    // Filtrar apenas categorias do tipo despesa (para contas a pagar)
+    const categoriasDespesa = categorias.filter(cat => cat.tipo === 'despesa' && cat.ativo !== false);
+    
+    categoriasDespesa.forEach(cat => {
       const option = document.createElement('option');
       option.value = cat.id;
       option.textContent = `${cat.codigo} - ${cat.nome}`;
@@ -3235,6 +3241,7 @@ async function carregarCategoriasNovoLancamento() {
     });
   } catch (error) {
     console.error('Erro ao carregar categorias:', error);
+    mostrarAlerta('Erro ao carregar categorias do plano de contas', 'error');
   }
 }
 

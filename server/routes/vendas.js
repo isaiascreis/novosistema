@@ -2154,4 +2154,35 @@ router.get('/:id/contrato/pdf', async (req, res) => {
   }
 });
 
+router.get('/:id/fornecedor/:fornecedorId/custo', requireAuth, async (req, res) => {
+  try {
+    const { id, fornecedorId } = req.params;
+    const { cargo, id: usuarioId } = req.usuario;
+    
+    const { filtro, params } = aplicarFiltroHierarquico(cargo, usuarioId, 'v');
+    const whereClause = filtro || 'WHERE 1=1';
+    
+    const vendaCheck = await db.query(`
+      SELECT id FROM vendas v
+      ${whereClause} AND v.id = $${params.length + 1}
+    `, [...params, id]);
+    
+    if (vendaCheck.rows.length === 0) {
+      return res.status(403).json({ error: 'Acesso negado a esta venda' });
+    }
+    
+    const result = await db.query(`
+      SELECT COALESCE(SUM(total_custo), 0) as custo_total
+      FROM venda_itens
+      WHERE venda_id = $1 AND fornecedor_id = $2
+    `, [id, fornecedorId]);
+    
+    res.json({
+      custo_total: parseFloat(result.rows[0].custo_total || 0)
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

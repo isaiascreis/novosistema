@@ -3080,11 +3080,14 @@ window.atualizarCamposNovoLancamento = function() {
   const campoFornecedor = document.getElementById('novo-lanc-campo-fornecedor');
   const campoVendedor = document.getElementById('novo-lanc-campo-vendedor');
   const infoFornecedor = document.getElementById('novo-lanc-info-fornecedor');
+  const custoCard = document.getElementById('novo-lanc-custo-referencia');
   
   // Resetar campos
   campoFornecedor.style.display = 'none';
   campoVendedor.style.display = 'none';
   infoFornecedor.style.display = 'none';
+  custoCard.style.display = 'none';
+  custoFornecedorAtual = 0;
   
   document.getElementById('novo-lanc-fornecedor').required = false;
   document.getElementById('novo-lanc-vendedor').required = false;
@@ -3140,12 +3143,18 @@ function atualizarStatusPagamento() {
   }
 }
 
+let custoFornecedorAtual = 0;
+
 window.carregarDetalhesFornecedor = async function() {
   const fornecedorId = document.getElementById('novo-lanc-fornecedor').value;
   const infoCard = document.getElementById('novo-lanc-info-fornecedor');
+  const custoCard = document.getElementById('novo-lanc-custo-referencia');
+  const tipo = document.getElementById('novo-lanc-tipo').value;
   
   if (!fornecedorId) {
     infoCard.style.display = 'none';
+    custoCard.style.display = 'none';
+    custoFornecedorAtual = 0;
     return;
   }
   
@@ -3162,6 +3171,37 @@ window.carregarDetalhesFornecedor = async function() {
     document.getElementById('fornecedor-tipo').textContent = fornecedor.tipo_servico || '-';
     
     infoCard.style.display = 'block';
+    
+    if (tipo === 'pagar_agencia_fornecedor' && vendaAtualId) {
+      try {
+        const custoResponse = await fetch(`${API_URL}/vendas/${vendaAtualId}/fornecedor/${fornecedorId}/custo`);
+        if (custoResponse.ok) {
+          const custoData = await custoResponse.json();
+          custoFornecedorAtual = custoData.custo_total;
+          
+          document.getElementById('novo-lanc-custo-valor').textContent = 
+            `R$ ${custoFornecedorAtual.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+          
+          custoCard.style.display = 'block';
+        } else {
+          custoCard.style.display = 'none';
+          custoFornecedorAtual = 0;
+          if (custoResponse.status === 403) {
+            mostrarAlerta('⚠️ Você não tem permissão para ver o custo deste fornecedor nesta venda', 'error');
+          } else {
+            mostrarAlerta('⚠️ Não foi possível carregar o custo do fornecedor (erro ' + custoResponse.status + ')', 'error');
+          }
+        }
+      } catch (error) {
+        custoCard.style.display = 'none';
+        custoFornecedorAtual = 0;
+        console.error('Erro ao carregar custo do fornecedor:', error);
+        mostrarAlerta('⚠️ Erro ao carregar custo do fornecedor: ' + error.message, 'error');
+      }
+    } else {
+      custoCard.style.display = 'none';
+      custoFornecedorAtual = 0;
+    }
   } catch (error) {
     console.error('Erro ao carregar detalhes do fornecedor:', error);
     mostrarAlerta('Erro ao carregar detalhes do fornecedor', 'error');
@@ -3415,6 +3455,88 @@ window.salvarNovoLancamento = async function() {
     };
     if (liquidacao) body.data_recebimento = liquidacao;
   } else if (tipo === 'pagar_agencia_fornecedor') {
+    if (custoFornecedorAtual > 0 && valorTotal > custoFornecedorAtual) {
+      const diferenca = valorTotal - custoFornecedorAtual;
+      
+      const confirmacao = confirm(
+        `💰 PAGAMENTO COM LUCRO DETECTADO!\n\n` +
+        `Custo do Fornecedor: R$ ${custoFornecedorAtual.toFixed(2)}\n` +
+        `Valor a Pagar: R$ ${valorTotal.toFixed(2)}\n` +
+        `Diferença: R$ ${diferenca.toFixed(2)}\n\n` +
+        `✅ O sistema vai automaticamente:\n` +
+        `1. Registrar pagamento de R$ ${custoFornecedorAtual.toFixed(2)} ao fornecedor\n` +
+        `2. Registrar R$ ${diferenca.toFixed(2)} como RECEITA para a Mondial\n\n` +
+        `Deseja continuar?`
+      );
+      
+      if (!confirmacao) {
+        return;
+      }
+      
+      try {
+        const pagamentoCusto = {
+          venda_id: vendaAtualId,
+          fornecedor_id: fornecedorId,
+          tipo_origem: 'agencia_fornecedor',
+          valor: custoFornecedorAtual,
+          data_vencimento: vencimento,
+          data_competencia: competencia || null,
+          descricao: descricao,
+          observacao: `${observacoes || ''} [Pagamento base]`.trim(),
+          status: 'liquidado',
+          data_pagamento: liquidacao || vencimento,
+          categoria_id: categoriaId || null,
+          conta_bancaria_id: contaBancariaId || null,
+          metodo_pagamento: metodoPagamento || null
+        };
+        
+        const responsePagar = await fetch(`${API_URL}/vendas/contas-pagar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(pagamentoCusto)
+        });
+        
+        if (!responsePagar.ok) {
+          const error = await responsePagar.json();
+          throw new Error(error.error || 'Erro ao criar pagamento ao fornecedor');
+        }
+        
+        const receitaDiferenca = {
+          venda_id: vendaAtualId,
+          tipo_origem: 'lucro_pagamento_fornecedor',
+          valor: diferenca,
+          data_vencimento: vencimento,
+          data_competencia: competencia || null,
+          descricao: `Lucro - ${descricao}`,
+          observacao: `Receita gerada automaticamente. Diferença entre pagamento (R$ ${valorTotal.toFixed(2)}) e custo (R$ ${custoFornecedorAtual.toFixed(2)}).`,
+          status: 'recebido',
+          data_recebimento: liquidacao || vencimento,
+          categoria_id: null,
+          conta_bancaria_id: contaBancariaId || null,
+          metodo_pagamento: null
+        };
+        
+        const responseReceita = await fetch(`${API_URL}/vendas/contas-receber`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(receitaDiferenca)
+        });
+        
+        if (!responseReceita.ok) {
+          const error = await responseReceita.json();
+          throw new Error(error.error || 'Erro ao criar receita da diferença');
+        }
+        
+        mostrarAlerta('✅ Lançamentos criados com sucesso! Pagamento de R$ ' + custoFornecedorAtual.toFixed(2) + ' + Receita de R$ ' + diferenca.toFixed(2), 'success');
+        voltarParaVenda();
+        return;
+      } catch (error) {
+        console.error('Erro ao criar lançamentos:', error);
+        mostrarAlerta(`❌ Erro ao criar lançamentos: ${error.message}`, 'error');
+        return;
+      }
+    }
+    
     endpoint = '/vendas/contas-pagar';
     body = {
       venda_id: vendaAtualId,

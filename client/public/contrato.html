@@ -1243,6 +1243,8 @@
         const transporte = campos.tipo_veiculo || campos.tipo_transporte || item.tipo_servico || '-';
         const detalhes = campos.detalhes || campos.observacoes || '-';
         const empresa = item.fornecedor_nome || campos.empresa || '-';
+        const dataIda = campos.data_servico || campos.data_ida || campos.data_inicio || '-';
+        const dataVolta = campos.data_retorno || campos.data_volta || campos.data_fim || '-';
         
         infoBox.innerHTML = `
           <div class="hotel-info-linha">
@@ -1257,6 +1259,18 @@
             <span class="info-label">Transporte:</span>
             <span class="info-valor">${transporte}</span>
           </div>
+          ${dataIda !== '-' ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Data Ida:</span>
+            <span class="info-valor">${dataIda !== '-' ? formatarData(dataIda) : '-'}</span>
+          </div>
+          ` : ''}
+          ${dataVolta !== '-' ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Data Volta:</span>
+            <span class="info-valor">${dataVolta !== '-' ? formatarData(dataVolta) : '-'}</span>
+          </div>
+          ` : ''}
           <div class="hotel-info-linha">
             <span class="info-label">Detalhes:</span>
             <span class="info-valor">${detalhes}</span>

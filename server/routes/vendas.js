@@ -1200,17 +1200,21 @@ router.post('/contas-pagar', async (req, res) => {
       valor,
       data_vencimento,
       descricao,
-      status
+      observacao,
+      status,
+      data_pagamento
     } = req.body;
 
     if (!venda_id || !tipo_origem || !valor || !data_vencimento) {
       return res.status(400).json({ error: 'Campos obrigatórios faltando' });
     }
 
+    const saldoEmAberto = status === 'liquidado' ? 0 : valor;
+
     const result = await client.query(
       `INSERT INTO contas_pagar 
-        (venda_id, fornecedor_id, vendedor_id, tipo_origem, valor, data_vencimento, descricao, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        (venda_id, fornecedor_id, vendedor_id, tipo_origem, valor, saldo_em_aberto, data_vencimento, data_pagamento, descricao, observacao, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING *`,
       [
         venda_id,
@@ -1218,8 +1222,11 @@ router.post('/contas-pagar', async (req, res) => {
         vendedor_id || null,
         tipo_origem,
         valor,
+        saldoEmAberto,
         data_vencimento,
+        data_pagamento || null,
         descricao || '',
+        observacao || null,
         status || 'pendente'
       ]
     );

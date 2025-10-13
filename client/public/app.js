@@ -2813,20 +2813,18 @@ document.getElementById('novo-lancamento-form').addEventListener('submit', async
     const fornecedorSelect = document.getElementById('novo-fornecedor');
     const fornecedorNome = fornecedorSelect.options[fornecedorSelect.selectedIndex].text;
     
-    endpoint = '/vendas/contas-receber';
+    endpoint = '/vendas/contas-pagar';
     body = {
       venda_id: vendaAtualId,
-      tipo: 'informativo',
-      tipo_origem: 'cliente_fornecedor',
+      fornecedor_id: fornecedorId,
+      tipo_origem: 'repasse_cliente_fornecedor',
       valor: valor,
       data_vencimento: vencimento,
-      descricao: `${descricao} [Fornecedor: ${fornecedorNome}]`,
-      observacao: `Cliente pagou diretamente ao fornecedor (ID: ${fornecedorId}). ${observacao || ''}`.trim(),
-      status: dataPagamento ? 'recebido' : 'pendente'
+      descricao: `REPASSE: ${descricao}`,
+      observacao: `Cliente pagou diretamente ao fornecedor. ${observacao || ''}`.trim(),
+      status: 'liquidado',
+      data_pagamento: dataPagamento || vencimento
     };
-    if (dataPagamento) {
-      body.data_recebimento = dataPagamento;
-    }
   }
   
   try {
@@ -4151,7 +4149,7 @@ window.carregarLancamentosVenda = async function() {
       tr.style.borderBottom = '1px solid #e2e8f0';
       
       const statusBadge = getStatusBadge(p.status);
-      const tipoLabel = p.tipo_origem === 'agencia' ? 'Agência' : (p.fornecedor_nome || 'Fornecedor');
+      const tipoLabel = getTipoOrigemLabel(p.tipo_origem);
       const comprovante = p.comprovante_anexado ? '📎' : '-';
       
       const acoesHtml = `
@@ -4231,7 +4229,8 @@ function getTipoOrigemLabel(tipoOrigem) {
     'agencia_fornecedor': 'Agência → Fornecedor',
     'fornecedor_agencia': 'Fornecedor → Agência',
     'cliente_fornecedor': 'Cliente → Fornecedor',
-    'agencia_vendedor': 'Agência → Vendedor'
+    'agencia_vendedor': 'Agência → Vendedor',
+    'repasse_cliente_fornecedor': 'REPASSE Cliente → Fornecedor'
   };
   return labels[tipoOrigem] || tipoOrigem;
 }

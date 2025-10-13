@@ -2,6 +2,13 @@
 
 This ERP system is a full-stack web application designed for travel agencies, primarily focusing on a Sales Module. It manages the entire sales lifecycle, including client, supplier, and passenger management, multi-item sales, installment payments, and document generation. The system aims to streamline travel sales operations, enhancing efficiency and accuracy for travel agencies, with a market potential to revolutionize how small to medium-sized travel businesses manage their sales and financial processes.
 
+# Recent Changes
+
+**October 13, 2025:**
+- **Bug Fix - REPASSE Cliente x Fornecedor:** Corrigida constraint SQL em `contas_pagar` para permitir o tipo `repasse_cliente_fornecedor`. Sistema agora salva corretamente lançamentos de pagamento direto cliente→fornecedor.
+- **Aluguel de Carro Service:** Novo tipo de serviço adicionado com formulário completo (locadora, veículo, retirada/devolução, proteções, políticas). Integrado em todo o sistema com ícone 🚗.
+- **Contract Enhancement:** Contratos agora exibem informações específicas de Transfer (Origem, Destino, Data e Hora) extraídas de `campos_especificos`, melhorando clareza documental.
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language.

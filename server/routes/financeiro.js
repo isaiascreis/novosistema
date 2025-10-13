@@ -265,8 +265,9 @@ router.put('/contas-receber/:id', async (req, res) => {
 });
 
 router.patch('/contas-receber/:id/recebimento', async (req, res) => {
-  const client = await db.pool.connect();
+  let client;
   try {
+    client = await db.pool.connect();
     await client.query('BEGIN');
     
     const { id } = req.params;
@@ -386,10 +387,18 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
     res.json(updateResult.rows[0]);
   } catch (error) {
     console.error('❌ ERRO LIQUIDAÇÃO RECEBIMENTO:', error);
-    await client.query('ROLLBACK');
+    if (client) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        console.error('Erro no rollback:', rollbackError);
+      }
+    }
     res.status(500).json({ error: error.message });
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 });
 
@@ -741,8 +750,9 @@ router.put('/contas-pagar/:id', async (req, res) => {
 });
 
 router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
-  const client = await db.pool.connect();
+  let client;
   try {
+    client = await db.pool.connect();
     await client.query('BEGIN');
     
     const { id } = req.params;
@@ -851,10 +861,19 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
     await client.query('COMMIT');
     res.json(updateResult.rows[0]);
   } catch (error) {
-    await client.query('ROLLBACK');
+    console.error('❌ ERRO LIQUIDAÇÃO PAGAMENTO:', error);
+    if (client) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        console.error('Erro no rollback:', rollbackError);
+      }
+    }
     res.status(500).json({ error: error.message });
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 });
 

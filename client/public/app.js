@@ -3153,6 +3153,8 @@ document.getElementById('novo-lancamento-form').addEventListener('submit', async
     };
   }
   
+  console.log('[DEBUG] Salvando lançamento:', { endpoint, body });
+  
   try {
     const response = await fetch(`${API_URL}${endpoint}`, {
       method: 'POST',

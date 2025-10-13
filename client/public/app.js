@@ -3164,7 +3164,7 @@ window.carregarDetalhesFornecedor = async function() {
     
     const fornecedor = await response.json();
     
-    document.getElementById('fornecedor-nome').textContent = fornecedor.nome || '-';
+    document.getElementById('fornecedor-nome-display').textContent = fornecedor.nome || '-';
     document.getElementById('fornecedor-cpf-cnpj').textContent = fornecedor.cpf_cnpj || '-';
     document.getElementById('fornecedor-telefone').textContent = fornecedor.telefone || '-';
     document.getElementById('fornecedor-email').textContent = fornecedor.email || '-';

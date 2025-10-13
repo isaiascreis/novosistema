@@ -31,6 +31,7 @@ const resetDatabase = async () => {
     await client.query(`DROP TABLE IF EXISTS usuarios CASCADE`);
     await client.query(`DROP TABLE IF EXISTS vendedores CASCADE`);
     await client.query(`DROP TABLE IF EXISTS canais_venda CASCADE`);
+    await client.query(`DROP TABLE IF EXISTS taxas_cartao CASCADE`);
     await client.query(`DROP TABLE IF EXISTS categorias_plano_contas CASCADE`);
     await client.query(`DROP TABLE IF EXISTS contas_bancarias CASCADE`);
     await client.query(`DROP TABLE IF EXISTS moedas CASCADE`);
@@ -136,6 +137,23 @@ const resetDatabase = async () => {
 
     await client.query(`
       CREATE INDEX idx_categorias_pai ON categorias_plano_contas(categoria_pai_id);
+    `);
+
+    await client.query(`
+      CREATE TABLE taxas_cartao (
+        id SERIAL PRIMARY KEY,
+        nome VARCHAR(255) NOT NULL,
+        tipo VARCHAR(20) NOT NULL CHECK (tipo IN ('debito', 'credito')),
+        percentual DECIMAL(5,2) NOT NULL,
+        categoria_despesa_id INTEGER REFERENCES categorias_plano_contas(id),
+        ativo BOOLEAN DEFAULT true,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX idx_taxas_cartao_tipo ON taxas_cartao(tipo);
     `);
 
     await client.query(`
@@ -416,6 +434,8 @@ const resetDatabase = async () => {
         observacao TEXT,
         anexos JSONB,
         motivo_cancelamento TEXT,
+        taxa_cartao_id INTEGER REFERENCES taxas_cartao(id),
+        taxa_cartao_valor DECIMAL(10,2),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
@@ -447,6 +467,8 @@ const resetDatabase = async () => {
         observacao TEXT,
         anexos JSONB,
         motivo_cancelamento TEXT,
+        taxa_cartao_id INTEGER REFERENCES taxas_cartao(id),
+        taxa_cartao_valor DECIMAL(10,2),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );

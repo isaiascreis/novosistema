@@ -78,6 +78,7 @@ const whatsappRoutes = require('./routes/whatsapp');
 const metasRoutes = require('./routes/metas');
 const comissoesRoutes = require('./routes/comissoes');
 const migrationTempRoutes = require('./routes/migration-temp');
+const taxasCartaoRoutes = require('./routes/taxas-cartao');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/pessoas', pessoasRoutes);
@@ -99,6 +100,7 @@ app.use('/api/configuracoes', configuracoesRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/metas', metasRoutes);
 app.use('/api/comissoes', comissoesRoutes);
+app.use('/api/taxas-cartao', taxasCartaoRoutes);
 app.use('/api', anexosRoutes);
 app.use('/api/migration', migrationTempRoutes);
 

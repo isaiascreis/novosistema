@@ -1143,6 +1143,10 @@
           <span class="nav-icon">⚙️</span>
           <span>Configurações da Empresa</span>
         </div>
+        <div class="nav-item" onclick="showPage('taxas-cartao')">
+          <span class="nav-icon">💳</span>
+          <span>Taxas de Cartão</span>
+        </div>
         <div class="nav-item" onclick="showPage('usuarios')">
           <span class="nav-icon">👤</span>
           <span>Usuários</span>
@@ -2640,6 +2644,26 @@
         </div>
       </div>
 
+      <div id="taxas-cartao-page" class="page-hidden">
+        <div class="header">
+          <h1>💳 Taxas de Cartão</h1>
+          <p>Configure as taxas das máquinas de cartão para cálculo automático de custos</p>
+        </div>
+
+        <div class="content-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+            <h2 class="card-title">Taxas Cadastradas</h2>
+            <button class="btn btn-primary" onclick="abrirModalTaxaCartao()">+ Nova Taxa</button>
+          </div>
+          
+          <div id="lista-taxas-cartao" style="display: grid; gap: 16px;">
+            <div style="padding: 48px; text-align: center; color: #a0aec0;">
+              Carregando taxas de cartão...
+            </div>
+          </div>
+        </div>
+      </div>
+
   <div id="modal-item" class="modal-overlay" style="display: none;">
     <div class="modal-content">
       <div class="modal-header">
@@ -3637,6 +3661,51 @@
       </div>
     </div>
   </div>
+  </div>
+
+  <div id="modal-taxa-cartao" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-taxa-cartao-titulo">Nova Taxa de Cartão</h2>
+        <span class="close" onclick="fecharModal('modal-taxa-cartao')">&times;</span>
+      </div>
+      <form id="taxa-cartao-form" onsubmit="salvarTaxaCartao(event)">
+        <input type="hidden" id="taxa-cartao-id">
+        
+        <div class="form-group">
+          <label>Nome da Taxa *</label>
+          <input type="text" id="taxa-cartao-nome" required placeholder="Ex: Máquina Cielo Crédito">
+        </div>
+
+        <div class="grid">
+          <div class="form-group">
+            <label>Tipo *</label>
+            <select id="taxa-cartao-tipo" required>
+              <option value="">Selecione...</option>
+              <option value="debito">💳 Débito</option>
+              <option value="credito">💳 Crédito</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Percentual da Taxa *</label>
+            <input type="number" id="taxa-cartao-percentual" step="0.01" min="0" max="100" required placeholder="Ex: 2.5">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Categoria de Despesa</label>
+          <select id="taxa-cartao-categoria">
+            <option value="">Selecione uma categoria...</option>
+          </select>
+          <small style="color: #718096; font-size: 12px; margin-top: 4px; display: block;">
+            Categoria do plano de contas onde será lançado o custo da taxa
+          </small>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Salvar Taxa</button>
+      </form>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>

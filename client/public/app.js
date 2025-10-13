@@ -222,7 +222,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa', 'taxas-cartao'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -249,6 +249,8 @@ window.showPage = function(pageName) {
     carregarFiltrosVendas();
   } else if (pageName === 'pessoas') {
     carregarPessoas();
+  } else if (pageName === 'taxas-cartao') {
+    carregarTaxasCartao();
   } else if (pageName === 'fornecedores') {
     carregarFornecedores();
   } else if (pageName === 'usuarios') {
@@ -10760,6 +10762,142 @@ function exportarComissoesPDF() {
 function exportarComissoesExcel() {
   alert('Funcionalidade de exportação Excel em desenvolvimento');
 }
+
+window.carregarTaxasCartao = async function() {
+  try {
+    const response = await fetch(`${API_URL}/taxas-cartao`);
+    const taxas = await response.json();
+    
+    const container = document.getElementById('lista-taxas-cartao');
+    
+    if (taxas.length === 0) {
+      container.innerHTML = '<div style="padding: 48px; text-align: center; color: #a0aec0;">Nenhuma taxa cadastrada. Clique em "+ Nova Taxa" para começar.</div>';
+      return;
+    }
+    
+    container.innerHTML = taxas.map(taxa => `
+      <div style="padding: 20px; background: white; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-weight: 600; font-size: 16px; color: #2d3748; margin-bottom: 4px;">
+            ${taxa.tipo === 'debito' ? '💳' : '💳'} ${taxa.nome}
+          </div>
+          <div style="font-size: 14px; color: #718096; margin-bottom: 8px;">
+            <span style="font-weight: 600; color: #4299e1;">${parseFloat(taxa.percentual).toFixed(2)}%</span>
+            <span style="margin: 0 8px;">•</span>
+            <span style="text-transform: capitalize;">${taxa.tipo}</span>
+          </div>
+          ${taxa.categoria_descricao ? `
+            <div style="font-size: 13px; color: #a0aec0;">
+              Categoria: ${taxa.categoria_descricao}
+            </div>
+          ` : ''}
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-sm" onclick="editarTaxaCartao(${taxa.id})" style="background: white; border: 1px solid #e2e8f0;">
+            ✏️ Editar
+          </button>
+          <button class="btn btn-sm btn-danger" onclick="excluirTaxaCartao(${taxa.id})">
+            🗑️
+          </button>
+        </div>
+      </div>
+    `).join('');
+  } catch (error) {
+    console.error('Erro ao carregar taxas de cartão:', error);
+    mostrarAlerta('Erro ao carregar taxas de cartão', 'error');
+  }
+};
+
+window.abrirModalTaxaCartao = async function(taxaId = null) {
+  try {
+    const categoriasResp = await fetch(`${API_URL}/categorias-plano-contas?tipo=despesa`);
+    const categorias = await categoriasResp.json();
+    
+    const selectCategoria = document.getElementById('taxa-cartao-categoria');
+    selectCategoria.innerHTML = '<option value="">Selecione uma categoria...</option>' +
+      categorias.map(c => `<option value="${c.id}">${c.descricao}</option>`).join('');
+    
+    if (taxaId) {
+      const response = await fetch(`${API_URL}/taxas-cartao/${taxaId}`);
+      const taxa = await response.json();
+      
+      document.getElementById('modal-taxa-cartao-titulo').textContent = 'Editar Taxa de Cartão';
+      document.getElementById('taxa-cartao-id').value = taxa.id;
+      document.getElementById('taxa-cartao-nome').value = taxa.nome;
+      document.getElementById('taxa-cartao-tipo').value = taxa.tipo;
+      document.getElementById('taxa-cartao-percentual').value = taxa.percentual;
+      document.getElementById('taxa-cartao-categoria').value = taxa.categoria_despesa_id || '';
+    } else {
+      document.getElementById('modal-taxa-cartao-titulo').textContent = 'Nova Taxa de Cartão';
+      document.getElementById('taxa-cartao-form').reset();
+      document.getElementById('taxa-cartao-id').value = '';
+    }
+    
+    document.getElementById('modal-taxa-cartao').style.display = 'flex';
+  } catch (error) {
+    console.error('Erro ao abrir modal:', error);
+    mostrarAlerta('Erro ao carregar dados', 'error');
+  }
+};
+
+window.salvarTaxaCartao = async function(event) {
+  event.preventDefault();
+  
+  try {
+    const id = document.getElementById('taxa-cartao-id').value;
+    const dados = {
+      nome: document.getElementById('taxa-cartao-nome').value,
+      tipo: document.getElementById('taxa-cartao-tipo').value,
+      percentual: parseFloat(document.getElementById('taxa-cartao-percentual').value),
+      categoria_despesa_id: document.getElementById('taxa-cartao-categoria').value || null
+    };
+    
+    const url = id ? `${API_URL}/taxas-cartao/${id}` : `${API_URL}/taxas-cartao`;
+    const method = id ? 'PUT' : 'POST';
+    
+    const response = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dados)
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao salvar taxa');
+    }
+    
+    fecharModal('modal-taxa-cartao');
+    mostrarAlerta(id ? 'Taxa atualizada com sucesso!' : 'Taxa cadastrada com sucesso!', 'success');
+    await carregarTaxasCartao();
+  } catch (error) {
+    console.error('Erro ao salvar taxa:', error);
+    mostrarAlerta('Erro ao salvar taxa: ' + error.message, 'error');
+  }
+};
+
+window.editarTaxaCartao = function(id) {
+  abrirModalTaxaCartao(id);
+};
+
+window.excluirTaxaCartao = async function(id) {
+  if (!confirm('Tem certeza que deseja desativar esta taxa de cartão?')) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/taxas-cartao/${id}`, {
+      method: 'DELETE'
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao excluir taxa');
+    }
+    
+    mostrarAlerta('Taxa desativada com sucesso!', 'success');
+    await carregarTaxasCartao();
+  } catch (error) {
+    console.error('Erro ao excluir taxa:', error);
+    mostrarAlerta('Erro ao excluir taxa', 'error');
+  }
+};
 
 document.addEventListener('DOMContentLoaded', async () => {
   await verificarAutenticacao();

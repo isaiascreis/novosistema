@@ -2056,12 +2056,24 @@
             <div style="background: linear-gradient(135deg, #f8f9ff 0%, #faf5ff 100%); padding: 20px; margin: 20px; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
               <div class="form-group" style="margin: 0;">
                 <label style="font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Status</label>
-                <select id="filtro-receber-status" onchange="carregarContasReceber()" style="padding: 12px; font-size: 15px; border: 2px solid #e2e8f0; border-radius: 8px; width: 100%; background: white;">
-                  <option value="">Todos</option>
-                  <option value="pendente">Em Aberto</option>
-                  <option value="liquidado">Liquidados</option>
-                  <option value="vencido">Vencidos</option>
-                </select>
+                <div style="background: white; border: 2px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+                  <label style="display: flex; align-items: center; margin-bottom: 8px; cursor: pointer; font-size: 14px; color: #374151;">
+                    <input type="checkbox" id="filtro-receber-todos" onchange="toggleTodosStatus('receber')" checked style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer;">
+                    <span>✅ Todos</span>
+                  </label>
+                  <label style="display: flex; align-items: center; margin-bottom: 8px; cursor: pointer; font-size: 14px; color: #374151;">
+                    <input type="checkbox" class="filtro-receber-status-item" value="pendente" onchange="atualizarFiltroStatus('receber')" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer;">
+                    <span>⏳ Em Aberto</span>
+                  </label>
+                  <label style="display: flex; align-items: center; margin-bottom: 8px; cursor: pointer; font-size: 14px; color: #374151;">
+                    <input type="checkbox" class="filtro-receber-status-item" value="liquidado" onchange="atualizarFiltroStatus('receber')" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer;">
+                    <span>✅ Liquidados</span>
+                  </label>
+                  <label style="display: flex; align-items: center; margin: 0; cursor: pointer; font-size: 14px; color: #374151;">
+                    <input type="checkbox" class="filtro-receber-status-item" value="vencido" onchange="atualizarFiltroStatus('receber')" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer;">
+                    <span>🔴 Vencidos</span>
+                  </label>
+                </div>
               </div>
               <div class="form-group" style="margin: 0;">
                 <label style="font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Cliente</label>
@@ -2085,12 +2097,24 @@
             <div style="background: linear-gradient(135deg, #f8f9ff 0%, #faf5ff 100%); padding: 20px; margin: 20px; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
               <div class="form-group" style="margin: 0;">
                 <label style="font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Status</label>
-                <select id="filtro-pagar-status" onchange="carregarContasPagar()" style="padding: 12px; font-size: 15px; border: 2px solid #e2e8f0; border-radius: 8px; width: 100%; background: white;">
-                  <option value="">Todos</option>
-                  <option value="pendente">Em Aberto</option>
-                  <option value="liquidado">Liquidados</option>
-                  <option value="vencido">Vencidos</option>
-                </select>
+                <div style="background: white; border: 2px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+                  <label style="display: flex; align-items: center; margin-bottom: 8px; cursor: pointer; font-size: 14px; color: #374151;">
+                    <input type="checkbox" id="filtro-pagar-todos" onchange="toggleTodosStatus('pagar')" checked style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer;">
+                    <span>✅ Todos</span>
+                  </label>
+                  <label style="display: flex; align-items: center; margin-bottom: 8px; cursor: pointer; font-size: 14px; color: #374151;">
+                    <input type="checkbox" class="filtro-pagar-status-item" value="pendente" onchange="atualizarFiltroStatus('pagar')" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer;">
+                    <span>⏳ Em Aberto</span>
+                  </label>
+                  <label style="display: flex; align-items: center; margin-bottom: 8px; cursor: pointer; font-size: 14px; color: #374151;">
+                    <input type="checkbox" class="filtro-pagar-status-item" value="liquidado" onchange="atualizarFiltroStatus('pagar')" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer;">
+                    <span>✅ Liquidados</span>
+                  </label>
+                  <label style="display: flex; align-items: center; margin: 0; cursor: pointer; font-size: 14px; color: #374151;">
+                    <input type="checkbox" class="filtro-pagar-status-item" value="vencido" onchange="atualizarFiltroStatus('pagar')" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer;">
+                    <span>🔴 Vencidos</span>
+                  </label>
+                </div>
               </div>
               <div class="form-group" style="margin: 0;">
                 <label style="font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Fornecedor</label>

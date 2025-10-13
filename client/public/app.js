@@ -5984,6 +5984,11 @@ window.carregarDRE = async function() {
 
 window.mostrarFormCategoria = async function() {
   try {
+    const modalExistente = document.getElementById('modal-categoria');
+    if (modalExistente) {
+      modalExistente.remove();
+    }
+    
     const categoriasRes = await fetch(`${API_URL}/categorias-plano-contas`);
     const categorias = await categoriasRes.json();
     

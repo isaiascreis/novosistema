@@ -6484,13 +6484,15 @@ window.mostrarFormPagamento = async function(contaId) {
   if (!modal) return;
   
   try {
-    const [contaRes, contasBancRes] = await Promise.all([
+    const [contaRes, contasBancRes, categoriasRes] = await Promise.all([
       fetch(`${API_URL}/financeiro/contas-pagar/${contaId}`),
-      fetch(`${API_URL}/contas-bancarias`)
+      fetch(`${API_URL}/contas-bancarias`),
+      fetch(`${API_URL}/categorias-plano-contas`)
     ]);
     
     const conta = await contaRes.json();
     const contasBanc = await contasBancRes.json();
+    const categorias = await categoriasRes.json();
     
     modal.querySelector('.modal-title').textContent = 'Registrar Pagamento';
     modal.querySelector('.modal-body').innerHTML = `
@@ -6498,6 +6500,7 @@ window.mostrarFormPagamento = async function(contaId) {
         <p><strong>Conta:</strong> ${conta.descricao}</p>
         <p><strong>Valor Total:</strong> R$ ${parseFloat(conta.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</p>
         <p><strong>Saldo em Aberto:</strong> R$ ${parseFloat(conta.saldo_em_aberto || conta.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</p>
+        ${conta.categoria_descricao ? `<p><strong>Categoria Atual:</strong> ${conta.categoria_codigo} - ${conta.categoria_descricao}</p>` : ''}
       </div>
       
       <form id="form-pagamento">
@@ -6535,6 +6538,14 @@ window.mostrarFormPagamento = async function(contaId) {
         </div>
         
         <div class="form-group">
+          <label>Plano de Contas</label>
+          <select id="pag-categoria">
+            <option value="">Selecione...</option>
+            ${categorias.map(cat => `<option value="${cat.id}" ${conta.categoria_id == cat.id ? 'selected' : ''}>${cat.codigo} - ${cat.descricao}</option>`).join('')}
+          </select>
+        </div>
+        
+        <div class="form-group">
           <label>Observações</label>
           <textarea id="pag-obs" rows="2"></textarea>
         </div>
@@ -6560,12 +6571,15 @@ window.salvarPagamento = async function(contaId) {
     return;
   }
   
+  const categoriaId = document.getElementById('pag-categoria').value;
+  
   const dados = {
     data_pagamento: document.getElementById('pag-data').value,
     valor_pago: parseFloat(document.getElementById('pag-valor').value),
     metodo_pagamento: document.getElementById('pag-metodo').value,
     conta_bancaria_id: parseInt(document.getElementById('pag-conta-bancaria').value),
-    observacao: document.getElementById('pag-obs').value || null
+    observacao: document.getElementById('pag-obs').value || null,
+    categoria_id: categoriaId ? parseInt(categoriaId) : null
   };
   
   try {

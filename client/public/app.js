@@ -9679,6 +9679,51 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
     contas.map(c => `<option value="${c.id}" ${lancamento.conta_bancaria_id == c.id ? 'selected' : ''}>${c.nome} - ${c.banco}</option>`).join('');
 }
 
+window.abrirModalNovaEntidade = function() {
+  if (tipoLancamentoAtual === 'receber') {
+    abrirModal('modal-pessoa');
+    document.getElementById('pessoa-id').value = '';
+    document.getElementById('pessoa-nome').value = '';
+    document.getElementById('pessoa-cpf-cnpj').value = '';
+    document.getElementById('pessoa-email').value = '';
+    document.getElementById('pessoa-telefone').value = '';
+    document.getElementById('pessoa-endereco').value = '';
+    document.getElementById('pessoa-data-nascimento').value = '';
+  } else {
+    abrirModal('modal-fornecedor');
+    document.getElementById('fornecedor-id').value = '';
+    document.getElementById('fornecedor-nome').value = '';
+    document.getElementById('fornecedor-contato').value = '';
+    document.getElementById('fornecedor-telefone').value = '';
+    document.getElementById('fornecedor-email').value = '';
+    document.getElementById('fornecedor-cnpj').value = '';
+    document.getElementById('fornecedor-endereco').value = '';
+  }
+};
+
+window.atualizarEntidadeAposCadastro = async function(tipo, novaEntidadeId) {
+  if (!tipoLancamentoAtual || !lancamentoAtual) return;
+  
+  const selectEntidade = document.getElementById('detalhes-entidade');
+  if (!selectEntidade) return;
+  
+  if (tipo === 'pessoa') {
+    const res = await fetch(`${API_URL}/pessoas`);
+    const pessoas = await res.json();
+    selectEntidade.innerHTML = '<option value="">Selecione um cliente...</option>' +
+      pessoas.map(p => `<option value="${p.id}" data-nome="${p.nome}" data-cpf="${p.cpf_cnpj || ''}">${p.nome}${p.cpf_cnpj ? ' - ' + p.cpf_cnpj : ''}</option>`).join('');
+    selectEntidade.value = novaEntidadeId;
+  } else if (tipo === 'fornecedor') {
+    const res = await fetch(`${API_URL}/fornecedores`);
+    const fornecedores = await res.json();
+    selectEntidade.innerHTML = '<option value="">Selecione um fornecedor...</option>' +
+      fornecedores.map(f => `<option value="${f.id}" data-nome="${f.nome}" data-cpf="${f.cpf_cnpj || ''}">${f.nome}${f.cpf_cnpj ? ' - ' + f.cpf_cnpj : ''}</option>`).join('');
+    selectEntidade.value = novaEntidadeId;
+  }
+  
+  configurarBuscaEntidade();
+};
+
 function configurarBuscaEntidade() {
   const inputBusca = document.getElementById('detalhes-entidade-busca');
   const selectEntidade = document.getElementById('detalhes-entidade');

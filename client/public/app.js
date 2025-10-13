@@ -8452,14 +8452,18 @@ window.mostrarComissoesPendentes = async function() {
                         <div style="font-size: 24px; font-weight: 700; color: #38a169;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
                       </div>
                       <div>
-                        <button 
-                          onclick="abrirDetalhesLancamento('pagar', ${comissao.conta_pagar_id}); fecharModal('modal-comissoes-pendentes');" 
-                          style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform 0.2s;"
-                          onmouseover="this.style.transform='scale(1.05)'"
-                          onmouseout="this.style.transform='scale(1)'"
-                        >
-                          IR PARA O LANÇAMENTO →
-                        </button>
+                        ${comissao.conta_pagar_id ? `
+                          <button 
+                            onclick="abrirDetalhesLancamento('pagar', ${comissao.conta_pagar_id}); fecharModal('modal-comissoes-pendentes');" 
+                            style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform 0.2s;"
+                            onmouseover="this.style.transform='scale(1.05)'"
+                            onmouseout="this.style.transform='scale(1)'"
+                          >
+                            IR PARA O LANÇAMENTO →
+                          </button>
+                        ` : `
+                          <span style="font-size: 12px; color: #718096; font-style: italic;">Aguardando criação</span>
+                        `}
                       </div>
                     </div>
                   </div>

@@ -201,4 +201,93 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
+router.get('/:id/perfil', async (req, res) => {
+  try {
+    const pessoaId = req.params.id;
+    
+    const pessoaResult = await db.query(`
+      SELECT p.*, p.created_at as data_cadastro
+      FROM pessoas p
+      WHERE p.id = $1
+    `, [pessoaId]);
+    
+    if (pessoaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Pessoa não encontrada' });
+    }
+    
+    const pessoa = pessoaResult.rows[0];
+    
+    const reservasResult = await db.query(`
+      SELECT DISTINCT 
+        v.id,
+        v.numero_venda,
+        v.status,
+        v.data_inicio_viagem,
+        v.data_fim_viagem,
+        v.total_venda,
+        v.created_at,
+        vp.papel,
+        (SELECT nome FROM pessoas WHERE id = (
+          SELECT pessoa_id FROM venda_pessoas WHERE venda_id = v.id AND papel IN ('pagante', 'pagante_passageiro') LIMIT 1
+        )) as pagante_nome
+      FROM vendas v
+      INNER JOIN venda_pessoas vp ON v.id = vp.venda_id
+      WHERE vp.pessoa_id = $1
+        AND v.status != 'cancelada'
+      ORDER BY v.data_inicio_viagem DESC
+    `, [pessoaId]);
+    
+    const proximasViagensResult = await db.query(`
+      SELECT DISTINCT 
+        v.id,
+        v.numero_venda,
+        v.status,
+        v.data_inicio_viagem,
+        v.data_fim_viagem,
+        v.total_venda,
+        vp.papel
+      FROM vendas v
+      INNER JOIN venda_pessoas vp ON v.id = vp.venda_id
+      WHERE vp.pessoa_id = $1
+        AND v.data_inicio_viagem >= CURRENT_DATE
+        AND v.status NOT IN ('cancelada', 'concluida')
+      ORDER BY v.data_inicio_viagem ASC
+      LIMIT 5
+    `, [pessoaId]);
+    
+    const passageirosResult = await db.query(`
+      SELECT DISTINCT 
+        p.id,
+        p.nome,
+        p.cpf_cnpj,
+        p.data_nascimento,
+        COUNT(DISTINCT vp.venda_id) as total_viagens
+      FROM pessoas p
+      INNER JOIN venda_pessoas vp ON p.id = vp.pessoa_id
+      WHERE vp.venda_id IN (
+        SELECT DISTINCT venda_id 
+        FROM venda_pessoas 
+        WHERE pessoa_id = $1
+      )
+      AND p.id != $1
+      AND vp.papel IN ('passageiro', 'pagante_passageiro')
+      GROUP BY p.id, p.nome, p.cpf_cnpj, p.data_nascimento
+      ORDER BY total_viagens DESC, p.nome
+      LIMIT 10
+    `, [pessoaId]);
+    
+    res.json({
+      pessoa,
+      reservas: reservasResult.rows,
+      proximasViagens: proximasViagensResult.rows,
+      passageirosVinculados: passageirosResult.rows,
+      totalReservas: reservasResult.rows.length,
+      totalProximasViagens: proximasViagensResult.rows.length
+    });
+  } catch (error) {
+    console.error('Erro ao buscar perfil:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

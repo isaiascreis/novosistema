@@ -9790,11 +9790,6 @@ async function salvarDetalhesLancamento() {
   try {
     const vendaId = document.getElementById('detalhes-venda-id').value;
     
-    if (!vendaId) {
-      mostrarAlerta('Selecione a reserva/venda vinculada (campo obrigatório)', 'error');
-      return;
-    }
-    
     const dados = {
       descricao: document.getElementById('detalhes-descricao').value,
       valor: parseFloat(document.getElementById('detalhes-valor').value),
@@ -9804,7 +9799,7 @@ async function salvarDetalhesLancamento() {
       observacao: document.getElementById('detalhes-observacoes').value,
       categoria_id: document.getElementById('detalhes-categoria').value || null,
       conta_bancaria_id: document.getElementById('detalhes-conta-bancaria').value || null,
-      venda_id: parseInt(vendaId)
+      venda_id: vendaId ? parseInt(vendaId) : null
     };
     
     if (tipoLancamentoAtual === 'receber') {

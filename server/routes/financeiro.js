@@ -103,10 +103,6 @@ router.post('/contas-receber', async (req, res) => {
       recorrente
     } = req.body;
     
-    if (!venda_id) {
-      return res.status(400).json({ error: 'Venda/Reserva vinculada é obrigatória' });
-    }
-    
     if (!categoria_id) {
       return res.status(400).json({ error: 'Categoria é obrigatória' });
     }
@@ -643,10 +639,6 @@ router.post('/contas-pagar', async (req, res) => {
       anexos,
       recorrente
     } = req.body;
-    
-    if (!venda_id) {
-      return res.status(400).json({ error: 'Venda/Reserva vinculada é obrigatória' });
-    }
     
     if (!categoria_id) {
       return res.status(400).json({ error: 'Categoria é obrigatória' });

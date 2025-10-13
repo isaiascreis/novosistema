@@ -1,0 +1,277 @@
+const express = require('express');
+const router = express.Router();
+const axios = require('axios');
+const db = require('../db');
+const { requireAuth } = require('../middleware/auth');
+
+router.get('/webhook', (req, res) => {
+  const VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN || 'mondial_turismo_2024';
+  
+  const mode = req.query['hub.mode'];
+  const token = req.query['hub.verify_token'];
+  const challenge = req.query['hub.challenge'];
+
+  if (mode && token === VERIFY_TOKEN) {
+    console.log('Webhook verificado com sucesso!');
+    res.status(200).send(challenge);
+  } else {
+    console.error('Falha na verificação do webhook');
+    res.sendStatus(403);
+  }
+});
+
+router.post('/webhook', async (req, res) => {
+  try {
+    console.log('Webhook recebido:', JSON.stringify(req.body, null, 2));
+
+    const body = req.body;
+    const io = req.app.get('io');
+
+    if (body.object === 'whatsapp_business_account') {
+      const entries = body.entry || [];
+
+      for (const entry of entries) {
+        const changes = entry.changes || [];
+
+        for (const change of changes) {
+          if (change.field === 'messages') {
+            const value = change.value;
+            const messages = value.messages || [];
+
+            for (const message of messages) {
+              await processarMensagemRecebida(message, value, io);
+            }
+          }
+        }
+      }
+    }
+
+    res.sendStatus(200);
+  } catch (error) {
+    console.error('Erro ao processar webhook:', error);
+    res.sendStatus(500);
+  }
+});
+
+async function processarMensagemRecebida(message, value, io) {
+  try {
+    const numeroWhatsapp = message.from;
+    const conteudo = message.text?.body || '';
+    const whatsappMessageId = message.id;
+    const tipo = message.type;
+
+    let conversa = await db.query(
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
+      [numeroWhatsapp]
+    );
+
+    if (conversa.rows.length === 0) {
+      const pessoa = await buscarOuCriarPessoa(numeroWhatsapp, value);
+      
+      const novaConversa = await db.query(
+        `INSERT INTO conversas (numero_whatsapp, pessoa_id, status, ultima_mensagem, ultima_mensagem_em, mensagens_nao_lidas) 
+         VALUES ($1, $2, $3, $4, NOW(), 1) 
+         RETURNING *`,
+        [numeroWhatsapp, pessoa?.id || null, 'aguardando', conteudo.substring(0, 100)]
+      );
+      conversa = novaConversa;
+    } else {
+      await db.query(
+        `UPDATE conversas 
+         SET ultima_mensagem = $1, 
+             ultima_mensagem_em = NOW(), 
+             mensagens_nao_lidas = mensagens_nao_lidas + 1,
+             atualizado_em = NOW()
+         WHERE numero_whatsapp = $2`,
+        [conteudo.substring(0, 100), numeroWhatsapp]
+      );
+    }
+
+    const conversaId = conversa.rows[0].id;
+
+    let midiaUrl = null;
+    let midiaTipo = null;
+
+    if (tipo === 'image' && message.image) {
+      midiaUrl = message.image.id;
+      midiaTipo = 'image';
+    } else if (tipo === 'document' && message.document) {
+      midiaUrl = message.document.id;
+      midiaTipo = 'document';
+    } else if (tipo === 'audio' && message.audio) {
+      midiaUrl = message.audio.id;
+      midiaTipo = 'audio';
+    } else if (tipo === 'video' && message.video) {
+      midiaUrl = message.video.id;
+      midiaTipo = 'video';
+    }
+
+    const mensagemResult = await db.query(
+      `INSERT INTO mensagens (conversa_id, tipo, conteudo, midia_url, midia_tipo, whatsapp_message_id, enviado_em) 
+       VALUES ($1, $2, $3, $4, $5, $6, NOW())
+       RETURNING *`,
+      [conversaId, 'recebida', conteudo, midiaUrl, midiaTipo, whatsappMessageId]
+    );
+
+    console.log(`Mensagem salva: Conversa ${conversaId}, De: ${numeroWhatsapp}`);
+
+    if (io) {
+      io.emit('nova_mensagem', {
+        conversaId,
+        mensagem: mensagemResult.rows[0],
+        conversa: conversa.rows[0]
+      });
+
+      io.emit('conversa_atualizada', {
+        conversaId,
+        conversa: conversa.rows[0]
+      });
+    }
+
+  } catch (error) {
+    console.error('Erro ao processar mensagem:', error);
+  }
+}
+
+async function buscarOuCriarPessoa(numeroWhatsapp, value) {
+  try {
+    const numeroLimpo = numeroWhatsapp.replace(/\D/g, '');
+    
+    let pessoa = await db.query(
+      `SELECT * FROM pessoas WHERE telefone LIKE $1 OR telefone LIKE $2`,
+      [`%${numeroLimpo}%`, `%${numeroWhatsapp}%`]
+    );
+
+    if (pessoa.rows.length > 0) {
+      return pessoa.rows[0];
+    }
+
+    const nomeContato = value.contacts?.[0]?.profile?.name || `Cliente ${numeroWhatsapp}`;
+    
+    const novaPessoa = await db.query(
+      `INSERT INTO pessoas (nome, telefone, tipo_pessoa, criado_em) 
+       VALUES ($1, $2, 'Física', NOW()) 
+       RETURNING *`,
+      [nomeContato, numeroWhatsapp]
+    );
+
+    console.log(`Nova pessoa criada: ${nomeContato} - ${numeroWhatsapp}`);
+    return novaPessoa.rows[0];
+  } catch (error) {
+    console.error('Erro ao buscar/criar pessoa:', error);
+    return null;
+  }
+}
+
+async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId) {
+  try {
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+
+    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+      throw new Error('Credenciais do WhatsApp não configuradas');
+    }
+
+    const url = `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`;
+    
+    const response = await axios.post(
+      url,
+      {
+        messaging_product: 'whatsapp',
+        to: numeroWhatsapp,
+        text: { body: mensagem }
+      },
+      {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+
+    const conversa = await db.query(
+      'SELECT id FROM conversas WHERE numero_whatsapp = $1',
+      [numeroWhatsapp]
+    );
+
+    if (conversa.rows.length > 0) {
+      await db.query(
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_por_usuario_id, enviado_em) 
+         VALUES ($1, $2, $3, $4, $5, NOW())`,
+        [conversa.rows[0].id, 'enviada', mensagem, response.data.messages[0].id, usuarioId]
+      );
+
+      await db.query(
+        `UPDATE conversas 
+         SET ultima_mensagem = $1, ultima_mensagem_em = NOW(), atualizado_em = NOW()
+         WHERE id = $2`,
+        [mensagem.substring(0, 100), conversa.rows[0].id]
+      );
+    }
+
+    return response.data;
+  } catch (error) {
+    console.error('Erro ao enviar mensagem:', error.response?.data || error.message);
+    throw error;
+  }
+}
+
+router.post('/enviar', requireAuth, async (req, res) => {
+  try {
+    const { numeroWhatsapp, mensagem } = req.body;
+    const usuarioId = req.usuario?.id;
+
+    if (!numeroWhatsapp || !mensagem) {
+      return res.status(400).json({ error: 'Número e mensagem são obrigatórios' });
+    }
+
+    const resultado = await enviarMensagem(numeroWhatsapp, mensagem, usuarioId);
+    res.json({ success: true, data: resultado });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/conversas', requireAuth, async (req, res) => {
+  try {
+    const conversas = await db.query(
+      `SELECT 
+        c.*,
+        p.nome as pessoa_nome,
+        p.telefone,
+        (SELECT COUNT(*) FROM mensagens m WHERE m.conversa_id = c.id) as total_mensagens
+       FROM conversas c
+       LEFT JOIN pessoas p ON c.pessoa_id = p.id
+       ORDER BY c.ultima_mensagem_em DESC NULLS LAST, c.criado_em DESC`
+    );
+
+    res.json(conversas.rows);
+  } catch (error) {
+    console.error('Erro ao buscar conversas:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const mensagens = await db.query(
+      `SELECT 
+        m.*,
+        u.nome as usuario_nome
+       FROM mensagens m
+       LEFT JOIN usuarios u ON m.enviado_por_usuario_id = u.id
+       WHERE m.conversa_id = $1
+       ORDER BY m.enviado_em ASC`,
+      [id]
+    );
+
+    res.json(mensagens.rows);
+  } catch (error) {
+    console.error('Erro ao buscar mensagens:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+module.exports = router;

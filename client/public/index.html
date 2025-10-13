@@ -981,6 +981,53 @@
     .main-content {
       margin-top: 48px;
     }
+
+    .btn-360-toggle {
+      margin-left: auto;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s;
+      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-360-toggle:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-360-toggle .icon {
+      font-size: 18px;
+      transition: transform 0.3s;
+    }
+
+    .btn-360-toggle:hover .icon {
+      transform: rotate(180deg);
+    }
+
+    #container-erp {
+      display: block;
+    }
+
+    #container-atendimento {
+      display: none;
+    }
+
+    .mode-atendimento #container-erp {
+      display: none;
+    }
+
+    .mode-atendimento #container-atendimento {
+      display: block;
+    }
   </style>
 </head>
 <body>
@@ -1017,6 +1064,11 @@
       </div>
       <div class="notification-badge" id="notificacoes-badge" style="display: none;"></div>
     </div>
+
+    <button class="btn-360-toggle" onclick="toggleMode360()" id="btn-toggle-360">
+      <span class="icon">📞</span>
+      <span id="toggle-text">Atendimento</span>
+    </button>
   </div>
 
   <div class="app-container">
@@ -1122,6 +1174,7 @@
     </aside>
 
     <main class="main-content">
+      <div id="container-erp">
       <div id="dashboard-page">
         <div class="header">
           <h1>Dashboard</h1>
@@ -3030,9 +3083,37 @@
       </div>
     </div>
   </div>
+  </div>
+
+  <div id="container-atendimento">
+    <div class="header">
+      <h1>💬 Central de Atendimento</h1>
+      <p>Gerencie conversas do WhatsApp em tempo real</p>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 350px 1fr; gap: 20px; height: calc(100vh - 200px);">
+      <div style="background: white; border-radius: 12px; padding: 20px; overflow-y: auto;">
+        <h3 style="margin: 0 0 16px 0;">Conversas</h3>
+        <div id="lista-conversas">
+          <p style="text-align: center; color: #a0aec0; padding: 40px 0;">Nenhuma conversa ativa</p>
+        </div>
+      </div>
+      
+      <div style="background: white; border-radius: 12px; padding: 20px; display: flex; flex-direction: column;">
+        <div id="area-chat" style="flex: 1; overflow-y: auto; border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 16px;">
+          <p style="text-align: center; color: #a0aec0; padding: 40px 0;">Selecione uma conversa para iniciar</p>
+        </div>
+        <div style="display: flex; gap: 12px;">
+          <input type="text" id="input-mensagem" placeholder="Digite sua mensagem..." style="flex: 1; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px;">
+          <button class="btn btn-primary" onclick="enviarMensagem()">Enviar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/app.js?v=1760323041"></script>
+  <script src="/app.js?v=1760323525"></script>
 </body>
 </html>

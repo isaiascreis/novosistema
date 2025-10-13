@@ -3,10 +3,20 @@ const cors = require('cors');
 const path = require('path');
 const session = require('express-session');
 const pgSession = require('connect-pg-simple')(session);
+const http = require('http');
+const { Server } = require('socket.io');
 const pool = require('./db');
 require('dotenv').config();
 
 const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: true,
+    credentials: true
+  }
+});
+
 const PORT = process.env.PORT || 5000;
 
 app.use(cors({
@@ -61,6 +71,7 @@ const clausulasRoutes = require('./routes/clausulas');
 const anexosRoutes = require('./routes/anexos');
 const dreRoutes = require('./routes/dre');
 const configuracoesRoutes = require('./routes/configuracoes');
+const whatsappRoutes = require('./routes/whatsapp');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/pessoas', pessoasRoutes);
@@ -79,6 +90,7 @@ app.use('/api/widgets', widgetsRoutes);
 app.use('/api/clausulas', clausulasRoutes);
 app.use('/api/dre', dreRoutes);
 app.use('/api/configuracoes', configuracoesRoutes);
+app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api', anexosRoutes);
 
 app.get('/api/health', (req, res) => {
@@ -93,8 +105,24 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../client/public/index.html'));
 });
 
-app.listen(PORT, '0.0.0.0', () => {
+io.on('connection', (socket) => {
+  console.log('Cliente conectado ao WebSocket:', socket.id);
+
+  socket.on('entrar_atendimento', (usuarioId) => {
+    socket.join(`usuario_${usuarioId}`);
+    console.log(`Usuário ${usuarioId} entrou no atendimento`);
+  });
+
+  socket.on('disconnect', () => {
+    console.log('Cliente desconectado:', socket.id);
+  });
+});
+
+app.set('io', io);
+
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Servidor rodando em http://0.0.0.0:${PORT}`);
+  console.log(`🔌 WebSocket pronto para conexões`);
 }).on('error', (err) => {
   console.error('❌ Erro ao iniciar servidor:', err);
   process.exit(1);

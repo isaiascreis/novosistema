@@ -1,6 +1,30 @@
 const API_URL = '/api';
 
 let usuarioLogado = null;
+let modoAtual = 'erp';
+
+function toggleMode360() {
+  const body = document.body;
+  const toggleText = document.getElementById('toggle-text');
+  const iconEl = document.querySelector('#btn-toggle-360 .icon');
+  
+  if (modoAtual === 'erp') {
+    body.classList.add('mode-atendimento');
+    toggleText.textContent = 'ERP';
+    iconEl.textContent = '📊';
+    modoAtual = 'atendimento';
+    inicializarAtendimento();
+  } else {
+    body.classList.remove('mode-atendimento');
+    toggleText.textContent = 'Atendimento';
+    iconEl.textContent = '📞';
+    modoAtual = 'erp';
+  }
+}
+
+function inicializarAtendimento() {
+  console.log('Modo Atendimento ativado');
+}
 
 function resetarFormularioSeguro(formId) {
   const form = document.getElementById(formId);

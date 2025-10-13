@@ -18,6 +18,7 @@
   "dependencies": {
     "@types/node": "^22.13.11",
     "argon2": "^0.44.0",
+    "axios": "^1.12.2",
     "connect-pg-simple": "^10.0.0",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
@@ -29,6 +30,7 @@
     "multer": "^2.0.2",
     "pdfkit": "^0.13.0",
     "pg": "^8.11.3",
+    "socket.io": "^4.8.1",
     "uuid": "^9.0.1"
   }
 }

@@ -1934,7 +1934,10 @@
         <div class="content-card">
           <div class="card-header">
             <h2 class="card-title">Contas Cadastradas</h2>
-            <button class="btn btn-primary btn-sm" onclick="mostrarFormContaBancaria()">+ Nova Conta</button>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-secondary btn-sm" onclick="mostrarModalTransferencia()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none;">⇄ Nova Transferência</button>
+              <button class="btn btn-primary btn-sm" onclick="mostrarFormContaBancaria()">+ Nova Conta</button>
+            </div>
           </div>
           <div id="contas-bancarias-list" class="loading">Carregando contas...</div>
         </div>

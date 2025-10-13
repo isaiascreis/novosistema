@@ -6442,6 +6442,107 @@ window.editarContaBancaria = async function(id) {
   }
 };
 
+window.mostrarModalTransferencia = async function() {
+  try {
+    const response = await fetch(`${API_URL}/contas-bancarias`);
+    const contas = await response.json();
+    
+    const modalHtml = `
+      <div id="modal-transferencia" class="modal" style="display: flex;">
+        <div class="modal-content" style="max-width: 600px;">
+          <div class="modal-header">
+            <h2 class="modal-title">⇄ Nova Transferência Bancária</h2>
+            <span class="close" onclick="fecharModal('modal-transferencia')">&times;</span>
+          </div>
+          <form id="transferencia-form" onsubmit="salvarTransferencia(event)">
+            <div class="form-group">
+              <label>Conta de Origem *</label>
+              <select id="transfer-conta-origem" required class="form-control">
+                <option value="">Selecione a conta de origem</option>
+                ${contas.map(c => `<option value="${c.id}">${c.nome} (R$ ${parseFloat(c.saldo_atual).toFixed(2).replace('.', ',')})</option>`).join('')}
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label>Conta de Destino *</label>
+              <select id="transfer-conta-destino" required class="form-control">
+                <option value="">Selecione a conta de destino</option>
+                ${contas.map(c => `<option value="${c.id}">${c.nome} (R$ ${parseFloat(c.saldo_atual).toFixed(2).replace('.', ',')})</option>`).join('')}
+              </select>
+            </div>
+            
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Valor *</label>
+                <input type="number" id="transfer-valor" required step="0.01" min="0.01" placeholder="0,00" class="form-control">
+              </div>
+              
+              <div class="form-group">
+                <label>Data da Transferência *</label>
+                <input type="date" id="transfer-data" required class="form-control" value="${new Date().toISOString().split('T')[0]}">
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label>Descrição (opcional)</label>
+              <input type="text" id="transfer-descricao" placeholder="Ex: Transferência para pagamento de fornecedores" class="form-control">
+            </div>
+            
+            <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+              <button type="button" class="btn btn-secondary" onclick="fecharModal('modal-transferencia')">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Realizar Transferência</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+  } catch (error) {
+    alert('Erro ao carregar contas: ' + error.message);
+  }
+};
+
+window.salvarTransferencia = async function(event) {
+  event.preventDefault();
+  
+  const contaOrigemId = document.getElementById('transfer-conta-origem').value;
+  const contaDestinoId = document.getElementById('transfer-conta-destino').value;
+  const valor = parseFloat(document.getElementById('transfer-valor').value);
+  const dataLiquidacao = document.getElementById('transfer-data').value;
+  const descricao = document.getElementById('transfer-descricao').value || null;
+  
+  if (contaOrigemId === contaDestinoId) {
+    alert('Conta de origem e destino não podem ser iguais!');
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/financeiro/transferencias`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        conta_origem_id: parseInt(contaOrigemId),
+        conta_destino_id: parseInt(contaDestinoId),
+        valor,
+        data_liquidacao: dataLiquidacao,
+        descricao
+      })
+    });
+    
+    if (response.ok) {
+      alert('Transferência realizada com sucesso!');
+      fecharModal('modal-transferencia');
+      carregarContasBancarias();
+    } else {
+      const error = await response.json();
+      alert('Erro ao realizar transferência: ' + (error.error || 'Erro desconhecido'));
+    }
+  } catch (error) {
+    alert('Erro ao realizar transferência: ' + error.message);
+  }
+};
+
 let extratoContaAtual = null;
 
 window.verExtrato = async function(contaId) {

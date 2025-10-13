@@ -168,33 +168,68 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
     const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
 
-    console.log('📋 Verificando credenciais...');
-    console.log('   WHATSAPP_TOKEN:', WHATSAPP_TOKEN ? `${WHATSAPP_TOKEN.substring(0, 20)}...` : 'NÃO DEFINIDO');
-    console.log('   WHATSAPP_PHONE_ID:', WHATSAPP_PHONE_ID || 'NÃO DEFINIDO');
-
     if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
       throw new Error('Credenciais do WhatsApp não configuradas');
     }
 
     const url = `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`;
-    console.log('🌐 URL da API:', url);
     
-    console.log('📤 Enviando mensagem para:', numeroWhatsapp);
+    let response;
+    let tipoMensagem = 'texto';
     
-    const response = await axios.post(
-      url,
-      {
-        messaging_product: 'whatsapp',
-        to: numeroWhatsapp,
-        text: { body: mensagem }
-      },
-      {
-        headers: {
-          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
-          'Content-Type': 'application/json'
+    try {
+      console.log('📤 Tentando enviar texto livre para:', numeroWhatsapp);
+      
+      response = await axios.post(
+        url,
+        {
+          messaging_product: 'whatsapp',
+          to: numeroWhatsapp,
+          type: 'text',
+          text: { body: mensagem }
+        },
+        {
+          headers: {
+            'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+            'Content-Type': 'application/json'
+          }
         }
+      );
+      
+      console.log('✅ Texto livre enviado com sucesso!');
+    } catch (textoError) {
+      if (textoError.response?.status === 400 && 
+          (textoError.response?.data?.error?.code === 131030 || 
+           textoError.response?.data?.error?.message?.includes('not in allowed list') ||
+           textoError.response?.data?.error?.message?.includes('24 hour'))) {
+        
+        console.log('⚠️ Texto livre bloqueado. Usando template hello_world...');
+        
+        response = await axios.post(
+          url,
+          {
+            messaging_product: 'whatsapp',
+            to: numeroWhatsapp,
+            type: 'template',
+            template: {
+              name: 'hello_world',
+              language: { code: 'en_US' }
+            }
+          },
+          {
+            headers: {
+              'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+              'Content-Type': 'application/json'
+            }
+          }
+        );
+        
+        tipoMensagem = 'template';
+        console.log('✅ Template hello_world enviado com sucesso!');
+      } else {
+        throw textoError;
       }
-    );
+    }
 
     console.log('✅ Resposta da API WhatsApp:', response.data);
 
@@ -204,18 +239,20 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
     );
 
     if (conversa.rows.length > 0) {
+      const conteudoMensagem = tipoMensagem === 'template' ? '[Template: Hello World]' : mensagem;
+      
       const mensagemResult = await db.query(
         `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_por_usuario_id, enviado_em) 
          VALUES ($1, $2, $3, $4, $5, NOW())
          RETURNING *`,
-        [conversa.rows[0].id, 'enviada', mensagem, response.data.messages[0].id, usuarioId]
+        [conversa.rows[0].id, 'enviada', conteudoMensagem, response.data.messages[0].id, usuarioId]
       );
 
       await db.query(
         `UPDATE conversas 
          SET ultima_mensagem = $1, ultima_mensagem_em = NOW(), atualizado_em = NOW()
          WHERE id = $2`,
-        [mensagem.substring(0, 100), conversa.rows[0].id]
+        [conteudoMensagem.substring(0, 100), conversa.rows[0].id]
       );
 
       if (io) {

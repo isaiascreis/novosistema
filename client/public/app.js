@@ -10698,8 +10698,8 @@ async function editarMeta(id) {
     document.getElementById('meta-tipo').value = meta.tipo;
     document.getElementById('meta-periodo').value = meta.periodo;
     document.getElementById('meta-valor-alvo').value = meta.valor_alvo;
-    document.getElementById('meta-data-inicio').value = meta.data_inicio;
-    document.getElementById('meta-data-fim').value = meta.data_fim;
+    document.getElementById('meta-data-inicio').value = meta.data_inicio ? meta.data_inicio.split('T')[0] : '';
+    document.getElementById('meta-data-fim').value = meta.data_fim ? meta.data_fim.split('T')[0] : '';
     document.getElementById('meta-ativa').checked = meta.ativa;
     
     document.getElementById('meta-dobra-comissao').checked = meta.dobra_comissao;
@@ -10749,6 +10749,8 @@ async function salvarMeta(event) {
     premiacao_folga_descricao: document.getElementById('meta-premiacao-folga').checked ? document.getElementById('meta-premiacao-folga-descricao').value : null
   };
   
+  console.log('Dados da meta sendo enviados:', metaData);
+  
   try {
     const url = id ? `/api/metas/${id}` : '/api/metas';
     const method = id ? 'PUT' : 'POST';
@@ -10760,14 +10762,27 @@ async function salvarMeta(event) {
       body: JSON.stringify(metaData)
     });
     
-    if (!response.ok) throw new Error('Erro ao salvar meta');
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error('Erro do servidor:', errorData);
+      
+      if (errorData.errors && Array.isArray(errorData.errors)) {
+        const mensagens = errorData.errors.map(e => e.msg).join('\n');
+        throw new Error(mensagens);
+      }
+      
+      throw new Error(errorData.error || 'Erro ao salvar meta');
+    }
+    
+    const resultado = await response.json();
+    console.log('Meta salva com sucesso:', resultado);
     
     fecharModal('modal-meta');
     await carregarMetas();
     alert('Meta salva com sucesso!');
   } catch (error) {
     console.error('Erro ao salvar meta:', error);
-    alert('Erro ao salvar meta');
+    alert('Erro ao salvar meta: ' + error.message);
   }
 }
 

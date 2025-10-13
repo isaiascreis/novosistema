@@ -9626,7 +9626,7 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
     }
     const pessoas = await res.json();
     selectEntidade.innerHTML = '<option value="">Selecione um cliente...</option>' +
-      pessoas.map(p => `<option value="${p.id}" ${lancamento.pessoa_id == p.id ? 'selected' : ''}>${p.nome}</option>`).join('');
+      pessoas.map(p => `<option value="${p.id}" data-nome="${p.nome}" data-cpf="${p.cpf_cnpj || ''}" ${lancamento.pessoa_id == p.id ? 'selected' : ''}>${p.nome}${p.cpf_cnpj ? ' - ' + p.cpf_cnpj : ''}</option>`).join('');
   } else {
     labelEntidade.textContent = 'Fornecedor';
     const res = await fetch(`${API_URL}/fornecedores`);
@@ -9639,8 +9639,10 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
     }
     const fornecedores = await res.json();
     selectEntidade.innerHTML = '<option value="">Selecione um fornecedor...</option>' +
-      fornecedores.map(f => `<option value="${f.id}" ${lancamento.fornecedor_id == f.id ? 'selected' : ''}>${f.nome}</option>`).join('');
+      fornecedores.map(f => `<option value="${f.id}" data-nome="${f.nome}" data-cpf="${f.cpf_cnpj || ''}" ${lancamento.fornecedor_id == f.id ? 'selected' : ''}>${f.nome}${f.cpf_cnpj ? ' - ' + f.cpf_cnpj : ''}</option>`).join('');
   }
+  
+  configurarBuscaEntidade();
   
   const resCat = await fetch(`${API_URL}/categorias-plano-contas`);
   if (!resCat.ok) throw new Error(`Erro ao carregar categorias: ${resCat.status}`);
@@ -9667,6 +9669,50 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
   const selectConta = document.getElementById('detalhes-conta-bancaria');
   selectConta.innerHTML = '<option value="">Selecione uma conta...</option>' +
     contas.map(c => `<option value="${c.id}" ${lancamento.conta_bancaria_id == c.id ? 'selected' : ''}>${c.nome} - ${c.banco}</option>`).join('');
+}
+
+function configurarBuscaEntidade() {
+  const inputBusca = document.getElementById('detalhes-entidade-busca');
+  const selectEntidade = document.getElementById('detalhes-entidade');
+  
+  if (!inputBusca || !selectEntidade) return;
+  
+  const todasOptions = Array.from(selectEntidade.options);
+  
+  inputBusca.removeEventListener('input', filtrarEntidades);
+  inputBusca.addEventListener('input', filtrarEntidades);
+  
+  function filtrarEntidades() {
+    const termoBusca = inputBusca.value.toLowerCase().trim();
+    
+    selectEntidade.innerHTML = '';
+    
+    if (termoBusca === '') {
+      todasOptions.forEach(opt => selectEntidade.appendChild(opt.cloneNode(true)));
+      return;
+    }
+    
+    const optionsFiltradas = todasOptions.filter(opt => {
+      if (opt.value === '') return true;
+      
+      const texto = opt.textContent.toLowerCase();
+      const nome = (opt.dataset.nome || '').toLowerCase();
+      const cpf = (opt.dataset.cpf || '').toLowerCase();
+      
+      return texto.includes(termoBusca) || 
+             nome.includes(termoBusca) || 
+             cpf.includes(termoBusca);
+    });
+    
+    if (optionsFiltradas.length === 0) {
+      const optionVazia = document.createElement('option');
+      optionVazia.value = '';
+      optionVazia.textContent = '❌ Nenhum resultado encontrado';
+      selectEntidade.appendChild(optionVazia);
+    } else {
+      optionsFiltradas.forEach(opt => selectEntidade.appendChild(opt.cloneNode(true)));
+    }
+  }
 }
 
 function calcularValorTotal() {

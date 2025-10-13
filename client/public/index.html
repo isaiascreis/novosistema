@@ -2188,9 +2188,19 @@
               
               <div class="form-group">
                 <label id="detalhes-entidade-label">Cliente/Fornecedor</label>
-                <select id="detalhes-entidade" class="form-control">
-                  <option value="">Selecione...</option>
-                </select>
+                <div style="position: relative;">
+                  <input 
+                    type="text" 
+                    id="detalhes-entidade-busca" 
+                    class="form-control" 
+                    placeholder="🔍 Buscar por nome, CPF/CNPJ ou código..."
+                    autocomplete="off"
+                    style="margin-bottom: 8px;"
+                  >
+                  <select id="detalhes-entidade" class="form-control" size="8" style="max-height: 240px; overflow-y: auto;">
+                    <option value="">Selecione...</option>
+                  </select>
+                </div>
               </div>
 
               <div class="form-group">

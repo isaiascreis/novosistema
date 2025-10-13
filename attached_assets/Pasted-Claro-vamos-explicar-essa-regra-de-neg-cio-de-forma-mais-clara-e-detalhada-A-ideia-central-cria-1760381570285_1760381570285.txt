@@ -1,0 +1,33 @@
+Claro, vamos explicar essa regra de negócio de forma mais clara e detalhada.
+
+A ideia central é criar um mecanismo financeiro que permita flexibilidade nos pagamentos a fornecedores, ao mesmo tempo que mantém a contabilidade da "Mondial" organizada e transparente.
+
+Em outras palavras:
+Vocês podem pagar a um fornecedor um valor maior do que a dívida original (o custo), e essa diferença, em vez de se perder ou ficar sem registro, será automaticamente registrada como um lucro (uma receita) para a Mondial.
+
+Detalhando o Processo Passo a Passo:
+Passo 1: O Ponto de Referência (O Custo do Fornecedor)
+Primeiro, existe um valor base que a Mondial deve ao fornecedor. Vamos chamar isso de "Custo do Fornecedor".
+
+Exemplo: A Mondial contratou um serviço de frete do "Fornecedor X" e o custo combinado foi de R$ 500,00. Este é o valor que o sistema deve registrar como a despesa original.
+
+Passo 2: O Lançamento do Pagamento
+Quando o departamento financeiro vai lançar o pagamento para o "Fornecedor X", a tela do sistema deve, de forma clara, mostrar que o "Custo do Fornecedor" é de R$ 500,00.
+
+Isso serve como um guia, para que o responsável pelo pagamento saiba qual é o valor esperado da dívida.
+
+Passo 3: A Flexibilidade no Pagamento (O Valor a Mais)
+Aqui entra a regra principal. O sistema permite que o financeiro insira um valor de pagamento maior que o custo de R$ 500,00.
+
+Exemplo: Por alguma razão estratégica (um bônus, um acerto, ou simplesmente um acordo comercial), a Mondial decide pagar R$ 550,00 ao "Fornecedor X".
+
+Passo 4: A Consequência Automática (A Geração de Receita)
+O sistema identifica que o valor pago (R$ 550,00) é maior que o custo original (R$ 500,00).
+
+Ele então calcula a diferença: R$ 550,00 - R$ 500,00 = R$ 50,00.
+
+Automaticamente, o sistema deve realizar dois registros contábeis distintos:
+
+Baixa da Despesa: Quita a dívida de R$ 500,00 com o fornecedor.
+
+Lançamento de Receita: Registra os R$ 50,00 de diferença como uma receita para a Mondial. Essa receita pode ser categorizada como "Receitas Diversas", "Receita de Negociação", ou outra classificação que faça sentido para a contabilidade da empresa.

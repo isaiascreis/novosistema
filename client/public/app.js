@@ -326,9 +326,9 @@ async function carregarDashboard() {
     const pessoasData = await pessoasRes.json();
     const fornecedoresData = await fornecedoresRes.json();
 
-    document.getElementById('total-vendas').textContent = vendas.length;
+    document.getElementById('total-vendas').textContent = Array.isArray(vendas) ? vendas.length : 0;
     
-    const valorTotal = vendas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0);
+    const valorTotal = Array.isArray(vendas) ? vendas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0) : 0;
     document.getElementById('valor-total').textContent = `R$ ${valorTotal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
     
     document.getElementById('total-clientes').textContent = pessoasData.length;
@@ -339,7 +339,7 @@ async function carregarDashboard() {
 
     const container = document.getElementById('vendas-recentes-list');
     
-    if (vendas.length === 0) {
+    if (!Array.isArray(vendas) || vendas.length === 0) {
       container.innerHTML = '<p style="color: #a0aec0;">Nenhuma venda registrada ainda.</p>';
       return;
     }
@@ -9471,6 +9471,27 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
   const selectEntidade = document.getElementById('detalhes-entidade');
   const labelEntidade = document.getElementById('detalhes-entidade-label');
   
+  // Carregar vendas para vinculação obrigatória
+  const selectVenda = document.getElementById('detalhes-venda-id');
+  try {
+    const resVendas = await fetch(`${API_URL}/vendas`);
+    if (!resVendas.ok) {
+      console.warn('Erro ao carregar vendas:', resVendas.status);
+      selectVenda.innerHTML = '<option value="">⚠️ Erro ao carregar vendas - Tente novamente</option>';
+    } else {
+      const vendas = await resVendas.json();
+      if (!Array.isArray(vendas) || vendas.length === 0) {
+        selectVenda.innerHTML = '<option value="">⚠️ Nenhuma venda cadastrada - Crie uma venda primeiro</option>';
+      } else {
+        selectVenda.innerHTML = '<option value="">Selecione a reserva...</option>' +
+          vendas.map(v => `<option value="${v.id}" ${lancamento.venda_id == v.id ? 'selected' : ''}>Reserva #${v.numero_venda} - ${v.cliente_nome || 'Sem nome'}</option>`).join('');
+      }
+    }
+  } catch (error) {
+    console.error('Erro ao carregar vendas:', error);
+    selectVenda.innerHTML = '<option value="">⚠️ Erro ao carregar vendas - Tente novamente</option>';
+  }
+  
   if (tipo === 'receber') {
     labelEntidade.textContent = 'Cliente';
     const res = await fetch(`${API_URL}/pessoas`);
@@ -9537,6 +9558,13 @@ document.getElementById('detalhes-multa')?.addEventListener('input', calcularVal
 
 async function salvarDetalhesLancamento() {
   try {
+    const vendaId = document.getElementById('detalhes-venda-id').value;
+    
+    if (!vendaId) {
+      mostrarAlerta('Selecione a reserva/venda vinculada (campo obrigatório)', 'error');
+      return;
+    }
+    
     const dados = {
       descricao: document.getElementById('detalhes-descricao').value,
       valor: parseFloat(document.getElementById('detalhes-valor').value),
@@ -9545,7 +9573,8 @@ async function salvarDetalhesLancamento() {
       data_competencia: document.getElementById('detalhes-data-competencia').value || null,
       observacao: document.getElementById('detalhes-observacoes').value,
       categoria_id: document.getElementById('detalhes-categoria').value || null,
-      conta_bancaria_id: document.getElementById('detalhes-conta-bancaria').value || null
+      conta_bancaria_id: document.getElementById('detalhes-conta-bancaria').value || null,
+      venda_id: parseInt(vendaId)
     };
     
     if (tipoLancamentoAtual === 'receber') {

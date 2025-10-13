@@ -2121,6 +2121,16 @@
                 <input type="text" id="detalhes-descricao" class="form-control" placeholder="Descrição do lançamento">
               </div>
 
+              <div class="form-group">
+                <label>Reserva/Venda Vinculada *</label>
+                <select id="detalhes-venda-id" class="form-control" required>
+                  <option value="">Selecione a reserva...</option>
+                </select>
+                <small style="color: #718096; font-size: 13px; display: block; margin-top: 4px;">
+                  ℹ️ Todo lançamento financeiro deve estar vinculado a uma venda
+                </small>
+              </div>
+
               <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
                 <div class="form-group">
                   <label>Valor Original *</label>

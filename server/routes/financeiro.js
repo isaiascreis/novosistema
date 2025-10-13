@@ -277,6 +277,16 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
       categoria_id
     } = req.body;
     
+    console.log('🔍 DEBUG LIQUIDAÇÃO RECEBIMENTO:', {
+      id,
+      data_recebimento,
+      valor_recebido,
+      metodo_pagamento,
+      conta_bancaria_id,
+      categoria_id,
+      body: req.body
+    });
+    
     if (!data_recebimento) {
       await client.query('ROLLBACK');
       return res.status(400).json({ error: 'Data de recebimento é obrigatória' });
@@ -371,6 +381,7 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
     await client.query('COMMIT');
     res.json(updateResult.rows[0]);
   } catch (error) {
+    console.error('❌ ERRO LIQUIDAÇÃO RECEBIMENTO:', error);
     await client.query('ROLLBACK');
     res.status(500).json({ error: error.message });
   } finally {

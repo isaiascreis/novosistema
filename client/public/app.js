@@ -4723,7 +4723,9 @@ window.atualizarComissaoPadrao = function() {
 window.abrirModalNovaComissao = async function() {
   comissaoEditandoId = null;
   
-  const usuarios = await fetch(`${API_URL}/usuarios`).then(r => r.json());
+  const usuarios = await fetch(`${API_URL}/usuarios`, {
+    credentials: 'include'
+  }).then(r => r.json());
   
   const venda = await fetch(`${API_URL}/vendas/${vendaAtualId}`).then(r => r.json());
   const markupValor = parseFloat(venda.markup_valor || 0);
@@ -4957,7 +4959,9 @@ window.fecharModalComissao = function() {
 
 async function carregarUsuarios() {
   try {
-    const response = await fetch(`${API_URL}/usuarios`);
+    const response = await fetch(`${API_URL}/usuarios`, {
+      credentials: 'include'
+    });
     const usuarios = await response.json();
     
     const container = document.getElementById('usuarios-list');
@@ -5044,7 +5048,9 @@ function atualizarCampoSupervisor() {
 
 async function carregarSupervisoresDisponiveis() {
   try {
-    const response = await fetch(`${API_URL}/usuarios`);
+    const response = await fetch(`${API_URL}/usuarios`, {
+      credentials: 'include'
+    });
     const usuarios = await response.json();
     
     const supervisores = usuarios.filter(u => 
@@ -5158,7 +5164,9 @@ async function salvarUsuario(event) {
 
 async function editarUsuario(id) {
   try {
-    const response = await fetch(`${API_URL}/usuarios/${id}`);
+    const response = await fetch(`${API_URL}/usuarios/${id}`, {
+      credentials: 'include'
+    });
     const usuario = await response.json();
     
     document.getElementById('usuario-id').value = usuario.id;
@@ -5218,7 +5226,8 @@ async function excluirUsuario(id) {
   
   try {
     const response = await fetch(`${API_URL}/usuarios/${id}`, {
-      method: 'DELETE'
+      method: 'DELETE',
+      credentials: 'include'
     });
     
     if (response.ok) {

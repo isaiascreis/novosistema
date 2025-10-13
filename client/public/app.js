@@ -6109,36 +6109,41 @@ window.mostrarFormContaReceber = async function() {
   }
   
   try {
-    const [pessoasRes, vendasRes, categoriasRes, contasBancRes] = await Promise.all([
+    const [pessoasRes, fornecedoresRes, vendasRes, categoriasRes, contasBancRes] = await Promise.all([
       fetch(`${API_URL}/pessoas`),
+      fetch(`${API_URL}/fornecedores`),
       fetch(`${API_URL}/vendas`),
       fetch(`${API_URL}/categorias-plano-contas?tipo=receita`),
       fetch(`${API_URL}/contas-bancarias`)
     ]);
     
     const pessoas = await pessoasRes.json();
+    const fornecedores = await fornecedoresRes.json();
     const vendas = await vendasRes.json();
     const categorias = await categoriasRes.json();
     const contasBanc = await contasBancRes.json();
+    
+    const todasPessoasFornecedores = [
+      ...pessoas.map(p => ({id: `P${p.id}`, nome: p.nome, tipo: 'Cliente'})),
+      ...fornecedores.map(f => ({id: `F${f.id}`, nome: f.nome, tipo: 'Fornecedor'}))
+    ];
     
     modal.querySelector('.modal-title').textContent = 'Nova Conta a Receber';
     modal.querySelector('.modal-body').innerHTML = `
       <form id="form-conta-receber">
         <div class="form-group">
-          <label>Cliente/Pagante *</label>
-          <select id="cr-pessoa-id" required>
-            <option value="">Selecione...</option>
-            ${pessoas.map(p => `<option value="${p.id}">${p.nome}</option>`).join('')}
-          </select>
+          <label>Cliente/Pagante/Fornecedor *</label>
+          <input type="text" id="cr-pessoa-busca" placeholder="Digite para buscar..." autocomplete="off" required>
+          <input type="hidden" id="cr-pessoa-id" required>
+          <div id="cr-pessoa-resultados" style="position: absolute; background: white; border: 1px solid #ddd; max-height: 200px; overflow-y: auto; width: calc(100% - 40px); z-index: 1000; display: none;"></div>
         </div>
         
         <div class="grid grid-2">
           <div class="form-group">
             <label>Reserva (opcional)</label>
-            <select id="cr-venda-id">
-              <option value="">Nenhuma</option>
-              ${vendas.map(v => `<option value="${v.id}">${v.codigo || 'Venda #' + v.id}</option>`).join('')}
-            </select>
+            <input type="text" id="cr-venda-busca" placeholder="Digite código da reserva..." autocomplete="off">
+            <input type="hidden" id="cr-venda-id">
+            <div id="cr-venda-resultados" style="position: absolute; background: white; border: 1px solid #ddd; max-height: 200px; overflow-y: auto; width: calc(100% - 40px); z-index: 1000; display: none;"></div>
           </div>
           <div class="form-group">
             <label>Centro de Custo</label>
@@ -6182,6 +6187,85 @@ window.mostrarFormContaReceber = async function() {
       <button type="button" class="btn btn-secondary" onclick="fecharModalGenerica()">Cancelar</button>
       <button type="button" class="btn btn-primary" onclick="salvarContaReceber()">Salvar</button>
     `;
+    
+    const pessoaBusca = document.getElementById('cr-pessoa-busca');
+    const pessoaResultados = document.getElementById('cr-pessoa-resultados');
+    const pessoaIdHidden = document.getElementById('cr-pessoa-id');
+    
+    pessoaBusca.addEventListener('input', (e) => {
+      const termo = e.target.value.toLowerCase();
+      if (termo.length < 2) {
+        pessoaResultados.style.display = 'none';
+        return;
+      }
+      
+      const resultados = todasPessoasFornecedores.filter(pf => 
+        pf.nome.toLowerCase().includes(termo)
+      );
+      
+      if (resultados.length > 0) {
+        pessoaResultados.innerHTML = resultados.map(pf => `
+          <div style="padding: 8px; cursor: pointer; border-bottom: 1px solid #eee;" 
+               onmouseover="this.style.background='#f5f5f5'" 
+               onmouseout="this.style.background='white'"
+               onclick="document.getElementById('cr-pessoa-busca').value='${pf.nome.replace(/'/g, "\\'")}'; 
+                        document.getElementById('cr-pessoa-id').value='${pf.id}'; 
+                        document.getElementById('cr-pessoa-resultados').style.display='none';">
+            <strong>${pf.nome}</strong> <span style="color: #666; font-size: 12px;">(${pf.tipo})</span>
+          </div>
+        `).join('');
+        pessoaResultados.style.display = 'block';
+      } else {
+        pessoaResultados.innerHTML = '<div style="padding: 8px; color: #999;">Nenhum resultado encontrado</div>';
+        pessoaResultados.style.display = 'block';
+      }
+    });
+    
+    pessoaBusca.addEventListener('blur', () => {
+      setTimeout(() => { pessoaResultados.style.display = 'none'; }, 200);
+    });
+    
+    const vendaBusca = document.getElementById('cr-venda-busca');
+    const vendaResultados = document.getElementById('cr-venda-resultados');
+    const vendaIdHidden = document.getElementById('cr-venda-id');
+    
+    vendaBusca.addEventListener('input', (e) => {
+      const termo = e.target.value.toLowerCase().replace(/[#\s]/g, '');
+      if (termo.length < 1) {
+        vendaResultados.style.display = 'none';
+        return;
+      }
+      
+      const resultados = vendas.filter(v => {
+        const numeroVenda = (v.numero_venda || '').replace(/[^0-9]/g, '');
+        return numeroVenda.includes(termo);
+      });
+      
+      if (resultados.length > 0) {
+        vendaResultados.innerHTML = resultados.map(v => {
+          const numero = (v.numero_venda || '').replace(/[^0-9]/g, '');
+          const clienteNome = v.cliente_nome || v.pagante_nome || 'Cliente não informado';
+          return `
+            <div style="padding: 8px; cursor: pointer; border-bottom: 1px solid #eee;" 
+                 onmouseover="this.style.background='#f5f5f5'" 
+                 onmouseout="this.style.background='white'"
+                 onclick="document.getElementById('cr-venda-busca').value='#${numero} - ${clienteNome.replace(/'/g, "\\'")}'; 
+                          document.getElementById('cr-venda-id').value='${v.id}'; 
+                          document.getElementById('cr-venda-resultados').style.display='none';">
+              <strong>#${numero}</strong> - ${clienteNome}
+            </div>
+          `;
+        }).join('');
+        vendaResultados.style.display = 'block';
+      } else {
+        vendaResultados.innerHTML = '<div style="padding: 8px; color: #999;">Nenhuma reserva encontrada</div>';
+        vendaResultados.style.display = 'block';
+      }
+    });
+    
+    vendaBusca.addEventListener('blur', () => {
+      setTimeout(() => { vendaResultados.style.display = 'none'; }, 200);
+    });
     
     modal.style.display = 'flex';
   } catch (error) {

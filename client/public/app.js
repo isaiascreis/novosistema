@@ -2380,9 +2380,6 @@ window.verPerfilPessoa = async function(pessoaId) {
       return idade;
     };
     
-    const idade = calcularIdade(pessoa.data_nascimento);
-    const dataCadastro = pessoa.data_cadastro ? new Date(pessoa.data_cadastro).toLocaleDateString('pt-BR') : '-';
-    
     const getStatusBadge = (status) => {
       const badges = {
         'orcamento': '<span style="background: #edf2f7; color: #4a5568; padding: 2px 8px; border-radius: 12px; font-size: 11px;">Orçamento</span>',
@@ -2396,143 +2393,115 @@ window.verPerfilPessoa = async function(pessoaId) {
       return badges[status] || status;
     };
     
-    const modalHtml = `
-      <div id="modal-perfil-pessoa" class="modal" style="display: flex;">
-        <div class="modal-content" style="max-width: 1000px; width: 90%;">
-          <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 24px; border-radius: 8px 8px 0 0;">
-            <h2 class="modal-title" style="margin: 0; color: white;">👤 Perfil do Cliente</h2>
-            <span class="close" onclick="fecharModal('modal-perfil-pessoa')" style="color: white;">&times;</span>
-          </div>
-          
-          <div class="modal-body" style="max-height: 70vh; overflow-y: auto; padding: 24px;">
-            
-            <div style="background: #f7fafc; padding: 20px; border-radius: 8px; margin-bottom: 24px;">
-              <h3 style="margin: 0 0 16px 0; color: #2d3748; font-size: 18px; display: flex; align-items: center; gap: 8px;">
-                <span>📋</span> Dados Cadastrais
-              </h3>
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-                <div>
-                  <div style="font-size: 11px; color: #a0aec0; text-transform: uppercase; margin-bottom: 4px;">Nome</div>
-                  <div style="font-weight: 600; color: #2d3748;">${pessoa.nome}</div>
-                </div>
-                <div>
-                  <div style="font-size: 11px; color: #a0aec0; text-transform: uppercase; margin-bottom: 4px;">CPF/CNPJ</div>
-                  <div style="font-weight: 500; color: #2d3748;">${pessoa.cpf_cnpj || '-'}</div>
-                </div>
-                <div>
-                  <div style="font-size: 11px; color: #a0aec0; text-transform: uppercase; margin-bottom: 4px;">Email</div>
-                  <div style="font-weight: 500; color: #2d3748;">${pessoa.email || '-'}</div>
-                </div>
-                <div>
-                  <div style="font-size: 11px; color: #a0aec0; text-transform: uppercase; margin-bottom: 4px;">Telefone</div>
-                  <div style="font-weight: 500; color: #2d3748;">${pessoa.telefone || '-'}</div>
-                </div>
-                ${idade ? `
-                <div>
-                  <div style="font-size: 11px; color: #a0aec0; text-transform: uppercase; margin-bottom: 4px;">Idade</div>
-                  <div style="font-weight: 500; color: #2d3748;">${idade} anos</div>
-                </div>` : ''}
-                <div>
-                  <div style="font-size: 11px; color: #a0aec0; text-transform: uppercase; margin-bottom: 4px;">Cliente desde</div>
-                  <div style="font-weight: 500; color: #2d3748;">${dataCadastro}</div>
-                </div>
-              </div>
-            </div>
-            
-            <div style="background: #f7fafc; padding: 20px; border-radius: 8px; margin-bottom: 24px;">
-              <h3 style="margin: 0 0 16px 0; color: #2d3748; font-size: 18px; display: flex; align-items: center; gap: 8px;">
-                <span>🎫</span> Próximas Viagens (${data.totalProximasViagens})
-              </h3>
-              ${data.proximasViagens.length === 0 ? 
-                '<p style="color: #a0aec0; text-align: center; padding: 20px;">Nenhuma viagem futura agendada</p>' :
-                data.proximasViagens.map(v => `
-                  <div style="background: white; padding: 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;" onclick="verDetalhes(${v.id}); fecharModal('modal-perfil-pessoa'); showPage('vendas');">
-                    <div style="display: flex; justify-content: space-between; align-items: start;">
-                      <div style="flex: 1;">
-                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-                          <span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;">#${v.numero_venda.replace('VND-', '')}</span>
-                          ${getStatusBadge(v.status)}
-                        </div>
-                        <div style="font-size: 13px; color: #718096;">
-                          📅 ${new Date(v.data_inicio_viagem).toLocaleDateString('pt-BR')} até ${new Date(v.data_fim_viagem).toLocaleDateString('pt-BR')}
-                        </div>
-                      </div>
-                      <div style="text-align: right;">
-                        <div style="font-size: 16px; font-weight: 600; color: #38a169;">R$ ${parseFloat(v.total_venda).toFixed(2).replace('.', ',')}</div>
-                      </div>
-                    </div>
-                  </div>
-                `).join('')
-              }
-            </div>
-            
-            <div style="background: #f7fafc; padding: 20px; border-radius: 8px; margin-bottom: 24px;">
-              <h3 style="margin: 0 0 16px 0; color: #2d3748; font-size: 18px; display: flex; align-items: center; gap: 8px;">
-                <span>✈️</span> Histórico de Reservas (${data.totalReservas})
-              </h3>
-              ${data.reservas.length === 0 ? 
-                '<p style="color: #a0aec0; text-align: center; padding: 20px;">Nenhuma reserva encontrada</p>' :
-                `<div style="max-height: 300px; overflow-y: auto;">
-                  ${data.reservas.slice(0, 10).map(v => {
-                    const papeis = v.papeis || [];
-                    const isPagante = papeis.includes('pagante') || papeis.includes('pagante_passageiro');
-                    const isPassageiro = papeis.includes('passageiro') || papeis.includes('pagante_passageiro');
-                    return `
-                    <div style="background: white; padding: 14px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;" onclick="verDetalhes(${v.id}); fecharModal('modal-perfil-pessoa'); showPage('vendas');">
-                      <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <div style="flex: 1;">
-                          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                            <span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;">#${v.numero_venda.replace('VND-', '')}</span>
-                            ${getStatusBadge(v.status)}
-                            ${isPagante ? '<span style="background: #fef3c7; color: #d97706; padding: 2px 8px; border-radius: 12px; font-size: 10px;">PAGANTE</span>' : ''}
-                            ${isPassageiro ? '<span style="background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 12px; font-size: 10px;">PASSAGEIRO</span>' : ''}
-                          </div>
-                          <div style="font-size: 12px; color: #718096;">
-                            ${v.data_inicio_viagem ? new Date(v.data_inicio_viagem).toLocaleDateString('pt-BR') : '-'}
-                          </div>
-                        </div>
-                        <div style="font-size: 14px; font-weight: 600; color: #4a5568;">R$ ${parseFloat(v.total_venda).toFixed(2).replace('.', ',')}</div>
-                      </div>
-                    </div>
-                  `;}).join('')}
-                </div>`
-              }
-            </div>
-            
-            <div style="background: #f7fafc; padding: 20px; border-radius: 8px;">
-              <h3 style="margin: 0 0 16px 0; color: #2d3748; font-size: 18px; display: flex; align-items: center; gap: 8px;">
-                <span>👥</span> Passageiros Frequentes
-              </h3>
-              ${data.passageirosVinculados.length === 0 ? 
-                '<p style="color: #a0aec0; text-align: center; padding: 20px;">Nenhum passageiro vinculado</p>' :
-                `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px;">
-                  ${data.passageirosVinculados.map(p => `
-                    <div style="background: white; padding: 14px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                      <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">${p.nome}</div>
-                      <div style="font-size: 12px; color: #718096; margin-bottom: 6px;">${p.cpf_cnpj || 'CPF não informado'}</div>
-                      <div style="background: #e0e7ff; color: #4338ca; padding: 3px 8px; border-radius: 12px; font-size: 11px; display: inline-block; font-weight: 500;">
-                        ${p.total_viagens} viagem${p.total_viagens > 1 ? 'ns' : ''} juntos
-                      </div>
-                    </div>
-                  `).join('')}
-                </div>`
-              }
-            </div>
-            
-          </div>
-          
-          <div class="modal-footer">
-            <button class="btn btn-secondary" onclick="fecharModal('modal-perfil-pessoa')">Fechar</button>
-          </div>
-        </div>
+    const idade = calcularIdade(pessoa.data_nascimento);
+    const dataCadastro = pessoa.data_cadastro ? new Date(pessoa.data_cadastro).toLocaleDateString('pt-BR') : '-';
+    
+    document.getElementById('perfil-cliente-titulo').textContent = `👤 ${pessoa.nome}`;
+    document.getElementById('perfil-cliente-subtitulo').textContent = `Cliente desde ${dataCadastro}`;
+    
+    const dadosCadastrais = document.getElementById('perfil-dados-cadastrais');
+    dadosCadastrais.innerHTML = `
+      <div>
+        <div style="font-size: 12px; color: #a0aec0; text-transform: uppercase; margin-bottom: 6px;">Nome</div>
+        <div style="font-weight: 600; color: #2d3748; font-size: 16px;">${pessoa.nome}</div>
+      </div>
+      <div>
+        <div style="font-size: 12px; color: #a0aec0; text-transform: uppercase; margin-bottom: 6px;">CPF/CNPJ</div>
+        <div style="font-weight: 500; color: #2d3748; font-size: 16px;">${pessoa.cpf_cnpj || '-'}</div>
+      </div>
+      <div>
+        <div style="font-size: 12px; color: #a0aec0; text-transform: uppercase; margin-bottom: 6px;">Email</div>
+        <div style="font-weight: 500; color: #2d3748; font-size: 16px;">${pessoa.email || '-'}</div>
+      </div>
+      <div>
+        <div style="font-size: 12px; color: #a0aec0; text-transform: uppercase; margin-bottom: 6px;">Telefone</div>
+        <div style="font-weight: 500; color: #2d3748; font-size: 16px;">${pessoa.telefone || '-'}</div>
+      </div>
+      ${idade ? `
+      <div>
+        <div style="font-size: 12px; color: #a0aec0; text-transform: uppercase; margin-bottom: 6px;">Idade</div>
+        <div style="font-weight: 500; color: #2d3748; font-size: 16px;">${idade} anos</div>
+      </div>` : ''}
+      <div>
+        <div style="font-size: 12px; color: #a0aec0; text-transform: uppercase; margin-bottom: 6px;">Cliente desde</div>
+        <div style="font-weight: 500; color: #2d3748; font-size: 16px;">${dataCadastro}</div>
       </div>
     `;
     
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    document.getElementById('perfil-proximas-count').textContent = data.totalProximasViagens;
+    const proximasViagens = document.getElementById('perfil-proximas-viagens');
+    proximasViagens.innerHTML = data.proximasViagens.length === 0 ? 
+      '<p style="color: #a0aec0; text-align: center; padding: 20px;">Nenhuma viagem futura agendada</p>' :
+      data.proximasViagens.map(v => `
+        <div style="background: #f7fafc; padding: 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;" onclick="verDetalhes(${v.id}); showPage('vendas');">
+          <div style="display: flex; justify-content: space-between; align-items: start;">
+            <div style="flex: 1;">
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                <span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;">#${v.numero_venda.replace('VND-', '')}</span>
+                ${getStatusBadge(v.status)}
+              </div>
+              <div style="font-size: 14px; color: #718096;">
+                📅 ${new Date(v.data_inicio_viagem).toLocaleDateString('pt-BR')} até ${new Date(v.data_fim_viagem).toLocaleDateString('pt-BR')}
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 18px; font-weight: 600; color: #38a169;">R$ ${parseFloat(v.total_venda).toFixed(2).replace('.', ',')}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    
+    document.getElementById('perfil-historico-count').textContent = data.totalReservas;
+    const historicoReservas = document.getElementById('perfil-historico-reservas');
+    historicoReservas.innerHTML = data.reservas.length === 0 ? 
+      '<p style="color: #a0aec0; text-align: center; padding: 20px;">Nenhuma reserva encontrada</p>' :
+      data.reservas.slice(0, 10).map(v => {
+        const papeis = v.papeis || [];
+        const isPagante = papeis.includes('pagante') || papeis.includes('pagante_passageiro');
+        const isPassageiro = papeis.includes('passageiro') || papeis.includes('pagante_passageiro');
+        return `
+        <div style="background: #f7fafc; padding: 14px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;" onclick="verDetalhes(${v.id}); showPage('vendas');">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="flex: 1;">
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                <span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;">#${v.numero_venda.replace('VND-', '')}</span>
+                ${getStatusBadge(v.status)}
+                ${isPagante ? '<span style="background: #fef3c7; color: #d97706; padding: 2px 8px; border-radius: 12px; font-size: 10px;">PAGANTE</span>' : ''}
+                ${isPassageiro ? '<span style="background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 12px; font-size: 10px;">PASSAGEIRO</span>' : ''}
+              </div>
+              <div style="font-size: 13px; color: #718096;">
+                ${v.data_inicio_viagem ? new Date(v.data_inicio_viagem).toLocaleDateString('pt-BR') : '-'}
+              </div>
+            </div>
+            <div style="font-size: 16px; font-weight: 600; color: #4a5568;">R$ ${parseFloat(v.total_venda).toFixed(2).replace('.', ',')}</div>
+          </div>
+        </div>
+      `;}).join('');
+    
+    const passageirosVinculados = document.getElementById('perfil-passageiros-vinculados');
+    passageirosVinculados.innerHTML = data.passageirosVinculados.length === 0 ? 
+      '<p style="color: #a0aec0; text-align: center; padding: 20px;">Nenhum passageiro vinculado</p>' :
+      `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
+        ${data.passageirosVinculados.map(p => `
+          <div style="background: #f7fafc; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <div style="font-weight: 600; color: #2d3748; margin-bottom: 6px; font-size: 15px;">${p.nome}</div>
+            <div style="font-size: 13px; color: #718096; margin-bottom: 8px;">${p.cpf_cnpj || 'CPF não informado'}</div>
+            <div style="background: #e0e7ff; color: #4338ca; padding: 4px 10px; border-radius: 12px; font-size: 12px; display: inline-block; font-weight: 500;">
+              ${p.total_viagens} viagem${p.total_viagens > 1 ? 'ns' : ''} juntos
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+    
+    showPage('perfil-cliente');
     
   } catch (error) {
     alert('Erro ao carregar perfil: ' + error.message);
   }
+}
+
+function voltarParaListaPessoas() {
+  showPage('pessoas');
 }
 
 function atualizarCamposPagamento() {

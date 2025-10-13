@@ -2916,6 +2916,48 @@
     </div>
   </div>
 
+  <div id="perfil-cliente" class="page" style="display: none;">
+    <div style="max-width: 1400px; margin: 0 auto;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+          <h1 id="perfil-cliente-titulo" style="margin: 0 0 8px 0; font-size: 28px; font-weight: 600;">👤 Perfil do Cliente</h1>
+          <p id="perfil-cliente-subtitulo" style="margin: 0; color: #718096;"></p>
+        </div>
+        <button class="btn btn-secondary" onclick="voltarParaListaPessoas()">
+          <span>←</span> Voltar
+        </button>
+      </div>
+
+      <div style="background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <h3 style="margin: 0 0 20px 0; color: #2d3748; font-size: 18px; display: flex; align-items: center; gap: 8px;">
+          <span>📋</span> Dados Cadastrais
+        </h3>
+        <div id="perfil-dados-cadastrais" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;"></div>
+      </div>
+
+      <div style="background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <h3 style="margin: 0 0 20px 0; color: #2d3748; font-size: 18px; display: flex; align-items: center; gap: 8px;">
+          <span>🎫</span> Próximas Viagens <span id="perfil-proximas-count" style="background: #e0e7ff; color: #4338ca; padding: 2px 10px; border-radius: 12px; font-size: 14px; font-weight: 500;"></span>
+        </h3>
+        <div id="perfil-proximas-viagens"></div>
+      </div>
+
+      <div style="background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <h3 style="margin: 0 0 20px 0; color: #2d3748; font-size: 18px; display: flex; align-items: center; gap: 8px;">
+          <span>✈️</span> Histórico de Reservas <span id="perfil-historico-count" style="background: #e0e7ff; color: #4338ca; padding: 2px 10px; border-radius: 12px; font-size: 14px; font-weight: 500;"></span>
+        </h3>
+        <div id="perfil-historico-reservas" style="max-height: 500px; overflow-y: auto;"></div>
+      </div>
+
+      <div style="background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <h3 style="margin: 0 0 20px 0; color: #2d3748; font-size: 18px; display: flex; align-items: center; gap: 8px;">
+          <span>👥</span> Passageiros Frequentes
+        </h3>
+        <div id="perfil-passageiros-vinculados"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="/app.js?v=22"></script>

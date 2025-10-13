@@ -5139,6 +5139,7 @@ async function salvarUsuario(event) {
     const response = await fetch(url, {
       method,
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(data)
     });
     

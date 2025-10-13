@@ -58,7 +58,7 @@ router.get('/', requireAuth, async (req, res) => {
          AND cp.status != 'liquidado'
          ${filtro}
        ) as combined`,
-      [...params, ...params]
+      params
     );
 
     const totalNotificacoes = 

@@ -9849,13 +9849,19 @@ window.mostrarListaEntidades = function() {
   const inputBusca = document.getElementById('detalhes-entidade-busca');
   const selectEntidade = document.getElementById('detalhes-entidade');
   
-  if (!container || !selectEntidade) return;
+  if (!container || !selectEntidade || !inputBusca) return;
   
   const options = Array.from(selectEntidade.options).filter(opt => opt.value);
   
+  if (options.length === 0) {
+    container.innerHTML = '<div style="padding: 12px 16px; color: #a0aec0; text-align: center;">Nenhuma opção disponível</div>';
+    container.style.display = 'block';
+    return;
+  }
+  
   const html = options.map(opt => `
     <div 
-      onclick="selecionarEntidade('${opt.value}', '${opt.textContent.replace(/'/g, "\\'")}')"
+      onclick="selecionarEntidade('${opt.value}', \`${opt.textContent.replace(/`/g, '\\`')}\`)"
       style="padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #f0f0f0; transition: background 0.2s;"
       onmouseover="this.style.background='#f7fafc'"
       onmouseout="this.style.background='white'"
@@ -9873,9 +9879,14 @@ window.selecionarEntidade = function(value, text) {
   const selectEntidade = document.getElementById('detalhes-entidade');
   const container = document.getElementById('lista-entidades-container');
   
+  if (!selectEntidade || !inputBusca || !container) return;
+  
   selectEntidade.value = value;
   inputBusca.value = text;
   container.style.display = 'none';
+  
+  const changeEvent = new Event('change', { bubbles: true });
+  selectEntidade.dispatchEvent(changeEvent);
 };
 
 document.addEventListener('click', function(e) {
@@ -9890,10 +9901,11 @@ document.addEventListener('click', function(e) {
 function configurarBuscaEntidade() {
   const inputBusca = document.getElementById('detalhes-entidade-busca');
   const selectEntidade = document.getElementById('detalhes-entidade');
+  const container = document.getElementById('lista-entidades-container');
   
-  if (!inputBusca || !selectEntidade) return;
+  if (!inputBusca || !selectEntidade || !container) return;
   
-  const todasOptions = Array.from(selectEntidade.options);
+  const todasOptions = Array.from(selectEntidade.options).filter(opt => opt.value);
   
   inputBusca.removeEventListener('input', filtrarEntidades);
   inputBusca.addEventListener('input', filtrarEntidades);
@@ -9901,16 +9913,24 @@ function configurarBuscaEntidade() {
   function filtrarEntidades() {
     const termoBusca = inputBusca.value.toLowerCase().trim();
     
-    selectEntidade.innerHTML = '';
-    
     if (termoBusca === '') {
-      todasOptions.forEach(opt => selectEntidade.appendChild(opt.cloneNode(true)));
+      const html = todasOptions.map(opt => `
+        <div 
+          onclick="selecionarEntidade('${opt.value}', \`${opt.textContent.replace(/`/g, '\\`')}\`)"
+          style="padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #f0f0f0; transition: background 0.2s;"
+          onmouseover="this.style.background='#f7fafc'"
+          onmouseout="this.style.background='white'"
+        >
+          ${opt.textContent}
+        </div>
+      `).join('');
+      
+      container.innerHTML = html;
+      container.style.display = 'block';
       return;
     }
     
     const optionsFiltradas = todasOptions.filter(opt => {
-      if (opt.value === '') return true;
-      
       const texto = opt.textContent.toLowerCase();
       const nome = (opt.dataset.nome || '').toLowerCase();
       const cpf = (opt.dataset.cpf || '').toLowerCase();
@@ -9921,13 +9941,24 @@ function configurarBuscaEntidade() {
     });
     
     if (optionsFiltradas.length === 0) {
-      const optionVazia = document.createElement('option');
-      optionVazia.value = '';
-      optionVazia.textContent = '❌ Nenhum resultado encontrado';
-      selectEntidade.appendChild(optionVazia);
-    } else {
-      optionsFiltradas.forEach(opt => selectEntidade.appendChild(opt.cloneNode(true)));
+      container.innerHTML = '<div style="padding: 12px 16px; color: #a0aec0; text-align: center;">❌ Nenhum resultado encontrado</div>';
+      container.style.display = 'block';
+      return;
     }
+    
+    const html = optionsFiltradas.map(opt => `
+      <div 
+        onclick="selecionarEntidade('${opt.value}', \`${opt.textContent.replace(/`/g, '\\`')}\`)"
+        style="padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #f0f0f0; transition: background 0.2s;"
+        onmouseover="this.style.background='#f7fafc'"
+        onmouseout="this.style.background='white'"
+      >
+        ${opt.textContent}
+      </div>
+    `).join('');
+    
+    container.innerHTML = html;
+    container.style.display = 'block';
   }
 }
 

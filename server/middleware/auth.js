@@ -2,6 +2,11 @@ const pool = require('../db');
 const { verificarAccessToken } = require('../utils/jwt');
 
 async function requireAuth(req, res, next) {
+  console.log('🔐 requireAuth - Path:', req.path);
+  console.log('   Session ID:', req.session?.id || 'NENHUMA');
+  console.log('   Session User ID:', req.session?.usuarioId || 'NENHUM');
+  console.log('   Cookie header:', req.headers.cookie ? 'PRESENTE' : 'AUSENTE');
+  
   const authHeader = req.headers.authorization;
 
   if (authHeader && authHeader.startsWith('Bearer ')) {

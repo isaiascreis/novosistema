@@ -5477,6 +5477,10 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
           novaOption.className = 'passageiro-option';
           itemPassageirosSelect.appendChild(novaOption);
         }
+        
+        if (typeof window.atualizarEntidadeAposCadastro === 'function') {
+          await window.atualizarEntidadeAposCadastro('cliente', novaPessoa.id);
+        }
       }
     } else {
       const errorData = await response.json();
@@ -5537,6 +5541,7 @@ document.getElementById('fornecedor-form').addEventListener('submit', async (e) 
     });
 
     if (response.ok) {
+      const novoFornecedor = await response.json();
       const eraEdicao = fornecedorEditandoId !== null;
       alert(eraEdicao ? 'Fornecedor atualizado com sucesso!' : 'Fornecedor cadastrado com sucesso!');
       resetarFormularioSeguro('fornecedor-form');
@@ -5546,6 +5551,10 @@ document.getElementById('fornecedor-form').addEventListener('submit', async (e) 
       fecharModal('modal-fornecedor');
       carregarFornecedores();
       carregarDadosFormulario();
+      
+      if (!eraEdicao && typeof window.atualizarEntidadeAposCadastro === 'function') {
+        await window.atualizarEntidadeAposCadastro('fornecedor', novoFornecedor.id);
+      }
     } else {
       const errorData = await response.json();
       alert('Erro ao salvar fornecedor: ' + (errorData.error || 'Erro desconhecido'));
@@ -9707,7 +9716,7 @@ window.atualizarEntidadeAposCadastro = async function(tipo, novaEntidadeId) {
   const selectEntidade = document.getElementById('detalhes-entidade');
   if (!selectEntidade) return;
   
-  if (tipo === 'pessoa') {
+  if (tipo === 'cliente' || tipo === 'pessoa') {
     const res = await fetch(`${API_URL}/pessoas`);
     const pessoas = await res.json();
     selectEntidade.innerHTML = '<option value="">Selecione um cliente...</option>' +

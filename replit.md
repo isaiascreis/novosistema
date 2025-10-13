@@ -31,6 +31,7 @@ Preferred communication style: Simple, everyday language.
 - **Commission Tracking:** Improved pending commissions widget filtering for accurate display.
 - **Real-time Notifications:** Automatic refresh of dashboard widgets after financial operations.
 - **CRM 360° Module (WhatsApp Integration):** Complete customer service module with WhatsApp Business API integration, including database schema for conversations, messages, agents, and templates, a 360° toggle interface, WhatsApp webhook, Socket.IO for real-time events, security middleware, automatic client linking, multi-agent support, and persistent message storage.
+- **Goals and Rewards System (Metas e Premiações):** Comprehensive goal management system for sales targets with flexible configuration options. Supports three goal types (sales revenue, profit, reservations count), three period options (weekly, monthly, custom), and three incentive rules: commission doubling above threshold, fixed bonus upon reaching target, and custom benefits/perks. Full CRUD interface with modal-based form and list view displaying active/inactive status and configured incentives.
 
 ## Data Storage
 

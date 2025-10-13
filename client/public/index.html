@@ -1155,6 +1155,10 @@
           <span class="nav-icon">📝</span>
           <span>Cláusulas</span>
         </div>
+        <div class="nav-item" onclick="showPage('metas')">
+          <span class="nav-icon">🎯</span>
+          <span>Metas e Premiações</span>
+        </div>
       </div>
 
       <div class="nav-section" style="margin-top: auto; padding-top: 20px; border-top: 1px solid #e2e8f0;">
@@ -2172,6 +2176,21 @@
         </div>
       </div>
 
+      <div id="metas-page" class="page-hidden">
+        <div class="header">
+          <h1>🎯 Metas e Premiações</h1>
+          <p>Configure metas de vendas, lucro ou reservas com regras especiais de comissionamento</p>
+        </div>
+
+        <div class="content-card">
+          <div class="card-header">
+            <h2 class="card-title">Metas Cadastradas</h2>
+            <button class="btn btn-primary btn-sm" onclick="mostrarFormMeta()">+ Nova Meta</button>
+          </div>
+          <div id="metas-list" class="loading">Carregando metas...</div>
+        </div>
+      </div>
+
       <div id="configuracoes-empresa-page" class="page-hidden">
         <div class="header">
           <h1>⚙️ Configurações da Empresa</h1>
@@ -2956,6 +2975,124 @@
         </div>
         
         <button type="submit" class="btn btn-primary">Salvar Cláusula</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-meta" class="modal">
+    <div class="modal-content" style="max-width: 800px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-meta-titulo">Nova Meta</h2>
+        <span class="close" onclick="fecharModal('modal-meta')">&times;</span>
+      </div>
+      <form id="meta-form" onsubmit="salvarMeta(event)">
+        <input type="hidden" id="meta-id">
+        
+        <div class="form-group">
+          <label>Título da Meta *</label>
+          <input type="text" id="meta-titulo" required placeholder="Ex: Meta Semanal de Vendas">
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Tipo da Meta *</label>
+            <select id="meta-tipo" required>
+              <option value="">Selecione...</option>
+              <option value="vendas">Vendas (R$)</option>
+              <option value="lucro">Lucro (R$)</option>
+              <option value="reservas">Número de Reservas</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Período *</label>
+            <select id="meta-periodo" required onchange="ajustarPeriodoMeta()">
+              <option value="">Selecione...</option>
+              <option value="semanal">Semanal</option>
+              <option value="mensal">Mensal</option>
+              <option value="personalizado">Personalizado</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Valor Alvo *</label>
+            <input type="number" id="meta-valor-alvo" required step="0.01" placeholder="Ex: 10000.00">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Data Início *</label>
+            <input type="date" id="meta-data-inicio" required>
+          </div>
+          
+          <div class="form-group">
+            <label>Data Fim *</label>
+            <input type="date" id="meta-data-fim" required>
+          </div>
+        </div>
+
+        <div style="border-top: 2px solid #e2e8f0; padding-top: 20px; margin-top: 20px;">
+          <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #2d3748;">🎁 Regras de Incentivo</h3>
+          
+          <div class="form-group">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="meta-dobra-comissao" onchange="toggleDobraComissao()">
+              <span style="font-weight: 600;">Dobrar comissão ao atingir valor mínimo</span>
+            </label>
+          </div>
+          
+          <div id="campo-dobra-valor" style="display: none; margin-left: 28px; margin-top: 12px;">
+            <div class="form-group">
+              <label>Valor mínimo para dobrar comissão</label>
+              <input type="number" id="meta-dobra-valor-minimo" step="0.01" placeholder="Ex: 10000.00">
+              <small style="color: #718096;">Quando atingir este valor, comissões serão multiplicadas por 2</small>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 16px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="meta-bonus-fixo" onchange="toggleBonusFixo()">
+              <span style="font-weight: 600;">Bônus fixo ao atingir meta</span>
+            </label>
+          </div>
+          
+          <div id="campo-bonus" style="display: none; margin-left: 28px; margin-top: 12px;">
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Valor do bônus (R$)</label>
+                <input type="number" id="meta-bonus-valor" step="0.01" placeholder="Ex: 300.00">
+              </div>
+              <div class="form-group">
+                <label>Valor mínimo para ganhar bônus</label>
+                <input type="number" id="meta-bonus-valor-minimo" step="0.01" placeholder="Ex: 12000.00">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 16px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="meta-premiacao-folga" onchange="togglePremiacaoFolga()">
+              <span style="font-weight: 600;">Premiação com folga/benefício</span>
+            </label>
+          </div>
+          
+          <div id="campo-premiacao-folga" style="display: none; margin-left: 28px; margin-top: 12px;">
+            <div class="form-group">
+              <label>Descrição da premiação</label>
+              <textarea id="meta-premiacao-folga-descricao" rows="2" placeholder="Ex: 1 dia de folga remunerada"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 20px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" id="meta-ativa" checked>
+            <span>Meta ativa</span>
+          </label>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">Salvar Meta</button>
       </form>
     </div>
   </div>

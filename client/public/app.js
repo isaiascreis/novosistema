@@ -220,7 +220,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'configuracoes-empresa'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'configuracoes-empresa'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -265,6 +265,8 @@ window.showPage = function(pageName) {
     carregarMoedas();
   } else if (pageName === 'clausulas') {
     carregarClausulas();
+  } else if (pageName === 'metas') {
+    carregarMetas();
   } else if (pageName === 'configuracoes-empresa') {
     carregarConfiguracoes();
   } else if (pageName === 'dre') {
@@ -9226,6 +9228,256 @@ async function enviarMensagem() {
   } catch (error) {
     console.error('Erro ao enviar mensagem:', error);
     alert('Erro ao enviar mensagem');
+  }
+}
+
+async function carregarMetas() {
+  const container = document.getElementById('metas-list');
+  if (!container) return;
+  
+  try {
+    container.innerHTML = '<div class="loading">Carregando metas...</div>';
+    
+    const response = await fetch('/api/metas', {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao carregar metas');
+    
+    const metas = await response.json();
+    
+    if (metas.length === 0) {
+      container.innerHTML = '<div class="empty-state">Nenhuma meta cadastrada</div>';
+      return;
+    }
+    
+    const html = metas.map(meta => {
+      const statusBadge = meta.ativa 
+        ? '<span style="background: #c6f6d5; color: #22543d; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">ATIVA</span>'
+        : '<span style="background: #e2e8f0; color: #718096; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">INATIVA</span>';
+      
+      const tipoLabel = meta.tipo === 'vendas' ? 'Vendas' : meta.tipo === 'lucro' ? 'Lucro' : 'Reservas';
+      const periodoLabel = meta.periodo === 'semanal' ? 'Semanal' : meta.periodo === 'mensal' ? 'Mensal' : 'Personalizado';
+      
+      const incentivos = [];
+      if (meta.dobra_comissao) {
+        incentivos.push(`📈 Dobra comissão acima de R$ ${parseFloat(meta.dobra_valor_minimo || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`);
+      }
+      if (meta.bonus_fixo) {
+        incentivos.push(`💰 Bônus de R$ ${parseFloat(meta.bonus_valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})} ao atingir R$ ${parseFloat(meta.bonus_valor_minimo || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`);
+      }
+      if (meta.premiacao_folga) {
+        incentivos.push(`🎁 ${meta.premiacao_folga_descricao}`);
+      }
+      
+      return `
+        <div class="list-item" style="display: flex; justify-content: space-between; align-items: start;">
+          <div style="flex: 1;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+              <h3 style="margin: 0; font-size: 16px; font-weight: 600;">${meta.titulo}</h3>
+              ${statusBadge}
+            </div>
+            <div style="display: flex; gap: 16px; margin-bottom: 8px; color: #718096; font-size: 14px;">
+              <span>📊 ${tipoLabel}</span>
+              <span>📅 ${periodoLabel}</span>
+              <span>🎯 Meta: ${meta.tipo === 'reservas' ? meta.valor_alvo : 'R$ ' + parseFloat(meta.valor_alvo).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</span>
+            </div>
+            <div style="color: #718096; font-size: 14px;">
+              ${new Date(meta.data_inicio).toLocaleDateString('pt-BR')} até ${new Date(meta.data_fim).toLocaleDateString('pt-BR')}
+            </div>
+            ${incentivos.length > 0 ? `
+              <div style="margin-top: 12px; padding: 12px; background: #f7fafc; border-radius: 6px; border-left: 3px solid #9f7aea;">
+                <div style="font-weight: 600; font-size: 13px; color: #553c9a; margin-bottom: 6px;">Incentivos:</div>
+                ${incentivos.map(i => `<div style="font-size: 13px; color: #4a5568; margin-top: 4px;">${i}</div>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-sm" onclick="editarMeta(${meta.id})" style="background: white; border: 1px solid #e2e8f0;">
+              ✏️ Editar
+            </button>
+            <button class="btn btn-sm btn-danger" onclick="excluirMeta(${meta.id})">
+              🗑️
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    container.innerHTML = html;
+  } catch (error) {
+    console.error('Erro ao carregar metas:', error);
+    container.innerHTML = '<div class="error-state">Erro ao carregar metas</div>';
+  }
+}
+
+function mostrarFormMeta() {
+  const metaId = document.getElementById('meta-id');
+  const metaForm = document.getElementById('meta-form');
+  const modalTitulo = document.getElementById('modal-meta-titulo');
+  const metaAtiva = document.getElementById('meta-ativa');
+  
+  if (metaId) metaId.value = '';
+  if (modalTitulo) modalTitulo.textContent = 'Nova Meta';
+  if (metaForm) metaForm.reset();
+  if (metaAtiva) metaAtiva.checked = true;
+  
+  const campoDobraValor = document.getElementById('campo-dobra-valor');
+  const campoBonus = document.getElementById('campo-bonus');
+  const campoPremiacaoFolga = document.getElementById('campo-premiacao-folga');
+  
+  if (campoDobraValor) campoDobraValor.style.display = 'none';
+  if (campoBonus) campoBonus.style.display = 'none';
+  if (campoPremiacaoFolga) campoPremiacaoFolga.style.display = 'none';
+  
+  abrirModal('modal-meta');
+}
+
+async function editarMeta(id) {
+  try {
+    const response = await fetch(`/api/metas/${id}`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao carregar meta');
+    
+    const meta = await response.json();
+    
+    document.getElementById('meta-id').value = meta.id;
+    document.getElementById('modal-meta-titulo').textContent = 'Editar Meta';
+    document.getElementById('meta-titulo').value = meta.titulo;
+    document.getElementById('meta-tipo').value = meta.tipo;
+    document.getElementById('meta-periodo').value = meta.periodo;
+    document.getElementById('meta-valor-alvo').value = meta.valor_alvo;
+    document.getElementById('meta-data-inicio').value = meta.data_inicio;
+    document.getElementById('meta-data-fim').value = meta.data_fim;
+    document.getElementById('meta-ativa').checked = meta.ativa;
+    
+    document.getElementById('meta-dobra-comissao').checked = meta.dobra_comissao;
+    if (meta.dobra_comissao) {
+      document.getElementById('campo-dobra-valor').style.display = 'block';
+      document.getElementById('meta-dobra-valor-minimo').value = meta.dobra_valor_minimo;
+    }
+    
+    document.getElementById('meta-bonus-fixo').checked = meta.bonus_fixo;
+    if (meta.bonus_fixo) {
+      document.getElementById('campo-bonus').style.display = 'block';
+      document.getElementById('meta-bonus-valor').value = meta.bonus_valor;
+      document.getElementById('meta-bonus-valor-minimo').value = meta.bonus_valor_minimo;
+    }
+    
+    document.getElementById('meta-premiacao-folga').checked = meta.premiacao_folga;
+    if (meta.premiacao_folga) {
+      document.getElementById('campo-premiacao-folga').style.display = 'block';
+      document.getElementById('meta-premiacao-folga-descricao').value = meta.premiacao_folga_descricao;
+    }
+    
+    abrirModal('modal-meta');
+  } catch (error) {
+    console.error('Erro ao carregar meta:', error);
+    alert('Erro ao carregar meta');
+  }
+}
+
+async function salvarMeta(event) {
+  event.preventDefault();
+  
+  const id = document.getElementById('meta-id').value;
+  const metaData = {
+    titulo: document.getElementById('meta-titulo').value,
+    tipo: document.getElementById('meta-tipo').value,
+    periodo: document.getElementById('meta-periodo').value,
+    valor_alvo: parseFloat(document.getElementById('meta-valor-alvo').value),
+    data_inicio: document.getElementById('meta-data-inicio').value,
+    data_fim: document.getElementById('meta-data-fim').value,
+    ativa: document.getElementById('meta-ativa').checked,
+    dobra_comissao: document.getElementById('meta-dobra-comissao').checked,
+    dobra_valor_minimo: document.getElementById('meta-dobra-comissao').checked ? parseFloat(document.getElementById('meta-dobra-valor-minimo').value || 0) : null,
+    bonus_fixo: document.getElementById('meta-bonus-fixo').checked,
+    bonus_valor: document.getElementById('meta-bonus-fixo').checked ? parseFloat(document.getElementById('meta-bonus-valor').value || 0) : null,
+    bonus_valor_minimo: document.getElementById('meta-bonus-fixo').checked ? parseFloat(document.getElementById('meta-bonus-valor-minimo').value || 0) : null,
+    premiacao_folga: document.getElementById('meta-premiacao-folga').checked,
+    premiacao_folga_descricao: document.getElementById('meta-premiacao-folga').checked ? document.getElementById('meta-premiacao-folga-descricao').value : null
+  };
+  
+  try {
+    const url = id ? `/api/metas/${id}` : '/api/metas';
+    const method = id ? 'PUT' : 'POST';
+    
+    const response = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(metaData)
+    });
+    
+    if (!response.ok) throw new Error('Erro ao salvar meta');
+    
+    fecharModal('modal-meta');
+    await carregarMetas();
+    alert('Meta salva com sucesso!');
+  } catch (error) {
+    console.error('Erro ao salvar meta:', error);
+    alert('Erro ao salvar meta');
+  }
+}
+
+async function excluirMeta(id) {
+  if (!confirm('Tem certeza que deseja excluir esta meta?')) return;
+  
+  try {
+    const response = await fetch(`/api/metas/${id}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao excluir meta');
+    
+    await carregarMetas();
+    alert('Meta excluída com sucesso!');
+  } catch (error) {
+    console.error('Erro ao excluir meta:', error);
+    alert('Erro ao excluir meta');
+  }
+}
+
+function toggleDobraComissao() {
+  const checkbox = document.getElementById('meta-dobra-comissao');
+  const campo = document.getElementById('campo-dobra-valor');
+  campo.style.display = checkbox.checked ? 'block' : 'none';
+}
+
+function toggleBonusFixo() {
+  const checkbox = document.getElementById('meta-bonus-fixo');
+  const campo = document.getElementById('campo-bonus');
+  campo.style.display = checkbox.checked ? 'block' : 'none';
+}
+
+function togglePremiacaoFolga() {
+  const checkbox = document.getElementById('meta-premiacao-folga');
+  const campo = document.getElementById('campo-premiacao-folga');
+  campo.style.display = checkbox.checked ? 'block' : 'none';
+}
+
+function ajustarPeriodoMeta() {
+  const periodo = document.getElementById('meta-periodo').value;
+  const dataInicio = document.getElementById('meta-data-inicio');
+  const dataFim = document.getElementById('meta-data-fim');
+  
+  if (!periodo || !dataInicio.value) return;
+  
+  const inicio = new Date(dataInicio.value + 'T00:00:00');
+  let fim = new Date(inicio);
+  
+  if (periodo === 'semanal') {
+    fim.setDate(fim.getDate() + 6);
+  } else if (periodo === 'mensal') {
+    fim.setMonth(fim.getMonth() + 1);
+    fim.setDate(fim.getDate() - 1);
+  }
+  
+  if (periodo !== 'personalizado') {
+    dataFim.value = fim.toISOString().split('T')[0];
   }
 }
 

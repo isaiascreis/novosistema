@@ -4050,17 +4050,22 @@ async function carregarResumoLucratividade(vendaId, venda) {
     const comissoesRes = await fetch(`${API_URL}/vendas/${vendaId}/comissoes`);
     const comissoes = comissoesRes.ok ? await comissoesRes.json() : [];
     
+    const taxasRes = await fetch(`${API_URL}/vendas/${vendaId}/taxas-cartao`);
+    const taxasData = taxasRes.ok ? await taxasRes.json() : { total: 0 };
+    
     const lucroBruto = parseFloat(venda.markup_valor || 0);
     const totalVenda = parseFloat(venda.total_venda || 0);
     const totalComissoes = comissoes.reduce((sum, c) => sum + parseFloat(c.valor_calculado || 0), 0);
-    const lucroLiquido = lucroBruto - totalComissoes;
+    const totalTaxas = parseFloat(taxasData.total || 0);
+    const lucroLiquido = lucroBruto - totalComissoes - totalTaxas;
     const margemLucro = totalVenda > 0 ? (lucroBruto / totalVenda * 100) : 0;
     
     const resumoContainer = document.getElementById('resumo-lucratividade');
     resumoContainer.innerHTML = `
-      <div style="background: #f7fafc; padding: 10px 16px; border-radius: 6px; border: 1px solid #e2e8f0; display: flex; align-items: center; gap: 24px; font-size: 13px;">
+      <div style="background: #f7fafc; padding: 10px 16px; border-radius: 6px; border: 1px solid #e2e8f0; display: flex; align-items: center; gap: 16px; font-size: 13px;">
         <span style="color: #718096;">💰 Lucro Bruto: <strong style="color: #2d3748;">R$ ${lucroBruto.toFixed(2)}</strong></span>
         <span style="color: #718096;">👥 Comissões: <strong style="color: #e53e3e;">R$ ${totalComissoes.toFixed(2)}</strong></span>
+        ${totalTaxas > 0 ? `<span style="color: #718096;">💳 Taxas Cartão: <strong style="color: #e53e3e;">R$ ${totalTaxas.toFixed(2)}</strong></span>` : ''}
         <span style="color: #718096;">✨ Lucro Líquido: <strong style="color: ${lucroLiquido >= 0 ? '#48bb78' : '#e53e3e'};">R$ ${lucroLiquido.toFixed(2)}</strong></span>
         <span style="color: #718096;">📊 Margem: <strong style="color: #2d3748;">${margemLucro.toFixed(2)}%</strong></span>
       </div>

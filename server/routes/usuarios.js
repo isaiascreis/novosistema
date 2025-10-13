@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
+const argon2 = require('argon2');
 const db = require('../db');
 
 router.get('/', async (req, res) => {
@@ -69,13 +70,18 @@ router.post('/', [
 
     await client.query('BEGIN');
 
-    const { nome, cargo, cargos, email, telefone, cpf, supervisor_id } = req.body;
+    const { nome, cargo, cargos, email, telefone, cpf, supervisor_id, senha } = req.body;
+    
+    let senhaHash = null;
+    if (senha) {
+      senhaHash = await argon2.hash(senha);
+    }
     
     const result = await client.query(
-      `INSERT INTO usuarios (nome, cargo, email, telefone, cpf, comissao_percentual, supervisor_id) 
-       VALUES ($1, $2, $3, $4, $5, $6, $7) 
+      `INSERT INTO usuarios (nome, cargo, email, telefone, cpf, comissao_percentual, supervisor_id, senha) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) 
        RETURNING *`,
-      [nome, cargo, email || null, telefone || null, cpf || null, 0, supervisor_id || null]
+      [nome, cargo, email || null, telefone || null, cpf || null, 0, supervisor_id || null, senhaHash]
     );
     
     const usuario = result.rows[0];

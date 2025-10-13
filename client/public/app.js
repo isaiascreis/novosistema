@@ -5014,9 +5014,15 @@ async function salvarUsuario(event) {
   const telefone = document.getElementById('usuario-telefone').value;
   const cargo = document.getElementById('usuario-cargo').value;
   const supervisorId = document.getElementById('usuario-supervisor').value;
+  const senha = document.getElementById('usuario-senha').value;
   
   if (!cargo) {
     alert('Selecione o cargo principal do usuário');
+    return;
+  }
+  
+  if (!id && !senha) {
+    alert('Defina uma senha para o novo usuário');
     return;
   }
   
@@ -5038,6 +5044,10 @@ async function salvarUsuario(event) {
     telefone: telefone || null,
     supervisor_id: supervisorId || null
   };
+  
+  if (!id && senha) {
+    data.senha = senha;
+  }
   
   try {
     const url = id ? `${API_URL}/usuarios/${id}` : `${API_URL}/usuarios`;
@@ -5073,6 +5083,12 @@ async function editarUsuario(id) {
     document.getElementById('usuario-email').value = usuario.email || '';
     document.getElementById('usuario-telefone').value = usuario.telefone || '';
     document.getElementById('usuario-cargo').value = usuario.cargo || '';
+    
+    const campoSenha = document.getElementById('usuario-senha').closest('.form-group');
+    if (campoSenha) campoSenha.style.display = 'none';
+    
+    const labelSenha = document.getElementById('usuario-senha-label');
+    if (labelSenha) labelSenha.textContent = 'Senha (deixe em branco para não alterar)';
     
     await carregarSupervisoresDisponiveis();
     document.getElementById('usuario-supervisor').value = usuario.supervisor_id || '';
@@ -8202,23 +8218,29 @@ function renderizarTabelaProjecao(projecao, dados) {
           <td style="padding: 12px; font-weight: 600; vertical-align: top;">${dia.data.toLocaleDateString('pt-BR')}</td>
           <td style="padding: 8px;">
             ${dia.entradas.map(e => `
-              <div style="padding: 6px; margin-bottom: 4px; background: #ecfdf5; border-left: 3px solid #48bb78; border-radius: 4px;">
-                <div style="font-size: 13px; font-weight: 500; color: #065f46;">
-                  ↓ ${e.descricao || 'Recebimento'}
+              <div style="padding: 6px; margin-bottom: 4px; background: #ecfdf5; border-left: 3px solid #48bb78; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+                <div style="flex: 1;">
+                  <div style="font-size: 13px; font-weight: 500; color: #065f46;">
+                    ↓ ${e.descricao || 'Recebimento'}
+                  </div>
+                  <div style="font-size: 12px; color: #059669; margin-top: 2px;">
+                    ${e.pessoa_nome || e.fornecedor_nome || '-'} • R$ ${parseFloat(e.valor).toFixed(2)}
+                  </div>
                 </div>
-                <div style="font-size: 12px; color: #059669; margin-top: 2px;">
-                  ${e.pessoa_nome || e.fornecedor_nome || '-'} • R$ ${parseFloat(e.valor).toFixed(2)}
-                </div>
+                <button onclick="abrirDetalhesLancamento('receber', ${e.id})" title="Ir para o lançamento" style="background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 14px; margin-left: 8px;">👁️</button>
               </div>
             `).join('')}
             ${dia.saidas.map(s => `
-              <div style="padding: 6px; margin-bottom: 4px; background: #fef2f2; border-left: 3px solid #f56565; border-radius: 4px;">
-                <div style="font-size: 13px; font-weight: 500; color: #991b1b;">
-                  ↑ ${s.descricao || 'Pagamento'}
+              <div style="padding: 6px; margin-bottom: 4px; background: #fef2f2; border-left: 3px solid #f56565; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+                <div style="flex: 1;">
+                  <div style="font-size: 13px; font-weight: 500; color: #991b1b;">
+                    ↑ ${s.descricao || 'Pagamento'}
+                  </div>
+                  <div style="font-size: 12px; color: #dc2626; margin-top: 2px;">
+                    ${s.fornecedor_nome || s.vendedor_nome || '-'} • R$ ${parseFloat(s.valor).toFixed(2)}
+                  </div>
                 </div>
-                <div style="font-size: 12px; color: #dc2626; margin-top: 2px;">
-                  ${s.fornecedor_nome || s.vendedor_nome || '-'} • R$ ${parseFloat(s.valor).toFixed(2)}
-                </div>
+                <button onclick="abrirDetalhesLancamento('pagar', ${s.id})" title="Ir para o lançamento" style="background: #ef4444; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 14px; margin-left: 8px;">👁️</button>
               </div>
             `).join('')}
           </td>

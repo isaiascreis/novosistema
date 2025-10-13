@@ -38,7 +38,7 @@ router.get('/', requireAuth, async (req, res) => {
        FROM contas_pagar cp
        LEFT JOIN vendas v ON cp.venda_id = v.id
        WHERE cp.tipo_origem = 'agencia_vendedor'
-       AND cp.status != 'liquidado'
+       AND cp.status IN ('pendente', 'parcial')
        ${filtro.replace(/v\./g, 'v.')}`,
       params
     );
@@ -159,7 +159,7 @@ router.get('/comissoes-pendentes', async (req, res) => {
        LEFT JOIN usuarios u2 ON vc.usuario_id = u2.id
        LEFT JOIN vendas v ON cp.venda_id = v.id
        WHERE cp.tipo_origem = 'agencia_vendedor'
-       AND cp.status != 'liquidado'
+       AND cp.status IN ('pendente', 'parcial')
        ORDER BY cp.data_vencimento`
     );
 

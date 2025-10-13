@@ -5935,13 +5935,25 @@ window.trocarAbaFinanceiro = function(aba) {
   
   if (aba === 'receber') {
     tabReceber.classList.add('active');
+    tabReceber.style.background = '#10b981';
+    tabReceber.style.color = 'white';
+    
     tabPagar.classList.remove('active');
+    tabPagar.style.background = '#e5e7eb';
+    tabPagar.style.color = '#6b7280';
+    
     contentReceber.style.display = 'block';
     contentPagar.style.display = 'none';
     carregarContasReceber();
   } else {
     tabPagar.classList.add('active');
+    tabPagar.style.background = '#f56565';
+    tabPagar.style.color = 'white';
+    
     tabReceber.classList.remove('active');
+    tabReceber.style.background = '#e5e7eb';
+    tabReceber.style.color = '#6b7280';
+    
     contentPagar.style.display = 'block';
     contentReceber.style.display = 'none';
     carregarContasPagar();
@@ -6015,18 +6027,18 @@ async function carregarContasReceber() {
                   <td style="color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
                   <td><span class="badge ${statusClass}">${statusText}</span></td>
                   <td style="text-align: center;">
-                    <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                    <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
                       ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
-                        `<button class="btn btn-sm btn-success" onclick="mostrarFormRecebimento(${conta.id})" style="min-width: 80px;">Receber</button>` : ''
+                        `<button onclick="mostrarFormRecebimento(${conta.id})" title="Receber" style="background: #10b981; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">💰</button>` : ''
                       }
                       ${conta.status === 'liquidado' ? 
-                        `<button class="btn btn-sm" onclick="reverterRecebimento(${conta.id})" style="background: #f59e0b; color: white; min-width: 80px;">Reverter</button>` : ''
+                        `<button onclick="reverterRecebimento(${conta.id})" title="Reverter" style="background: #f59e0b; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">↩️</button>` : ''
                       }
                       ${conta.status === 'pendente' || conta.status === 'parcial' ? 
-                        `<button class="btn btn-sm btn-secondary" onclick="abrirDetalhesLancamento('receber', ${conta.id})" style="min-width: 70px;">Editar</button>` : ''
+                        `<button onclick="abrirDetalhesLancamento('receber', ${conta.id})" title="Editar" style="background: #3b82f6; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">✏️</button>` : ''
                       }
                       ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
-                        `<button class="btn btn-sm btn-danger" onclick="cancelarContaReceber(${conta.id})" style="min-width: 80px;">Cancelar</button>` : ''
+                        `<button onclick="cancelarContaReceber(${conta.id})" title="Cancelar" style="background: #ef4444; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">❌</button>` : ''
                       }
                     </div>
                   </td>
@@ -6110,18 +6122,18 @@ async function carregarContasPagar() {
                   <td style="color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
                   <td><span class="badge ${statusClass}">${statusText}</span></td>
                   <td style="text-align: center;">
-                    <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                    <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
                       ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
-                        `<button class="btn btn-sm btn-success" onclick="mostrarFormPagamento(${conta.id})" style="min-width: 80px;">Pagar</button>` : ''
+                        `<button onclick="mostrarFormPagamento(${conta.id})" title="Pagar" style="background: #10b981; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">💸</button>` : ''
                       }
                       ${conta.status === 'liquidado' ? 
-                        `<button class="btn btn-sm" onclick="reverterPagamento(${conta.id})" style="background: #f59e0b; color: white; min-width: 80px;">Reverter</button>` : ''
+                        `<button onclick="reverterPagamento(${conta.id})" title="Reverter" style="background: #f59e0b; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">↩️</button>` : ''
                       }
                       ${conta.status === 'pendente' || conta.status === 'parcial' ? 
-                        `<button class="btn btn-sm btn-secondary" onclick="abrirDetalhesLancamento('pagar', ${conta.id})" style="min-width: 70px;">Editar</button>` : ''
+                        `<button onclick="abrirDetalhesLancamento('pagar', ${conta.id})" title="Editar" style="background: #3b82f6; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">✏️</button>` : ''
                       }
                       ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
-                        `<button class="btn btn-sm btn-danger" onclick="cancelarContaPagar(${conta.id})" style="min-width: 80px;">Cancelar</button>` : ''
+                        `<button onclick="cancelarContaPagar(${conta.id})" title="Cancelar" style="background: #ef4444; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">❌</button>` : ''
                       }
                     </div>
                   </td>

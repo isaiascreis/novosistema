@@ -9,6 +9,7 @@ router.get('/contas-receber', async (req, res) => {
     let query = `
       SELECT cr.*,
         p.nome as pessoa_nome,
+        f.nome as fornecedor_nome,
         v.numero_venda as venda_codigo,
         vi.descricao as item_descricao,
         cb.nome as conta_bancaria_nome,
@@ -16,6 +17,7 @@ router.get('/contas-receber', async (req, res) => {
         cat.codigo as categoria_codigo
       FROM contas_receber cr
       LEFT JOIN pessoas p ON cr.pessoa_id = p.id
+      LEFT JOIN pessoas f ON cr.fornecedor_id = f.id
       LEFT JOIN vendas v ON cr.venda_id = v.id
       LEFT JOIN venda_itens vi ON cr.venda_item_id = vi.id
       LEFT JOIN contas_bancarias cb ON cr.conta_bancaria_id = cb.id
@@ -55,6 +57,10 @@ router.get('/contas-receber/:id', async (req, res) => {
         p.cpf_cnpj as pessoa_cpf_cnpj,
         p.email as pessoa_email,
         p.telefone as pessoa_telefone,
+        f.nome as fornecedor_nome,
+        f.cpf_cnpj as fornecedor_cpf_cnpj,
+        f.email as fornecedor_email,
+        f.telefone as fornecedor_telefone,
         v.numero_venda as venda_codigo,
         vi.descricao as item_descricao,
         cb.nome as conta_bancaria_nome,
@@ -62,6 +68,7 @@ router.get('/contas-receber/:id', async (req, res) => {
         cat.codigo as categoria_codigo
       FROM contas_receber cr
       LEFT JOIN pessoas p ON cr.pessoa_id = p.id
+      LEFT JOIN pessoas f ON cr.fornecedor_id = f.id
       LEFT JOIN vendas v ON cr.venda_id = v.id
       LEFT JOIN venda_itens vi ON cr.venda_item_id = vi.id
       LEFT JOIN contas_bancarias cb ON cr.conta_bancaria_id = cb.id
@@ -411,6 +418,7 @@ router.get('/contas-pagar', async (req, res) => {
     let query = `
       SELECT cp.*,
         f.nome as fornecedor_nome,
+        p.nome as pessoa_nome,
         v.numero_venda as venda_codigo,
         vi.descricao as item_descricao,
         cb.nome as conta_bancaria_nome,
@@ -418,6 +426,7 @@ router.get('/contas-pagar', async (req, res) => {
         cat.codigo as categoria_codigo
       FROM contas_pagar cp
       LEFT JOIN pessoas f ON cp.fornecedor_id = f.id
+      LEFT JOIN pessoas p ON cp.pessoa_id = p.id
       LEFT JOIN vendas v ON cp.venda_id = v.id
       LEFT JOIN venda_itens vi ON cp.venda_item_id = vi.id
       LEFT JOIN contas_bancarias cb ON cp.conta_bancaria_id = cb.id
@@ -457,6 +466,10 @@ router.get('/contas-pagar/:id', async (req, res) => {
         f.cpf_cnpj as fornecedor_cpf_cnpj,
         f.email as fornecedor_email,
         f.telefone as fornecedor_telefone,
+        p.nome as pessoa_nome,
+        p.cpf_cnpj as pessoa_cpf_cnpj,
+        p.email as pessoa_email,
+        p.telefone as pessoa_telefone,
         v.numero_venda as venda_codigo,
         vi.descricao as item_descricao,
         cb.nome as conta_bancaria_nome,
@@ -464,6 +477,7 @@ router.get('/contas-pagar/:id', async (req, res) => {
         cat.codigo as categoria_codigo
       FROM contas_pagar cp
       LEFT JOIN pessoas f ON cp.fornecedor_id = f.id
+      LEFT JOIN pessoas p ON cp.pessoa_id = p.id
       LEFT JOIN vendas v ON cp.venda_id = v.id
       LEFT JOIN venda_itens vi ON cp.venda_item_id = vi.id
       LEFT JOIN contas_bancarias cb ON cp.conta_bancaria_id = cb.id

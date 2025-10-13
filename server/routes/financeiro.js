@@ -1168,4 +1168,141 @@ router.get('/projecao', async (req, res) => {
   }
 });
 
+router.post('/transferencias', async (req, res) => {
+  const client = await db.pool.connect();
+  
+  try {
+    const {
+      conta_origem_id,
+      conta_destino_id,
+      valor,
+      data_liquidacao,
+      descricao
+    } = req.body;
+    
+    if (!conta_origem_id || !conta_destino_id) {
+      return res.status(400).json({ error: 'Contas de origem e destino são obrigatórias' });
+    }
+    
+    if (conta_origem_id === conta_destino_id) {
+      return res.status(400).json({ error: 'Conta de origem e destino não podem ser iguais' });
+    }
+    
+    if (!valor || valor <= 0) {
+      return res.status(400).json({ error: 'Valor deve ser maior que zero' });
+    }
+    
+    if (!data_liquidacao) {
+      return res.status(400).json({ error: 'Data da transferência é obrigatória' });
+    }
+    
+    await client.query('BEGIN');
+    
+    const contaOrigem = await client.query(
+      'SELECT nome FROM contas_bancarias WHERE id = $1',
+      [conta_origem_id]
+    );
+    
+    const contaDestino = await client.query(
+      'SELECT nome FROM contas_bancarias WHERE id = $1',
+      [conta_destino_id]
+    );
+    
+    if (contaOrigem.rows.length === 0 || contaDestino.rows.length === 0) {
+      throw new Error('Conta bancária não encontrada');
+    }
+    
+    const categoriaTransferencia = await client.query(
+      `SELECT id FROM categorias_plano_contas 
+       WHERE codigo = '3.02.01' OR descricao ILIKE '%transferência%' 
+       LIMIT 1`
+    );
+    
+    const categoria_id = categoriaTransferencia.rows.length > 0 
+      ? categoriaTransferencia.rows[0].id 
+      : null;
+    
+    const descricaoSaida = descricao || `Transferência para ${contaDestino.rows[0].nome}`;
+    const descricaoEntrada = descricao || `Transferência de ${contaOrigem.rows[0].nome}`;
+    
+    const lancamentoPagar = await client.query(`
+      INSERT INTO contas_pagar (
+        fornecedor_id,
+        categoria_id,
+        valor,
+        data_vencimento,
+        data_liquidacao,
+        descricao,
+        status,
+        conta_bancaria_id,
+        tipo_origem
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      RETURNING id
+    `, [
+      null,
+      categoria_id,
+      valor,
+      data_liquidacao,
+      data_liquidacao,
+      descricaoSaida,
+      'liquidado',
+      conta_origem_id,
+      'transferencia_bancaria'
+    ]);
+    
+    const lancamentoReceber = await client.query(`
+      INSERT INTO contas_receber (
+        pessoa_id,
+        fornecedor_id,
+        categoria_id,
+        valor,
+        data_vencimento,
+        data_liquidacao,
+        descricao,
+        status,
+        conta_bancaria_id,
+        tipo_origem
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      RETURNING id
+    `, [
+      null,
+      null,
+      categoria_id,
+      valor,
+      data_liquidacao,
+      data_liquidacao,
+      descricaoEntrada,
+      'liquidado',
+      conta_destino_id,
+      'transferencia_bancaria'
+    ]);
+    
+    await client.query(
+      `UPDATE contas_pagar SET transferencia_ref_id = $1 WHERE id = $2`,
+      [lancamentoReceber.rows[0].id, lancamentoPagar.rows[0].id]
+    );
+    
+    await client.query(
+      `UPDATE contas_receber SET transferencia_ref_id = $1 WHERE id = $2`,
+      [lancamentoPagar.rows[0].id, lancamentoReceber.rows[0].id]
+    );
+    
+    await client.query('COMMIT');
+    
+    res.json({
+      success: true,
+      lancamento_saida_id: lancamentoPagar.rows[0].id,
+      lancamento_entrada_id: lancamentoReceber.rows[0].id,
+      message: 'Transferência realizada com sucesso'
+    });
+    
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Erro ao criar transferência:', error);
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = router;

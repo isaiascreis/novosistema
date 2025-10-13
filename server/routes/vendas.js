@@ -1523,6 +1523,31 @@ router.get('/:vendaId/comissoes', async (req, res) => {
   }
 });
 
+router.get('/:vendaId/taxas-cartao', async (req, res) => {
+  try {
+    const { vendaId } = req.params;
+    
+    const resultPagar = await db.pool.query(`
+      SELECT COALESCE(SUM(taxa_cartao_valor), 0) as total_taxas
+      FROM contas_pagar
+      WHERE venda_id = $1 AND taxa_cartao_valor IS NOT NULL AND taxa_cartao_valor > 0
+    `, [vendaId]);
+    
+    const resultReceber = await db.pool.query(`
+      SELECT COALESCE(SUM(taxa_cartao_valor), 0) as total_taxas
+      FROM contas_receber
+      WHERE venda_id = $1 AND taxa_cartao_valor IS NOT NULL AND taxa_cartao_valor > 0
+    `, [vendaId]);
+    
+    const totalTaxas = parseFloat(resultPagar.rows[0].total_taxas || 0) + 
+                       parseFloat(resultReceber.rows[0].total_taxas || 0);
+    
+    res.json({ total: totalTaxas });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.post('/:vendaId/comissoes', async (req, res) => {
   const client = await db.pool.connect();
   try {

@@ -10047,7 +10047,20 @@ async function salvarDetalhesLancamento() {
     if (tipoLancamentoAtual === 'receber') {
       dados.pessoa_id = document.getElementById('detalhes-entidade').value || null;
     } else {
-      dados.fornecedor_id = document.getElementById('detalhes-entidade').value || null;
+      // Processar entidade com prefixo (F-, C-, V-, S-)
+      const entidadeValue = document.getElementById('detalhes-entidade').value;
+      if (entidadeValue) {
+        const [prefixo, id] = entidadeValue.split('-');
+        if (prefixo === 'F') {
+          dados.fornecedor_id = parseInt(id);
+        } else if (prefixo === 'C') {
+          dados.pessoa_id = parseInt(id);
+        } else if (prefixo === 'V') {
+          dados.vendedor_id = parseInt(id);
+        } else if (prefixo === 'S') {
+          dados.supervisor_id = parseInt(id);
+        }
+      }
     }
     
     const recorrente = document.getElementById('detalhes-recorrente').checked;

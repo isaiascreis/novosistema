@@ -9756,18 +9756,75 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
     selectEntidade.innerHTML = '<option value="">Selecione um cliente...</option>' +
       pessoas.map(p => `<option value="${p.id}" data-nome="${p.nome}" data-cpf="${p.cpf_cnpj || ''}" ${lancamento.pessoa_id == p.id ? 'selected' : ''}>${p.nome}${p.cpf_cnpj ? ' - ' + p.cpf_cnpj : ''}</option>`).join('');
   } else {
-    labelEntidade.textContent = 'Fornecedor';
-    const res = await fetch(`${API_URL}/fornecedores`);
-    if (!res.ok) throw new Error(`Erro ao carregar fornecedores: ${res.status}`);
-    const contentType = res.headers.get('content-type');
-    if (!contentType || !contentType.includes('application/json')) {
-      const text = await res.text();
-      console.error('GET /fornecedores retornou não-JSON:', text.substring(0, 200));
-      throw new Error('Endpoint /fornecedores retornou HTML. Verifique autenticação ou rota.');
-    }
-    const fornecedores = await res.json();
-    selectEntidade.innerHTML = '<option value="">Selecione um fornecedor...</option>' +
-      fornecedores.map(f => `<option value="${f.id}" data-nome="${f.nome}" data-cpf="${f.cpf_cnpj || ''}" ${lancamento.fornecedor_id == f.id ? 'selected' : ''}>${f.nome}${f.cpf_cnpj ? ' - ' + f.cpf_cnpj : ''}</option>`).join('');
+    labelEntidade.textContent = 'Fornecedor/Cliente/Vendedor/Supervisor';
+    
+    // Buscar todas as entidades em paralelo
+    const [resFornecedores, resClientes, resUsuarios] = await Promise.all([
+      fetch(`${API_URL}/fornecedores`),
+      fetch(`${API_URL}/pessoas`),
+      fetch(`${API_URL}/usuarios`)
+    ]);
+    
+    if (!resFornecedores.ok) throw new Error(`Erro ao carregar fornecedores: ${resFornecedores.status}`);
+    if (!resClientes.ok) throw new Error(`Erro ao carregar clientes: ${resClientes.status}`);
+    if (!resUsuarios.ok) throw new Error(`Erro ao carregar usuários: ${resUsuarios.status}`);
+    
+    const fornecedores = await resFornecedores.json();
+    const clientes = await resClientes.json();
+    const usuarios = await resUsuarios.json();
+    
+    // Filtrar vendedores e supervisores
+    const vendedores = usuarios.filter(u => u.cargos && u.cargos.some(c => c.cargo === 'Vendedor'));
+    const supervisores = usuarios.filter(u => u.cargos && u.cargos.some(c => c.cargo === 'Supervisor'));
+    
+    // Criar lista combinada com prefixos
+    const opcoes = [];
+    
+    fornecedores.forEach(f => {
+      opcoes.push({
+        value: `F-${f.id}`,
+        nome: f.nome,
+        cpf: f.cpf_cnpj || '',
+        label: `🏢 ${f.nome}${f.cpf_cnpj ? ' - ' + f.cpf_cnpj : ''} (Fornecedor)`,
+        selected: lancamento.fornecedor_id == f.id
+      });
+    });
+    
+    clientes.forEach(c => {
+      opcoes.push({
+        value: `C-${c.id}`,
+        nome: c.nome,
+        cpf: c.cpf_cnpj || '',
+        label: `👤 ${c.nome}${c.cpf_cnpj ? ' - ' + c.cpf_cnpj : ''} (Cliente)`,
+        selected: lancamento.pessoa_id == c.id
+      });
+    });
+    
+    vendedores.forEach(v => {
+      opcoes.push({
+        value: `V-${v.id}`,
+        nome: v.nome,
+        cpf: v.cpf || '',
+        label: `💼 ${v.nome}${v.cpf ? ' - ' + v.cpf : ''} (Vendedor)`,
+        selected: lancamento.vendedor_id == v.id
+      });
+    });
+    
+    supervisores.forEach(s => {
+      opcoes.push({
+        value: `S-${s.id}`,
+        nome: s.nome,
+        cpf: s.cpf || '',
+        label: `👔 ${s.nome}${s.cpf ? ' - ' + s.cpf : ''} (Supervisor)`,
+        selected: lancamento.supervisor_id == s.id
+      });
+    });
+    
+    // Ordenar por nome
+    opcoes.sort((a, b) => a.nome.localeCompare(b.nome));
+    
+    selectEntidade.innerHTML = '<option value="">Selecione...</option>' +
+      opcoes.map(o => `<option value="${o.value}" data-nome="${o.nome}" data-cpf="${o.cpf}" ${o.selected ? 'selected' : ''}>${o.label}</option>`).join('');
   }
   
   configurarBuscaEntidade();

@@ -247,29 +247,19 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
 }
 
 router.post('/enviar', requireAuth, async (req, res) => {
-  console.log('🔥🔥🔥 ROTA /enviar CHAMADA! 🔥🔥🔥');
-  console.log('Body:', req.body);
-  console.log('Usuario:', req.usuario);
-  
   try {
     const { numeroWhatsapp, mensagem } = req.body;
     const usuarioId = req.usuario?.id;
     const io = req.app.get('io');
-
-    console.log('\n📨 === NOVA SOLICITAÇÃO DE ENVIO ===');
-    console.log('   Número:', numeroWhatsapp);
-    console.log('   Mensagem:', mensagem?.substring(0, 50) + (mensagem?.length > 50 ? '...' : ''));
-    console.log('   Usuário ID:', usuarioId);
 
     if (!numeroWhatsapp || !mensagem) {
       return res.status(400).json({ error: 'Número e mensagem são obrigatórios' });
     }
 
     const resultado = await enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io);
-    console.log('✅ Mensagem enviada com sucesso!\n');
     res.json({ success: true, data: resultado });
   } catch (error) {
-    console.error('❌ ERRO NA ROTA /enviar:', error.message, '\n');
+    console.error('Erro ao enviar mensagem:', error.message);
     res.status(500).json({ error: error.message });
   }
 });

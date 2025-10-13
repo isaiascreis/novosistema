@@ -9983,3 +9983,4 @@ function exportarComissoesExcel() {
 document.addEventListener('DOMContentLoaded', async () => {
   await verificarAutenticacao();
 });
+/* Cache bust: 1760367698 */

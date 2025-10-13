@@ -9298,6 +9298,12 @@ window.confirmarLiquidacao = async function() {
 };
 
 async function excluirLancamentoDetalhes() {
+  const motivo = prompt('Digite o motivo do cancelamento:');
+  if (!motivo || motivo.trim() === '') {
+    mostrarAlerta('Motivo do cancelamento é obrigatório', 'error');
+    return;
+  }
+  
   if (!confirm('Tem certeza que deseja excluir este lançamento?')) return;
   
   try {
@@ -9305,7 +9311,11 @@ async function excluirLancamentoDetalhes() {
       ? `/financeiro/contas-receber/${lancamentoAtual.id}`
       : `/financeiro/contas-pagar/${lancamentoAtual.id}`;
     
-    const response = await fetch(`${API_URL}${endpoint}`, { method: 'DELETE' });
+    const response = await fetch(`${API_URL}${endpoint}`, { 
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ motivo_cancelamento: motivo.trim() })
+    });
     
     if (response.ok) {
       mostrarAlerta('Lançamento excluído com sucesso!', 'success');
@@ -9316,7 +9326,8 @@ async function excluirLancamentoDetalhes() {
       mostrarAlerta('Erro ao excluir: ' + error.error, 'error');
     }
   } catch (error) {
-    mostrarAlerta('Erro ao excluir lançamento', 'error');
+    console.error('Erro ao excluir:', error);
+    mostrarAlerta('Erro ao excluir lançamento: ' + error.message, 'error');
   }
 }
 

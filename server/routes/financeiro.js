@@ -612,7 +612,8 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       conta_bancaria_id,
       pagamento_metadata,
       comprovante_url,
-      observacao
+      observacao,
+      categoria_id
     } = req.body;
     
     if (!data_pagamento) {
@@ -669,20 +670,19 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       novoStatus = conta.status;
     }
     
-    const updateResult = await client.query(`
-      UPDATE contas_pagar SET
-        saldo_em_aberto = $1,
-        status = $2,
-        data_pagamento = $3,
-        metodo_pagamento = $4,
-        conta_bancaria_id = $5,
-        pagamento_metadata = $6,
-        comprovante_url = $7,
-        observacao = COALESCE($8, observacao),
-        updated_at = CURRENT_TIMESTAMP
-      WHERE id = $9
-      RETURNING *
-    `, [
+    const updateFields = [
+      'saldo_em_aberto = $1',
+      'status = $2',
+      'data_pagamento = $3',
+      'metodo_pagamento = $4',
+      'conta_bancaria_id = $5',
+      'pagamento_metadata = $6',
+      'comprovante_url = $7',
+      'observacao = COALESCE($8, observacao)',
+      'updated_at = CURRENT_TIMESTAMP'
+    ];
+    
+    const params = [
       Math.max(0, novoSaldoAberto),
       novoStatus,
       data_pagamento,
@@ -690,9 +690,22 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       conta_bancaria_id,
       JSON.stringify(pagamento_metadata || {}),
       comprovante_url,
-      observacao,
-      id
-    ]);
+      observacao
+    ];
+    
+    if (categoria_id) {
+      updateFields.push(`categoria_id = $${params.length + 1}`);
+      params.push(categoria_id);
+    }
+    
+    params.push(id);
+    
+    const updateResult = await client.query(`
+      UPDATE contas_pagar SET
+        ${updateFields.join(', ')}
+      WHERE id = $${params.length}
+      RETURNING *
+    `, params);
     
     await client.query('COMMIT');
     res.json(updateResult.rows[0]);

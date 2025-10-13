@@ -81,7 +81,7 @@ router.post('/', [
       `INSERT INTO usuarios (nome, cargo, email, telefone, cpf, comissao_percentual, supervisor_id, senha_hash) 
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) 
        RETURNING *`,
-      [nome, cargo, email || null, telefone || null, cpf || null, 0, supervisor_id || null, senhaHash]
+      [nome, cargo.toLowerCase(), email || null, telefone || null, cpf || null, 0, supervisor_id || null, senhaHash]
     );
     
     const usuario = result.rows[0];
@@ -91,7 +91,7 @@ router.post('/', [
         `INSERT INTO usuario_cargos (usuario_id, cargo, comissao_percentual) 
          VALUES ($1, $2, $3)
          ON CONFLICT (usuario_id, cargo) DO NOTHING`,
-        [usuario.id, cargoItem.cargo, cargoItem.comissao_percentual || 0]
+        [usuario.id, cargoItem.cargo.toLowerCase(), cargoItem.comissao_percentual || 0]
       );
     }
     
@@ -141,7 +141,7 @@ router.put('/:id', [
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $8
        RETURNING *`,
-      [updateData.nome, updateData.cargo, updateData.email, updateData.telefone, updateData.cpf, updateData.ativo, supervisor_id, id]
+      [updateData.nome, updateData.cargo ? updateData.cargo.toLowerCase() : null, updateData.email, updateData.telefone, updateData.cpf, updateData.ativo, supervisor_id, id]
     );
     
     if (result.rows.length === 0) {
@@ -160,7 +160,7 @@ router.put('/:id', [
            VALUES ($1, $2, $3)
            ON CONFLICT (usuario_id, cargo) DO UPDATE 
            SET comissao_percentual = $3`,
-          [id, cargoItem.cargo, cargoItem.comissao_percentual || 0]
+          [id, cargoItem.cargo.toLowerCase(), cargoItem.comissao_percentual || 0]
         );
       }
     }

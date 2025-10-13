@@ -3060,9 +3060,14 @@ window.abrirPaginaNovoLancamento = async function() {
   ]);
 };
 
-window.voltarParaVenda = function() {
+window.voltarParaVenda = async function() {
   if (vendaAtualId) {
-    carregarDetalhesVenda(vendaAtualId);
+    await verDetalhes(vendaAtualId);
+    // Ir direto para a aba de Lançamentos Financeiros após carregar
+    const abaLancamentos = document.querySelector('[data-tab="lancamentos-financeiros"]');
+    if (abaLancamentos) {
+      abaLancamentos.click();
+    }
   } else {
     showPage('vendas');
   }
@@ -3468,14 +3473,22 @@ window.salvarNovoLancamento = async function() {
     });
     
     if (response.ok) {
-      mostrarAlerta('Lançamento criado com sucesso!', 'success');
+      mostrarAlerta('✅ Lançamento criado com sucesso!', 'success');
       voltarParaVenda();
     } else {
-      const error = await response.json();
-      mostrarAlerta(`Erro ao criar lançamento: ${error.error}`, 'error');
+      let errorMessage = 'Erro ao criar lançamento';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch (e) {
+        console.error('Erro ao fazer parse da resposta:', e);
+        errorMessage = `Erro ${response.status}: ${response.statusText}`;
+      }
+      mostrarAlerta(`❌ ${errorMessage}`, 'error');
     }
   } catch (error) {
-    mostrarAlerta(`Erro ao criar lançamento: ${error.message}`, 'error');
+    console.error('Erro ao criar lançamento:', error);
+    mostrarAlerta(`❌ Erro ao criar lançamento: ${error.message}`, 'error');
   }
 };
 

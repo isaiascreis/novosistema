@@ -8195,6 +8195,7 @@ let modoLancamento = 'editar';
 
 async function abrirDetalhesLancamento(tipo, id = null) {
   try {
+    console.log('[VERSÃO 1760318642] abrirDetalhesLancamento chamado:', { tipo, id, modo: id ? 'editar' : 'novo' });
     tipoLancamentoAtual = tipo;
     modoLancamento = id ? 'editar' : 'novo';
     
@@ -8297,22 +8298,54 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
   
   if (tipo === 'receber') {
     labelEntidade.textContent = 'Cliente';
-    const pessoas = await fetch(`${API_URL}/pessoas`).then(r => r.json());
+    const res = await fetch(`${API_URL}/pessoas`);
+    if (!res.ok) throw new Error(`Erro ao carregar clientes: ${res.status}`);
+    const contentType = res.headers.get('content-type');
+    if (!contentType || !contentType.includes('application/json')) {
+      const text = await res.text();
+      console.error('GET /pessoas retornou não-JSON:', text.substring(0, 200));
+      throw new Error('Endpoint /pessoas retornou HTML. Verifique autenticação ou rota.');
+    }
+    const pessoas = await res.json();
     selectEntidade.innerHTML = '<option value="">Selecione um cliente...</option>' +
       pessoas.map(p => `<option value="${p.id}" ${lancamento.pessoa_id == p.id ? 'selected' : ''}>${p.nome}</option>`).join('');
   } else {
     labelEntidade.textContent = 'Fornecedor';
-    const fornecedores = await fetch(`${API_URL}/fornecedores`).then(r => r.json());
+    const res = await fetch(`${API_URL}/fornecedores`);
+    if (!res.ok) throw new Error(`Erro ao carregar fornecedores: ${res.status}`);
+    const contentType = res.headers.get('content-type');
+    if (!contentType || !contentType.includes('application/json')) {
+      const text = await res.text();
+      console.error('GET /fornecedores retornou não-JSON:', text.substring(0, 200));
+      throw new Error('Endpoint /fornecedores retornou HTML. Verifique autenticação ou rota.');
+    }
+    const fornecedores = await res.json();
     selectEntidade.innerHTML = '<option value="">Selecione um fornecedor...</option>' +
       fornecedores.map(f => `<option value="${f.id}" ${lancamento.fornecedor_id == f.id ? 'selected' : ''}>${f.nome}</option>`).join('');
   }
   
-  const categorias = await fetch(`${API_URL}/categorias`).then(r => r.json());
+  const resCat = await fetch(`${API_URL}/categorias`);
+  if (!resCat.ok) throw new Error(`Erro ao carregar categorias: ${resCat.status}`);
+  const contentTypeCat = resCat.headers.get('content-type');
+  if (!contentTypeCat || !contentTypeCat.includes('application/json')) {
+    const text = await resCat.text();
+    console.error('GET /categorias retornou não-JSON:', text.substring(0, 200));
+    throw new Error('Endpoint /categorias retornou HTML. Verifique autenticação ou rota.');
+  }
+  const categorias = await resCat.json();
   const selectCategoria = document.getElementById('detalhes-categoria');
   selectCategoria.innerHTML = '<option value="">Selecione uma categoria...</option>' +
     categorias.map(c => `<option value="${c.id}" ${lancamento.categoria_id == c.id ? 'selected' : ''}>${c.codigo} - ${c.descricao}</option>`).join('');
   
-  const contas = await fetch(`${API_URL}/contas-bancarias`).then(r => r.json());
+  const resConta = await fetch(`${API_URL}/contas-bancarias`);
+  if (!resConta.ok) throw new Error(`Erro ao carregar contas: ${resConta.status}`);
+  const contentTypeConta = resConta.headers.get('content-type');
+  if (!contentTypeConta || !contentTypeConta.includes('application/json')) {
+    const text = await resConta.text();
+    console.error('GET /contas-bancarias retornou não-JSON:', text.substring(0, 200));
+    throw new Error('Endpoint /contas-bancarias retornou HTML. Verifique autenticação ou rota.');
+  }
+  const contas = await resConta.json();
   const selectConta = document.getElementById('detalhes-conta-bancaria');
   selectConta.innerHTML = '<option value="">Selecione uma conta...</option>' +
     contas.map(c => `<option value="${c.id}" ${lancamento.conta_bancaria_id == c.id ? 'selected' : ''}>${c.nome} - ${c.banco}</option>`).join('');

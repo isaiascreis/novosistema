@@ -137,13 +137,16 @@ function aplicarPermissoesInterface() {
   
   const navFinanceiro = document.getElementById('nav-financeiro');
   const navRelatorios = document.getElementById('nav-relatorios');
+  const navConfiguracoes = document.getElementById('nav-configuracoes');
   
   if (cargo === 'diretor') {
     if (navFinanceiro) navFinanceiro.style.display = 'block';
     if (navRelatorios) navRelatorios.style.display = 'block';
+    if (navConfiguracoes) navConfiguracoes.style.display = 'block';
   } else {
     if (navFinanceiro) navFinanceiro.style.display = 'none';
     if (navRelatorios) navRelatorios.style.display = 'none';
+    if (navConfiguracoes) navConfiguracoes.style.display = 'none';
   }
 }
 

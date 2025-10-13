@@ -4,7 +4,15 @@ This ERP system is a full-stack web application designed for travel agencies, pr
 
 # Recent Changes
 
-**October 13, 2025 (Latest):**
+**October 13, 2025 (Latest - Mandatory Venda Linking):**
+- **🔒 Mandatory Transaction-Sale Linking:** Implemented mandatory venda_id requirement for ALL financial transactions (contas_receber and contas_pagar), ensuring complete traceability and eliminating orphaned financial entries. Changes include:
+  - **Frontend Validation:** Added required "Reserva/Venda Vinculada" select field in detalhes-lancamento-page with comprehensive error handling (gracefully handles 401/500/network errors, displays clear user-friendly messages when vendas list is empty or fails to load)
+  - **Backend Enforcement:** Added mandatory validation in POST /financeiro/contas-receber (line 109) and POST /financeiro/contas-pagar (line 585) - API returns 400 "Venda/Reserva vinculada é obrigatória" if venda_id missing
+  - **Automatic History Display:** Transactions automatically appear in sale's financial history via existing GET /vendas/:id/contas-receber and GET /vendas/:id/contas-pagar endpoints
+  - **Dashboard Resilience:** Fixed crash in carregarDashboard() when vendas API returns non-array responses (401/500) by adding Array.isArray() guards before all array operations (length, reduce, slice, map)
+  - **UX Improvements:** Modal remains functional even when vendas fetch fails, providing retry guidance instead of blocking user completely
+
+**October 13, 2025:**
 - **🔧 Critical Bug Fixes - Multiple System Errors Resolved:**
   - **Field Mapping Errors Fixed:** Corrigidos campos "undefined" em selects de Plano de Contas (cat.nome → cat.descricao) e Contas Bancárias (tipo_conta → tipo, numero_conta → conta) na página de novo lançamento financeiro.
   - **SQL Error in Widgets:** Removida duplicação de parâmetros no UNION ALL query que causava erro "bind message supplies 2 parameters, but prepared statement requires 1".

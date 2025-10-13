@@ -99,7 +99,8 @@ router.post('/contas-receber', async (req, res) => {
       data_vencimento,
       descricao,
       observacao,
-      anexos
+      anexos,
+      recorrente
     } = req.body;
     
     if (!categoria_id) {
@@ -122,6 +123,57 @@ router.post('/contas-receber', async (req, res) => {
       if (vendaResult.rows.length > 0 && vendaResult.rows[0].pagante_id) {
         pessoa_id = vendaResult.rows[0].pagante_id;
       }
+    }
+    
+    if (recorrente && recorrente.tipo && recorrente.repeticoes) {
+      const grupoRecorrencia = `REC-${Date.now()}`;
+      const totalParcelas = recorrente.repeticoes;
+      const lancamentos = [];
+      
+      const calcularProximaData = (dataAtual, tipo, intervalo) => {
+        const data = new Date(dataAtual);
+        if (tipo === 'diario') {
+          data.setDate(data.getDate() + 1);
+        } else if (tipo === 'semanal') {
+          data.setDate(data.getDate() + 7);
+        } else if (tipo === 'mensal') {
+          data.setMonth(data.getMonth() + 1);
+        } else if (tipo === 'personalizado' && intervalo) {
+          data.setDate(data.getDate() + intervalo);
+        }
+        return data.toISOString().split('T')[0];
+      };
+      
+      let dataAtual = data_vencimento;
+      
+      for (let i = 1; i <= totalParcelas; i++) {
+        const descricaoRecorrente = `${descricao} (${i}/${totalParcelas})`;
+        
+        const result = await db.pool.query(`
+          INSERT INTO contas_receber (
+            venda_id, venda_item_id, pessoa_id, fornecedor_id, categoria_id, centro_custo,
+            valor, saldo_em_aberto, data_vencimento, descricao, observacao, anexos, status,
+            grupo_recorrencia, numero_parcela_recorrencia, total_parcelas_recorrencia
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, 'pendente', $12, $13, $14)
+          RETURNING *
+        `, [
+          venda_id, venda_item_id, pessoa_id, fornecedor_id, categoria_id, centro_custo, 
+          valor, dataAtual, descricaoRecorrente, observacao, JSON.stringify(anexos || []),
+          grupoRecorrencia, i, totalParcelas
+        ]);
+        
+        lancamentos.push(result.rows[0]);
+        
+        if (i < totalParcelas) {
+          dataAtual = calcularProximaData(dataAtual, recorrente.tipo, recorrente.intervalo_dias);
+        }
+      }
+      
+      return res.status(201).json({
+        message: `${lancamentos.length} lançamentos recorrentes criados com sucesso`,
+        lancamentos,
+        grupo_recorrencia: grupoRecorrencia
+      });
     }
     
     const result = await db.pool.query(`
@@ -508,7 +560,8 @@ router.post('/contas-pagar', async (req, res) => {
       data_vencimento,
       descricao,
       observacao,
-      anexos
+      anexos,
+      recorrente
     } = req.body;
     
     if (!categoria_id) {
@@ -531,6 +584,57 @@ router.post('/contas-pagar', async (req, res) => {
       if (itemResult.rows.length > 0 && itemResult.rows[0].fornecedor_id) {
         fornecedor_id = itemResult.rows[0].fornecedor_id;
       }
+    }
+    
+    if (recorrente && recorrente.tipo && recorrente.repeticoes) {
+      const grupoRecorrencia = `REC-${Date.now()}`;
+      const totalParcelas = recorrente.repeticoes;
+      const lancamentos = [];
+      
+      const calcularProximaData = (dataAtual, tipo, intervalo) => {
+        const data = new Date(dataAtual);
+        if (tipo === 'diario') {
+          data.setDate(data.getDate() + 1);
+        } else if (tipo === 'semanal') {
+          data.setDate(data.getDate() + 7);
+        } else if (tipo === 'mensal') {
+          data.setMonth(data.getMonth() + 1);
+        } else if (tipo === 'personalizado' && intervalo) {
+          data.setDate(data.getDate() + intervalo);
+        }
+        return data.toISOString().split('T')[0];
+      };
+      
+      let dataAtual = data_vencimento;
+      
+      for (let i = 1; i <= totalParcelas; i++) {
+        const descricaoRecorrente = `${descricao} (${i}/${totalParcelas})`;
+        
+        const result = await db.pool.query(`
+          INSERT INTO contas_pagar (
+            venda_id, venda_item_id, fornecedor_id, pessoa_id, categoria_id, centro_custo,
+            valor, saldo_em_aberto, data_vencimento, descricao, observacao, anexos, status,
+            grupo_recorrencia, numero_parcela_recorrencia, total_parcelas_recorrencia
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, 'pendente', $12, $13, $14)
+          RETURNING *
+        `, [
+          venda_id, venda_item_id, fornecedor_id, pessoa_id, categoria_id, centro_custo, 
+          valor, dataAtual, descricaoRecorrente, observacao, JSON.stringify(anexos || []),
+          grupoRecorrencia, i, totalParcelas
+        ]);
+        
+        lancamentos.push(result.rows[0]);
+        
+        if (i < totalParcelas) {
+          dataAtual = calcularProximaData(dataAtual, recorrente.tipo, recorrente.intervalo_dias);
+        }
+      }
+      
+      return res.status(201).json({
+        message: `${lancamentos.length} lançamentos recorrentes criados com sucesso`,
+        lancamentos,
+        grupo_recorrencia: grupoRecorrencia
+      });
     }
     
     const result = await db.pool.query(`

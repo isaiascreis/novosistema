@@ -8453,7 +8453,12 @@ async function salvarDetalhesLancamento() {
     
     if (response.ok) {
       const result = await response.json();
-      mostrarAlerta(isNovo ? 'Lançamento criado com sucesso!' : 'Lançamento atualizado com sucesso!', 'success');
+      
+      if (result.message && result.lancamentos) {
+        mostrarAlerta(result.message, 'success');
+      } else {
+        mostrarAlerta(isNovo ? 'Lançamento criado com sucesso!' : 'Lançamento atualizado com sucesso!', 'success');
+      }
       
       if (isNovo) {
         voltarParaListaLancamentos();

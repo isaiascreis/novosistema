@@ -85,6 +85,7 @@ router.post('/contas-receber', async (req, res) => {
       venda_id,
       venda_item_id,
       pessoa_id,
+      fornecedor_id,
       categoria_id,
       centro_custo,
       valor,
@@ -118,11 +119,11 @@ router.post('/contas-receber', async (req, res) => {
     
     const result = await db.pool.query(`
       INSERT INTO contas_receber (
-        venda_id, venda_item_id, pessoa_id, categoria_id, centro_custo,
+        venda_id, venda_item_id, pessoa_id, fornecedor_id, categoria_id, centro_custo,
         valor, saldo_em_aberto, data_vencimento, descricao, observacao, anexos, status
-      ) VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9, $10, 'pendente')
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, 'pendente')
       RETURNING *
-    `, [venda_id, venda_item_id, pessoa_id, categoria_id, centro_custo, valor, data_vencimento, descricao, observacao, JSON.stringify(anexos || [])]);
+    `, [venda_id, venda_item_id, pessoa_id, fornecedor_id, categoria_id, centro_custo, valor, data_vencimento, descricao, observacao, JSON.stringify(anexos || [])]);
     
     res.status(201).json(result.rows[0]);
   } catch (error) {
@@ -485,6 +486,7 @@ router.post('/contas-pagar', async (req, res) => {
       venda_id,
       venda_item_id,
       fornecedor_id,
+      pessoa_id,
       categoria_id,
       centro_custo,
       valor,
@@ -518,11 +520,11 @@ router.post('/contas-pagar', async (req, res) => {
     
     const result = await db.pool.query(`
       INSERT INTO contas_pagar (
-        venda_id, venda_item_id, fornecedor_id, categoria_id, centro_custo,
+        venda_id, venda_item_id, fornecedor_id, pessoa_id, categoria_id, centro_custo,
         valor, saldo_em_aberto, data_vencimento, descricao, observacao, anexos, status
-      ) VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9, $10, 'pendente')
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, 'pendente')
       RETURNING *
-    `, [venda_id, venda_item_id, fornecedor_id, categoria_id, centro_custo, valor, data_vencimento, descricao, observacao, JSON.stringify(anexos || [])]);
+    `, [venda_id, venda_item_id, fornecedor_id, pessoa_id, categoria_id, centro_custo, valor, data_vencimento, descricao, observacao, JSON.stringify(anexos || [])]);
     
     res.status(201).json(result.rows[0]);
   } catch (error) {

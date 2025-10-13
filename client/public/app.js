@@ -6281,8 +6281,14 @@ window.salvarContaReceber = async function() {
     return;
   }
   
+  const pessoaFornecedorId = document.getElementById('cr-pessoa-id').value;
+  const isPessoa = pessoaFornecedorId.startsWith('P');
+  const isFornecedor = pessoaFornecedorId.startsWith('F');
+  const id = parseInt(pessoaFornecedorId.substring(1));
+  
   const dados = {
-    pessoa_id: document.getElementById('cr-pessoa-id').value,
+    pessoa_id: isPessoa ? id : null,
+    fornecedor_id: isFornecedor ? id : null,
     venda_id: document.getElementById('cr-venda-id').value || null,
     categoria_id: document.getElementById('cr-categoria-id').value,
     centro_custo: document.getElementById('cr-centro-custo').value || null,
@@ -6321,34 +6327,39 @@ window.mostrarFormContaPagar = async function() {
   }
   
   try {
-    const [fornecedoresRes, vendasRes, categoriasRes] = await Promise.all([
+    const [fornecedoresRes, pessoasRes, vendasRes, categoriasRes] = await Promise.all([
       fetch(`${API_URL}/fornecedores`),
+      fetch(`${API_URL}/pessoas`),
       fetch(`${API_URL}/vendas`),
       fetch(`${API_URL}/categorias-plano-contas?tipo=despesa`)
     ]);
     
     const fornecedores = await fornecedoresRes.json();
+    const pessoas = await pessoasRes.json();
     const vendas = await vendasRes.json();
     const categorias = await categoriasRes.json();
+    
+    const todosFornecedoresPessoas = [
+      ...fornecedores.map(f => ({id: `F${f.id}`, nome: f.nome, tipo: 'Fornecedor'})),
+      ...pessoas.map(p => ({id: `P${p.id}`, nome: p.nome, tipo: 'Cliente'}))
+    ];
     
     modal.querySelector('.modal-title').textContent = 'Nova Conta a Pagar';
     modal.querySelector('.modal-body').innerHTML = `
       <form id="form-conta-pagar">
         <div class="form-group">
-          <label>Fornecedor *</label>
-          <select id="cp-fornecedor-id" required>
-            <option value="">Selecione...</option>
-            ${fornecedores.map(f => `<option value="${f.id}">${f.nome}</option>`).join('')}
-          </select>
+          <label>Fornecedor/Cliente *</label>
+          <input type="text" id="cp-fornecedor-busca" placeholder="Digite para buscar..." autocomplete="off" required>
+          <input type="hidden" id="cp-fornecedor-id" required>
+          <div id="cp-fornecedor-resultados" style="position: absolute; background: white; border: 1px solid #ddd; max-height: 200px; overflow-y: auto; width: calc(100% - 40px); z-index: 1000; display: none;"></div>
         </div>
         
         <div class="grid grid-2">
           <div class="form-group">
             <label>Reserva (opcional)</label>
-            <select id="cp-venda-id">
-              <option value="">Nenhuma</option>
-              ${vendas.map(v => `<option value="${v.id}">${v.codigo || 'Venda #' + v.id}</option>`).join('')}
-            </select>
+            <input type="text" id="cp-venda-busca" placeholder="Digite código da reserva..." autocomplete="off">
+            <input type="hidden" id="cp-venda-id">
+            <div id="cp-venda-resultados" style="position: absolute; background: white; border: 1px solid #ddd; max-height: 200px; overflow-y: auto; width: calc(100% - 40px); z-index: 1000; display: none;"></div>
           </div>
           <div class="form-group">
             <label>Centro de Custo</label>
@@ -6393,6 +6404,85 @@ window.mostrarFormContaPagar = async function() {
       <button type="button" class="btn btn-primary" onclick="salvarContaPagar()">Salvar</button>
     `;
     
+    const fornecedorBusca = document.getElementById('cp-fornecedor-busca');
+    const fornecedorResultados = document.getElementById('cp-fornecedor-resultados');
+    const fornecedorIdHidden = document.getElementById('cp-fornecedor-id');
+    
+    fornecedorBusca.addEventListener('input', (e) => {
+      const termo = e.target.value.toLowerCase();
+      if (termo.length < 2) {
+        fornecedorResultados.style.display = 'none';
+        return;
+      }
+      
+      const resultados = todosFornecedoresPessoas.filter(fp => 
+        fp.nome.toLowerCase().includes(termo)
+      );
+      
+      if (resultados.length > 0) {
+        fornecedorResultados.innerHTML = resultados.map(fp => `
+          <div style="padding: 8px; cursor: pointer; border-bottom: 1px solid #eee;" 
+               onmouseover="this.style.background='#f5f5f5'" 
+               onmouseout="this.style.background='white'"
+               onclick="document.getElementById('cp-fornecedor-busca').value='${fp.nome.replace(/'/g, "\\'")}'; 
+                        document.getElementById('cp-fornecedor-id').value='${fp.id}'; 
+                        document.getElementById('cp-fornecedor-resultados').style.display='none';">
+            <strong>${fp.nome}</strong> <span style="color: #666; font-size: 12px;">(${fp.tipo})</span>
+          </div>
+        `).join('');
+        fornecedorResultados.style.display = 'block';
+      } else {
+        fornecedorResultados.innerHTML = '<div style="padding: 8px; color: #999;">Nenhum resultado encontrado</div>';
+        fornecedorResultados.style.display = 'block';
+      }
+    });
+    
+    fornecedorBusca.addEventListener('blur', () => {
+      setTimeout(() => { fornecedorResultados.style.display = 'none'; }, 200);
+    });
+    
+    const vendaBusca = document.getElementById('cp-venda-busca');
+    const vendaResultados = document.getElementById('cp-venda-resultados');
+    const vendaIdHidden = document.getElementById('cp-venda-id');
+    
+    vendaBusca.addEventListener('input', (e) => {
+      const termo = e.target.value.toLowerCase().replace(/[#\s]/g, '');
+      if (termo.length < 1) {
+        vendaResultados.style.display = 'none';
+        return;
+      }
+      
+      const resultados = vendas.filter(v => {
+        const numeroVenda = (v.numero_venda || '').replace(/[^0-9]/g, '');
+        return numeroVenda.includes(termo);
+      });
+      
+      if (resultados.length > 0) {
+        vendaResultados.innerHTML = resultados.map(v => {
+          const numero = (v.numero_venda || '').replace(/[^0-9]/g, '');
+          const clienteNome = v.cliente_nome || v.pagante_nome || 'Cliente não informado';
+          return `
+            <div style="padding: 8px; cursor: pointer; border-bottom: 1px solid #eee;" 
+                 onmouseover="this.style.background='#f5f5f5'" 
+                 onmouseout="this.style.background='white'"
+                 onclick="document.getElementById('cp-venda-busca').value='#${numero} - ${clienteNome.replace(/'/g, "\\'")}'; 
+                          document.getElementById('cp-venda-id').value='${v.id}'; 
+                          document.getElementById('cp-venda-resultados').style.display='none';">
+              <strong>#${numero}</strong> - ${clienteNome}
+            </div>
+          `;
+        }).join('');
+        vendaResultados.style.display = 'block';
+      } else {
+        vendaResultados.innerHTML = '<div style="padding: 8px; color: #999;">Nenhuma reserva encontrada</div>';
+        vendaResultados.style.display = 'block';
+      }
+    });
+    
+    vendaBusca.addEventListener('blur', () => {
+      setTimeout(() => { vendaResultados.style.display = 'none'; }, 200);
+    });
+    
     modal.style.display = 'flex';
   } catch (error) {
     console.error('Erro ao carregar dados do formulário:', error);
@@ -6407,8 +6497,14 @@ window.salvarContaPagar = async function() {
     return;
   }
   
+  const fornecedorPessoaId = document.getElementById('cp-fornecedor-id').value;
+  const isFornecedor = fornecedorPessoaId.startsWith('F');
+  const isPessoa = fornecedorPessoaId.startsWith('P');
+  const id = parseInt(fornecedorPessoaId.substring(1));
+  
   const dados = {
-    fornecedor_id: document.getElementById('cp-fornecedor-id').value,
+    fornecedor_id: isFornecedor ? id : null,
+    pessoa_id: isPessoa ? id : null,
     venda_id: document.getElementById('cp-venda-id').value || null,
     categoria_id: document.getElementById('cp-categoria-id').value,
     centro_custo: document.getElementById('cp-centro-custo').value || null,

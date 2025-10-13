@@ -8224,6 +8224,16 @@ function renderizarTabelaProjecao(projecao, dados) {
     }
   });
   
+  const totalEntradas = projecao.reduce((sum, p) => sum + p.totalEntradas, 0);
+  const totalSaidas = projecao.reduce((sum, p) => sum + p.totalSaidas, 0);
+  const saldoFinal = projecao[projecao.length - 1].saldoFinal;
+  
+  const saldoDisponivel = dados.saldoInicial + totalEntradas;
+  const diferenca = saldoDisponivel - totalSaidas;
+  
+  const lucroNecessario = diferenca < 0 ? Math.abs(diferenca) : 0;
+  const lucroIdeal = diferenca > 0 ? diferenca : 0;
+  
   html += `
         </tbody>
       </table>
@@ -8237,21 +8247,62 @@ function renderizarTabelaProjecao(projecao, dados) {
       <div>
         <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Total de Entradas</div>
         <div style="font-size: 20px; font-weight: 600; color: #48bb78;">
-          R$ ${projecao.reduce((sum, p) => sum + p.totalEntradas, 0).toFixed(2)}
+          R$ ${totalEntradas.toFixed(2)}
         </div>
       </div>
       <div>
         <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Total de Saídas</div>
         <div style="font-size: 20px; font-weight: 600; color: #f56565;">
-          R$ ${projecao.reduce((sum, p) => sum + p.totalSaidas, 0).toFixed(2)}
+          R$ ${totalSaidas.toFixed(2)}
         </div>
       </div>
       <div>
         <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Saldo Final Projetado</div>
-        <div style="font-size: 20px; font-weight: 600; color: ${projecao[projecao.length - 1].saldoFinal < 0 ? '#f56565' : '#48bb78'};">
-          R$ ${projecao[projecao.length - 1].saldoFinal.toFixed(2)}
+        <div style="font-size: 20px; font-weight: 600; color: ${saldoFinal < 0 ? '#f56565' : '#48bb78'};">
+          R$ ${saldoFinal.toFixed(2)}
         </div>
       </div>
+    </div>
+    
+    ${lucroNecessario > 0 ? `
+      <div style="margin-top: 20px; padding: 16px; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 6px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span style="font-size: 24px;">💰</span>
+          <div style="flex: 1;">
+            <div style="font-weight: 600; color: #92400e; margin-bottom: 4px;">Lucro Necessário no Período</div>
+            <div style="color: #78350f; font-size: 14px; margin-bottom: 8px;">
+              Para cobrir todas as despesas e manter o caixa positivo, você precisa gerar:
+            </div>
+            <div style="font-size: 24px; font-weight: 700; color: #f59e0b;">
+              R$ ${lucroNecessario.toFixed(2)}
+            </div>
+            <div style="color: #78350f; font-size: 12px; margin-top: 4px;">
+              em vendas, comissões ou receitas extras
+            </div>
+          </div>
+        </div>
+      </div>
+    ` : ''}
+    
+    ${lucroIdeal > 0 ? `
+      <div style="margin-top: 20px; padding: 16px; background: #d1fae5; border-left: 4px solid #10b981; border-radius: 6px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span style="font-size: 24px;">✨</span>
+          <div style="flex: 1;">
+            <div style="font-weight: 600; color: #065f46; margin-bottom: 4px;">Lucro Ideal Projetado</div>
+            <div style="color: #047857; font-size: 14px; margin-bottom: 8px;">
+              Se todas as receitas previstas se confirmarem, você terá um excedente de:
+            </div>
+            <div style="font-size: 24px; font-weight: 700; color: #10b981;">
+              R$ ${lucroIdeal.toFixed(2)}
+            </div>
+            <div style="color: #047857; font-size: 12px; margin-top: 4px;">
+              lucro potencial estimado no período
+            </div>
+          </div>
+        </div>
+      </div>
+    ` : ''}
     </div>
     
     ${projecao.some(p => p.saldoFinal < 0) ? `

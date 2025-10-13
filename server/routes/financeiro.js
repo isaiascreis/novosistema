@@ -950,6 +950,14 @@ router.get('/projecao', async (req, res) => {
     
     let statusFiltroReceber = '';
     let statusFiltroPagar = '';
+    let contasFiltroReceber = '';
+    let contasFiltroPagar = '';
+    
+    if (contasIds && contasIds !== 'all') {
+      const idsArray = contasIds.split(',').map(id => parseInt(id));
+      contasFiltroReceber = `AND cr.conta_bancaria_id = ANY(ARRAY[${idsArray.join(',')}])`;
+      contasFiltroPagar = `AND cp.conta_bancaria_id = ANY(ARRAY[${idsArray.join(',')}])`;
+    }
     
     if (incluirEmAberto === 'true' && incluirLiquidados !== 'true') {
       statusFiltroReceber = `AND cr.status IN ('pendente', 'parcial')`;
@@ -958,8 +966,8 @@ router.get('/projecao', async (req, res) => {
       statusFiltroReceber = `AND cr.status IN ('recebido', 'liquidado')`;
       statusFiltroPagar = `AND cp.status IN ('pago', 'liquidado')`;
     } else if (incluirEmAberto === 'true' && incluirLiquidados === 'true') {
-      statusFiltroReceber = ``;
-      statusFiltroPagar = ``;
+      statusFiltroReceber = `AND cr.status != 'cancelado'`;
+      statusFiltroPagar = `AND cp.status != 'cancelado'`;
     } else {
       statusFiltroReceber = `AND 1=0`;
       statusFiltroPagar = `AND 1=0`;
@@ -980,6 +988,7 @@ router.get('/projecao', async (req, res) => {
       LEFT JOIN pessoas f ON cr.fornecedor_id = f.id
       WHERE cr.data_vencimento BETWEEN $1 AND $2
         AND cr.conta_bancaria_id IS NOT NULL
+        ${contasFiltroReceber}
         ${statusFiltroReceber}
       ORDER BY cr.data_vencimento ASC
     `, [dataInicio, dataFim]);
@@ -1000,6 +1009,7 @@ router.get('/projecao', async (req, res) => {
       WHERE cp.data_vencimento BETWEEN $1 AND $2
         AND (cp.tipo_origem IS NULL OR cp.tipo_origem != 'repasse_cliente_fornecedor')
         AND cp.conta_bancaria_id IS NOT NULL
+        ${contasFiltroPagar}
         ${statusFiltroPagar}
       ORDER BY cp.data_vencimento ASC
     `, [dataInicio, dataFim]);

@@ -7278,7 +7278,7 @@ async function carregarContasReceber() {
                       ${conta.status === 'liquidado' ? 
                         `<button onclick="reverterRecebimento(${conta.id})" title="Reverter" style="background: #f59e0b; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">↩️</button>` : ''
                       }
-                      ${conta.status === 'pendente' || conta.status === 'parcial' ? 
+                      ${(conta.status === 'pendente' || conta.status === 'parcial') || (conta.status === 'liquidado' && (usuarioLogado?.cargo || '').toLowerCase() === 'diretor') ? 
                         `<button onclick="abrirDetalhesLancamento('receber', ${conta.id})" title="Editar" style="background: #3b82f6; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">✏️</button>` : ''
                       }
                       ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 

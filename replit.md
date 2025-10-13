@@ -4,6 +4,9 @@ This ERP system is a full-stack web application designed for travel agencies, pr
 
 # Recent Changes
 
+**October 13, 2025 (Latest):**
+- **🔧 Critical Bug Fix - DELETE Operations Error Handling:** Corrigido erro "Unexpected token '<', '<!DOCTYPE '... is not valid JSON" que ocorria ao excluir lançamentos financeiros, itens, comissões, fornecedores e usuários. Todas as funções DELETE agora fazem tratamento seguro de resposta com try/catch ao fazer parse de JSON, evitando crashes quando o servidor retorna HTML ao invés de JSON. Funções corrigidas: excluirLancamento (2 versões), excluirItem, excluirComissao, excluirFornecedor, desativarUsuario, excluirLancamentoDetalhes.
+
 **October 13, 2025:**
 - **Bug Fix - REPASSE Cliente x Fornecedor:** Corrigida constraint SQL em `contas_pagar` para permitir o tipo `repasse_cliente_fornecedor`. Sistema agora salva corretamente lançamentos de pagamento direto cliente→fornecedor. Modal de lançamento agora carrega todos os fornecedores cadastrados (via `/api/fornecedores`) com feedback visual de carregamento/erro.
 - **Aluguel de Carro Service:** Novo tipo de serviço adicionado com formulário completo (locadora, veículo, retirada/devolução, proteções, políticas). Integrado em todo o sistema com ícone 🚗.

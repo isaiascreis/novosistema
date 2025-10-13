@@ -1,0 +1,109 @@
+Política de Privacidade para Uso da API Oficial do WhatsApp em Conformidade com a LGPD
+A comunicação via WhatsApp tornou-se uma ferramenta essencial para empresas que buscam agilidade e proximidade no relacionamento com seus clientes. Ao utilizar a API Oficial do WhatsApp, sua empresa não apenas otimiza o atendimento, mas também assume a responsabilidade de proteger os dados pessoais compartilhados nesse canal. Para garantir a conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018) e as políticas da Meta, é fundamental dispor de uma Política de Privacidade clara e transparente.
+
+A seguir, apresentamos um modelo detalhado de Política de Privacidade, que pode ser adaptado à realidade da sua empresa. Lembre-se de que este é um modelo e a consulta a um profissional da área jurídica é sempre recomendada para adequar o documento às especificidades do seu negócio.
+
+Modelo de Política de Privacidade para WhatsApp API Oficial
+Última atualização: [Data da última atualização]
+
+A [Nome da Sua Empresa], pessoa jurídica de direito privado, inscrita no CNPJ sob o nº [Número do CNPJ], com sede em [Endereço Completo], doravante denominada "Controladora", leva a sua privacidade a sério e zela pela segurança e proteção de dados de todos os seus clientes, parceiros, fornecedores e usuários do serviço de comunicação via WhatsApp.
+
+Esta Política de Privacidade destina-se a informar a você, titular dos dados, sobre como suas informações e dados pessoais serão coletados, usados, compartilhados e armazenados por meio do nosso canal de atendimento no WhatsApp.
+
+1. ABRANGÊNCIA
+
+Esta política se aplica a todas as interações realizadas através da API Oficial do WhatsApp da [Nome da Sua Empresa], incluindo, mas não se limitando a: atendimento ao cliente, suporte técnico, envio de novidades, ofertas, lembretes e qualquer outra comunicação iniciada por você ou pela nossa empresa, mediante seu consentimento.
+
+2. DADOS PESSOAIS COLETADOS
+
+Ao entrar em contato conosco via WhatsApp, coletaremos alguns de seus dados pessoais para viabilizar a comunicação e oferecer o melhor serviço. Os dados coletados podem incluir:
+
+Dados Fornecidos Diretamente por Você:
+
+Nome;
+
+Número de telefone;
+
+Conteúdo das mensagens trocadas, incluindo textos, áudios, imagens e documentos;
+
+Qualquer outra informação que você decida compartilhar conosco para a resolução de uma solicitação ou aquisição de um produto/serviço.
+
+Dados Coletados Automaticamente:
+
+Metadados associados à sua interação, como horário e data das mensagens.
+
+É importante ressaltar que não solicitamos dados pessoais sensíveis (como origem racial ou étnica, convicção religiosa, opinião política, etc.) através deste canal, a menos que estritamente necessário para a prestação de um serviço específico e com o seu consentimento explícito.
+
+3. FINALIDADE DO TRATAMENTO DOS DADOS PESSOAIS
+
+A [Nome da Sua Empresa] utiliza seus dados pessoais para as seguintes finalidades:
+
+Prestação de Serviços e Atendimento: Para responder às suas solicitações, fornecer suporte técnico, processar pedidos e fornecer informações sobre nossos produtos e serviços.
+
+Comunicação: Para enviar comunicações importantes, como confirmações de agendamento, atualizações de status de pedidos, lembretes de pagamento e outras notificações relevantes.
+
+Marketing e Ofertas (com seu consentimento): Para enviar informações sobre promoções, lançamentos e novidades que possam ser do seu interesse. O envio dessas comunicações só ocorrerá mediante seu consentimento prévio (opt-in), e você poderá se descadastrar a qualquer momento.
+
+Melhoria dos Nossos Serviços: Para analisar as interações e aprimorar a qualidade do nosso atendimento e dos nossos produtos.
+
+Cumprimento de Obrigações Legais: Para atender a obrigações legais ou regulatórias às quais estejamos sujeitos.
+
+4. BASE LEGAL PARA O TRATAMENTO DOS DADOS (LGPD)
+
+O tratamento dos seus dados pessoais é realizado com base nas seguintes hipóteses legais previstas na LGPD:
+
+Execução de Contrato (Art. 7º, V): Quando o tratamento é necessário para a execução de um contrato ou de procedimentos preliminares relacionados a um contrato do qual você seja parte.
+
+Consentimento (Art. 7º, I): Para o envio de comunicações de marketing, solicitaremos seu consentimento explícito, que poderá ser retirado a qualquer momento.
+
+Legítimo Interesse (Art. 7º, IX): Para apoiar e promover nossas atividades, desde que não infrinja seus direitos e liberdades fundamentais.
+
+Cumprimento de Obrigação Legal ou Regulatória (Art. 7º, II): Quando necessário para cumprir com a legislação vigente.
+
+5. COMPARTILHAMENTO DE DADOS PESSOAIS
+
+A [Nome da Sua Empresa] não comercializa seus dados pessoais. No entanto, poderemos compartilhar suas informações com:
+
+Provedores de Serviços e Parceiros: Empresas que nos auxiliam na operação do nosso negócio (ex: plataformas de gestão de atendimento, serviços de hospedagem em nuvem). Exigimos que todos os nossos parceiros adotem os mesmos padrões de segurança e privacidade.
+
+Meta (WhatsApp): As interações ocorrem na plataforma do WhatsApp, que possui sua própria Política de Privacidade. Recomendamos a leitura dos termos de serviço e políticas de privacidade do WhatsApp.
+
+Autoridades Públicas: Seus dados poderão ser compartilhados com autoridades judiciais, administrativas ou governamentais competentes, sempre que houver determinação legal, requerimento, requisição ou ordem judicial.
+
+6. ARMAZENAMENTO E SEGURANÇA DOS DADOS
+
+Seus dados pessoais são armazenados em ambiente seguro e controlado. Adotamos medidas técnicas e administrativas para proteger seus dados contra acessos não autorizados, perda, alteração, comunicação ou qualquer forma de tratamento inadequado ou ilícito. O período de armazenamento dos seus dados será o necessário para cumprir as finalidades para as quais foram coletados, bem como para o cumprimento de obrigações legais e para o exercício regular de direitos em processos.
+
+7. SEUS DIREITOS COMO TITULAR DOS DADOS
+
+A LGPD garante a você, como titular dos dados, os seguintes direitos:
+
+Confirmação e Acesso: O direito de confirmar a existência de tratamento e de acessar seus dados pessoais.
+
+Correção: O direito de solicitar a correção de dados incompletos, inexatos ou desatualizados.
+
+Anonimização, Bloqueio ou Eliminação: O direito de solicitar a anonimização, o bloqueio ou a eliminação de dados desnecessários, excessivos ou tratados em desconformidade com a LGPD.
+
+Portabilidade: O direito de solicitar a portabilidade dos seus dados a outro fornecedor de serviço ou produto.
+
+Eliminação: O direito de ter seus dados pessoais eliminados, exceto nas hipóteses de conservação previstas em lei.
+
+Informação sobre o Compartilhamento: O direito de ser informado sobre as entidades públicas e privadas com as quais realizamos o uso compartilhado de dados.
+
+Revogação do Consentimento: O direito de revogar o seu consentimento a qualquer momento.
+
+Para exercer seus direitos, entre em contato conosco através do canal indicado no item 9 desta política.
+
+8. ATUALIZAÇÕES DESTA POLÍTICA DE PRIVACIDADE
+
+Reservamo-nos o direito de alterar esta Política de Privacidade a qualquer momento. A versão mais recente estará sempre disponível em nosso site [Link para a Política de Privacidade no seu site] e, sempre que houver alterações significativas, você será comunicado.
+
+9. CONTATO (ENCARREGADO PELA PROTEÇÃO DE DADOS - DPO)
+
+Se você tiver alguma dúvida sobre esta Política de Privacidade ou sobre como tratamos seus dados pessoais, ou se desejar exercer seus direitos, entre em contato com nosso Encarregado pela Proteção de Dados (DPO):
+
+Nome do DPO: [Nome do Encarregado]
+
+E-mail de Contato: [E-mail do DPO]
+
+Agradecemos a sua confiança em utilizar nosso canal de atendimento.

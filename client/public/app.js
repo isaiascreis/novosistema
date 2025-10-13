@@ -2434,8 +2434,15 @@ window.excluirFornecedor = async function(fornecedorId) {
       carregarFornecedores();
       carregarDadosFormulario();
     } else {
-      const error = await response.json();
-      alert('Erro ao excluir fornecedor: ' + (error.error || 'Erro desconhecido'));
+      let errorMessage = 'Erro ao excluir fornecedor';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch (e) {
+        console.error('Erro ao fazer parse da resposta:', e);
+        errorMessage = `Erro ${response.status}: ${response.statusText}`;
+      }
+      alert(errorMessage);
     }
   } catch (error) {
     alert('Erro ao excluir fornecedor: ' + error.message);
@@ -3545,8 +3552,15 @@ window.excluirLancamento = async function(tipo, id) {
       mostrarAlerta('Lançamento excluído com sucesso!', 'success');
       await carregarLancamentosVenda();
     } else {
-      const error = await response.json();
-      mostrarAlerta('Erro ao excluir lançamento: ' + (error.error || 'Erro desconhecido'), 'error');
+      let errorMessage = 'Erro ao excluir lançamento';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch (e) {
+        console.error('Erro ao fazer parse da resposta:', e);
+        errorMessage = `Erro ${response.status}: ${response.statusText}`;
+      }
+      mostrarAlerta(errorMessage, 'error');
     }
   } catch (error) {
     console.error('Erro ao excluir:', error);
@@ -4901,8 +4915,15 @@ window.excluirItem = async function(itemId) {
     });
     
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Erro ao excluir item');
+      let errorMessage = 'Erro ao excluir item';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch (e) {
+        console.error('Erro ao fazer parse da resposta:', e);
+        errorMessage = `Erro ${response.status}: ${response.statusText}`;
+      }
+      throw new Error(errorMessage);
     }
     
     mostrarAlerta('Item excluído com sucesso!', 'success');
@@ -5752,8 +5773,15 @@ window.excluirComissao = async function(id) {
       alert('Comissão excluída com sucesso!');
       carregarComissoesVenda();
     } else {
-      const error = await response.json();
-      alert('Erro ao excluir comissão: ' + error.error);
+      let errorMessage = 'Erro ao excluir comissão';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch (e) {
+        console.error('Erro ao fazer parse da resposta:', e);
+        errorMessage = `Erro ${response.status}: ${response.statusText}`;
+      }
+      alert(errorMessage);
     }
   } catch (error) {
     alert('Erro ao excluir comissão: ' + error.message);
@@ -6049,8 +6077,15 @@ async function excluirUsuario(id) {
       alert('Usuário desativado com sucesso!');
       carregarUsuarios();
     } else {
-      const error = await response.json();
-      alert('Erro ao desativar usuário: ' + (error.error || 'Erro desconhecido'));
+      let errorMessage = 'Erro ao desativar usuário';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch (e) {
+        console.error('Erro ao fazer parse da resposta:', e);
+        errorMessage = `Erro ${response.status}: ${response.statusText}`;
+      }
+      alert(errorMessage);
     }
   } catch (error) {
     alert('Erro ao desativar usuário: ' + error.message);
@@ -6422,7 +6457,12 @@ window.editarLancamentoExtrato = async function(tipo, id) {
 
 window.excluirLancamento = async function(tipo, id) {
   const motivo = prompt('Informe o motivo da exclusão:');
-  if (!motivo) {
+  if (!motivo || motivo.trim() === '') {
+    mostrarAlerta('Motivo da exclusão é obrigatório', 'error');
+    return;
+  }
+  
+  if (!confirm('Deseja realmente excluir este lançamento?')) {
     return;
   }
   
@@ -6431,19 +6471,29 @@ window.excluirLancamento = async function(tipo, id) {
     const response = await fetch(`${API_URL}/${endpoint}/${id}`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ motivo_cancelamento: motivo })
+      body: JSON.stringify({ motivo_cancelamento: motivo.trim() })
     });
     
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Erro ao excluir lançamento');
-    }
-    
-    if (extratoContaAtual) {
-      carregarExtrato(extratoContaAtual);
+    if (response.ok) {
+      mostrarAlerta('Lançamento excluído com sucesso!', 'success');
+      if (extratoContaAtual) {
+        carregarExtrato(extratoContaAtual);
+      }
+    } else {
+      // Tentar fazer parse do JSON, mas se falhar, usar mensagem genérica
+      let errorMessage = 'Erro ao excluir lançamento';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch (e) {
+        console.error('Erro ao fazer parse da resposta:', e);
+        errorMessage = `Erro ${response.status}: ${response.statusText}`;
+      }
+      mostrarAlerta(errorMessage, 'error');
     }
   } catch (error) {
-    alert('Erro ao excluir: ' + error.message);
+    console.error('Erro ao excluir:', error);
+    mostrarAlerta('Erro ao excluir: ' + error.message, 'error');
   }
 };
 
@@ -9809,8 +9859,15 @@ async function excluirLancamentoDetalhes() {
       await carregarWidgets();
       voltarParaListaLancamentos();
     } else {
-      const error = await response.json();
-      mostrarAlerta('Erro ao excluir: ' + error.error, 'error');
+      let errorMessage = 'Erro ao excluir lançamento';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch (e) {
+        console.error('Erro ao fazer parse da resposta:', e);
+        errorMessage = `Erro ${response.status}: ${response.statusText}`;
+      }
+      mostrarAlerta(errorMessage, 'error');
     }
   } catch (error) {
     console.error('Erro ao excluir:', error);

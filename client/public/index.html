@@ -1878,6 +1878,45 @@
 
             <div class="content-card">
               <div class="card-header">
+                <h2 class="card-title">🔄 Recorrência</h2>
+              </div>
+
+              <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="checkbox" id="detalhes-recorrente" onchange="toggleRecorrencia()" style="width: auto;">
+                  <span>Este lançamento é recorrente</span>
+                </label>
+              </div>
+
+              <div id="campos-recorrencia" style="display: none;">
+                <div class="form-group">
+                  <label>Tipo de Recorrência</label>
+                  <select id="detalhes-tipo-recorrencia" class="form-control" onchange="toggleRecorrenciaPersonalizada()">
+                    <option value="">Selecione...</option>
+                    <option value="diario">📅 Diário</option>
+                    <option value="semanal">📅 Semanal</option>
+                    <option value="mensal">📅 Mensal</option>
+                    <option value="personalizado">⚙️ Personalizado</option>
+                  </select>
+                </div>
+
+                <div id="campo-intervalo-personalizado" class="form-group" style="display: none;">
+                  <label>Intervalo (em dias)</label>
+                  <input type="number" id="detalhes-intervalo-dias" class="form-control" min="1" placeholder="Ex: 15 (a cada 15 dias)">
+                </div>
+
+                <div class="form-group">
+                  <label>Número de Repetições</label>
+                  <input type="number" id="detalhes-num-repeticoes" class="form-control" min="1" max="120" placeholder="Ex: 12 (para 12 meses)">
+                  <small style="color: #718096; font-size: 13px; display: block; margin-top: 4px;">
+                    ℹ️ Quantas vezes este lançamento será repetido (máximo 120)
+                  </small>
+                </div>
+              </div>
+            </div>
+
+            <div class="content-card">
+              <div class="card-header">
                 <h2 class="card-title">📎 Comprovantes e Anexos</h2>
               </div>
               

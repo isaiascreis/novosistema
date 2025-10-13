@@ -8409,6 +8409,35 @@ async function salvarDetalhesLancamento() {
       dados.fornecedor_id = document.getElementById('detalhes-entidade').value || null;
     }
     
+    const recorrente = document.getElementById('detalhes-recorrente').checked;
+    if (recorrente) {
+      const tipoRecorrencia = document.getElementById('detalhes-tipo-recorrencia').value;
+      const numRepeticoes = parseInt(document.getElementById('detalhes-num-repeticoes').value);
+      
+      if (!tipoRecorrencia) {
+        mostrarAlerta('Selecione o tipo de recorrência', 'error');
+        return;
+      }
+      if (!numRepeticoes || numRepeticoes < 1) {
+        mostrarAlerta('Informe o número de repetições', 'error');
+        return;
+      }
+      
+      dados.recorrente = {
+        tipo: tipoRecorrencia,
+        repeticoes: numRepeticoes
+      };
+      
+      if (tipoRecorrencia === 'personalizado') {
+        const intervaloDias = parseInt(document.getElementById('detalhes-intervalo-dias').value);
+        if (!intervaloDias || intervaloDias < 1) {
+          mostrarAlerta('Informe o intervalo em dias para recorrência personalizada', 'error');
+          return;
+        }
+        dados.recorrente.intervalo_dias = intervaloDias;
+      }
+    }
+    
     const isNovo = modoLancamento === 'novo';
     const method = isNovo ? 'POST' : 'PUT';
     const baseEndpoint = tipoLancamentoAtual === 'receber' 
@@ -8437,6 +8466,33 @@ async function salvarDetalhesLancamento() {
     }
   } catch (error) {
     mostrarAlerta('Erro ao salvar alterações', 'error');
+  }
+}
+
+function toggleRecorrencia() {
+  const checkbox = document.getElementById('detalhes-recorrente');
+  const camposRecorrencia = document.getElementById('campos-recorrencia');
+  
+  if (checkbox.checked) {
+    camposRecorrencia.style.display = 'block';
+  } else {
+    camposRecorrencia.style.display = 'none';
+    document.getElementById('detalhes-tipo-recorrencia').value = '';
+    document.getElementById('detalhes-intervalo-dias').value = '';
+    document.getElementById('detalhes-num-repeticoes').value = '';
+    document.getElementById('campo-intervalo-personalizado').style.display = 'none';
+  }
+}
+
+function toggleRecorrenciaPersonalizada() {
+  const tipoRecorrencia = document.getElementById('detalhes-tipo-recorrencia').value;
+  const campoIntervalo = document.getElementById('campo-intervalo-personalizado');
+  
+  if (tipoRecorrencia === 'personalizado') {
+    campoIntervalo.style.display = 'block';
+  } else {
+    campoIntervalo.style.display = 'none';
+    document.getElementById('detalhes-intervalo-dias').value = '';
   }
 }
 

@@ -1926,6 +1926,7 @@ async function carregarPessoas(filtros = {}) {
               <td>${c.telefone || '-'}</td>
               <td>${c.cpf_cnpj || '-'}</td>
               <td>
+                <button class="btn btn-primary btn-sm" onclick="verPerfilPessoa(${c.id})" style="margin-right: 6px;">👤 Ver Perfil</button>
                 <button class="btn btn-secondary btn-sm" onclick="editarPessoa(${c.id})">Editar</button>
               </td>
             </tr>

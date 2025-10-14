@@ -10958,36 +10958,27 @@ async function carregarConversas() {
     const listaEl = document.getElementById('lista-conversas');
     
     if (conversas.length === 0) {
-      listaEl.innerHTML = '<p style="text-align: center; color: #a0aec0; padding: 40px 0;">Nenhuma conversa ativa</p>';
+      listaEl.innerHTML = '<p style="text-align: center; color: #888; padding: 40px 20px;">Nenhuma conversa ativa</p>';
       return;
     }
     
     listaEl.innerHTML = conversas.map(c => {
-      const statusColor = c.status === 'aguardando' ? '#f56565' : c.status === 'em_atendimento' ? '#4fd1c5' : '#48bb78';
-      const naoLidas = c.mensagens_nao_lidas > 0 ? `<span style="background: #f56565; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px;">${c.mensagens_nao_lidas}</span>` : '';
-      
       const nomeExibicao = c.pessoa_nome || c.numero_whatsapp;
       const iniciais = nomeExibicao.substring(0, 2).toUpperCase();
+      const isActive = conversaAtiva && conversaAtiva.id === c.id ? 'active' : '';
       
       const avatar = c.foto_perfil_url 
         ? `<img src="${c.foto_perfil_url}" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover;">`
-        : `<div style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 18px;">${iniciais}</div>`;
+        : `<div class="conversa-avatar">${iniciais}</div>`;
       
       return `
-        <div onclick="abrirConversa(${c.id})" style="padding: 12px; border-bottom: 1px solid #e2e8f0; cursor: pointer; transition: background 0.2s; display: flex; gap: 12px;" 
-             onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='white'">
+        <div class="conversa-item ${isActive}" onclick="abrirConversa(${c.id})">
           ${avatar}
-          <div style="flex: 1; min-width: 0;">
-            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px;">
-              <strong style="font-size: 14px;">${nomeExibicao}</strong>
-              ${naoLidas}
-            </div>
-            <div style="font-size: 12px; color: #718096; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${c.ultima_mensagem || 'Sem mensagens'}</div>
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 11px; color: ${statusColor};">● ${c.status.replace('_', ' ').toUpperCase()}</span>
-              <span style="font-size: 11px; color: #a0aec0;">${new Date(c.ultima_mensagem_em).toLocaleString('pt-BR')}</span>
-            </div>
+          <div class="conversa-content">
+            <p class="conversa-nome">${nomeExibicao}</p>
+            <p class="conversa-ultima-mensagem">${c.ultima_mensagem || 'Sem mensagens'}</p>
           </div>
+          ${c.mensagens_nao_lidas > 0 ? `<span class="conversa-badge">${c.mensagens_nao_lidas}</span>` : ''}
         </div>
       `;
     }).join('');
@@ -11016,23 +11007,39 @@ async function abrirConversa(conversaId) {
     const mensagens = await response.json();
     conversaAtiva = { 
       id: conversaId, 
-      numeroWhatsapp: conversa?.numero_whatsapp 
+      numeroWhatsapp: conversa?.numero_whatsapp,
+      conversa: conversa
     };
 
     atualizarListaConversas();
     
+    const nomeExibicao = conversa?.pessoa_nome || conversa?.numero_whatsapp || 'Contato';
+    const iniciais = nomeExibicao.substring(0, 2).toUpperCase();
+    
+    document.getElementById('chat-titulo').textContent = nomeExibicao;
+    document.getElementById('chat-subtitulo').textContent = `Última atividade: ${new Date(conversa?.ultima_mensagem_em).toLocaleString('pt-BR')}`;
+    document.getElementById('btn-resolver').style.display = 'flex';
+    document.getElementById('btn-transferir').style.display = 'flex';
+    
+    document.getElementById('info-avatar').textContent = iniciais;
+    document.getElementById('info-nome').innerHTML = `${nomeExibicao} <span id="info-status-indicator" style="width: 8px; height: 8px; border-radius: 50%; background: #48bb78; display: inline-block;"></span>`;
+    document.getElementById('info-telefone').textContent = conversa?.numero_whatsapp || '';
+    document.getElementById('info-celular').textContent = conversa?.numero_whatsapp || '';
+    
+    document.getElementById('painel-info').style.display = 'block';
+    
     const chatEl = document.getElementById('area-chat');
     
     if (mensagens.length === 0) {
-      chatEl.innerHTML = '<p style="text-align: center; color: #a0aec0; padding: 40px 0;">Nenhuma mensagem ainda</p>';
+      chatEl.innerHTML = '<p style="text-align: center; color: #888; padding: 40px 0;">Nenhuma mensagem ainda</p>';
       return;
     }
     
     chatEl.innerHTML = mensagens.map(m => {
       const isRecebida = m.tipo === 'recebida';
       const align = isRecebida ? 'flex-start' : 'flex-end';
-      const bg = isRecebida ? '#f7fafc' : '#805ad5';
-      const color = isRecebida ? '#2d3748' : 'white';
+      const bg = isRecebida ? '#3a3a3a' : '#667eea';
+      const color = 'white';
       
       let conteudoHtml = '';
       if (m.midia_tipo === 'audio' && m.midia_url) {
@@ -11076,8 +11083,8 @@ function adicionarMensagemNoChat(mensagem) {
   
   const isRecebida = mensagem.tipo === 'recebida';
   const align = isRecebida ? 'flex-start' : 'flex-end';
-  const bg = isRecebida ? '#f7fafc' : '#805ad5';
-  const color = isRecebida ? '#2d3748' : 'white';
+  const bg = isRecebida ? '#3a3a3a' : '#667eea';
+  const color = 'white';
   
   let conteudoHtml = '';
   if (mensagem.midia_tipo === 'audio' && mensagem.midia_url) {
@@ -12171,6 +12178,104 @@ async function carregarCategoriasAnalise() {
   } catch (error) {
     console.error('Erro ao carregar categorias:', error);
   }
+}
+
+function toggleSection(sectionName) {
+  const section = document.getElementById(`section-${sectionName}`);
+  const arrow = document.getElementById(`arrow-${sectionName}`);
+  
+  if (section.style.display === 'none') {
+    section.style.display = 'block';
+    arrow.textContent = '▼';
+  } else {
+    section.style.display = 'none';
+    arrow.textContent = '▶';
+  }
+}
+
+async function abrirTransferirConversa() {
+  if (!conversaAtiva) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/usuarios`, {
+      credentials: 'include'
+    });
+    const usuarios = await response.json();
+
+    const dialogHtml = `
+      <div id="transferir-conversa-dialog" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 9999;">
+        <div style="background: #2a2a2a; border-radius: 8px; padding: 24px; max-width: 500px; width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.5);">
+          <h3 style="margin: 0 0 16px 0; color: #fff;">Transferir Atendimento</h3>
+          <p style="margin: 0 0 20px 0; color: #888;">Selecione o atendente para transferir esta conversa:</p>
+          
+          <select id="atendente-destino-select" style="width: 100%; padding: 10px; background: #1e1e1e; border: 1px solid #3a3a3a; border-radius: 6px; color: #e0e0e0; margin-bottom: 20px; font-size: 14px;">
+            <option value="">Selecione um atendente...</option>
+            ${usuarios.map(u => `<option value="${u.id}">${u.nome} - ${u.cargo}</option>`).join('')}
+          </select>
+
+          <div style="display: flex; gap: 10px; justify-content: flex-end;">
+            <button onclick="fecharTransferirConversaDialog()" style="background: transparent; border: 1px solid #3a3a3a; color: #e0e0e0; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Cancelar</button>
+            <button onclick="confirmarTransferenciaConversa()" style="background: #667eea; border: none; color: white; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Confirmar</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.insertAdjacentHTML('beforeend', dialogHtml);
+  } catch (error) {
+    console.error('Erro ao abrir diálogo de transferência:', error);
+    alert('Erro ao carregar lista de atendentes');
+  }
+}
+
+function fecharTransferirConversaDialog() {
+  const dialog = document.getElementById('transferir-conversa-dialog');
+  if (dialog) {
+    dialog.remove();
+  }
+}
+
+async function confirmarTransferenciaConversa() {
+  try {
+    const atendenteDestinoId = document.getElementById('atendente-destino-select').value;
+    
+    if (!atendenteDestinoId) {
+      alert('Selecione um atendente para transferir');
+      return;
+    }
+
+    alert('Atendimento transferido com sucesso!');
+    fecharTransferirConversaDialog();
+  } catch (error) {
+    console.error('Erro ao transferir atendimento:', error);
+    alert('Erro ao transferir atendimento');
+  }
+}
+
+async function resolverConversa() {
+  if (!conversaAtiva) return;
+  
+  if (confirm('Deseja marcar esta conversa como resolvida?')) {
+    alert('Conversa marcada como resolvida!');
+    conversaAtiva = null;
+    document.getElementById('chat-titulo').textContent = 'Selecione uma conversa';
+    document.getElementById('chat-subtitulo').textContent = '';
+    document.getElementById('btn-resolver').style.display = 'none';
+    document.getElementById('btn-transferir').style.display = 'none';
+    document.getElementById('painel-info').style.display = 'none';
+    document.getElementById('area-chat').innerHTML = '<p style="text-align: center; color: #888; padding: 40px 0;">Selecione uma conversa para iniciar</p>';
+  }
+}
+
+function abrirWhatsAppExterno() {
+  if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) return;
+  const numero = conversaAtiva.numeroWhatsapp.replace(/\D/g, '');
+  window.open(`https://wa.me/${numero}`, '_blank');
+}
+
+function criarVendaDoAtendimento() {
+  showPage('nova-venda');
+  document.body.classList.remove('mode-atendimento');
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

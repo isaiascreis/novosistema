@@ -524,8 +524,16 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
 
 router.get('/conversas', requireAuth, async (req, res) => {
   try {
-    const conversas = await db.query(
-      `SELECT 
+    const usuarioId = req.session.userId;
+    
+    const usuarioResult = await db.query(
+      'SELECT cargo FROM usuarios WHERE id = $1',
+      [usuarioId]
+    );
+    const cargo = usuarioResult.rows[0]?.cargo;
+    
+    let query = `
+      SELECT 
         c.*,
         p.nome as pessoa_nome,
         p.telefone,
@@ -535,8 +543,18 @@ router.get('/conversas', requireAuth, async (req, res) => {
        FROM conversas c
        LEFT JOIN pessoas p ON c.pessoa_id = p.id
        LEFT JOIN usuarios u ON c.atendente_id = u.id
-       ORDER BY c.ultima_mensagem_em DESC NULLS LAST, c.criado_em DESC`
-    );
+    `;
+    
+    const params = [];
+    
+    if (cargo !== 'diretor') {
+      query += ` WHERE (c.atendente_id = $1 OR c.atendente_id IS NULL)`;
+      params.push(usuarioId);
+    }
+    
+    query += ` ORDER BY c.ultima_mensagem_em DESC NULLS LAST, c.criado_em DESC`;
+    
+    const conversas = await db.query(query, params);
 
     res.json(conversas.rows);
   } catch (error) {
@@ -548,6 +566,37 @@ router.get('/conversas', requireAuth, async (req, res) => {
 router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
+    const usuarioId = req.session.userId;
+
+    const usuarioResult = await db.query(
+      'SELECT cargo FROM usuarios WHERE id = $1',
+      [usuarioId]
+    );
+    const cargo = usuarioResult.rows[0]?.cargo;
+
+    const conversaResult = await db.query(
+      `SELECT 
+        c.*,
+        p.nome as pessoa_nome,
+        p.telefone,
+        u.nome as atendente_nome,
+        u.cargo as atendente_cargo
+       FROM conversas c
+       LEFT JOIN pessoas p ON c.pessoa_id = p.id
+       LEFT JOIN usuarios u ON c.atendente_id = u.id
+       WHERE c.id = $1`,
+      [id]
+    );
+
+    if (conversaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+
+    const conversa = conversaResult.rows[0];
+
+    if (cargo !== 'diretor' && conversa.atendente_id !== null && conversa.atendente_id !== usuarioId) {
+      return res.status(403).json({ error: 'Acesso negado a esta conversa' });
+    }
 
     const mensagens = await db.query(
       `SELECT 
@@ -567,7 +616,10 @@ router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
       [id]
     );
 
-    res.json(mensagens.rows);
+    res.json({
+      conversa: conversaResult.rows[0],
+      mensagens: mensagens.rows
+    });
   } catch (error) {
     console.error('Erro ao buscar mensagens:', error);
     res.status(500).json({ error: error.message });
@@ -772,6 +824,61 @@ router.post('/registro/verificar-codigo', requireAuth, async (req, res) => {
       error: error.response?.data?.error?.message || error.message,
       details: error.response?.data 
     });
+  }
+});
+
+router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { atendenteId } = req.body;
+    const usuarioId = req.session.userId;
+    
+    const usuarioResult = await db.query(
+      'SELECT cargo FROM usuarios WHERE id = $1',
+      [usuarioId]
+    );
+    const cargo = usuarioResult.rows[0]?.cargo;
+    
+    const conversaResult = await db.query(
+      'SELECT * FROM conversas WHERE id = $1',
+      [id]
+    );
+    
+    if (conversaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+    
+    const conversa = conversaResult.rows[0];
+    
+    if (cargo !== 'diretor' && conversa.atendente_id !== null && conversa.atendente_id !== usuarioId) {
+      return res.status(403).json({ error: 'Acesso negado: você não pode transferir conversas de outros atendentes' });
+    }
+    
+    await db.query(
+      `UPDATE conversas 
+       SET atendente_id = $1, atualizado_em = NOW() 
+       WHERE id = $2`,
+      [atendenteId || null, id]
+    );
+    
+    const conversaAtualizada = await db.query(
+      `SELECT c.*, p.nome as pessoa_nome, u.nome as atendente_nome
+       FROM conversas c
+       LEFT JOIN pessoas p ON c.pessoa_id = p.id
+       LEFT JOIN usuarios u ON c.atendente_id = u.id
+       WHERE c.id = $1`,
+      [id]
+    );
+    
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('conversa_atualizada', conversaAtualizada.rows[0]);
+    }
+    
+    res.json({ success: true, conversa: conversaAtualizada.rows[0] });
+  } catch (error) {
+    console.error('Erro ao atribuir atendente:', error);
+    res.status(500).json({ error: error.message });
   }
 });
 

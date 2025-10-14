@@ -10967,25 +10967,24 @@ function atualizarListaConversas() {
 
 async function abrirConversa(conversaId) {
   try {
-    const conversaResponse = await fetch('/api/whatsapp/conversas', {
-      credentials: 'include'
-    });
-    const conversas = await conversaResponse.json();
-    const conversa = conversas.find(c => c.id === conversaId);
-    
     const response = await fetch(`/api/whatsapp/conversas/${conversaId}/mensagens`, {
       credentials: 'include'
     });
     if (!response.ok) throw new Error('Erro ao carregar mensagens');
     
-    const mensagens = await response.json();
+    const data = await response.json();
+    const mensagens = data.mensagens || data;
+    const conversa = data.conversa;
+    
     conversaAtiva = { 
       id: conversaId, 
-      numeroWhatsapp: conversa?.numero_whatsapp,
-      conversa: conversa
+      numeroWhatsapp: conversa?.numero_whatsapp || conversaAtiva?.numeroWhatsapp,
+      conversa: conversa || conversaAtiva?.conversa
     };
 
-    atualizarListaConversas();
+    document.querySelectorAll('.conversa-item').forEach(el => el.classList.remove('active'));
+    const conversaEl = document.querySelector(`.conversa-item[onclick="abrirConversa(${conversaId})"]`);
+    if (conversaEl) conversaEl.classList.add('active');
     
     const nomeExibicao = conversa?.pessoa_nome || conversa?.numero_whatsapp || 'Contato';
     const iniciais = nomeExibicao.substring(0, 2).toUpperCase();
@@ -12206,11 +12205,36 @@ async function confirmarTransferenciaConversa() {
       return;
     }
 
+    const response = await fetch(`/api/whatsapp/conversas/${conversaAtiva.id}/atribuir`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ atendenteId: atendenteDestinoId })
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao transferir atendimento');
+    }
+
+    const data = await response.json();
+    
+    const atendenteNome = document.getElementById('chat-atendente-nome');
+    atendenteNome.textContent = data.conversa.atendente_nome || 'Sem atribuição';
+    
+    const atendenteInfo = document.getElementById('chat-atendente-info');
+    if (data.conversa.atendente_nome) {
+      atendenteInfo.style.background = '#e6f7ff';
+      atendenteInfo.style.color = '#2d3748';
+    }
+
+    await carregarConversas();
+    
     alert('Atendimento transferido com sucesso!');
     fecharTransferirConversaDialog();
   } catch (error) {
     console.error('Erro ao transferir atendimento:', error);
-    alert('Erro ao transferir atendimento');
+    alert('Erro ao transferir atendimento: ' + error.message);
   }
 }
 

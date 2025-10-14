@@ -9,6 +9,29 @@ const FormData = require('form-data');
 
 const upload = multer({ dest: '/tmp/uploads/' });
 
+// Função auxiliar para determinar quais usuários devem receber notificação
+async function obterUsuariosParaNotificacao(conversa) {
+  const usuariosNotificacao = [];
+  
+  // Se há atendente atribuído, adicionar
+  if (conversa.atendente_id) {
+    usuariosNotificacao.push(conversa.atendente_id);
+  }
+  
+  // Buscar todos os diretores (sempre recebem todas as notificações)
+  const diretores = await db.query(
+    'SELECT id FROM usuarios WHERE cargo = $1 AND ativo = true',
+    ['Diretor']
+  );
+  diretores.rows.forEach(dir => {
+    if (!usuariosNotificacao.includes(dir.id)) {
+      usuariosNotificacao.push(dir.id);
+    }
+  });
+  
+  return usuariosNotificacao;
+}
+
 router.get('/webhook', (req, res) => {
   const VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN || 'mondial_turismo_2024';
   
@@ -141,16 +164,27 @@ async function processarMensagemRecebida(message, value, io) {
         }
       }
 
-      io.emit('nova_mensagem', {
+      // Buscar usuários que devem receber a notificação
+      const usuariosNotificacao = await obterUsuariosParaNotificacao(conversa.rows[0]);
+
+      // Enviar notificação apenas para os usuários corretos
+      const eventData = {
         conversaId,
         mensagem: mensagemResult.rows[0],
         conversa: conversa.rows[0],
         clienteNome: clienteNome
+      };
+
+      usuariosNotificacao.forEach(usuarioId => {
+        io.to(`usuario_${usuarioId}`).emit('nova_mensagem', eventData);
       });
 
-      io.emit('conversa_atualizada', {
-        conversaId,
-        conversa: conversa.rows[0]
+      // Atualização de conversa também filtrada
+      usuariosNotificacao.forEach(usuarioId => {
+        io.to(`usuario_${usuarioId}`).emit('conversa_atualizada', {
+          conversaId,
+          conversa: conversa.rows[0]
+        });
       });
     }
 
@@ -326,15 +360,20 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
       );
 
       if (io) {
-        io.emit('nova_mensagem', {
+        const usuariosNotificacao = await obterUsuariosParaNotificacao(conversa.rows[0]);
+        
+        const eventData = {
           conversaId: conversa.rows[0].id,
           mensagem: mensagemResult.rows[0],
           conversa: conversa.rows[0]
-        });
+        };
 
-        io.emit('conversa_atualizada', {
-          conversaId: conversa.rows[0].id,
-          conversa: conversa.rows[0]
+        usuariosNotificacao.forEach(usuarioId => {
+          io.to(`usuario_${usuarioId}`).emit('nova_mensagem', eventData);
+          io.to(`usuario_${usuarioId}`).emit('conversa_atualizada', {
+            conversaId: conversa.rows[0].id,
+            conversa: conversa.rows[0]
+          });
         });
       }
     }
@@ -445,10 +484,16 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
       );
 
       if (io) {
-        io.emit('nova_mensagem', {
+        const usuariosNotificacao = await obterUsuariosParaNotificacao(conversa.rows[0]);
+        
+        const eventData = {
           conversaId: conversa.rows[0].id,
           mensagem: mensagemResult.rows[0],
           conversa: conversa.rows[0]
+        };
+
+        usuariosNotificacao.forEach(usuarioId => {
+          io.to(`usuario_${usuarioId}`).emit('nova_mensagem', eventData);
         });
       }
     }
@@ -564,10 +609,16 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
       );
 
       if (io) {
-        io.emit('nova_mensagem', {
+        const usuariosNotificacao = await obterUsuariosParaNotificacao(conversa.rows[0]);
+        
+        const eventData = {
           conversaId: conversa.rows[0].id,
           mensagem: mensagemResult.rows[0],
           conversa: conversa.rows[0]
+        };
+
+        usuariosNotificacao.forEach(usuarioId => {
+          io.to(`usuario_${usuarioId}`).emit('nova_mensagem', eventData);
         });
       }
     }

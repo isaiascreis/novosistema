@@ -35,6 +35,10 @@ function inicializarAtendimento() {
     
     socket.on('connect', () => {
       console.log('Socket.IO conectado');
+      if (usuarioLogado && usuarioLogado.id) {
+        socket.emit('entrar_atendimento', usuarioLogado.id);
+        console.log('Usuário entrou no atendimento:', usuarioLogado.id);
+      }
     });
     
     socket.on('nova_mensagem', (data) => {

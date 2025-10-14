@@ -10183,11 +10183,16 @@ window.salvarDetalhesLancamento = async function() {
       : '/financeiro/contas-pagar';
     const endpoint = isNovo ? baseEndpoint : `${baseEndpoint}/${lancamentoAtual.id}`;
     
+    console.log('[DEBUG] Salvando lançamento:', { method, endpoint, dados });
+    
     const response = await fetch(`${API_URL}${endpoint}`, {
       method,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dados)
+      body: JSON.stringify(dados),
+      credentials: 'include'
     });
+    
+    console.log('[DEBUG] Resposta:', { status: response.status, ok: response.ok });
     
     if (response.ok) {
       const result = await response.json();

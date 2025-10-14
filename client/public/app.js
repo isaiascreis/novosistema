@@ -12720,6 +12720,167 @@ async function criarNovaConversa(event) {
   }
 }
 
+function abrirRegistroWhatsApp() {
+  document.getElementById('modal-registro-whatsapp').style.display = 'flex';
+  document.getElementById('registro-passo-1').style.display = 'block';
+  document.getElementById('registro-passo-2').style.display = 'none';
+  document.getElementById('registro-passo-3').style.display = 'none';
+  document.getElementById('resultado-passo-1').style.display = 'none';
+  document.getElementById('resultado-passo-2').style.display = 'none';
+  document.getElementById('resultado-passo-3').style.display = 'none';
+}
+
+async function solicitarCodigoWhatsApp() {
+  const btn = document.getElementById('btn-solicitar-codigo');
+  const resultado = document.getElementById('resultado-passo-1');
+  
+  btn.disabled = true;
+  btn.innerHTML = '⏳ Enviando...';
+  
+  try {
+    const response = await fetch('/api/whatsapp/registro/solicitar-codigo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        phoneNumber: '5564981035472',
+        method: 'SMS',
+        language: 'pt_BR'
+      })
+    });
+
+    const data = await response.json();
+    
+    if (response.ok) {
+      resultado.innerHTML = `
+        <div style="padding: 12px; background: #c6f6d5; color: #22543d; border-radius: 8px; font-size: 13px;">
+          ✅ ${data.message || 'Código SMS enviado com sucesso!'}
+        </div>
+      `;
+      resultado.style.display = 'block';
+      
+      setTimeout(() => {
+        document.getElementById('registro-passo-1').style.display = 'none';
+        document.getElementById('registro-passo-2').style.display = 'block';
+      }, 2000);
+    } else {
+      throw new Error(data.error || 'Erro ao solicitar código');
+    }
+  } catch (error) {
+    resultado.innerHTML = `
+      <div style="padding: 12px; background: #fed7d7; color: #742a2a; border-radius: 8px; font-size: 13px;">
+        ❌ ${error.message}
+      </div>
+    `;
+    resultado.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '📨 Enviar Código SMS';
+  }
+}
+
+async function verificarCodigoWhatsApp() {
+  const codigo = document.getElementById('codigo-sms').value.trim();
+  const btn = document.getElementById('btn-verificar-codigo');
+  const resultado = document.getElementById('resultado-passo-2');
+  
+  if (!codigo || codigo.length !== 6) {
+    alert('Digite o código de 6 dígitos');
+    return;
+  }
+  
+  btn.disabled = true;
+  btn.innerHTML = '⏳ Verificando...';
+  
+  try {
+    const response = await fetch('/api/whatsapp/registro/verificar-codigo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ code: codigo })
+    });
+
+    const data = await response.json();
+    
+    if (response.ok) {
+      resultado.innerHTML = `
+        <div style="padding: 12px; background: #c6f6d5; color: #22543d; border-radius: 8px; font-size: 13px;">
+          ✅ ${data.message || 'Código verificado!'}
+        </div>
+      `;
+      resultado.style.display = 'block';
+      
+      setTimeout(() => {
+        document.getElementById('registro-passo-2').style.display = 'none';
+        document.getElementById('registro-passo-3').style.display = 'block';
+      }, 2000);
+    } else {
+      throw new Error(data.error || 'Código inválido');
+    }
+  } catch (error) {
+    resultado.innerHTML = `
+      <div style="padding: 12px; background: #fed7d7; color: #742a2a; border-radius: 8px; font-size: 13px;">
+        ❌ ${error.message}
+      </div>
+    `;
+    resultado.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '🔐 Verificar Código';
+  }
+}
+
+async function registrarNumeroWhatsApp() {
+  const pin = document.getElementById('pin-whatsapp').value.trim();
+  const btn = document.getElementById('btn-registrar-numero');
+  const resultado = document.getElementById('resultado-passo-3');
+  
+  if (!pin || pin.length !== 6) {
+    alert('Digite o PIN de 6 dígitos');
+    return;
+  }
+  
+  btn.disabled = true;
+  btn.innerHTML = '⏳ Registrando...';
+  
+  try {
+    const response = await fetch('/api/whatsapp/registro/registrar-numero', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ pin })
+    });
+
+    const data = await response.json();
+    
+    if (response.ok) {
+      resultado.innerHTML = `
+        <div style="padding: 12px; background: #c6f6d5; color: #22543d; border-radius: 8px; font-size: 13px;">
+          ✅ ${data.message || 'Número registrado com sucesso!'}
+        </div>
+      `;
+      resultado.style.display = 'block';
+      
+      setTimeout(() => {
+        fecharModal('modal-registro-whatsapp');
+        alert('✅ WhatsApp registrado com sucesso!\n\nAgora você já pode enviar mensagens.');
+      }, 2000);
+    } else {
+      throw new Error(data.error || 'Erro ao registrar número');
+    }
+  } catch (error) {
+    resultado.innerHTML = `
+      <div style="padding: 12px; background: #fed7d7; color: #742a2a; border-radius: 8px; font-size: 13px;">
+        ❌ ${error.message}
+      </div>
+    `;
+    resultado.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '✅ Registrar Número';
+  }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   await verificarAutenticacao();
   

@@ -4390,6 +4390,10 @@
 
           <div class="atendimento-menu-section">
             <div class="atendimento-menu-title">Sistema</div>
+            <div class="atendimento-menu-item" onclick="abrirRegistroWhatsApp()">
+              <span class="atendimento-menu-icon">📱</span>
+              <span>Registrar WhatsApp</span>
+            </div>
             <div class="atendimento-menu-item" onclick="toggleMode360()">
               <span class="atendimento-menu-icon">🔙</span>
               <span>Voltar ao ERP</span>
@@ -4561,6 +4565,93 @@
 
         <button type="submit" class="btn btn-primary">Salvar Taxa</button>
       </form>
+    </div>
+  </div>
+
+  <div id="modal-registro-whatsapp" class="modal">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2 class="modal-title">📱 Registro do Número WhatsApp</h2>
+        <span class="close" onclick="fecharModal('modal-registro-whatsapp')">&times;</span>
+      </div>
+
+      <div style="padding: 20px;">
+        <div id="registro-passo-1" class="registro-passo">
+          <h3 style="color: #4a90e2; margin-bottom: 16px;">📞 Passo 1: Solicitar Código SMS</h3>
+          <p style="color: #718096; margin-bottom: 20px;">
+            Você receberá um código de 6 dígitos no número <strong>+55 64 98103-5472</strong>
+          </p>
+          
+          <button 
+            id="btn-solicitar-codigo" 
+            onclick="solicitarCodigoWhatsApp()" 
+            class="btn btn-primary"
+            style="width: 100%; padding: 12px; font-size: 14px;">
+            📨 Enviar Código SMS
+          </button>
+
+          <div id="resultado-passo-1" style="margin-top: 16px; display: none;"></div>
+        </div>
+
+        <div id="registro-passo-2" class="registro-passo" style="display: none;">
+          <h3 style="color: #4a90e2; margin-bottom: 16px;">✅ Passo 2: Verificar Código</h3>
+          <p style="color: #718096; margin-bottom: 16px;">
+            Digite o código de 6 dígitos que você recebeu por SMS:
+          </p>
+          
+          <div class="form-group">
+            <label>Código SMS *</label>
+            <input 
+              type="text" 
+              id="codigo-sms" 
+              class="form-control" 
+              placeholder="123456" 
+              maxlength="6"
+              style="font-size: 18px; text-align: center; letter-spacing: 4px;">
+          </div>
+
+          <button 
+            id="btn-verificar-codigo" 
+            onclick="verificarCodigoWhatsApp()" 
+            class="btn btn-primary"
+            style="width: 100%; padding: 12px; font-size: 14px;">
+            🔐 Verificar Código
+          </button>
+
+          <div id="resultado-passo-2" style="margin-top: 16px; display: none;"></div>
+        </div>
+
+        <div id="registro-passo-3" class="registro-passo" style="display: none;">
+          <h3 style="color: #4a90e2; margin-bottom: 16px;">🎯 Passo 3: Registrar com PIN</h3>
+          <p style="color: #718096; margin-bottom: 16px;">
+            Digite o PIN de 6 dígitos da <strong>Verificação em 2 Etapas</strong> do WhatsApp Manager:
+          </p>
+          
+          <div class="form-group">
+            <label>PIN de Verificação em 2 Etapas *</label>
+            <input 
+              type="password" 
+              id="pin-whatsapp" 
+              class="form-control" 
+              placeholder="••••••" 
+              maxlength="6"
+              style="font-size: 18px; text-align: center; letter-spacing: 4px;">
+            <small style="color: #718096; font-size: 12px; margin-top: 8px; display: block;">
+              💡 Configure o PIN em: WhatsApp Manager → Settings → Two-Step Verification
+            </small>
+          </div>
+
+          <button 
+            id="btn-registrar-numero" 
+            onclick="registrarNumeroWhatsApp()" 
+            class="btn btn-primary"
+            style="width: 100%; padding: 12px; font-size: 14px; background: #48bb78;">
+            ✅ Registrar Número
+          </button>
+
+          <div id="resultado-passo-3" style="margin-top: 16px; display: none;"></div>
+        </div>
+      </div>
     </div>
   </div>
 

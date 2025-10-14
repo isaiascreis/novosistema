@@ -220,15 +220,29 @@ async function processarStatusMensagem(status, io) {
       const mensagem = result.rows[0];
       console.log(`✅ Mensagem ${whatsappMessageId} atualizada para status: ${statusSistema}`);
       
-      // Emitir evento de atualização via Socket.IO
+      // Emitir evento de atualização via Socket.IO (filtrado por usuário)
       if (io) {
-        io.emit('status_mensagem_atualizado', {
-          mensagemId: mensagem.id,
-          conversaId: mensagem.conversa_id,
-          whatsappMessageId: whatsappMessageId,
-          status: statusSistema,
-          lido_em: mensagem.lido_em
-        });
+        // Buscar conversa para filtrar notificação
+        const conversa = await db.query(
+          'SELECT * FROM conversas WHERE id = $1',
+          [mensagem.conversa_id]
+        );
+        
+        if (conversa.rows.length > 0) {
+          const usuariosNotificacao = await obterUsuariosParaNotificacao(conversa.rows[0]);
+          
+          const eventData = {
+            mensagemId: mensagem.id,
+            conversaId: mensagem.conversa_id,
+            whatsappMessageId: whatsappMessageId,
+            status: statusSistema,
+            lido_em: mensagem.lido_em
+          };
+          
+          usuariosNotificacao.forEach(usuarioId => {
+            io.to(`usuario_${usuarioId}`).emit('status_mensagem_atualizado', eventData);
+          });
+        }
       }
     }
   } catch (error) {

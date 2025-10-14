@@ -141,7 +141,7 @@ router.put('/:id', [
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $8
        RETURNING *`,
-      [updateData.nome, updateData.cargo ? updateData.cargo.toLowerCase() : null, updateData.email, updateData.telefone, updateData.cpf, updateData.ativo, supervisor_id, id]
+      [updateData.nome, updateData.cargo, updateData.email, updateData.telefone, updateData.cpf, updateData.ativo, supervisor_id, id]
     );
     
     if (result.rows.length === 0) {

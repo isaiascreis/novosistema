@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { requireAuth } = require('../middleware/auth');
 
 router.get('/contas-receber', async (req, res) => {
   try {
@@ -194,7 +195,7 @@ router.post('/contas-receber', async (req, res) => {
   }
 });
 
-router.put('/contas-receber/:id', async (req, res) => {
+router.put('/contas-receber/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     console.log('📝 PUT /contas-receber/' + id, 'Body:', JSON.stringify(req.body, null, 2));
@@ -226,16 +227,17 @@ router.put('/contas-receber/:id', async (req, res) => {
     }
     
     const conta = contaAtual.rows[0];
-    console.log('✅ Conta atual:', { id: conta.id, status: conta.status, conciliado: conta.conciliado, valor: conta.valor, saldo_em_aberto: conta.saldo_em_aberto });
+    const usuarioCargo = req.usuarioCargo?.toLowerCase() || '';
+    console.log('✅ Conta atual:', { id: conta.id, status: conta.status, conciliado: conta.conciliado, valor: conta.valor, saldo_em_aberto: conta.saldo_em_aberto, usuario_cargo: usuarioCargo });
     
     if (conta.conciliado) {
       console.error('❌ Tentativa de editar lançamento conciliado');
       return res.status(400).json({ error: 'Não é possível editar um lançamento conciliado' });
     }
     
-    if (conta.status === 'liquidado') {
-      console.error('❌ Tentativa de editar conta já liquidada');
-      return res.status(400).json({ error: 'Não é possível editar uma conta já liquidada' });
+    if (conta.status === 'liquidado' && usuarioCargo !== 'diretor') {
+      console.error('❌ Tentativa de editar conta liquidada sem permissão. Cargo:', usuarioCargo);
+      return res.status(403).json({ error: 'Apenas diretores podem editar lançamentos liquidados' });
     }
     
     const valorRecebido = parseFloat(conta.valor) - parseFloat(conta.saldo_em_aberto || conta.valor);
@@ -757,7 +759,7 @@ router.post('/contas-pagar', async (req, res) => {
   }
 });
 
-router.put('/contas-pagar/:id', async (req, res) => {
+router.put('/contas-pagar/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const {
@@ -788,13 +790,14 @@ router.put('/contas-pagar/:id', async (req, res) => {
     }
     
     const conta = contaAtual.rows[0];
+    const usuarioCargo = req.usuarioCargo?.toLowerCase() || '';
     
     if (conta.conciliado) {
       return res.status(400).json({ error: 'Não é possível editar um lançamento conciliado' });
     }
     
-    if (conta.status === 'liquidado') {
-      return res.status(400).json({ error: 'Não é possível editar uma conta já liquidada' });
+    if (conta.status === 'liquidado' && usuarioCargo !== 'diretor') {
+      return res.status(403).json({ error: 'Apenas diretores podem editar lançamentos liquidados' });
     }
     
     const valorPago = parseFloat(conta.valor) - parseFloat(conta.saldo_em_aberto || conta.valor);

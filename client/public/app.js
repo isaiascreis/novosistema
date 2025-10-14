@@ -43,8 +43,14 @@ function inicializarAtendimento() {
     
     socket.on('nova_mensagem', (data) => {
       console.log('Nova mensagem recebida:', data);
-      if (conversaAtiva && conversaAtiva.id === data.conversaId) {
+      console.log('Conversa ativa:', conversaAtiva ? conversaAtiva.id : 'nenhuma');
+      console.log('Data conversaId:', data.conversaId);
+      
+      if (conversaAtiva && String(conversaAtiva.id) === String(data.conversaId)) {
+        console.log('✅ Adicionando mensagem ao chat');
         adicionarMensagemNoChat(data.mensagem);
+      } else {
+        console.log('⚠️ Mensagem não adicionada - conversa diferente');
       }
       atualizarListaConversas();
       

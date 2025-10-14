@@ -10966,7 +10966,19 @@ async function carregarConversas() {
     
     if (filtroAtivo === 'minhas') {
       // Mostrar apenas conversas atribuídas ao usuário logado
-      conversasFiltradas = conversas.filter(c => c.atendente_id === usuarioLogado?.id);
+      console.log('🔍 [DEBUG] Filtro Minhas:', {
+        usuarioLogadoId: usuarioLogado?.id,
+        usuarioLogadoIdTipo: typeof usuarioLogado?.id,
+        conversas: conversas.map(c => ({ 
+          id: c.id, 
+          atendente_id: c.atendente_id, 
+          atendente_id_tipo: typeof c.atendente_id,
+          atendente_nome: c.atendente_nome 
+        }))
+      });
+      // Comparação segura convertendo ambos para Number
+      conversasFiltradas = conversas.filter(c => Number(c.atendente_id) === Number(usuarioLogado?.id));
+      console.log('✅ [DEBUG] Conversas filtradas:', conversasFiltradas.length);
     } else if (filtroAtivo === 'aguardando') {
       conversasFiltradas = conversas.filter(c => c.status === 'aguardando');
     } else if (filtroAtivo === 'em_atendimento') {

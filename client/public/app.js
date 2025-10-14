@@ -12770,12 +12770,102 @@ async function testarCredenciaisWhatsApp() {
 
 function abrirRegistroWhatsApp() {
   document.getElementById('modal-registro-whatsapp').style.display = 'flex';
-  document.getElementById('registro-passo-1').style.display = 'block';
-  document.getElementById('registro-passo-2').style.display = 'none';
-  document.getElementById('registro-passo-3').style.display = 'none';
-  document.getElementById('resultado-passo-1').style.display = 'none';
-  document.getElementById('resultado-passo-2').style.display = 'none';
-  document.getElementById('resultado-passo-3').style.display = 'none';
+  mostrarTabRegistro('direto');
+}
+
+function mostrarTabRegistro(tipo) {
+  const tabDireto = document.getElementById('tab-direto');
+  const tabPassoAPasso = document.getElementById('tab-passo-a-passo');
+  const divDireto = document.getElementById('registro-direto');
+  const divPassoAPasso = document.getElementById('registro-passo-a-passo');
+  
+  if (tipo === 'direto') {
+    tabDireto.style.background = '#4a90e2';
+    tabDireto.style.color = 'white';
+    tabPassoAPasso.style.background = '#e2e8f0';
+    tabPassoAPasso.style.color = '#718096';
+    divDireto.style.display = 'block';
+    divPassoAPasso.style.display = 'none';
+    document.getElementById('resultado-direto').style.display = 'none';
+  } else {
+    tabDireto.style.background = '#e2e8f0';
+    tabDireto.style.color = '#718096';
+    tabPassoAPasso.style.background = '#4a90e2';
+    tabPassoAPasso.style.color = 'white';
+    divDireto.style.display = 'none';
+    divPassoAPasso.style.display = 'block';
+    document.getElementById('registro-passo-1').style.display = 'block';
+    document.getElementById('registro-passo-2').style.display = 'none';
+    document.getElementById('registro-passo-3').style.display = 'none';
+    document.getElementById('resultado-passo-1').style.display = 'none';
+    document.getElementById('resultado-passo-2').style.display = 'none';
+    document.getElementById('resultado-passo-3').style.display = 'none';
+  }
+}
+
+async function registrarDiretoWhatsApp() {
+  const pin = document.getElementById('pin-direto').value.trim();
+  const btn = document.getElementById('btn-registro-direto');
+  const resultado = document.getElementById('resultado-direto');
+  
+  if (!pin || pin.length !== 6) {
+    alert('Digite um PIN de 6 dígitos');
+    return;
+  }
+  
+  if (!/^\d+$/.test(pin)) {
+    alert('O PIN deve conter apenas números');
+    return;
+  }
+  
+  btn.disabled = true;
+  btn.innerHTML = '⏳ Registrando...';
+  
+  try {
+    const response = await fetch('/api/whatsapp/registro/registrar-numero', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ pin })
+    });
+
+    const data = await response.json();
+    
+    if (response.ok) {
+      resultado.innerHTML = `
+        <div style="padding: 16px; background: #c6f6d5; color: #22543d; border-radius: 8px; font-size: 14px;">
+          <strong>✅ ${data.message || 'Número registrado com sucesso!'}</strong><br><br>
+          📌 <strong>Importante:</strong> Anote seu PIN <strong>${pin}</strong><br>
+          Você precisará dele para acessar o WhatsApp no futuro.
+        </div>
+      `;
+      resultado.style.display = 'block';
+      
+      setTimeout(() => {
+        fecharModal('modal-registro-whatsapp');
+        alert('✅ WhatsApp registrado com sucesso!\n\n📝 PIN: ' + pin + '\n\nGuarde este PIN em local seguro!');
+      }, 3000);
+    } else {
+      let errorMsg = data.error || 'Erro desconhecido';
+      
+      if (data.details && data.details.error) {
+        errorMsg += '\n\nDetalhes: ' + (data.details.error.message || data.details.error.error_user_msg || JSON.stringify(data.details.error));
+      }
+      
+      throw new Error(errorMsg);
+    }
+  } catch (error) {
+    console.error('Erro completo:', error);
+    resultado.innerHTML = `
+      <div style="padding: 12px; background: #fed7d7; color: #742a2a; border-radius: 8px; font-size: 13px; white-space: pre-wrap;">
+        ❌ ${error.message}
+      </div>
+    `;
+    resultado.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '✅ Registrar Agora';
+  }
 }
 
 async function solicitarCodigoWhatsApp() {

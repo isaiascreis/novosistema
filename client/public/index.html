@@ -4580,80 +4580,129 @@
       </div>
 
       <div style="padding: 20px;">
-        <div id="registro-passo-1" class="registro-passo">
-          <h3 style="color: #4a90e2; margin-bottom: 16px;">📞 Passo 1: Solicitar Código SMS</h3>
-          <p style="color: #718096; margin-bottom: 20px;">
-            Você receberá um código de 6 dígitos no número <strong>+55 64 98103-5472</strong>
-          </p>
-          
+        <div style="display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px;">
           <button 
-            id="btn-solicitar-codigo" 
-            onclick="solicitarCodigoWhatsApp()" 
-            class="btn btn-primary"
-            style="width: 100%; padding: 12px; font-size: 14px;">
-            📨 Enviar Código SMS
+            id="tab-direto" 
+            onclick="mostrarTabRegistro('direto')" 
+            style="flex: 1; padding: 10px; border: none; background: #4a90e2; color: white; border-radius: 6px; font-weight: 500; cursor: pointer;">
+            ⚡ Registro Direto
           </button>
-
-          <div id="resultado-passo-1" style="margin-top: 16px; display: none;"></div>
+          <button 
+            id="tab-passo-a-passo" 
+            onclick="mostrarTabRegistro('passo-a-passo')" 
+            style="flex: 1; padding: 10px; border: none; background: #e2e8f0; color: #718096; border-radius: 6px; font-weight: 500; cursor: pointer;">
+            📝 Passo a Passo
+          </button>
         </div>
 
-        <div id="registro-passo-2" class="registro-passo" style="display: none;">
-          <h3 style="color: #4a90e2; margin-bottom: 16px;">✅ Passo 2: Verificar Código</h3>
-          <p style="color: #718096; margin-bottom: 16px;">
-            Digite o código de 6 dígitos que você recebeu por SMS:
+        <div id="registro-direto" class="registro-tab">
+          <h3 style="color: #48bb78; margin-bottom: 16px;">⚡ Registro Rápido (Recomendado)</h3>
+          <p style="color: #718096; margin-bottom: 20px;">
+            Registre seu número <strong>instantaneamente</strong> criando um PIN de 6 dígitos.<br>
+            Este PIN será usado para verificação em 2 etapas no futuro.
           </p>
           
           <div class="form-group">
-            <label>Código SMS *</label>
+            <label>Crie um PIN de 6 dígitos *</label>
             <input 
               type="text" 
-              id="codigo-sms" 
+              id="pin-direto" 
               class="form-control" 
               placeholder="123456" 
               maxlength="6"
               style="font-size: 18px; text-align: center; letter-spacing: 4px;">
-          </div>
-
-          <button 
-            id="btn-verificar-codigo" 
-            onclick="verificarCodigoWhatsApp()" 
-            class="btn btn-primary"
-            style="width: 100%; padding: 12px; font-size: 14px;">
-            🔐 Verificar Código
-          </button>
-
-          <div id="resultado-passo-2" style="margin-top: 16px; display: none;"></div>
-        </div>
-
-        <div id="registro-passo-3" class="registro-passo" style="display: none;">
-          <h3 style="color: #4a90e2; margin-bottom: 16px;">🎯 Passo 3: Registrar com PIN</h3>
-          <p style="color: #718096; margin-bottom: 16px;">
-            Digite o PIN de 6 dígitos da <strong>Verificação em 2 Etapas</strong> do WhatsApp Manager:
-          </p>
-          
-          <div class="form-group">
-            <label>PIN de Verificação em 2 Etapas *</label>
-            <input 
-              type="password" 
-              id="pin-whatsapp" 
-              class="form-control" 
-              placeholder="••••••" 
-              maxlength="6"
-              style="font-size: 18px; text-align: center; letter-spacing: 4px;">
             <small style="color: #718096; font-size: 12px; margin-top: 8px; display: block;">
-              💡 Configure o PIN em: WhatsApp Manager → Settings → Two-Step Verification
+              💡 Escolha um PIN simples e memorável (ex: 123456, 999999)
             </small>
           </div>
 
           <button 
-            id="btn-registrar-numero" 
-            onclick="registrarNumeroWhatsApp()" 
+            id="btn-registro-direto" 
+            onclick="registrarDiretoWhatsApp()" 
             class="btn btn-primary"
             style="width: 100%; padding: 12px; font-size: 14px; background: #48bb78;">
-            ✅ Registrar Número
+            ✅ Registrar Agora
           </button>
 
-          <div id="resultado-passo-3" style="margin-top: 16px; display: none;"></div>
+          <div id="resultado-direto" style="margin-top: 16px; display: none;"></div>
+        </div>
+
+        <div id="registro-passo-a-passo" class="registro-tab" style="display: none;">
+          <div id="registro-passo-1" class="registro-passo">
+            <h3 style="color: #4a90e2; margin-bottom: 16px;">📞 Passo 1: Solicitar Código SMS</h3>
+            <p style="color: #718096; margin-bottom: 20px;">
+              Você receberá um código de 6 dígitos no número <strong>+55 64 98103-5472</strong>
+            </p>
+            
+            <button 
+              id="btn-solicitar-codigo" 
+              onclick="solicitarCodigoWhatsApp()" 
+              class="btn btn-primary"
+              style="width: 100%; padding: 12px; font-size: 14px;">
+              📨 Enviar Código SMS
+            </button>
+
+            <div id="resultado-passo-1" style="margin-top: 16px; display: none;"></div>
+          </div>
+
+          <div id="registro-passo-2" class="registro-passo" style="display: none;">
+            <h3 style="color: #4a90e2; margin-bottom: 16px;">✅ Passo 2: Verificar Código</h3>
+            <p style="color: #718096; margin-bottom: 16px;">
+              Digite o código de 6 dígitos que você recebeu por SMS:
+            </p>
+            
+            <div class="form-group">
+              <label>Código SMS *</label>
+              <input 
+                type="text" 
+                id="codigo-sms" 
+                class="form-control" 
+                placeholder="123456" 
+                maxlength="6"
+                style="font-size: 18px; text-align: center; letter-spacing: 4px;">
+            </div>
+
+            <button 
+              id="btn-verificar-codigo" 
+              onclick="verificarCodigoWhatsApp()" 
+              class="btn btn-primary"
+              style="width: 100%; padding: 12px; font-size: 14px;">
+              🔐 Verificar Código
+            </button>
+
+            <div id="resultado-passo-2" style="margin-top: 16px; display: none;"></div>
+          </div>
+
+          <div id="registro-passo-3" class="registro-passo" style="display: none;">
+            <h3 style="color: #4a90e2; margin-bottom: 16px;">🎯 Passo 3: Registrar com PIN</h3>
+            <p style="color: #718096; margin-bottom: 16px;">
+              Digite o PIN de 6 dígitos da <strong>Verificação em 2 Etapas</strong> do WhatsApp Manager:
+            </p>
+            
+            <div class="form-group">
+              <label>PIN de Verificação em 2 Etapas *</label>
+              <input 
+                type="password" 
+                id="pin-whatsapp" 
+                class="form-control" 
+                placeholder="••••••" 
+                maxlength="6"
+                style="font-size: 18px; text-align: center; letter-spacing: 4px;">
+              <small style="color: #718096; font-size: 12px; margin-top: 8px; display: block;">
+                💡 Configure o PIN em: WhatsApp Manager → Settings → Two-Step Verification
+              </small>
+            </div>
+
+            <button 
+              id="btn-registrar-numero" 
+              onclick="registrarNumeroWhatsApp()" 
+              class="btn btn-primary"
+              style="width: 100%; padding: 12px; font-size: 14px; background: #48bb78;">
+              ✅ Registrar Número
+            </button>
+
+            <div id="resultado-passo-3" style="margin-top: 16px; display: none;"></div>
+          </div>
         </div>
       </div>
     </div>

@@ -10944,10 +10944,25 @@ async function abrirConversa(conversaId) {
       const bg = isRecebida ? '#f7fafc' : '#805ad5';
       const color = isRecebida ? '#2d3748' : 'white';
       
+      let conteudoHtml = '';
+      if (m.midia_tipo === 'audio' && m.midia_url) {
+        conteudoHtml = `
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span>🎤</span>
+            <audio controls style="max-width: 200px;">
+              <source src="/api/whatsapp/media/${m.midia_url}" type="audio/ogg">
+              Seu navegador não suporta áudio.
+            </audio>
+          </div>
+        `;
+      } else {
+        conteudoHtml = `<div style="font-size: 14px; word-wrap: break-word;">${m.conteudo}</div>`;
+      }
+      
       return `
         <div style="display: flex; justify-content: ${align}; margin-bottom: 12px;">
           <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px;">
-            <div style="font-size: 14px; word-wrap: break-word;">${m.conteudo}</div>
+            ${conteudoHtml}
             <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">
               ${new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
             </div>
@@ -10974,11 +10989,26 @@ function adicionarMensagemNoChat(mensagem) {
   const bg = isRecebida ? '#f7fafc' : '#805ad5';
   const color = isRecebida ? '#2d3748' : 'white';
   
+  let conteudoHtml = '';
+  if (mensagem.midia_tipo === 'audio' && mensagem.midia_url) {
+    conteudoHtml = `
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span>🎤</span>
+        <audio controls style="max-width: 200px;">
+          <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/ogg">
+          Seu navegador não suporta áudio.
+        </audio>
+      </div>
+    `;
+  } else {
+    conteudoHtml = `<div style="font-size: 14px; word-wrap: break-word;">${mensagem.conteudo}</div>`;
+  }
+  
   const div = document.createElement('div');
   div.style.cssText = `display: flex; justify-content: ${align}; margin-bottom: 12px;`;
   div.innerHTML = `
     <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px;">
-      <div style="font-size: 14px; word-wrap: break-word;">${mensagem.conteudo}</div>
+      ${conteudoHtml}
       <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">
         ${new Date(mensagem.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
       </div>

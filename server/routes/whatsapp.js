@@ -448,4 +448,39 @@ router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/media/:mediaId', requireAuth, async (req, res) => {
+  try {
+    const { mediaId } = req.params;
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+
+    if (!WHATSAPP_TOKEN) {
+      throw new Error('Token do WhatsApp não configurado');
+    }
+
+    const mediaResponse = await axios.get(
+      `https://graph.facebook.com/v18.0/${mediaId}`,
+      {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`
+        }
+      }
+    );
+
+    const mediaUrl = mediaResponse.data.url;
+
+    const fileResponse = await axios.get(mediaUrl, {
+      headers: {
+        'Authorization': `Bearer ${WHATSAPP_TOKEN}`
+      },
+      responseType: 'arraybuffer'
+    });
+
+    res.set('Content-Type', mediaResponse.data.mime_type || 'audio/ogg');
+    res.send(fileResponse.data);
+  } catch (error) {
+    console.error('Erro ao buscar mídia:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

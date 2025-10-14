@@ -102,7 +102,7 @@ router.post('/contas-receber', async (req, res) => {
       anexos,
       recorrente,
       conta_bancaria_id,
-      forma_pagamento: metodo_pagamento
+      metodo_pagamento
     } = req.body;
     
     if (!categoria_id) {
@@ -210,7 +210,7 @@ router.put('/contas-receber/:id', async (req, res) => {
       observacao,
       anexos,
       conta_bancaria_id,
-      forma_pagamento: metodo_pagamento
+      metodo_pagamento
     } = req.body;
     
     const contaAtual = await db.pool.query(
@@ -656,7 +656,7 @@ router.post('/contas-pagar', async (req, res) => {
       anexos,
       recorrente,
       conta_bancaria_id,
-      forma_pagamento: metodo_pagamento
+      metodo_pagamento
     } = req.body;
     
     if (!categoria_id) {
@@ -769,7 +769,7 @@ router.put('/contas-pagar/:id', async (req, res) => {
       observacao,
       anexos,
       conta_bancaria_id,
-      forma_pagamento: metodo_pagamento
+      metodo_pagamento
     } = req.body;
     
     const contaAtual = await db.pool.query(

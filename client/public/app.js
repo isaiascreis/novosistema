@@ -9918,6 +9918,15 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
   const selectConta = document.getElementById('detalhes-conta-bancaria');
   selectConta.innerHTML = '<option value="">Selecione uma conta...</option>' +
     contas.map(c => `<option value="${c.id}" ${lancamento.conta_bancaria_id == c.id ? 'selected' : ''}>${c.nome} - ${c.banco}</option>`).join('');
+  
+  // Atualizar o campo visual de busca com a entidade selecionada
+  const inputBusca = document.getElementById('detalhes-entidade-busca');
+  if (inputBusca && selectEntidade && selectEntidade.value) {
+    const optionSelecionada = selectEntidade.options[selectEntidade.selectedIndex];
+    if (optionSelecionada && optionSelecionada.value) {
+      inputBusca.value = optionSelecionada.textContent;
+    }
+  }
 }
 
 window.abrirModalNovaEntidade = function() {
@@ -10092,7 +10101,7 @@ function calcularValorTotal() {
 document.getElementById('detalhes-valor')?.addEventListener('input', calcularValorTotal);
 document.getElementById('detalhes-multa')?.addEventListener('input', calcularValorTotal);
 
-async function salvarDetalhesLancamento() {
+window.salvarDetalhesLancamento = async function() {
   try {
     const vendaId = document.getElementById('detalhes-venda-id').value;
     
@@ -10193,7 +10202,7 @@ async function salvarDetalhesLancamento() {
   } catch (error) {
     mostrarAlerta('Erro ao salvar alterações', 'error');
   }
-}
+};
 
 function toggleRecorrencia() {
   const checkbox = document.getElementById('detalhes-recorrente');

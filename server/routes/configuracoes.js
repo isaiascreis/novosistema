@@ -15,7 +15,10 @@ router.get('/', async (req, res) => {
         email: '',
         endereco: '',
         logomarca_url: '',
-        website: ''
+        website: '',
+        politica_privacidade: '',
+        nome_dpo: '',
+        email_dpo: ''
       });
     }
     res.json(result.rows[0]);
@@ -26,7 +29,7 @@ router.get('/', async (req, res) => {
 
 router.put('/', async (req, res) => {
   try {
-    const { razao_social, cnpj, telefone, telefone_suporte, email, endereco, logomarca_url, website } = req.body;
+    const { razao_social, cnpj, telefone, telefone_suporte, email, endereco, logomarca_url, website, politica_privacidade, nome_dpo, email_dpo } = req.body;
     
     const existing = await db.query('SELECT id FROM configuracoes_empresa LIMIT 1');
     
@@ -34,18 +37,19 @@ router.put('/', async (req, res) => {
     if (existing.rows.length === 0) {
       result = await db.query(
         `INSERT INTO configuracoes_empresa 
-          (razao_social, cnpj, telefone, telefone_suporte, email, endereco, logomarca_url, website) 
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-        [razao_social, cnpj, telefone, telefone_suporte, email, endereco, logomarca_url, website]
+          (razao_social, cnpj, telefone, telefone_suporte, email, endereco, logomarca_url, website, politica_privacidade, nome_dpo, email_dpo) 
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+        [razao_social, cnpj, telefone, telefone_suporte, email, endereco, logomarca_url, website, politica_privacidade, nome_dpo, email_dpo]
       );
     } else {
       result = await db.query(
         `UPDATE configuracoes_empresa 
          SET razao_social = $1, cnpj = $2, telefone = $3, telefone_suporte = $4, 
              email = $5, endereco = $6, logomarca_url = $7, website = $8,
+             politica_privacidade = $9, nome_dpo = $10, email_dpo = $11,
              updated_at = CURRENT_TIMESTAMP
-         WHERE id = $9 RETURNING *`,
-        [razao_social, cnpj, telefone, telefone_suporte, email, endereco, logomarca_url, website, existing.rows[0].id]
+         WHERE id = $12 RETURNING *`,
+        [razao_social, cnpj, telefone, telefone_suporte, email, endereco, logomarca_url, website, politica_privacidade, nome_dpo, email_dpo, existing.rows[0].id]
       );
     }
     

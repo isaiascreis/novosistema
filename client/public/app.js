@@ -2942,6 +2942,12 @@ window.verPerfilPessoa = async function(pessoaId) {
         <div style="font-size: 12px; color: #a0aec0; text-transform: uppercase; margin-bottom: 6px;">Cliente desde</div>
         <div style="font-weight: 500; color: #2d3748; font-size: 16px;">${dataCadastro}</div>
       </div>
+      <div>
+        <div style="font-size: 12px; color: #a0aec0; text-transform: uppercase; margin-bottom: 6px;">Responsável</div>
+        <div style="font-weight: 500; color: #2d3748; font-size: 16px;">
+          ${pessoa.usuario_responsavel_nome ? `${pessoa.usuario_responsavel_nome} <span style="color: #805ad5;">(${pessoa.usuario_responsavel_cargo})</span>` : '<span style="color: #a0aec0;">Não atribuído</span>'}
+        </div>
+      </div>
     `;
     
     document.getElementById('perfil-proximas-count').textContent = data.totalProximasViagens;

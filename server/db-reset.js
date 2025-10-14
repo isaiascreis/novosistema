@@ -47,6 +47,7 @@ const resetDatabase = async () => {
         telefone VARCHAR(50),
         cpf VARCHAR(14),
         comissao_percentual DECIMAL(5,2) DEFAULT 0,
+        supervisor_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
         ativo BOOLEAN DEFAULT true,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

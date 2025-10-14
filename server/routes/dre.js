@@ -77,14 +77,68 @@ router.get('/', async (req, res) => {
       GROUP BY categoria_id
     `, params);
     
+    const lancamentosReceitasResult = await db.pool.query(`
+      SELECT 
+        cr.id,
+        cr.categoria_id,
+        cr.descricao,
+        cr.valor,
+        cr.data_vencimento,
+        cr.data_recebimento,
+        cr.status,
+        p.nome as pessoa_nome,
+        v.numero_venda as venda_codigo
+      FROM contas_receber cr
+      LEFT JOIN pessoas p ON cr.pessoa_id = p.id
+      LEFT JOIN vendas v ON cr.venda_id = v.id
+      WHERE (cr.tipo IS NULL OR cr.tipo != 'informativo')
+        ${statusFilter}
+        ${whereClauseReceber}
+      ORDER BY cr.data_vencimento
+    `, params);
+    
+    const lancamentosDespesasResult = await db.pool.query(`
+      SELECT 
+        cp.id,
+        cp.categoria_id,
+        cp.descricao,
+        cp.valor,
+        cp.data_vencimento,
+        cp.data_pagamento,
+        cp.status,
+        f.nome as fornecedor_nome,
+        v.numero_venda as venda_codigo
+      FROM contas_pagar cp
+      LEFT JOIN pessoas f ON cp.fornecedor_id = f.id
+      LEFT JOIN vendas v ON cp.venda_id = v.id
+      WHERE 1=1
+        ${statusFilter}
+        ${whereClausePagar}
+      ORDER BY cp.data_vencimento
+    `, params);
+    
     const receitasMap = {};
+    const lancamentosReceitasMap = {};
     receitasResult.rows.forEach(r => {
       receitasMap[r.categoria_id] = parseFloat(r.total) || 0;
     });
+    lancamentosReceitasResult.rows.forEach(l => {
+      if (!lancamentosReceitasMap[l.categoria_id]) {
+        lancamentosReceitasMap[l.categoria_id] = [];
+      }
+      lancamentosReceitasMap[l.categoria_id].push(l);
+    });
     
     const despesasMap = {};
+    const lancamentosDespesasMap = {};
     despesasResult.rows.forEach(d => {
       despesasMap[d.categoria_id] = parseFloat(d.total) || 0;
+    });
+    lancamentosDespesasResult.rows.forEach(l => {
+      if (!lancamentosDespesasMap[l.categoria_id]) {
+        lancamentosDespesasMap[l.categoria_id] = [];
+      }
+      lancamentosDespesasMap[l.categoria_id].push(l);
     });
     
     function calcularValorCategoria(categoria, categorias) {
@@ -106,9 +160,14 @@ router.get('/', async (req, res) => {
     
     const categoriasComValor = categoriasResult.rows.map(cat => {
       const valor = calcularValorCategoria(cat, categoriasResult.rows);
+      const lancamentos = cat.tipo === 'receita' ? 
+        (lancamentosReceitasMap[cat.id] || []) : 
+        (lancamentosDespesasMap[cat.id] || []);
+      
       return {
         ...cat,
-        valor: valor
+        valor: valor,
+        lancamentos: lancamentos
       };
     });
     

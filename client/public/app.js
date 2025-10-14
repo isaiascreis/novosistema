@@ -6863,6 +6863,23 @@ window.toggleDatasPersonalizadas = function() {
   }
 };
 
+window.toggleLancamentosDRE = function(categoriaId) {
+  const container = document.getElementById(categoriaId);
+  const btn = document.getElementById(`btn-${categoriaId}`);
+  
+  if (!container || !btn) return;
+  
+  if (container.style.display === 'none') {
+    container.style.display = 'block';
+    btn.textContent = '−';
+    btn.style.transform = 'rotate(0deg)';
+  } else {
+    container.style.display = 'none';
+    btn.textContent = '+';
+    btn.style.transform = 'rotate(0deg)';
+  }
+};
+
 window.carregarDRE = async function() {
   try {
     const periodo = document.getElementById('dre-periodo')?.value || 'mes';
@@ -6902,6 +6919,12 @@ window.carregarDRE = async function() {
       return `R$ ${parseFloat(valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
     };
     
+    const formatarData = (data) => {
+      if (!data) return '-';
+      const d = new Date(data);
+      return d.toLocaleDateString('pt-BR');
+    };
+    
     const renderizarLinhas = (categorias, paiId = null, depth = 1) => {
       const categoriasFilhas = categorias.filter(c => c.categoria_pai_id === paiId);
       let html = '';
@@ -6910,19 +6933,72 @@ window.carregarDRE = async function() {
         const indentacao = '&nbsp;'.repeat((depth - 1) * 4);
         const filhas = categorias.filter(c => c.categoria_pai_id === cat.id);
         const temFilhas = filhas.length > 0;
+        const temLancamentos = cat.lancamentos && cat.lancamentos.length > 0;
         const cor = cat.tipo === 'receita' ? '#38b2ac' : '#e53e3e';
+        const categoriaId = `cat-${cat.id}`;
         
         html += `
-          <div style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; ${depth === 1 ? 'background: #f7fafc; font-weight: 600;' : ''}">
-            <div style="flex: 1;">
-              ${indentacao}
-              <span style="color: #2d3748; font-size: ${depth === 1 ? '15px' : '14px'};">
-                ${cat.codigo} - ${cat.descricao}
-              </span>
+          <div style="border-bottom: 1px solid #e2e8f0; ${depth === 1 ? 'background: #f7fafc;' : ''}">
+            <div style="padding: 10px 16px; display: flex; justify-content: space-between; align-items: center;">
+              <div style="flex: 1; display: flex; align-items: center; gap: 8px;">
+                ${temLancamentos ? `
+                  <button 
+                    onclick="toggleLancamentosDRE('${categoriaId}')" 
+                    style="background: none; border: none; cursor: pointer; padding: 4px; font-size: 16px; color: #718096; transition: transform 0.2s;"
+                    id="btn-${categoriaId}"
+                    title="Expandir lançamentos"
+                  >
+                    +
+                  </button>
+                ` : '<span style="width: 24px;"></span>'}
+                ${indentacao}
+                <span style="color: #2d3748; font-size: ${depth === 1 ? '15px' : '14px'}; font-weight: ${depth === 1 ? '600' : '400'}; text-align: left;">
+                  ${cat.codigo} - ${cat.descricao}
+                </span>
+              </div>
+              <div style="min-width: 150px; text-align: right; color: ${cat.valor > 0 ? cor : '#a0aec0'}; font-weight: ${depth === 1 ? '600' : '500'};">
+                ${formatarValor(cat.valor)}
+              </div>
             </div>
-            <div style="min-width: 150px; text-align: right; color: ${cat.valor > 0 ? cor : '#a0aec0'}; font-weight: ${depth === 1 ? '600' : '500'};">
-              ${formatarValor(cat.valor)}
-            </div>
+            
+            ${temLancamentos ? `
+              <div id="${categoriaId}" style="display: none; background: #fafafa; border-top: 1px solid #e2e8f0;">
+                <table style="width: 100%; font-size: 13px;">
+                  <thead>
+                    <tr style="background: #f0f0f0; text-align: left;">
+                      <th style="padding: 8px; color: #718096; font-weight: 600;">Descrição</th>
+                      <th style="padding: 8px; color: #718096; font-weight: 600;">Data</th>
+                      <th style="padding: 8px; color: #718096; font-weight: 600;">Status</th>
+                      <th style="padding: 8px; color: #718096; font-weight: 600; text-align: right;">Valor</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${cat.lancamentos.map(l => `
+                      <tr style="border-bottom: 1px solid #e2e8f0;">
+                        <td style="padding: 8px; color: #2d3748;">
+                          ${l.descricao || '-'}
+                          ${l.venda_codigo ? `<br><small style="color: #718096;">Reserva #${l.venda_codigo}</small>` : ''}
+                          ${l.pessoa_nome || l.fornecedor_nome ? `<br><small style="color: #718096;">${l.pessoa_nome || l.fornecedor_nome}</small>` : ''}
+                        </td>
+                        <td style="padding: 8px; color: #4a5568;">${formatarData(l.data_vencimento)}</td>
+                        <td style="padding: 8px;">
+                          <span style="padding: 2px 8px; border-radius: 4px; font-size: 11px; background: ${
+                            l.status === 'liquidado' || l.status === 'recebido' || l.status === 'pago' ? '#d1fae5' : 
+                            l.status === 'parcial' ? '#dbeafe' : '#fef3c7'
+                          }; color: ${
+                            l.status === 'liquidado' || l.status === 'recebido' || l.status === 'pago' ? '#065f46' : 
+                            l.status === 'parcial' ? '#1e40af' : '#92400e'
+                          };">
+                            ${l.status}
+                          </span>
+                        </td>
+                        <td style="padding: 8px; text-align: right; color: ${cor}; font-weight: 500;">${formatarValor(l.valor)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : ''}
           </div>
         `;
         

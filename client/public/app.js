@@ -12937,7 +12937,7 @@ async function criarNovaConversa(event) {
       if (data.conversaId) {
         fecharModalNovaConversa();
         await carregarConversas();
-        selecionarConversa(data.conversaId);
+        abrirConversa(data.conversaId);
         alert('Atenção: Já existe uma conversa com este número. A conversa foi selecionada.');
       } else {
         throw new Error(data.error || 'Erro ao criar conversa');
@@ -12949,7 +12949,7 @@ async function criarNovaConversa(event) {
     
     fecharModalNovaConversa();
     await carregarConversas();
-    selecionarConversa(data.conversa.id);
+    abrirConversa(data.conversa.id);
     
   } catch (error) {
     console.error('❌ Erro ao criar conversa:', error);

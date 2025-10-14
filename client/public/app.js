@@ -5240,7 +5240,7 @@ window.carregarLancamentosVenda = async function() {
       tr.innerHTML = `
         <td style="padding: 12px;">${getTipoOrigemLabel(r.tipo_origem)} ${r.tipo === 'informativo' ? '(Informativo)' : ''}</td>
         <td style="padding: 12px;">${r.descricao || '-'}</td>
-        <td style="padding: 12px;">${r.data_vencimento ? new Date(r.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+        <td style="padding: 12px;">${formatarDataSemTimezone(r.data_vencimento)}</td>
         <td style="padding: 12px;">${dataRecebimento}</td>
         <td style="padding: 12px;">${statusBadge}${metodoInfo}</td>
         <td style="padding: 12px; text-align: right; font-weight: 600; color: #48bb78;">R$ ${parseFloat(r.valor || 0).toFixed(2)}</td>
@@ -5279,7 +5279,7 @@ window.carregarLancamentosVenda = async function() {
       tr.innerHTML = `
         <td style="padding: 12px;">${tipoLabel}</td>
         <td style="padding: 12px;">${p.descricao || '-'}</td>
-        <td style="padding: 12px;">${p.data_vencimento ? new Date(p.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+        <td style="padding: 12px;">${formatarDataSemTimezone(p.data_vencimento)}</td>
         <td style="padding: 12px; text-align: right; font-weight: 600;">R$ ${parseFloat(p.valor || 0).toFixed(2)}</td>
         <td style="padding: 12px; text-align: right; color: #48bb78;">R$ ${valorLiquidado.toFixed(2)}</td>
         <td style="padding: 12px; text-align: right; color: #f56565;">R$ ${valorAberto.toFixed(2)}</td>
@@ -7303,7 +7303,7 @@ async function carregarContasReceber() {
                   <td><strong>${conta.pessoa_nome || '-'}</strong></td>
                   <td>${conta.venda_codigo || '-'}</td>
                   <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
-                  <td>${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+                  <td>${formatarDataSemTimezone(conta.data_vencimento)}</td>
                   <td><strong style="color: #2563eb;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
                   <td style="color: #059669;">R$ ${valorRecebido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
                   <td style="color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
@@ -7406,7 +7406,7 @@ async function carregarContasPagar() {
                   <td><strong>${conta.fornecedor_nome || '-'}</strong></td>
                   <td>${conta.venda_codigo || '-'}</td>
                   <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
-                  <td>${conta.data_vencimento ? new Date(conta.data_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
+                  <td>${formatarDataSemTimezone(conta.data_vencimento)}</td>
                   <td><strong style="color: #dc2626;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
                   <td style="color: #059669;">R$ ${valorPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
                   <td style="color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
@@ -9665,6 +9665,12 @@ function renderizarTabelaProjecao(projecao, dados) {
   `;
   
   container.innerHTML = html;
+}
+
+function formatarDataSemTimezone(dataString) {
+  if (!dataString) return '-';
+  const [ano, mes, dia] = dataString.split('T')[0].split('-');
+  return `${dia}/${mes}/${ano}`;
 }
 
 let lancamentoAtual = null;

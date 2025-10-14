@@ -406,9 +406,12 @@ router.get('/conversas', requireAuth, async (req, res) => {
         c.*,
         p.nome as pessoa_nome,
         p.telefone,
+        u.nome as atendente_nome,
+        u.cargo as atendente_cargo,
         (SELECT COUNT(*) FROM mensagens m WHERE m.conversa_id = c.id) as total_mensagens
        FROM conversas c
        LEFT JOIN pessoas p ON c.pessoa_id = p.id
+       LEFT JOIN usuarios u ON c.atendente_id = u.id
        ORDER BY c.ultima_mensagem_em DESC NULLS LAST, c.criado_em DESC`
     );
 

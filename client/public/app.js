@@ -10971,12 +10971,17 @@ async function carregarConversas() {
         ? `<img src="${c.foto_perfil_url}" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover;">`
         : `<div class="conversa-avatar">${iniciais}</div>`;
       
+      const atendenteInfo = c.atendente_nome 
+        ? `<p style="font-size: 11px; color: #718096; margin-top: 2px;">👤 ${c.atendente_nome}</p>`
+        : '<p style="font-size: 11px; color: #f56565; margin-top: 2px;">Sem atendente</p>';
+      
       return `
         <div class="conversa-item ${isActive}" onclick="abrirConversa(${c.id})">
           ${avatar}
           <div class="conversa-content">
             <p class="conversa-nome">${nomeExibicao}</p>
             <p class="conversa-ultima-mensagem">${c.ultima_mensagem || 'Sem mensagens'}</p>
+            ${atendenteInfo}
           </div>
           ${c.mensagens_nao_lidas > 0 ? `<span class="conversa-badge">${c.mensagens_nao_lidas}</span>` : ''}
         </div>
@@ -11020,6 +11025,18 @@ async function abrirConversa(conversaId) {
     document.getElementById('chat-subtitulo').textContent = `Última atividade: ${new Date(conversa?.ultima_mensagem_em).toLocaleString('pt-BR')}`;
     document.getElementById('btn-resolver').style.display = 'flex';
     document.getElementById('btn-transferir').style.display = 'flex';
+    
+    const atendenteInfo = document.getElementById('chat-atendente-info');
+    const atendenteNome = document.getElementById('chat-atendente-nome');
+    if (conversa?.atendente_nome) {
+      atendenteNome.textContent = conversa.atendente_nome;
+      atendenteInfo.style.display = 'block';
+    } else {
+      atendenteNome.textContent = 'Sem atribuição';
+      atendenteInfo.style.display = 'block';
+      atendenteInfo.style.background = '#fff5f5';
+      atendenteInfo.style.color = '#f56565';
+    }
     
     document.getElementById('info-avatar').textContent = iniciais;
     document.getElementById('info-nome').innerHTML = `${nomeExibicao} <span id="info-status-indicator" style="width: 8px; height: 8px; border-radius: 50%; background: #48bb78; display: inline-block;"></span>`;

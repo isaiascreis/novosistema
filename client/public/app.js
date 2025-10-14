@@ -12561,6 +12561,75 @@ function inserirEmoji(emoji) {
   fecharSeletorEmoji();
 }
 
+function abrirNovaConversa() {
+  const formHtml = `
+    <div id="modal-nova-conversa" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: flex; align-items: center; justify-content: center;">
+      <div style="background: white; border-radius: 12px; padding: 24px; max-width: 450px; width: 90%; box-shadow: 0 8px 24px rgba(0,0,0,0.2);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <h3 style="margin: 0; font-size: 18px; color: #2d3748;">Nova Conversa</h3>
+          <button onclick="fecharModalNovaConversa()" style="background: transparent; border: none; color: #718096; cursor: pointer; font-size: 24px; padding: 0; width: 32px; height: 32px;">×</button>
+        </div>
+        
+        <form id="form-nova-conversa" onsubmit="criarNovaConversa(event)" style="display: flex; flex-direction: column; gap: 16px;">
+          <div>
+            <label style="display: block; margin-bottom: 6px; font-size: 13px; color: #2d3748; font-weight: 500;">Nome do Cliente *</label>
+            <input type="text" id="novo-cliente-nome" required style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; box-sizing: border-box;" placeholder="Digite o nome completo">
+          </div>
+          
+          <div>
+            <label style="display: block; margin-bottom: 6px; font-size: 13px; color: #2d3748; font-weight: 500;">Telefone (WhatsApp) *</label>
+            <input type="tel" id="novo-cliente-telefone" required style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; box-sizing: border-box;" placeholder="(00) 00000-0000">
+            <p style="margin: 4px 0 0 0; font-size: 11px; color: #718096;">Digite o número com DDD</p>
+          </div>
+          
+          <div style="display: flex; gap: 12px; margin-top: 8px;">
+            <button type="button" onclick="fecharModalNovaConversa()" style="flex: 1; background: transparent; border: 1px solid #e2e8f0; color: #718096; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500;">
+              Cancelar
+            </button>
+            <button type="submit" style="flex: 1; background: #4a90e2; border: none; color: white; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500;">
+              Iniciar Conversa
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', formHtml);
+  document.getElementById('novo-cliente-nome').focus();
+}
+
+function fecharModalNovaConversa() {
+  const modal = document.getElementById('modal-nova-conversa');
+  if (modal) {
+    modal.remove();
+  }
+}
+
+async function criarNovaConversa(event) {
+  event.preventDefault();
+  
+  const nome = document.getElementById('novo-cliente-nome').value.trim();
+  const telefone = document.getElementById('novo-cliente-telefone').value.trim();
+  
+  if (!nome || !telefone) {
+    alert('Por favor, preencha todos os campos');
+    return;
+  }
+  
+  try {
+    console.log('Criando nova conversa:', { nome, telefone });
+    
+    fecharModalNovaConversa();
+    
+    alert('Funcionalidade de criar nova conversa será implementada com a integração do WhatsApp Business API.\n\nDados informados:\nNome: ' + nome + '\nTelefone: ' + telefone);
+    
+  } catch (error) {
+    console.error('Erro ao criar conversa:', error);
+    alert('Erro ao criar nova conversa');
+  }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   await verificarAutenticacao();
   

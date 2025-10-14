@@ -628,6 +628,59 @@ router.get('/media/:mediaId', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/testar-credenciais', requireAuth, async (req, res) => {
+  try {
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+
+    const diagnostico = {
+      token_configurado: !!WHATSAPP_TOKEN,
+      token_primeiros_chars: WHATSAPP_TOKEN ? WHATSAPP_TOKEN.substring(0, 10) + '...' : null,
+      phone_id_configurado: !!WHATSAPP_PHONE_ID,
+      phone_id: WHATSAPP_PHONE_ID,
+      testes: {}
+    };
+
+    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+      return res.json({ 
+        sucesso: false,
+        diagnostico,
+        erro: 'Credenciais não configuradas corretamente'
+      });
+    }
+
+    try {
+      const testePhone = await axios.get(
+        `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}`,
+        {
+          headers: { 'Authorization': `Bearer ${WHATSAPP_TOKEN}` },
+          params: { fields: 'id,display_phone_number,verified_name,quality_rating' }
+        }
+      );
+      diagnostico.testes.phone_info = {
+        sucesso: true,
+        dados: testePhone.data
+      };
+    } catch (error) {
+      diagnostico.testes.phone_info = {
+        sucesso: false,
+        erro: error.response?.data?.error?.message || error.message,
+        detalhes: error.response?.data
+      };
+    }
+
+    res.json({ 
+      sucesso: diagnostico.testes.phone_info?.sucesso || false,
+      diagnostico 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      sucesso: false,
+      erro: error.message 
+    });
+  }
+});
+
 router.post('/registro/solicitar-codigo', requireAuth, async (req, res) => {
   try {
     const { phoneNumber, method = 'SMS', language = 'pt_BR' } = req.body;

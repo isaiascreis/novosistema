@@ -12720,6 +12720,54 @@ async function criarNovaConversa(event) {
   }
 }
 
+async function testarCredenciaisWhatsApp() {
+  try {
+    const response = await fetch('/api/whatsapp/testar-credenciais', {
+      credentials: 'include'
+    });
+    
+    const resultado = await response.json();
+    
+    let mensagem = '🔬 DIAGNÓSTICO DE CREDENCIAIS WHATSAPP\n\n';
+    
+    if (resultado.diagnostico) {
+      const d = resultado.diagnostico;
+      
+      mensagem += `📋 CONFIGURAÇÃO:\n`;
+      mensagem += `• Token: ${d.token_configurado ? '✅ Configurado (' + d.token_primeiros_chars + ')' : '❌ Não configurado'}\n`;
+      mensagem += `• Phone ID: ${d.phone_id_configurado ? '✅ ' + d.phone_id : '❌ Não configurado'}\n\n`;
+      
+      if (d.testes.phone_info) {
+        mensagem += `🧪 TESTE DE CONEXÃO:\n`;
+        if (d.testes.phone_info.sucesso) {
+          const dados = d.testes.phone_info.dados;
+          mensagem += `✅ Conexão bem-sucedida!\n`;
+          mensagem += `• Número: ${dados.display_phone_number || 'N/A'}\n`;
+          mensagem += `• Nome: ${dados.verified_name || 'N/A'}\n`;
+          mensagem += `• Qualidade: ${dados.quality_rating || 'N/A'}\n`;
+        } else {
+          mensagem += `❌ Falha na conexão\n`;
+          mensagem += `• Erro: ${d.testes.phone_info.erro}\n`;
+          if (d.testes.phone_info.detalhes?.error?.error_user_msg) {
+            mensagem += `• Detalhes: ${d.testes.phone_info.detalhes.error.error_user_msg}\n`;
+          }
+        }
+      }
+      
+      if (!resultado.sucesso) {
+        mensagem += `\n⚠️ AÇÃO NECESSÁRIA:\n`;
+        mensagem += `1. Verifique se o token não está expirado\n`;
+        mensagem += `2. Gere um novo token permanente no Meta Business Manager\n`;
+        mensagem += `3. Confirme se o Phone ID está correto\n`;
+      }
+    }
+    
+    alert(mensagem);
+  } catch (error) {
+    alert('❌ Erro ao testar credenciais:\n\n' + error.message);
+  }
+}
+
 function abrirRegistroWhatsApp() {
   document.getElementById('modal-registro-whatsapp').style.display = 'flex';
   document.getElementById('registro-passo-1').style.display = 'block';

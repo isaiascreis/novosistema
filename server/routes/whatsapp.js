@@ -42,9 +42,14 @@ router.post('/webhook', async (req, res) => {
           if (change.field === 'messages') {
             const value = change.value;
             const messages = value.messages || [];
+            const statuses = value.statuses || [];
 
             for (const message of messages) {
               await processarMensagemRecebida(message, value, io);
+            }
+
+            for (const status of statuses) {
+              await processarStatusMensagem(status, io);
             }
           }
         }
@@ -151,6 +156,49 @@ async function processarMensagemRecebida(message, value, io) {
 
   } catch (error) {
     console.error('Erro ao processar mensagem:', error);
+  }
+}
+
+async function processarStatusMensagem(status, io) {
+  try {
+    const whatsappMessageId = status.id;
+    const novoStatus = status.status; // sent, delivered, read, failed
+    
+    console.log(`📊 Status recebido: ${whatsappMessageId} -> ${novoStatus}`);
+    
+    // Mapear status do WhatsApp para nosso sistema
+    let statusSistema = 'sent';
+    if (novoStatus === 'delivered') statusSistema = 'delivered';
+    if (novoStatus === 'read') statusSistema = 'read';
+    if (novoStatus === 'failed') statusSistema = 'failed';
+    
+    // Atualizar status da mensagem
+    const result = await db.query(
+      `UPDATE mensagens 
+       SET status = $1, 
+           lido_em = CASE WHEN $1 = 'read' THEN NOW() ELSE lido_em END
+       WHERE whatsapp_message_id = $2 
+       RETURNING *`,
+      [statusSistema, whatsappMessageId]
+    );
+    
+    if (result.rows.length > 0) {
+      const mensagem = result.rows[0];
+      console.log(`✅ Mensagem ${whatsappMessageId} atualizada para status: ${statusSistema}`);
+      
+      // Emitir evento de atualização via Socket.IO
+      if (io) {
+        io.emit('status_mensagem_atualizado', {
+          mensagemId: mensagem.id,
+          conversaId: mensagem.conversa_id,
+          whatsappMessageId: whatsappMessageId,
+          status: statusSistema,
+          lido_em: mensagem.lido_em
+        });
+      }
+    }
+  } catch (error) {
+    console.error('Erro ao processar status:', error);
   }
 }
 
@@ -264,10 +312,10 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
       const conteudoMensagem = tipoMensagem === 'template' ? '[Template: Hello World]' : mensagem;
       
       const mensagemResult = await db.query(
-        `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_por_usuario_id, enviado_em) 
-         VALUES ($1, $2, $3, $4, $5, NOW())
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_por_usuario_id, status, enviado_em) 
+         VALUES ($1, $2, $3, $4, $5, $6, NOW())
          RETURNING *`,
-        [conversa.rows[0].id, 'enviada', conteudoMensagem, response.data.messages[0].id, usuarioId]
+        [conversa.rows[0].id, 'enviada', conteudoMensagem, response.data.messages[0].id, usuarioId, 'sent']
       );
 
       await db.query(

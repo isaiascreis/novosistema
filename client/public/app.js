@@ -38,12 +38,7 @@ function inicializarAtendimento() {
     });
     
     socket.on('nova_mensagem', (data) => {
-      console.log('📨 [NOTIF] Nova mensagem recebida:', data);
-      console.log('📨 [NOTIF] Mensagem:', data.mensagem);
-      console.log('📨 [NOTIF] É do usuário?', data.mensagem?.enviada_por_usuario);
-      console.log('📨 [NOTIF] Cliente Nome:', data.clienteNome);
-      console.log('📨 [NOTIF] Permissão notificações:', Notification.permission);
-      
+      console.log('Nova mensagem recebida:', data);
       if (conversaAtiva && conversaAtiva.id === data.conversaId) {
         adicionarMensagemNoChat(data.mensagem);
       }
@@ -51,10 +46,7 @@ function inicializarAtendimento() {
       
       // Mostrar notificação se for mensagem RECEBIDA
       if (data.mensagem && !data.mensagem.enviada_por_usuario) {
-        console.log('✅ [NOTIF] Tentando mostrar notificação...');
         mostrarNotificacaoMensagem(data.conversaId, data.clienteNome, data.mensagem.conteudo || data.mensagem.texto);
-      } else {
-        console.log('❌ [NOTIF] Notificação bloqueada - mensagem do usuário');
       }
     });
     
@@ -67,6 +59,11 @@ function inicializarAtendimento() {
       if (conversaAtiva && conversaAtiva.id === data.conversaId) {
         mostrarIndicadorDigitando(data.usuarioNome, data.digitando);
       }
+    });
+
+    socket.on('status_mensagem_atualizado', (data) => {
+      console.log('📊 Status atualizado:', data);
+      atualizarStatusMensagem(data.whatsappMessageId, data.status);
     });
     
     socket.on('disconnect', () => {
@@ -11114,12 +11111,28 @@ async function abrirConversa(conversaId) {
         conteudoHtml = `<div style="font-size: 14px; word-wrap: break-word;">${m.conteudo || ''}</div>`;
       }
       
+      // Indicador de status (checks) para mensagens enviadas
+      let statusIcon = '';
+      if (!isRecebida) {
+        const status = m.status || 'sent';
+        if (status === 'sent') {
+          statusIcon = '<span style="margin-left: 4px;">✓</span>'; // 1 check cinza
+        } else if (status === 'delivered') {
+          statusIcon = '<span style="margin-left: 4px;">✓✓</span>'; // 2 checks cinza
+        } else if (status === 'read') {
+          statusIcon = '<span style="margin-left: 4px; color: #53bdeb;">✓✓</span>'; // 2 checks azul
+        } else if (status === 'failed') {
+          statusIcon = '<span style="margin-left: 4px; color: #f56565;">⚠</span>'; // Erro
+        }
+      }
+      
       return `
-        <div style="display: flex; justify-content: ${align}; margin-bottom: 12px;">
+        <div data-message-id="${m.whatsapp_message_id || m.id}" style="display: flex; justify-content: ${align}; margin-bottom: 12px;">
           <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
             ${conteudoHtml}
-            <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">
+            <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right; display: flex; align-items: center; justify-content: flex-end;">
               ${new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+              ${statusIcon}
             </div>
           </div>
         </div>
@@ -11129,6 +11142,30 @@ async function abrirConversa(conversaId) {
     chatEl.scrollTop = chatEl.scrollHeight;
   } catch (error) {
     console.error('Erro ao abrir conversa:', error);
+  }
+}
+
+function atualizarStatusMensagem(whatsappMessageId, novoStatus) {
+  const mensagemEl = document.querySelector(`[data-message-id="${whatsappMessageId}"]`);
+  if (!mensagemEl) return;
+  
+  // Buscar o elemento de status dentro da mensagem
+  const statusSpan = mensagemEl.querySelector('div > div:last-child span:last-child');
+  if (!statusSpan) return;
+  
+  // Atualizar ícone conforme status
+  if (novoStatus === 'sent') {
+    statusSpan.innerHTML = '✓';
+    statusSpan.style.color = 'inherit';
+  } else if (novoStatus === 'delivered') {
+    statusSpan.innerHTML = '✓✓';
+    statusSpan.style.color = 'inherit';
+  } else if (novoStatus === 'read') {
+    statusSpan.innerHTML = '✓✓';
+    statusSpan.style.color = '#53bdeb';
+  } else if (novoStatus === 'failed') {
+    statusSpan.innerHTML = '⚠';
+    statusSpan.style.color = '#f56565';
   }
 }
 
@@ -11217,6 +11254,21 @@ function adicionarMensagemNoChat(mensagem) {
     conteudoHtml = `<div style="font-size: 14px; word-wrap: break-word;">${mensagem.conteudo || ''}</div>`;
   }
   
+  // Indicador de status (checks) para mensagens enviadas
+  let statusIcon = '';
+  if (!isRecebida) {
+    const status = mensagem.status || 'sent';
+    if (status === 'sent') {
+      statusIcon = '<span style="margin-left: 4px;">✓</span>';
+    } else if (status === 'delivered') {
+      statusIcon = '<span style="margin-left: 4px;">✓✓</span>';
+    } else if (status === 'read') {
+      statusIcon = '<span style="margin-left: 4px; color: #53bdeb;">✓✓</span>';
+    } else if (status === 'failed') {
+      statusIcon = '<span style="margin-left: 4px; color: #f56565;">⚠</span>';
+    }
+  }
+  
   const div = document.createElement('div');
   div.style.cssText = `display: flex; justify-content: ${align}; margin-bottom: 12px;`;
   if (messageId) {
@@ -11225,8 +11277,9 @@ function adicionarMensagemNoChat(mensagem) {
   div.innerHTML = `
     <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
       ${conteudoHtml}
-      <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">
+      <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right; display: flex; align-items: center; justify-content: flex-end;">
         ${new Date(mensagem.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+        ${statusIcon}
       </div>
     </div>
   `;

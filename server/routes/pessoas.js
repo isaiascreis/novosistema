@@ -3,9 +3,11 @@ const router = express.Router();
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
 
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   try {
     const { tipo, nome, cpf, telefone } = req.query;
+    const usuarioLogado = req.usuario;
+    const cargoNorm = usuarioLogado.cargo ? usuarioLogado.cargo.toLowerCase() : '';
     
     const whereClauses = [];
     const params = [];
@@ -28,16 +30,32 @@ router.get('/', async (req, res) => {
       params.push(`%${telefone}%`);
       whereClauses.push(`REGEXP_REPLACE(p.telefone, '[^0-9]', '', 'g') ILIKE $${paramCount}`);
     }
+
+    if (cargoNorm === 'vendedor') {
+      paramCount++;
+      params.push(usuarioLogado.id);
+      whereClauses.push(`p.usuario_atribuido_id = $${paramCount}`);
+    } else if (cargoNorm === 'supervisor') {
+      paramCount++;
+      params.push(usuarioLogado.id);
+      whereClauses.push(`p.usuario_atribuido_id IN (
+        SELECT id FROM usuarios 
+        WHERE supervisor_id = $${paramCount} OR id = $${paramCount}
+      )`);
+    }
     
     const whereClause = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
     
     let query = `
       SELECT DISTINCT p.*,
-        ARRAY_AGG(DISTINCT vp.papel) FILTER (WHERE vp.papel IS NOT NULL) as papeis
+        ARRAY_AGG(DISTINCT vp.papel) FILTER (WHERE vp.papel IS NOT NULL) as papeis,
+        u.nome as usuario_responsavel_nome,
+        u.cargo as usuario_responsavel_cargo
       FROM pessoas p
       LEFT JOIN venda_pessoas vp ON p.id = vp.pessoa_id
+      LEFT JOIN usuarios u ON p.usuario_atribuido_id = u.id
       ${whereClause}
-      GROUP BY p.id
+      GROUP BY p.id, u.nome, u.cargo
     `;
     
     if (tipo === 'pagantes') {
@@ -57,15 +75,18 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   try {
     const result = await db.query(`
       SELECT p.*,
-        ARRAY_AGG(DISTINCT vp.papel) FILTER (WHERE vp.papel IS NOT NULL) as papeis
+        ARRAY_AGG(DISTINCT vp.papel) FILTER (WHERE vp.papel IS NOT NULL) as papeis,
+        u.nome as usuario_responsavel_nome,
+        u.cargo as usuario_responsavel_cargo
       FROM pessoas p
       LEFT JOIN venda_pessoas vp ON p.id = vp.pessoa_id
+      LEFT JOIN usuarios u ON p.usuario_atribuido_id = u.id
       WHERE p.id = $1
-      GROUP BY p.id
+      GROUP BY p.id, u.nome, u.cargo
     `, [req.params.id]);
     
     if (result.rows.length === 0) {
@@ -202,13 +223,16 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-router.get('/:id/perfil', async (req, res) => {
+router.get('/:id/perfil', requireAuth, async (req, res) => {
   try {
     const pessoaId = req.params.id;
     
     const pessoaResult = await db.query(`
-      SELECT p.*, p.created_at as data_cadastro
+      SELECT p.*, p.created_at as data_cadastro,
+        u.nome as usuario_responsavel_nome,
+        u.cargo as usuario_responsavel_cargo
       FROM pessoas p
+      LEFT JOIN usuarios u ON p.usuario_atribuido_id = u.id
       WHERE p.id = $1
     `, [pessoaId]);
     

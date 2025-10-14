@@ -12293,6 +12293,7 @@ let mediaRecorder = null;
 let audioChunks = [];
 let audioBlob = null;
 let isRecording = false;
+let enviandoAudio = false;
 
 async function enviarMensagem() {
   console.log('🚀 [DEBUG] enviarMensagem() chamada');
@@ -12483,10 +12484,17 @@ function cancelarAudio() {
 }
 
 async function enviarAudioGravado() {
+  if (enviandoAudio) {
+    console.log('⚠️ Áudio já está sendo enviado, aguarde...');
+    return;
+  }
+  
   if (!audioBlob || !conversaAtiva) {
     alert('Selecione uma conversa primeiro');
     return;
   }
+  
+  enviandoAudio = true;
   
   const btnEnviar = document.querySelector('#audio-preview button[onclick="enviarAudioGravado()"]');
   const textoOriginal = btnEnviar?.innerHTML;
@@ -12534,6 +12542,8 @@ async function enviarAudioGravado() {
       btnEnviar.disabled = false;
       btnEnviar.innerHTML = textoOriginal;
     }
+  } finally {
+    enviandoAudio = false;
   }
 }
 

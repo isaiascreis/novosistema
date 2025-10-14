@@ -12342,42 +12342,101 @@ let isRecording = false;
 async function enviarMensagem() {
   const textarea = document.getElementById('mensagem-texto');
   const mensagem = textarea.value.trim();
+  const btnEnviar = document.querySelector('.chat-btn.primary');
   
-  if ((!mensagem && anexosSelecionados.length === 0) || !conversaAtiva) {
+  if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) {
+    alert('Selecione uma conversa primeiro');
     return;
   }
   
+  if (!mensagem && anexosSelecionados.length === 0) {
+    return;
+  }
+  
+  const textoOriginalBtn = btnEnviar.innerHTML;
+  btnEnviar.disabled = true;
+  btnEnviar.innerHTML = '<span style="display: inline-block; animation: spin 1s linear infinite;">⏳</span>';
+  btnEnviar.style.opacity = '0.6';
+  btnEnviar.style.cursor = 'not-allowed';
+  
   try {
     if (anexosSelecionados.length > 0) {
-      const formData = new FormData();
-      formData.append('conversaId', conversaAtiva.id);
-      if (mensagem) {
-        formData.append('mensagem', mensagem);
+      console.log('📎 Enviando mensagem com anexos...');
+      
+      for (const file of anexosSelecionados) {
+        const formData = new FormData();
+        formData.append('arquivo', file);
+        formData.append('numeroWhatsapp', conversaAtiva.numeroWhatsapp);
+        
+        const response = await fetch('/api/whatsapp/enviar-anexo', {
+          method: 'POST',
+          credentials: 'include',
+          body: formData
+        });
+        
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || 'Erro ao enviar anexo');
+        }
       }
       
-      anexosSelecionados.forEach((file, index) => {
-        formData.append('anexos', file);
-      });
-      
-      console.log('Enviando mensagem com anexos:', {
-        mensagem,
-        arquivos: anexosSelecionados.length
-      });
+      if (mensagem) {
+        const response = await fetch('/api/whatsapp/enviar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            numeroWhatsapp: conversaAtiva.numeroWhatsapp,
+            mensagem
+          })
+        });
+        
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || 'Erro ao enviar mensagem');
+        }
+      }
       
       textarea.value = '';
       anexosSelecionados = [];
       mostrarPreviewAnexos();
       
-      alert('Funcionalidade de envio de anexos será implementada com a integração do WhatsApp Business API');
-      
     } else {
-      console.log('Enviar mensagem:', mensagem);
+      console.log('💬 Enviando mensagem de texto...');
+      
+      const response = await fetch('/api/whatsapp/enviar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          numeroWhatsapp: conversaAtiva.numeroWhatsapp,
+          mensagem
+        })
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Erro ao enviar mensagem');
+      }
+      
+      const data = await response.json();
+      
+      adicionarMensagemNoChat({
+        tipo: 'enviada',
+        conteudo: mensagem,
+        enviado_em: new Date()
+      });
+      
       textarea.value = '';
-      alert('Funcionalidade de envio de mensagem será implementada com a integração do WhatsApp Business API');
     }
   } catch (error) {
-    console.error('Erro ao enviar mensagem:', error);
-    alert('Erro ao enviar mensagem');
+    console.error('❌ Erro ao enviar:', error);
+    alert('Erro ao enviar mensagem: ' + error.message);
+  } finally {
+    btnEnviar.disabled = false;
+    btnEnviar.innerHTML = textoOriginalBtn;
+    btnEnviar.style.opacity = '';
+    btnEnviar.style.cursor = '';
   }
 }
 

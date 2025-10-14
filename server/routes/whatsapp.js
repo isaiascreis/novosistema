@@ -175,9 +175,10 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
   try {
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
     const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+    const WHATSAPP_PHONE_CERT = process.env.WHATSAPP_PHONE_CERT;
 
-    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
-      throw new Error('Credenciais do WhatsApp não configuradas');
+    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID || !WHATSAPP_PHONE_CERT) {
+      throw new Error('Credenciais do WhatsApp incompletas. Verifique WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e WHATSAPP_PHONE_CERT');
     }
 
     const url = `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`;
@@ -305,7 +306,8 @@ router.post('/enviar', requireAuth, async (req, res) => {
     res.json({ success: true, data: resultado });
   } catch (error) {
     console.error('Erro ao enviar mensagem:', error.message);
-    res.status(500).json({ error: error.message });
+    const statusCode = error.message.includes('Credenciais') ? 400 : 500;
+    res.status(statusCode).json({ error: error.message });
   }
 });
 
@@ -321,9 +323,10 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
 
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
     const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+    const WHATSAPP_PHONE_CERT = process.env.WHATSAPP_PHONE_CERT;
 
-    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
-      throw new Error('Credenciais do WhatsApp não configuradas');
+    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID || !WHATSAPP_PHONE_CERT) {
+      throw new Error('Credenciais do WhatsApp incompletas. Verifique WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e WHATSAPP_PHONE_CERT');
     }
 
     const formData = new FormData();
@@ -395,7 +398,127 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
     if (req.file && fs.existsSync(req.file.path)) {
       fs.unlinkSync(req.file.path);
     }
-    res.status(500).json({ error: error.message });
+    const statusCode = error.message.includes('Credenciais') ? 400 : 500;
+    res.status(statusCode).json({ error: error.message });
+  }
+});
+
+router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, res) => {
+  try {
+    const { numeroWhatsapp } = req.body;
+    const usuarioId = req.usuario?.id;
+    const io = req.app.get('io');
+
+    if (!numeroWhatsapp || !req.file) {
+      return res.status(400).json({ error: 'Número e arquivo são obrigatórios' });
+    }
+
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+    const WHATSAPP_PHONE_CERT = process.env.WHATSAPP_PHONE_CERT;
+
+    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID || !WHATSAPP_PHONE_CERT) {
+      throw new Error('Credenciais do WhatsApp incompletas. Verifique WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e WHATSAPP_PHONE_CERT');
+    }
+
+    console.log(`📎 [ANEXO] Enviando arquivo: ${req.file.originalname} (${req.file.mimetype})`);
+
+    const formData = new FormData();
+    formData.append('file', fs.createReadStream(req.file.path), {
+      filename: req.file.originalname,
+      contentType: req.file.mimetype
+    });
+    formData.append('messaging_product', 'whatsapp');
+    
+    const uploadResponse = await axios.post(
+      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/media`,
+      formData,
+      {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+          ...formData.getHeaders()
+        }
+      }
+    );
+
+    const mediaId = uploadResponse.data.id;
+    console.log(`✅ [ANEXO] Upload concluído - Media ID: ${mediaId}`);
+
+    let mediaType = 'document';
+    if (req.file.mimetype.startsWith('image/')) {
+      mediaType = 'image';
+    } else if (req.file.mimetype.startsWith('video/')) {
+      mediaType = 'video';
+    } else if (req.file.mimetype === 'application/pdf') {
+      mediaType = 'document';
+    }
+
+    const sendResponse = await axios.post(
+      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
+      {
+        messaging_product: 'whatsapp',
+        to: numeroWhatsapp,
+        type: mediaType,
+        [mediaType]: { 
+          id: mediaId,
+          ...(req.file.originalname && mediaType === 'document' ? { filename: req.file.originalname } : {})
+        }
+      },
+      {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+
+    console.log(`✅ [ANEXO] Mensagem enviada com sucesso!`);
+
+    const conversa = await db.query(
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
+      [numeroWhatsapp]
+    );
+
+    if (conversa.rows.length > 0) {
+      const iconeArquivo = mediaType === 'image' ? '🖼️' : mediaType === 'video' ? '🎥' : '📄';
+      const conteudoMensagem = `${iconeArquivo} ${req.file.originalname || 'Arquivo'}`;
+
+      const mensagemResult = await db.query(
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, midia_tipo, midia_url, whatsapp_message_id, enviado_por_usuario_id, enviado_em) 
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+         RETURNING *`,
+        [conversa.rows[0].id, 'enviada', conteudoMensagem, mediaType, mediaId, sendResponse.data.messages[0].id, usuarioId]
+      );
+
+      await db.query(
+        `UPDATE conversas 
+         SET ultima_mensagem = $1, ultima_mensagem_em = NOW(), atualizado_em = NOW()
+         WHERE id = $2`,
+        [conteudoMensagem.substring(0, 100), conversa.rows[0].id]
+      );
+
+      if (io) {
+        io.emit('nova_mensagem', {
+          conversaId: conversa.rows[0].id,
+          mensagem: mensagemResult.rows[0],
+          conversa: conversa.rows[0]
+        });
+      }
+    }
+
+    fs.unlinkSync(req.file.path);
+
+    res.json({ success: true, data: sendResponse.data });
+  } catch (error) {
+    console.error('❌ [ANEXO] Erro ao enviar:', error.message);
+    if (error.response) {
+      console.error('❌ [ANEXO] Dados do erro:', JSON.stringify(error.response.data, null, 2));
+    }
+    if (req.file && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
+    const statusCode = error.message.includes('Credenciais') ? 400 : 500;
+    res.status(statusCode).json({ error: error.message });
   }
 });
 

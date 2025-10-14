@@ -6939,50 +6939,50 @@ window.carregarDRE = async function() {
         
         html += `
           <div style="border-bottom: 1px solid #e2e8f0; ${depth === 1 ? 'background: #f7fafc;' : ''}">
-            <div style="padding: 10px 16px; display: flex; justify-content: space-between; align-items: center;">
-              <div style="flex: 1; display: flex; align-items: center; gap: 8px;">
+            <div style="padding: 6px 12px; display: flex; justify-content: space-between; align-items: center;">
+              <div style="flex: 1; display: flex; align-items: center; gap: 6px;">
                 ${temLancamentos ? `
                   <button 
                     onclick="toggleLancamentosDRE('${categoriaId}')" 
-                    style="background: none; border: none; cursor: pointer; padding: 4px; font-size: 16px; color: #718096; transition: transform 0.2s;"
+                    style="background: none; border: none; cursor: pointer; padding: 2px; font-size: 14px; color: #718096; transition: transform 0.2s;"
                     id="btn-${categoriaId}"
                     title="Expandir lançamentos"
                   >
                     +
                   </button>
-                ` : '<span style="width: 24px;"></span>'}
+                ` : '<span style="width: 20px;"></span>'}
                 ${indentacao}
-                <span style="color: #2d3748; font-size: ${depth === 1 ? '15px' : '14px'}; font-weight: ${depth === 1 ? '600' : '400'}; text-align: left;">
+                <span style="color: #2d3748; font-size: ${depth === 1 ? '13px' : '12px'}; font-weight: ${depth === 1 ? '600' : '400'}; text-align: left;">
                   ${cat.codigo} - ${cat.descricao}
                 </span>
               </div>
-              <div style="min-width: 150px; text-align: right; color: ${cat.valor > 0 ? cor : '#a0aec0'}; font-weight: ${depth === 1 ? '600' : '500'};">
+              <div style="min-width: 130px; text-align: right; color: ${cat.valor > 0 ? cor : '#a0aec0'}; font-weight: ${depth === 1 ? '600' : '500'}; font-size: ${depth === 1 ? '13px' : '12px'};">
                 ${formatarValor(cat.valor)}
               </div>
             </div>
             
             ${temLancamentos ? `
               <div id="${categoriaId}" style="display: none; background: #fafafa; border-top: 1px solid #e2e8f0;">
-                <table style="width: 100%; font-size: 13px;">
+                <table style="width: 100%; font-size: 11px;">
                   <thead>
                     <tr style="background: #f0f0f0; text-align: left;">
-                      <th style="padding: 8px; color: #718096; font-weight: 600;">Descrição</th>
-                      <th style="padding: 8px; color: #718096; font-weight: 600;">Data</th>
-                      <th style="padding: 8px; color: #718096; font-weight: 600;">Status</th>
-                      <th style="padding: 8px; color: #718096; font-weight: 600; text-align: right;">Valor</th>
+                      <th style="padding: 6px; color: #718096; font-weight: 600; font-size: 11px;">Descrição</th>
+                      <th style="padding: 6px; color: #718096; font-weight: 600; font-size: 11px;">Data</th>
+                      <th style="padding: 6px; color: #718096; font-weight: 600; font-size: 11px;">Status</th>
+                      <th style="padding: 6px; color: #718096; font-weight: 600; text-align: right; font-size: 11px;">Valor</th>
                     </tr>
                   </thead>
                   <tbody>
                     ${cat.lancamentos.map(l => `
                       <tr style="border-bottom: 1px solid #e2e8f0;">
-                        <td style="padding: 8px; color: #2d3748;">
+                        <td style="padding: 6px; color: #2d3748; font-size: 11px;">
                           ${l.descricao || '-'}
-                          ${l.venda_codigo ? `<br><small style="color: #718096;">Reserva #${l.venda_codigo}</small>` : ''}
-                          ${l.pessoa_nome || l.fornecedor_nome ? `<br><small style="color: #718096;">${l.pessoa_nome || l.fornecedor_nome}</small>` : ''}
+                          ${l.venda_codigo ? `<br><small style="color: #718096; font-size: 10px;">Reserva #${l.venda_codigo}</small>` : ''}
+                          ${l.pessoa_nome || l.fornecedor_nome ? `<br><small style="color: #718096; font-size: 10px;">${l.pessoa_nome || l.fornecedor_nome}</small>` : ''}
                         </td>
-                        <td style="padding: 8px; color: #4a5568;">${formatarData(l.data_vencimento)}</td>
-                        <td style="padding: 8px;">
-                          <span style="padding: 2px 8px; border-radius: 4px; font-size: 11px; background: ${
+                        <td style="padding: 6px; color: #4a5568; font-size: 11px;">${formatarData(l.data_vencimento)}</td>
+                        <td style="padding: 6px;">
+                          <span style="padding: 2px 6px; border-radius: 3px; font-size: 10px; background: ${
                             l.status === 'liquidado' || l.status === 'recebido' || l.status === 'pago' ? '#d1fae5' : 
                             l.status === 'parcial' ? '#dbeafe' : '#fef3c7'
                           }; color: ${
@@ -6992,7 +6992,7 @@ window.carregarDRE = async function() {
                             ${l.status}
                           </span>
                         </td>
-                        <td style="padding: 8px; text-align: right; color: ${cor}; font-weight: 500;">${formatarValor(l.valor)}</td>
+                        <td style="padding: 6px; text-align: right; color: ${cor}; font-weight: 500; font-size: 11px;">${formatarValor(l.valor)}</td>
                       </tr>
                     `).join('')}
                   </tbody>

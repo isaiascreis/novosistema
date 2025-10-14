@@ -10099,6 +10099,7 @@ async function salvarDetalhesLancamento() {
       observacao: document.getElementById('detalhes-observacoes').value,
       categoria_id: document.getElementById('detalhes-categoria').value || null,
       conta_bancaria_id: document.getElementById('detalhes-conta-bancaria').value || null,
+      forma_pagamento: document.getElementById('detalhes-metodo-pagamento').value || null,
       venda_id: vendaId ? parseInt(vendaId) : null
     };
     

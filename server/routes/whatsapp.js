@@ -628,4 +628,148 @@ router.get('/media/:mediaId', requireAuth, async (req, res) => {
   }
 });
 
+router.post('/registro/solicitar-codigo', requireAuth, async (req, res) => {
+  try {
+    const { phoneNumber, method = 'SMS', language = 'pt_BR' } = req.body;
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+
+    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+      return res.status(400).json({ error: 'Credenciais do WhatsApp não configuradas' });
+    }
+
+    console.log(`📱 [REGISTRO] Solicitando código de verificação para ${phoneNumber} via ${method}`);
+
+    const response = await axios.post(
+      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/request_code`,
+      null,
+      {
+        params: {
+          code_method: method,
+          language: language
+        },
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+
+    console.log(`✅ [REGISTRO] Código solicitado com sucesso!`, response.data);
+
+    res.json({ 
+      success: true, 
+      message: `Código de verificação enviado via ${method}`,
+      data: response.data 
+    });
+  } catch (error) {
+    console.error('❌ [REGISTRO] Erro ao solicitar código:', error.message);
+    if (error.response) {
+      console.error('❌ [REGISTRO] Status:', error.response.status);
+      console.error('❌ [REGISTRO] Dados:', JSON.stringify(error.response.data, null, 2));
+    }
+    res.status(500).json({ 
+      error: error.response?.data?.error?.message || error.message,
+      details: error.response?.data 
+    });
+  }
+});
+
+router.post('/registro/verificar-codigo', requireAuth, async (req, res) => {
+  try {
+    const { code } = req.body;
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+
+    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+      return res.status(400).json({ error: 'Credenciais do WhatsApp não configuradas' });
+    }
+
+    if (!code) {
+      return res.status(400).json({ error: 'Código de verificação é obrigatório' });
+    }
+
+    console.log(`🔐 [REGISTRO] Verificando código...`);
+
+    const response = await axios.post(
+      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/verify_code`,
+      { code },
+      {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+
+    console.log(`✅ [REGISTRO] Código verificado com sucesso!`, response.data);
+
+    res.json({ 
+      success: true, 
+      message: 'Código verificado com sucesso!',
+      data: response.data 
+    });
+  } catch (error) {
+    console.error('❌ [REGISTRO] Erro ao verificar código:', error.message);
+    if (error.response) {
+      console.error('❌ [REGISTRO] Status:', error.response.status);
+      console.error('❌ [REGISTRO] Dados:', JSON.stringify(error.response.data, null, 2));
+    }
+    res.status(500).json({ 
+      error: error.response?.data?.error?.message || error.message,
+      details: error.response?.data 
+    });
+  }
+});
+
+router.post('/registro/registrar-numero', requireAuth, async (req, res) => {
+  try {
+    const { pin } = req.body;
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+
+    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+      return res.status(400).json({ error: 'Credenciais do WhatsApp não configuradas' });
+    }
+
+    if (!pin) {
+      return res.status(400).json({ error: 'PIN de verificação em 2 etapas é obrigatório' });
+    }
+
+    console.log(`🎯 [REGISTRO] Registrando número no WhatsApp...`);
+
+    const response = await axios.post(
+      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/register`,
+      {
+        messaging_product: 'whatsapp',
+        pin: pin
+      },
+      {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+
+    console.log(`✅ [REGISTRO] Número registrado com sucesso!`, response.data);
+
+    res.json({ 
+      success: true, 
+      message: 'Número registrado com sucesso no WhatsApp Business API!',
+      data: response.data 
+    });
+  } catch (error) {
+    console.error('❌ [REGISTRO] Erro ao registrar número:', error.message);
+    if (error.response) {
+      console.error('❌ [REGISTRO] Status:', error.response.status);
+      console.error('❌ [REGISTRO] Dados:', JSON.stringify(error.response.data, null, 2));
+    }
+    res.status(500).json({ 
+      error: error.response?.data?.error?.message || error.message,
+      details: error.response?.data 
+    });
+  }
+});
+
 module.exports = router;

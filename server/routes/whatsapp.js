@@ -775,6 +775,126 @@ router.post('/registro/verificar-codigo', requireAuth, async (req, res) => {
   }
 });
 
+router.post('/nova-conversa', requireAuth, async (req, res) => {
+  try {
+    const { nome, telefone, mensagemInicial } = req.body;
+    const usuarioId = req.session.userId;
+
+    if (!nome || !telefone) {
+      return res.status(400).json({ error: 'Nome e telefone são obrigatórios' });
+    }
+
+    const numeroWhatsapp = telefone.replace(/\D/g, '');
+    
+    if (numeroWhatsapp.length < 10) {
+      return res.status(400).json({ error: 'Número de telefone inválido' });
+    }
+
+    const numeroFormatado = numeroWhatsapp.length === 11 
+      ? `55${numeroWhatsapp}`
+      : numeroWhatsapp;
+
+    const conversaExistente = await db.query(
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
+      [numeroFormatado]
+    );
+
+    if (conversaExistente.rows.length > 0) {
+      return res.status(400).json({ 
+        error: 'Já existe uma conversa com este número',
+        conversaId: conversaExistente.rows[0].id 
+      });
+    }
+
+    let pessoaId = null;
+    const pessoaExistente = await db.query(
+      'SELECT id FROM pessoas WHERE telefone = $1 OR celular = $1',
+      [numeroWhatsapp]
+    );
+
+    if (pessoaExistente.rows.length > 0) {
+      pessoaId = pessoaExistente.rows[0].id;
+    } else {
+      const novaPessoa = await db.query(
+        `INSERT INTO pessoas (tipo, nome, telefone, celular) 
+         VALUES ('cliente', $1, $2, $2) 
+         RETURNING id`,
+        [nome, numeroWhatsapp]
+      );
+      pessoaId = novaPessoa.rows[0].id;
+    }
+
+    const novaConversa = await db.query(
+      `INSERT INTO conversas (pessoa_id, numero_whatsapp, atendente_id, status, ultima_mensagem) 
+       VALUES ($1, $2, $3, 'em_atendimento', $4) 
+       RETURNING *`,
+      [pessoaId, numeroFormatado, usuarioId, mensagemInicial || 'Nova conversa iniciada']
+    );
+
+    if (mensagemInicial) {
+      const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+      const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+
+      if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+        throw new Error('Credenciais do WhatsApp não configuradas');
+      }
+
+      const sendResponse = await axios.post(
+        `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
+        {
+          messaging_product: 'whatsapp',
+          to: numeroFormatado,
+          type: 'text',
+          text: { body: mensagemInicial }
+        },
+        {
+          headers: {
+            'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+
+      await db.query(
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id) 
+         VALUES ($1, 'enviada', $2, $3)`,
+        [novaConversa.rows[0].id, mensagemInicial, sendResponse.data.messages[0].id]
+      );
+
+      await db.query(
+        `UPDATE conversas 
+         SET ultima_mensagem = $1, ultima_mensagem_em = NOW() 
+         WHERE id = $2`,
+        [mensagemInicial, novaConversa.rows[0].id]
+      );
+    }
+
+    const conversaCompleta = await db.query(
+      `SELECT c.*, p.nome as pessoa_nome, p.telefone, u.nome as atendente_nome
+       FROM conversas c
+       LEFT JOIN pessoas p ON c.pessoa_id = p.id
+       LEFT JOIN usuarios u ON c.atendente_id = u.id
+       WHERE c.id = $1`,
+      [novaConversa.rows[0].id]
+    );
+
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('nova_conversa', conversaCompleta.rows[0]);
+    }
+
+    res.json({ 
+      success: true, 
+      conversa: conversaCompleta.rows[0] 
+    });
+  } catch (error) {
+    console.error('❌ Erro ao criar nova conversa:', error);
+    res.status(500).json({ 
+      error: error.message || 'Erro ao criar conversa' 
+    });
+  }
+});
+
 router.post('/registro/registrar-numero', requireAuth, async (req, res) => {
   try {
     const { pin } = req.body;

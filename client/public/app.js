@@ -12460,23 +12460,56 @@ function cancelarAudio() {
 
 async function enviarAudioGravado() {
   if (!audioBlob || !conversaAtiva) {
+    alert('Selecione uma conversa primeiro');
     return;
   }
   
+  const btnEnviar = document.querySelector('#audio-preview button[onclick="enviarAudioGravado()"]');
+  const textoOriginal = btnEnviar?.innerHTML;
+  
   try {
+    if (btnEnviar) {
+      btnEnviar.disabled = true;
+      btnEnviar.innerHTML = '⏳ Enviando...';
+    }
+    
     const formData = new FormData();
     formData.append('audio', audioBlob, 'audio.ogg');
-    formData.append('conversaId', conversaAtiva.id);
+    formData.append('numeroWhatsapp', conversaAtiva.numeroWhatsapp);
     
-    console.log('Enviando áudio...');
+    console.log('🎤 Enviando áudio para:', conversaAtiva.numeroWhatsapp);
+    
+    const response = await fetch('/api/whatsapp/enviar-audio', {
+      method: 'POST',
+      credentials: 'include',
+      body: formData
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao enviar áudio');
+    }
+    
+    const data = await response.json();
+    console.log('✅ Áudio enviado com sucesso!', data);
+    
+    adicionarMensagemNoChat({
+      tipo: 'enviada',
+      conteudo: '[Áudio]',
+      tipo_arquivo: 'audio',
+      enviado_em: new Date()
+    });
     
     cancelarAudio();
     
-    alert('Funcionalidade de envio de áudio será implementada com a integração do WhatsApp Business API');
-    
   } catch (error) {
-    console.error('Erro ao enviar áudio:', error);
-    alert('Erro ao enviar áudio');
+    console.error('❌ Erro ao enviar áudio:', error);
+    alert('Erro ao enviar áudio: ' + error.message);
+    
+    if (btnEnviar) {
+      btnEnviar.disabled = false;
+      btnEnviar.innerHTML = textoOriginal;
+    }
   }
 }
 
@@ -12613,6 +12646,11 @@ function abrirNovaConversa() {
             <p style="margin: 4px 0 0 0; font-size: 11px; color: #718096;">Digite o número com DDD</p>
           </div>
           
+          <div>
+            <label style="display: block; margin-bottom: 6px; font-size: 13px; color: #2d3748; font-weight: 500;">Mensagem Inicial (opcional)</label>
+            <textarea id="nova-mensagem-inicial" rows="3" style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; box-sizing: border-box; resize: vertical;" placeholder="Digite a primeira mensagem que será enviada..."></textarea>
+          </div>
+          
           <div style="display: flex; gap: 12px; margin-top: 8px;">
             <button type="button" onclick="fecharModalNovaConversa()" style="flex: 1; background: transparent; border: 1px solid #e2e8f0; color: #718096; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500;">
               Cancelar
@@ -12642,22 +12680,54 @@ async function criarNovaConversa(event) {
   
   const nome = document.getElementById('novo-cliente-nome').value.trim();
   const telefone = document.getElementById('novo-cliente-telefone').value.trim();
+  const mensagemInicial = document.getElementById('nova-mensagem-inicial')?.value.trim() || '';
   
   if (!nome || !telefone) {
     alert('Por favor, preencha todos os campos');
     return;
   }
   
+  const btnSubmit = event.target.querySelector('button[type="submit"]');
+  const textoOriginal = btnSubmit.innerHTML;
+  
   try {
-    console.log('Criando nova conversa:', { nome, telefone });
+    btnSubmit.disabled = true;
+    btnSubmit.innerHTML = '⏳ Criando conversa...';
+    
+    console.log('📞 Criando nova conversa:', { nome, telefone, mensagemInicial });
+    
+    const response = await fetch('/api/whatsapp/nova-conversa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ nome, telefone, mensagemInicial })
+    });
+    
+    const data = await response.json();
+    
+    if (!response.ok) {
+      if (data.conversaId) {
+        fecharModalNovaConversa();
+        await carregarConversas();
+        selecionarConversa(data.conversaId);
+        alert('Atenção: Já existe uma conversa com este número. A conversa foi selecionada.');
+      } else {
+        throw new Error(data.error || 'Erro ao criar conversa');
+      }
+      return;
+    }
+    
+    console.log('✅ Conversa criada com sucesso!', data.conversa);
     
     fecharModalNovaConversa();
-    
-    alert('Funcionalidade de criar nova conversa será implementada com a integração do WhatsApp Business API.\n\nDados informados:\nNome: ' + nome + '\nTelefone: ' + telefone);
+    await carregarConversas();
+    selecionarConversa(data.conversa.id);
     
   } catch (error) {
-    console.error('Erro ao criar conversa:', error);
-    alert('Erro ao criar nova conversa');
+    console.error('❌ Erro ao criar conversa:', error);
+    alert('Erro ao criar nova conversa: ' + error.message);
+    btnSubmit.disabled = false;
+    btnSubmit.innerHTML = textoOriginal;
   }
 }
 

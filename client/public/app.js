@@ -10958,15 +10958,38 @@ async function carregarConversas() {
     });
     if (!response.ok) throw new Error('Erro ao carregar conversas');
     
-    const conversas = await response.json();
+    let conversas = await response.json();
     const listaEl = document.getElementById('lista-conversas');
     
-    if (conversas.length === 0) {
-      listaEl.innerHTML = '<p style="text-align: center; color: #888; padding: 40px 20px;">Nenhuma conversa ativa</p>';
+    // Aplicar filtro
+    let conversasFiltradas = conversas;
+    
+    if (filtroAtivo === 'minhas') {
+      // Mostrar apenas conversas atribuídas ao usuário logado
+      conversasFiltradas = conversas.filter(c => c.atendente_id === usuarioLogado?.id);
+    } else if (filtroAtivo === 'aguardando') {
+      conversasFiltradas = conversas.filter(c => c.status === 'aguardando');
+    } else if (filtroAtivo === 'em_atendimento') {
+      conversasFiltradas = conversas.filter(c => c.status === 'em_atendimento');
+    } else if (filtroAtivo === 'resolvidas') {
+      conversasFiltradas = conversas.filter(c => c.status === 'finalizada');
+    }
+    
+    // Atualizar badges
+    const badgeMinhas = document.getElementById('badge-minhas');
+    const badgeAguardando = document.getElementById('badge-aguardando');
+    const badgeEmAtendimento = document.getElementById('badge-em-atendimento');
+    
+    if (badgeMinhas) badgeMinhas.textContent = conversas.filter(c => c.atendente_id === usuarioLogado?.id).length;
+    if (badgeAguardando) badgeAguardando.textContent = conversas.filter(c => c.status === 'aguardando').length;
+    if (badgeEmAtendimento) badgeEmAtendimento.textContent = conversas.filter(c => c.status === 'em_atendimento').length;
+    
+    if (conversasFiltradas.length === 0) {
+      listaEl.innerHTML = '<p style="text-align: center; color: #888; padding: 40px 20px;">Nenhuma conversa neste filtro</p>';
       return;
     }
     
-    listaEl.innerHTML = conversas.map(c => {
+    listaEl.innerHTML = conversasFiltradas.map(c => {
       const nomeExibicao = c.pessoa_nome || c.numero_whatsapp;
       const iniciais = nomeExibicao.substring(0, 2).toUpperCase();
       const isActive = conversaAtiva && conversaAtiva.id === c.id ? 'active' : '';
@@ -12325,12 +12348,17 @@ function toggleAtendimentoMenu() {
   }
 }
 
+let filtroAtivo = 'todas';
+
 function filtrarConversas(filtro) {
   const menuItems = document.querySelectorAll('.atendimento-menu-item');
   menuItems.forEach(item => item.classList.remove('active'));
   event.currentTarget.classList.add('active');
   
+  filtroAtivo = filtro;
   console.log('Filtrar conversas por:', filtro);
+  
+  carregarConversas();
 }
 
 function abrirRelatorioAtendimento() {

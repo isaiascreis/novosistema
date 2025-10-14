@@ -11063,8 +11063,13 @@ async function abrirConversa(conversaId) {
         conteudoHtml = `
           <div style="display: flex; align-items: center; gap: 8px;">
             <span>🎤</span>
-            <audio controls style="max-width: 200px;" onerror="this.parentElement.innerHTML='<span style=\\'color: #f56565;\\'>⚠️ Áudio indisponível</span>'">
-              <source src="/api/whatsapp/media/${m.midia_url}" type="audio/ogg">
+            <audio controls preload="metadata" style="max-width: 250px;" 
+              onloadstart="console.log('🔄 Carregando áudio...')"
+              oncanplay="console.log('✅ Áudio pronto')"
+              onerror="console.error('❌ Erro ao carregar áudio'); this.parentElement.innerHTML='<span style=\\'color: #f56565;\\'>⚠️ Erro ao carregar áudio</span>'">
+              <source src="/api/whatsapp/media/${m.midia_url}" type="audio/ogg; codecs=opus">
+              <source src="/api/whatsapp/media/${m.midia_url}" type="audio/mpeg">
+              <source src="/api/whatsapp/media/${m.midia_url}" type="audio/mp4">
               Seu navegador não suporta áudio.
             </audio>
           </div>
@@ -11110,8 +11115,13 @@ function adicionarMensagemNoChat(mensagem) {
     conteudoHtml = `
       <div style="display: flex; align-items: center; gap: 8px;">
         <span>🎤</span>
-        <audio controls style="max-width: 200px;" onerror="this.parentElement.innerHTML='<span style=\\'color: #f56565;\\'>⚠️ Áudio indisponível</span>'">
-          <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/ogg">
+        <audio controls preload="metadata" style="max-width: 250px;" 
+          onloadstart="console.log('🔄 Carregando áudio...')"
+          oncanplay="console.log('✅ Áudio pronto')"
+          onerror="console.error('❌ Erro ao carregar áudio'); this.parentElement.innerHTML='<span style=\\'color: #f56565;\\'>⚠️ Erro ao carregar áudio</span>'">
+          <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/ogg; codecs=opus">
+          <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/mpeg">
+          <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/mp4">
           Seu navegador não suporta áudio.
         </audio>
       </div>

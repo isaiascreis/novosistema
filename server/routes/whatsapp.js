@@ -456,32 +456,51 @@ router.get('/media/:mediaId', requireAuth, async (req, res) => {
     const { mediaId } = req.params;
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 
+    console.log(`📥 [MÍDIA] Requisição de mídia - ID: ${mediaId}`);
+
     if (!WHATSAPP_TOKEN) {
       throw new Error('Token do WhatsApp não configurado');
     }
 
+    console.log(`🔍 [MÍDIA] Buscando URL da mídia no WhatsApp API...`);
     const mediaResponse = await axios.get(
       `https://graph.facebook.com/v18.0/${mediaId}`,
       {
         headers: {
           'Authorization': `Bearer ${WHATSAPP_TOKEN}`
-        }
+        },
+        timeout: 30000
       }
     );
 
     const mediaUrl = mediaResponse.data.url;
+    const mimeType = mediaResponse.data.mime_type || 'audio/ogg';
+    const fileSize = mediaResponse.data.file_size || 'desconhecido';
+    
+    console.log(`📦 [MÍDIA] Mídia encontrada - Tipo: ${mimeType}, Tamanho: ${fileSize} bytes`);
+    console.log(`⬇️ [MÍDIA] Baixando arquivo de áudio...`);
 
     const fileResponse = await axios.get(mediaUrl, {
       headers: {
         'Authorization': `Bearer ${WHATSAPP_TOKEN}`
       },
-      responseType: 'arraybuffer'
+      responseType: 'arraybuffer',
+      timeout: 60000,
+      maxContentLength: 50 * 1024 * 1024
     });
 
-    res.set('Content-Type', mediaResponse.data.mime_type || 'audio/ogg');
+    console.log(`✅ [MÍDIA] Arquivo baixado com sucesso - ${fileResponse.data.length} bytes`);
+
+    res.set('Content-Type', mimeType);
+    res.set('Content-Length', fileResponse.data.length);
+    res.set('Accept-Ranges', 'bytes');
     res.send(fileResponse.data);
   } catch (error) {
-    console.error('Erro ao buscar mídia:', error.message);
+    console.error('❌ [MÍDIA] Erro ao buscar mídia:', error.message);
+    if (error.response) {
+      console.error('❌ [MÍDIA] Status:', error.response.status);
+      console.error('❌ [MÍDIA] Dados:', error.response.data);
+    }
     res.status(500).json({ error: error.message });
   }
 });

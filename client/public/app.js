@@ -10203,6 +10203,11 @@ window.salvarDetalhesLancamento = async function() {
       if (isNovo) {
         voltarParaListaLancamentos();
       } else {
+        if (tipoLancamentoAtual === 'receber') {
+          await carregarContasReceber();
+        } else {
+          await carregarContasPagar();
+        }
         abrirDetalhesLancamento(tipoLancamentoAtual, lancamentoAtual.id);
       }
     } else {

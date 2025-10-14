@@ -170,8 +170,8 @@ async function buscarOuCriarPessoa(numeroWhatsapp, value) {
     const nomeContato = value.contacts?.[0]?.profile?.name || `Cliente ${numeroWhatsapp}`;
     
     const novaPessoa = await db.query(
-      `INSERT INTO pessoas (nome, telefone, tipo_pessoa, criado_em) 
-       VALUES ($1, $2, 'Física', NOW()) 
+      `INSERT INTO pessoas (nome, telefone, created_at) 
+       VALUES ($1, $2, NOW()) 
        RETURNING *`,
       [nomeContato, numeroWhatsapp]
     );
@@ -941,8 +941,8 @@ router.post('/nova-conversa', requireAuth, async (req, res) => {
       pessoaId = pessoaExistente.rows[0].id;
     } else {
       const novaPessoa = await db.query(
-        `INSERT INTO pessoas (tipo_pessoa, nome, telefone) 
-         VALUES ('Física', $1, $2) 
+        `INSERT INTO pessoas (nome, telefone) 
+         VALUES ($1, $2) 
          RETURNING id`,
         [nome, numeroWhatsapp]
       );

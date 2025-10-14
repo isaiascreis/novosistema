@@ -52,7 +52,9 @@ function inicializarAtendimento() {
       } else {
         console.log('⚠️ Mensagem não adicionada - conversa diferente');
       }
-      atualizarListaConversas();
+      
+      // ✅ CORREÇÃO: Atualizar dados em memória ANTES de renderizar
+      atualizarConversaEmMemoria(data);
       
       // Mostrar notificação se for mensagem RECEBIDA
       if (data.mensagem && !data.mensagem.enviada_por_usuario) {
@@ -62,7 +64,12 @@ function inicializarAtendimento() {
     
     socket.on('conversa_atualizada', (data) => {
       console.log('Conversa atualizada:', data);
-      atualizarListaConversas();
+      // ✅ CORREÇÃO: Atualizar dados em memória ANTES de renderizar
+      if (data.conversa) {
+        atualizarConversaCompleta(data.conversa);
+      } else {
+        renderizarListaConversas();
+      }
     });
 
     socket.on('atendente_digitando', (data) => {
@@ -10975,12 +10982,27 @@ async function carregarConversas() {
     });
     if (!response.ok) throw new Error('Erro ao carregar conversas');
     
-    let conversas = await response.json();
-    todasConversas = conversas; // Armazenar para busca
-    
+    todasConversas = await response.json();
+    renderizarListaConversas();
+  } catch (error) {
+    console.error('Erro ao carregar conversas:', error);
+  }
+}
+
+// ✅ NOVA FUNÇÃO: Renderiza a lista usando dados em memória
+function renderizarListaConversas() {
+  try {
     const listaEl = document.getElementById('lista-conversas');
+    if (!listaEl) return;
     
-    // Aplicar busca primeiro
+    // Ordenar por última mensagem (mais recente primeiro)
+    let conversas = [...todasConversas].sort((a, b) => {
+      const dataA = new Date(a.ultima_mensagem_em || a.atualizado_em || 0);
+      const dataB = new Date(b.ultima_mensagem_em || b.atualizado_em || 0);
+      return dataB - dataA;
+    });
+    
+    // Aplicar busca
     const termoBusca = document.getElementById('busca-conversas')?.value?.toLowerCase() || '';
     if (termoBusca) {
       conversas = conversas.filter(c => {
@@ -10994,7 +11016,6 @@ async function carregarConversas() {
     let conversasFiltradas = conversas;
     
     if (filtroAtivo === 'minhas') {
-      // Mostrar apenas conversas atribuídas ao usuário logado
       conversasFiltradas = conversas.filter(c => Number(c.atendente_id) === Number(usuarioLogado?.id));
     } else if (filtroAtivo === 'aguardando') {
       conversasFiltradas = conversas.filter(c => c.status === 'aguardando');
@@ -11044,16 +11065,62 @@ async function carregarConversas() {
       `;
     }).join('');
   } catch (error) {
-    console.error('Erro ao carregar conversas:', error);
+    console.error('Erro ao renderizar conversas:', error);
   }
 }
 
+// ✅ NOVA FUNÇÃO: Atualiza conversa em memória quando chega nova mensagem
+function atualizarConversaEmMemoria(data) {
+  const { conversaId, mensagem, conversa } = data;
+  
+  // Buscar conversa na memória
+  const index = todasConversas.findIndex(c => c.id === conversaId);
+  
+  if (index !== -1) {
+    // Atualizar conversa existente
+    todasConversas[index].ultima_mensagem = mensagem.conteudo || mensagem.texto || 'Nova mensagem';
+    todasConversas[index].ultima_mensagem_em = mensagem.enviado_em || new Date().toISOString();
+    
+    // Incrementar mensagens não lidas se não for da conversa ativa
+    if (!conversaAtiva || conversaAtiva.id !== conversaId) {
+      todasConversas[index].mensagens_nao_lidas = (todasConversas[index].mensagens_nao_lidas || 0) + 1;
+    }
+    
+    // Atualizar outros campos se vieram do servidor
+    if (conversa) {
+      Object.assign(todasConversas[index], conversa);
+    }
+  } else if (conversa) {
+    // Adicionar nova conversa
+    todasConversas.unshift(conversa);
+  }
+  
+  // Re-renderizar lista
+  renderizarListaConversas();
+}
+
+// ✅ NOVA FUNÇÃO: Atualiza conversa completa (status, atendente, etc)
+function atualizarConversaCompleta(conversa) {
+  const index = todasConversas.findIndex(c => c.id === conversa.id);
+  
+  if (index !== -1) {
+    // Mesclar dados mantendo o que já existe
+    todasConversas[index] = { ...todasConversas[index], ...conversa };
+  } else {
+    // Adicionar se não existir
+    todasConversas.unshift(conversa);
+  }
+  
+  // Re-renderizar lista
+  renderizarListaConversas();
+}
+
 function atualizarListaConversas() {
-  carregarConversas();
+  renderizarListaConversas();
 }
 
 function filtrarConversasPorBusca(termo) {
-  carregarConversas(); // Recarregar com o filtro aplicado
+  renderizarListaConversas();
 }
 
 async function abrirConversa(conversaId) {
@@ -11072,6 +11139,13 @@ async function abrirConversa(conversaId) {
       numeroWhatsapp: conversa?.numero_whatsapp || conversaAtiva?.numeroWhatsapp,
       conversa: conversa || conversaAtiva?.conversa
     };
+    
+    // ✅ CORREÇÃO: Zerar mensagens não lidas em memória e re-renderizar
+    const index = todasConversas.findIndex(c => c.id === conversaId);
+    if (index !== -1) {
+      todasConversas[index].mensagens_nao_lidas = 0;
+      renderizarListaConversas();
+    }
 
     document.querySelectorAll('.conversa-item').forEach(el => el.classList.remove('active'));
     const conversaEl = document.querySelector(`.conversa-item[onclick="abrirConversa(${conversaId})"]`);

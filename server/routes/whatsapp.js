@@ -1080,9 +1080,9 @@ router.post('/nova-conversa', requireAuth, async (req, res) => {
       );
 
       await db.query(
-        `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id) 
-         VALUES ($1, 'enviada', $2, $3)`,
-        [novaConversa.rows[0].id, mensagemInicial, sendResponse.data.messages[0].id]
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_por_usuario_id, status, enviado_em) 
+         VALUES ($1, 'enviada', $2, $3, $4, 'sent', NOW())`,
+        [novaConversa.rows[0].id, mensagemInicial, sendResponse.data.messages[0].id, usuarioId]
       );
 
       await db.query(
@@ -1104,7 +1104,11 @@ router.post('/nova-conversa', requireAuth, async (req, res) => {
 
     const io = req.app.get('io');
     if (io) {
-      io.emit('nova_conversa', conversaCompleta.rows[0]);
+      const usuariosNotificacao = await obterUsuariosParaNotificacao(conversaCompleta.rows[0]);
+      
+      usuariosNotificacao.forEach(usuarioId => {
+        io.to(`usuario_${usuarioId}`).emit('nova_conversa', conversaCompleta.rows[0]);
+      });
     }
 
     res.json({ 

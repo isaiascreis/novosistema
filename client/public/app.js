@@ -66,56 +66,6 @@ function inicializarAtendimento() {
     });
   }
   
-  
-  const btnAudio = document.getElementById('btn-gravar-audio');
-  if (btnAudio && !btnAudio.dataset.audioConfigured) {
-    let mediaRecorder;
-    let audioChunks = [];
-    let gravando = false;
-    
-    btnAudio.addEventListener('click', async () => {
-      if (!conversaAtiva) {
-        alert('Selecione uma conversa primeiro');
-        return;
-      }
-      
-      if (!gravando) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          mediaRecorder = new MediaRecorder(stream);
-          audioChunks = [];
-          
-          mediaRecorder.ondataavailable = (event) => {
-            audioChunks.push(event.data);
-          };
-          
-          mediaRecorder.onstop = async () => {
-            const audioBlob = new Blob(audioChunks, { type: 'audio/ogg; codecs=opus' });
-            await enviarAudio(audioBlob);
-            stream.getTracks().forEach(track => track.stop());
-          };
-          
-          mediaRecorder.start();
-          gravando = true;
-          btnAudio.style.background = '#f56565';
-          btnAudio.innerHTML = '⏹️';
-          btnAudio.title = 'Parar gravação';
-        } catch (error) {
-          console.error('Erro ao acessar microfone:', error);
-          alert('Não foi possível acessar o microfone. Verifique as permissões do navegador.');
-        }
-      } else {
-        mediaRecorder.stop();
-        gravando = false;
-        btnAudio.style.background = '#4fd1c5';
-        btnAudio.innerHTML = '🎤';
-        btnAudio.title = 'Gravar áudio';
-      }
-    });
-    
-    btnAudio.dataset.audioConfigured = 'true';
-  }
-  
   carregarConversas();
 }
 

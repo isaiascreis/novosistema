@@ -1584,13 +1584,18 @@ router.post('/:vendaId/comissoes', async (req, res) => {
     const usuarioNome = usuarioResult.rows[0]?.nome || 'Usuário';
     const cargoComissao = cargo || usuarioResult.rows[0]?.cargo || 'vendedor';
     
+    const vendedorId = cargoComissao.toLowerCase() === 'vendedor' ? usuario_id : null;
+    const supervisorId = cargoComissao.toLowerCase() === 'supervisor' ? usuario_id : null;
+    
     const contaPagarResult = await client.query(`
       INSERT INTO contas_pagar (
-        venda_id, tipo_origem, valor, data_vencimento, status, descricao
-      ) VALUES ($1, $2, $3, $4, $5, $6)
+        venda_id, vendedor_id, supervisor_id, tipo_origem, valor, data_vencimento, status, descricao
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING id
     `, [
       vendaId,
+      vendedorId,
+      supervisorId,
       'agencia_vendedor',
       valorCalculado,
       data_previsao_pagamento,

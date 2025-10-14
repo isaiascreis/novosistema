@@ -9941,24 +9941,102 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
 
 window.abrirModalNovaEntidade = function() {
   if (tipoLancamentoAtual === 'receber') {
-    abrirModal('modal-pessoa');
-    document.getElementById('pessoa-id').value = '';
-    document.getElementById('pessoa-nome').value = '';
-    document.getElementById('pessoa-cpf-cnpj').value = '';
-    document.getElementById('pessoa-email').value = '';
-    document.getElementById('pessoa-telefone').value = '';
-    document.getElementById('pessoa-endereco').value = '';
-    document.getElementById('pessoa-data-nascimento').value = '';
+    abrirCadastroCliente();
   } else {
-    abrirModal('modal-fornecedor');
-    document.getElementById('fornecedor-id').value = '';
-    document.getElementById('fornecedor-nome').value = '';
-    document.getElementById('fornecedor-contato').value = '';
-    document.getElementById('fornecedor-telefone').value = '';
-    document.getElementById('fornecedor-email').value = '';
-    document.getElementById('fornecedor-cnpj').value = '';
-    document.getElementById('fornecedor-endereco').value = '';
+    mostrarMenuTipoEntidade();
   }
+};
+
+function mostrarMenuTipoEntidade() {
+  const menu = document.createElement('div');
+  menu.style.cssText = `
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    padding: 24px;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    z-index: 10001;
+    min-width: 300px;
+  `;
+  
+  menu.innerHTML = `
+    <h3 style="margin: 0 0 20px 0; color: #2d3748; font-size: 18px;">Cadastrar novo:</h3>
+    <button 
+      onclick="fecharMenuTipoEntidade(); abrirCadastroCliente();"
+      style="width: 100%; padding: 16px; margin-bottom: 12px; background: #4299e1; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; display: flex; align-items: center; gap: 12px; transition: background 0.2s;"
+      onmouseover="this.style.background='#3182ce'"
+      onmouseout="this.style.background='#4299e1'"
+    >
+      <span style="font-size: 24px;">👤</span>
+      <span style="flex: 1; text-align: left;">Cliente</span>
+    </button>
+    <button 
+      onclick="fecharMenuTipoEntidade(); abrirCadastroFornecedor();"
+      style="width: 100%; padding: 16px; background: #805ad5; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; display: flex; align-items: center; gap: 12px; transition: background 0.2s;"
+      onmouseover="this.style.background='#6b46c1'"
+      onmouseout="this.style.background='#805ad5'"
+    >
+      <span style="font-size: 24px;">🏢</span>
+      <span style="flex: 1; text-align: left;">Fornecedor</span>
+    </button>
+    <button 
+      onclick="fecharMenuTipoEntidade();"
+      style="width: 100%; padding: 12px; margin-top: 16px; background: #e2e8f0; color: #4a5568; border: none; border-radius: 8px; cursor: pointer; font-size: 14px;"
+      onmouseover="this.style.background='#cbd5e0'"
+      onmouseout="this.style.background='#e2e8f0'"
+    >
+      Cancelar
+    </button>
+  `;
+  
+  const overlay = document.createElement('div');
+  overlay.id = 'menu-tipo-entidade-overlay';
+  overlay.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 10000;
+  `;
+  overlay.onclick = fecharMenuTipoEntidade;
+  
+  menu.id = 'menu-tipo-entidade';
+  document.body.appendChild(overlay);
+  document.body.appendChild(menu);
+}
+
+window.fecharMenuTipoEntidade = function() {
+  const menu = document.getElementById('menu-tipo-entidade');
+  const overlay = document.getElementById('menu-tipo-entidade-overlay');
+  if (menu) menu.remove();
+  if (overlay) overlay.remove();
+};
+
+window.abrirCadastroCliente = function() {
+  abrirModal('modal-pessoa');
+  document.getElementById('pessoa-id').value = '';
+  document.getElementById('pessoa-nome').value = '';
+  document.getElementById('pessoa-cpf-cnpj').value = '';
+  document.getElementById('pessoa-email').value = '';
+  document.getElementById('pessoa-telefone').value = '';
+  document.getElementById('pessoa-endereco').value = '';
+  document.getElementById('pessoa-data-nascimento').value = '';
+};
+
+window.abrirCadastroFornecedor = function() {
+  abrirModal('modal-fornecedor');
+  document.getElementById('fornecedor-id').value = '';
+  document.getElementById('fornecedor-nome').value = '';
+  document.getElementById('fornecedor-contato').value = '';
+  document.getElementById('fornecedor-telefone').value = '';
+  document.getElementById('fornecedor-email').value = '';
+  document.getElementById('fornecedor-cnpj').value = '';
+  document.getElementById('fornecedor-endereco').value = '';
 };
 
 window.atualizarEntidadeAposCadastro = async function(tipo, novaEntidadeId) {

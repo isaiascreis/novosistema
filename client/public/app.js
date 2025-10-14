@@ -12812,11 +12812,18 @@ async function solicitarCodigoWhatsApp() {
         document.getElementById('registro-passo-2').style.display = 'block';
       }, 2000);
     } else {
-      throw new Error(data.error || 'Erro ao solicitar código');
+      let errorMsg = data.error || 'Erro desconhecido';
+      
+      if (data.details && data.details.error) {
+        errorMsg += '\n\nDetalhes: ' + (data.details.error.message || data.details.error.error_user_msg || JSON.stringify(data.details.error));
+      }
+      
+      throw new Error(errorMsg);
     }
   } catch (error) {
+    console.error('Erro completo:', error);
     resultado.innerHTML = `
-      <div style="padding: 12px; background: #fed7d7; color: #742a2a; border-radius: 8px; font-size: 13px;">
+      <div style="padding: 12px; background: #fed7d7; color: #742a2a; border-radius: 8px; font-size: 13px; white-space: pre-wrap;">
         ❌ ${error.message}
       </div>
     `;

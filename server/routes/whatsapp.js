@@ -50,38 +50,59 @@ router.get('/webhook', (req, res) => {
 
 router.post('/webhook', async (req, res) => {
   try {
-    console.log('Webhook recebido:', JSON.stringify(req.body, null, 2));
+    console.log('');
+    console.log('🔔 ========== WEBHOOK RECEBIDO ==========');
+    console.log('📅 Timestamp:', new Date().toLocaleString('pt-BR'));
+    console.log('📦 Body completo:', JSON.stringify(req.body, null, 2));
+    console.log('🌐 Headers:', JSON.stringify(req.headers, null, 2));
 
     const body = req.body;
     const io = req.app.get('io');
+    console.log('🔌 Socket.IO disponível?', !!io);
 
     if (body.object === 'whatsapp_business_account') {
+      console.log('✅ Objeto WhatsApp Business reconhecido');
       const entries = body.entry || [];
+      console.log(`📨 ${entries.length} entrada(s) no webhook`);
 
       for (const entry of entries) {
         const changes = entry.changes || [];
+        console.log(`🔄 ${changes.length} mudança(s) encontrada(s)`);
 
         for (const change of changes) {
           if (change.field === 'messages') {
+            console.log('✉️ Campo "messages" detectado');
             const value = change.value;
             const messages = value.messages || [];
             const statuses = value.statuses || [];
 
+            console.log(`📬 ${messages.length} mensagem(ns), 📊 ${statuses.length} status`);
+
             for (const message of messages) {
+              console.log(`📥 Processando mensagem ${message.id} de ${message.from}`);
               await processarMensagemRecebida(message, value, io);
             }
 
             for (const status of statuses) {
+              console.log(`📊 Processando status ${status.id}: ${status.status}`);
               await processarStatusMensagem(status, io);
             }
+          } else {
+            console.log(`⚠️ Campo ignorado: ${change.field}`);
           }
         }
       }
+    } else {
+      console.log('⚠️ Objeto não reconhecido:', body.object);
     }
 
+    console.log('✅ Webhook processado com sucesso');
+    console.log('========================================');
+    console.log('');
     res.sendStatus(200);
   } catch (error) {
-    console.error('Erro ao processar webhook:', error);
+    console.error('❌ ERRO ao processar webhook:', error);
+    console.error('Stack:', error.stack);
     res.sendStatus(500);
   }
 });
@@ -175,12 +196,16 @@ async function processarMensagemRecebida(message, value, io) {
         clienteNome: clienteNome
       };
 
+      console.log(`🔊 Emitindo eventos para ${usuariosNotificacao.length} usuário(s):`, usuariosNotificacao);
+      
       usuariosNotificacao.forEach(usuarioId => {
+        console.log(`  📤 Emitindo "nova_mensagem" para usuario_${usuarioId}`);
         io.to(`usuario_${usuarioId}`).emit('nova_mensagem', eventData);
       });
 
       // Atualização de conversa também filtrada
       usuariosNotificacao.forEach(usuarioId => {
+        console.log(`  📤 Emitindo "conversa_atualizada" para usuario_${usuarioId}`);
         io.to(`usuario_${usuarioId}`).emit('conversa_atualizada', {
           conversaId,
           conversa: conversa.rows[0]

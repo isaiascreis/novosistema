@@ -12308,16 +12308,46 @@ let audioChunks = [];
 let audioBlob = null;
 let isRecording = false;
 
-function enviarMensagem() {
+async function enviarMensagem() {
   const textarea = document.getElementById('mensagem-texto');
   const mensagem = textarea.value.trim();
   
-  if (!mensagem || !conversaAtiva) {
+  if ((!mensagem && anexosSelecionados.length === 0) || !conversaAtiva) {
     return;
   }
   
-  textarea.value = '';
-  console.log('Enviar mensagem:', mensagem);
+  try {
+    if (anexosSelecionados.length > 0) {
+      const formData = new FormData();
+      formData.append('conversaId', conversaAtiva.id);
+      if (mensagem) {
+        formData.append('mensagem', mensagem);
+      }
+      
+      anexosSelecionados.forEach((file, index) => {
+        formData.append('anexos', file);
+      });
+      
+      console.log('Enviando mensagem com anexos:', {
+        mensagem,
+        arquivos: anexosSelecionados.length
+      });
+      
+      textarea.value = '';
+      anexosSelecionados = [];
+      mostrarPreviewAnexos();
+      
+      alert('Funcionalidade de envio de anexos será implementada com a integração do WhatsApp Business API');
+      
+    } else {
+      console.log('Enviar mensagem:', mensagem);
+      textarea.value = '';
+      alert('Funcionalidade de envio de mensagem será implementada com a integração do WhatsApp Business API');
+    }
+  } catch (error) {
+    console.error('Erro ao enviar mensagem:', error);
+    alert('Erro ao enviar mensagem');
+  }
 }
 
 async function iniciarGravacaoAudio() {
@@ -12417,6 +12447,118 @@ async function enviarAudioGravado() {
     console.error('Erro ao enviar áudio:', error);
     alert('Erro ao enviar áudio');
   }
+}
+
+let anexosSelecionados = [];
+
+function handleAnexoSelecionado(event) {
+  const files = Array.from(event.target.files);
+  
+  if (files.length === 0) return;
+  
+  anexosSelecionados = [...anexosSelecionados, ...files];
+  mostrarPreviewAnexos();
+  
+  event.target.value = '';
+}
+
+function mostrarPreviewAnexos() {
+  const previewContainer = document.getElementById('preview-anexos');
+  
+  if (anexosSelecionados.length === 0) {
+    previewContainer.style.display = 'none';
+    return;
+  }
+  
+  previewContainer.style.display = 'flex';
+  previewContainer.innerHTML = anexosSelecionados.map((file, index) => {
+    const isImage = file.type.startsWith('image/');
+    const icon = isImage ? '🖼️' : getFileIcon(file.type);
+    const preview = isImage ? URL.createObjectURL(file) : null;
+    
+    return `
+      <div style="position: relative; padding: 8px 12px; background: white; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; align-items: center; gap: 8px; min-width: 150px;">
+        ${preview ? `<img src="${preview}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;">` : `<span style="font-size: 24px;">${icon}</span>`}
+        <div style="flex: 1; min-width: 0;">
+          <div style="font-size: 12px; font-weight: 500; color: #2d3748; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${file.name}</div>
+          <div style="font-size: 11px; color: #718096;">${formatFileSize(file.size)}</div>
+        </div>
+        <button onclick="removerAnexo(${index})" style="background: transparent; border: none; color: #f56565; cursor: pointer; font-size: 18px; padding: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;" title="Remover">×</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function getFileIcon(mimeType) {
+  if (mimeType.includes('pdf')) return '📄';
+  if (mimeType.includes('zip') || mimeType.includes('rar')) return '📦';
+  if (mimeType.includes('word') || mimeType.includes('doc')) return '📝';
+  if (mimeType.includes('excel') || mimeType.includes('sheet')) return '📊';
+  return '📎';
+}
+
+function formatFileSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function removerAnexo(index) {
+  anexosSelecionados.splice(index, 1);
+  mostrarPreviewAnexos();
+}
+
+function abrirSeletorEmoji() {
+  const emojis = [
+    '😊', '😂', '❤️', '👍', '👏', '🙏', '✨', '🎉', '🔥', '💯',
+    '😍', '🥰', '😘', '😉', '😎', '🤔', '😢', '😭', '😡', '🤗',
+    '👋', '✋', '👌', '🙌', '💪', '🎂', '🎁', '⭐', '🌟', '💫',
+    '🌈', '☀️', '⛅', '🌙', '💖', '💕', '💗', '💙', '💚', '💛'
+  ];
+  
+  const seletorHtml = `
+    <div id="emoji-selector" style="position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: white; padding: 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; max-width: 400px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h4 style="margin: 0; font-size: 14px; color: #2d3748;">Selecionar Emoji</h4>
+        <button onclick="fecharSeletorEmoji()" style="background: transparent; border: none; color: #718096; cursor: pointer; font-size: 20px; padding: 0;">×</button>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px;">
+        ${emojis.map(emoji => `
+          <button onclick="inserirEmoji('${emoji}')" style="background: transparent; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; cursor: pointer; font-size: 20px; transition: all 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='transparent'">
+            ${emoji}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  
+  const existente = document.getElementById('emoji-selector');
+  if (existente) {
+    existente.remove();
+    return;
+  }
+  
+  document.body.insertAdjacentHTML('beforeend', seletorHtml);
+}
+
+function fecharSeletorEmoji() {
+  const selector = document.getElementById('emoji-selector');
+  if (selector) {
+    selector.remove();
+  }
+}
+
+function inserirEmoji(emoji) {
+  const textarea = document.getElementById('mensagem-texto');
+  const start = textarea.selectionStart;
+  const end = textarea.selectionEnd;
+  const text = textarea.value;
+  
+  textarea.value = text.substring(0, start) + emoji + text.substring(end);
+  textarea.focus();
+  textarea.setSelectionRange(start + emoji.length, start + emoji.length);
+  
+  fecharSeletorEmoji();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

@@ -58,37 +58,6 @@ function inicializarAtendimento() {
     });
   }
   
-  const inputEl = document.getElementById('input-mensagem');
-  if (inputEl && !inputEl.dataset.digitandoConfigured) {
-    let digitandoTimeout;
-    inputEl.addEventListener('input', () => {
-      if (conversaAtiva && socket && usuarioLogado) {
-        socket.emit('atendente_digitando', {
-          conversaId: conversaAtiva.id,
-          usuarioNome: usuarioLogado.nome,
-          digitando: true
-        });
-
-        clearTimeout(digitandoTimeout);
-        digitandoTimeout = setTimeout(() => {
-          socket.emit('atendente_digitando', {
-            conversaId: conversaAtiva.id,
-            usuarioNome: usuarioLogado.nome,
-            digitando: false
-          });
-        }, 1500);
-      }
-    });
-    
-    inputEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        enviarMensagem();
-      }
-    });
-    
-    inputEl.dataset.digitandoConfigured = 'true';
-  }
   
   const btnAudio = document.getElementById('btn-gravar-audio');
   if (btnAudio && !btnAudio.dataset.audioConfigured) {
@@ -11172,44 +11141,6 @@ function mostrarIndicadorDigitando(usuarioNome, digitando) {
   }
 }
 
-async function enviarMensagem() {
-  if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) {
-    alert('Selecione uma conversa primeiro');
-    return;
-  }
-  
-  const inputEl = document.getElementById('input-mensagem');
-  const mensagem = inputEl.value.trim();
-  
-  if (!mensagem) return;
-  
-  try {
-    const response = await fetch('/api/whatsapp/enviar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        numeroWhatsapp: conversaAtiva.numeroWhatsapp,
-        mensagem
-      })
-    });
-    
-    if (!response.ok) throw new Error('Erro ao enviar mensagem');
-    
-    const data = await response.json();
-    adicionarMensagemNoChat({
-      tipo: 'enviada',
-      conteudo: mensagem,
-      enviado_em: new Date()
-    });
-    
-    inputEl.value = '';
-  } catch (error) {
-    console.error('Erro ao enviar mensagem:', error);
-    alert('Erro ao enviar mensagem');
-  }
-}
-
 async function enviarAudio(audioBlob) {
   if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) {
     alert('Selecione uma conversa primeiro');
@@ -12340,6 +12271,8 @@ let audioBlob = null;
 let isRecording = false;
 
 async function enviarMensagem() {
+  console.log('🚀 [DEBUG] enviarMensagem() chamada');
+  
   const textarea = document.getElementById('mensagem-texto');
   const mensagem = textarea.value.trim();
   const btnEnviar = document.querySelector('.chat-btn.primary');
@@ -12350,8 +12283,16 @@ async function enviarMensagem() {
   }
   
   if (!mensagem && anexosSelecionados.length === 0) {
+    console.log('❌ [DEBUG] Mensagem vazia, cancelando envio');
     return;
   }
+  
+  if (btnEnviar.disabled) {
+    console.log('⚠️ [DEBUG] Botão já está desabilitado, bloqueando envio duplicado');
+    return;
+  }
+  
+  console.log('📤 [DEBUG] Enviando mensagem:', mensagem);
   
   const textoOriginalBtn = btnEnviar.innerHTML;
   btnEnviar.disabled = true;

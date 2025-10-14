@@ -2342,6 +2342,7 @@ async function carregarPessoas(filtros = {}) {
             <th>Email</th>
             <th>Telefone</th>
             <th>CPF/CNPJ</th>
+            <th>Responsável</th>
             <th>Ações</th>
           </tr>
         </thead>
@@ -2352,9 +2353,13 @@ async function carregarPessoas(filtros = {}) {
               <td>${c.email || '-'}</td>
               <td>${c.telefone || '-'}</td>
               <td>${c.cpf_cnpj || '-'}</td>
+              <td>${c.usuario_responsavel_nome || '<span style="color: #a0aec0;">Não atribuído</span>'}</td>
               <td>
                 <button class="btn btn-primary btn-sm" onclick="verPerfilPessoa(${c.id})" style="margin-right: 6px;">👤 Ver Perfil</button>
-                <button class="btn btn-secondary btn-sm" onclick="editarPessoa(${c.id})">Editar</button>
+                <button class="btn btn-secondary btn-sm" onclick="editarPessoa(${c.id})" style="margin-right: 6px;">Editar</button>
+                ${usuario && (usuario.cargo === 'Diretor' || usuario.cargo === 'Supervisor') ? `
+                  <button class="btn btn-warning btn-sm" onclick="abrirTransferirCliente(${c.id}, '${c.nome.replace(/'/g, "\\'")}')">🔄 Transferir</button>
+                ` : ''}
               </td>
             </tr>
           `).join('')}
@@ -2385,6 +2390,83 @@ function limparFiltrosPessoas() {
   document.getElementById('filtro-pessoa-cpf').value = '';
   document.getElementById('filtro-pessoa-telefone').value = '';
   carregarPessoas();
+}
+
+async function abrirTransferirCliente(pessoaId, pessoaNome) {
+  try {
+    const response = await fetch(`${API_URL}/usuarios`, {
+      credentials: 'include'
+    });
+    const usuarios = await response.json();
+
+    const dialogHtml = `
+      <div id="transferir-dialog" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 9999;">
+        <div style="background: white; border-radius: 8px; padding: 24px; max-width: 500px; width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.2);">
+          <h3 style="margin: 0 0 16px 0; color: #2d3748;">Transferir Cliente</h3>
+          <p style="margin: 0 0 20px 0; color: #718096;">Cliente: <strong>${pessoaNome}</strong></p>
+          
+          <label style="display: block; margin-bottom: 8px; color: #4a5568; font-weight: 500;">Transferir para:</label>
+          <select id="usuario-destino-select" style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 20px; font-size: 14px;">
+            <option value="">Selecione um usuário...</option>
+            ${usuarios.filter(u => u.id !== pessoaId).map(u => `
+              <option value="${u.id}">${u.nome} - ${u.cargo}</option>
+            `).join('')}
+          </select>
+
+          <div style="display: flex; gap: 10px; justify-content: flex-end;">
+            <button onclick="fecharTransferirDialog()" class="btn btn-secondary">Cancelar</button>
+            <button onclick="confirmarTransferencia(${pessoaId})" class="btn btn-primary">Confirmar</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.insertAdjacentHTML('beforeend', dialogHtml);
+  } catch (error) {
+    console.error('Erro ao abrir diálogo de transferência:', error);
+    alert('Erro ao carregar lista de usuários');
+  }
+}
+
+function fecharTransferirDialog() {
+  const dialog = document.getElementById('transferir-dialog');
+  if (dialog) {
+    dialog.remove();
+  }
+}
+
+async function confirmarTransferencia(pessoaId) {
+  try {
+    const usuarioDestinoId = document.getElementById('usuario-destino-select').value;
+    
+    if (!usuarioDestinoId) {
+      alert('Selecione um usuário para transferir');
+      return;
+    }
+
+    const response = await fetch(`${API_URL}/pessoas/${pessoaId}/transferir`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify({
+        usuario_destino_id: parseInt(usuarioDestinoId)
+      })
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao transferir cliente');
+    }
+
+    alert('Cliente transferido com sucesso!');
+    fecharTransferirDialog();
+    carregarPessoas();
+  } catch (error) {
+    console.error('Erro ao transferir cliente:', error);
+    alert(error.message || 'Erro ao transferir cliente');
+  }
 }
 
 async function carregarFornecedores() {

@@ -2324,7 +2324,9 @@ async function carregarPessoas(filtros = {}) {
     if (filtros.telefone) params.append('telefone', filtros.telefone);
     
     const url = `${API_URL}/pessoas${params.toString() ? '?' + params.toString() : ''}`;
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      credentials: 'include'
+    });
     const pessoas = await response.json();
     
     const container = document.getElementById('pessoas-list');

@@ -28,10 +28,11 @@ Preferred communication style: Simple, everyday language.
 - **Financial Projection (Cash Flow):** Visualizes daily bank balance evolution with customizable filters, multi-account selection, and a Chart.js line graph. Includes Lucro Necessário/Lucro Ideal Analysis.
 - **Recurring Transactions:** Supports automated recurrence for receivables and payables.
 - **Liquidation System:** Dedicated modal for total and partial liquidation.
-- **CRM 360° Module (WhatsApp Integration):** Complete customer service module with WhatsApp Business API integration, including database schema, 360° toggle interface, WhatsApp webhook, Socket.IO for real-time events, security middleware, automatic client linking, multi-agent support, and persistent message storage.
+- **CRM 360° Module (WhatsApp Integration):** Complete customer service module with WhatsApp Business API integration, including database schema, 360° toggle interface, WhatsApp webhook, Socket.IO for real-time events, security middleware, automatic client linking, multi-agent support, persistent message storage, Enter key to send messages, profile photo display, and audio recording/playback capabilities.
 - **Goals and Rewards System (Metas e Premiações):** Comprehensive goal management system for sales targets with flexible configuration (sales revenue, profit, reservations count) and incentive rules (commission doubling, fixed bonus, custom benefits).
 - **Commissions Report (Relatório de Comissões):** Comprehensive reporting for sales commissions with advanced filtering, status tracking, and liquidation functionality.
 - **Expense Analysis Dashboard (Análise de Despesas):** Visual dashboard for expense tracking with period filters, category breakdown via pie/bar charts, summary cards (total spent, top category, monthly average), and drill-down capability to detailed transactions.
+- **Client Assignment System (Atribuição de Clientes):** Hierarchical client assignment with usuario_atribuido_id field in pessoas table. Access control ensures vendedores see only their assigned clients, supervisores see their team's clients (including their own), and diretores see all clients. Transfer functionality allows supervisores to reassign clients within their team and diretores to transfer to any user. Interface displays responsible user in client listings and profiles, with transfer dialog for authorized roles.
 
 ## Data Storage
 

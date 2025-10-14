@@ -4,20 +4,43 @@ const db = require('../db');
 
 router.get('/', async (req, res) => {
   try {
-    const { periodo = 'mes', dataInicio, dataFim } = req.query;
+    const { 
+      periodo = 'mes', 
+      dataInicio, 
+      dataFim, 
+      tipoData = 'vencimento',
+      statusAberto = 'false',
+      statusLiquidado = 'true'
+    } = req.query;
     
-    let whereClause = '';
+    const campoDataReceber = tipoData === 'liquidacao' ? 'data_recebimento' : 'data_vencimento';
+    const campoDataPagar = tipoData === 'liquidacao' ? 'data_pagamento' : 'data_vencimento';
+    
+    let whereClauseReceber = '';
+    let whereClausePagar = '';
     let params = [];
     
     if (periodo === 'mes') {
-      whereClause = `AND EXTRACT(MONTH FROM data_vencimento) = EXTRACT(MONTH FROM CURRENT_DATE) 
-                     AND EXTRACT(YEAR FROM data_vencimento) = EXTRACT(YEAR FROM CURRENT_DATE)`;
+      whereClauseReceber = `AND EXTRACT(MONTH FROM ${campoDataReceber}) = EXTRACT(MONTH FROM CURRENT_DATE) 
+                            AND EXTRACT(YEAR FROM ${campoDataReceber}) = EXTRACT(YEAR FROM CURRENT_DATE)`;
+      whereClausePagar = `AND EXTRACT(MONTH FROM ${campoDataPagar}) = EXTRACT(MONTH FROM CURRENT_DATE) 
+                          AND EXTRACT(YEAR FROM ${campoDataPagar}) = EXTRACT(YEAR FROM CURRENT_DATE)`;
     } else if (periodo === 'ano') {
-      whereClause = `AND EXTRACT(YEAR FROM data_vencimento) = EXTRACT(YEAR FROM CURRENT_DATE)`;
+      whereClauseReceber = `AND EXTRACT(YEAR FROM ${campoDataReceber}) = EXTRACT(YEAR FROM CURRENT_DATE)`;
+      whereClausePagar = `AND EXTRACT(YEAR FROM ${campoDataPagar}) = EXTRACT(YEAR FROM CURRENT_DATE)`;
     } else if (periodo === 'personalizado' && dataInicio && dataFim) {
-      whereClause = `AND data_vencimento BETWEEN $1 AND $2`;
+      whereClauseReceber = `AND ${campoDataReceber} BETWEEN $1 AND $2`;
+      whereClausePagar = `AND ${campoDataPagar} BETWEEN $1 AND $2`;
       params = [dataInicio, dataFim];
     }
+    
+    const statusList = [];
+    if (statusAberto === 'true') statusList.push("'pendente'", "'parcial'");
+    if (statusLiquidado === 'true') statusList.push("'liquidado'", "'recebido'", "'pago'");
+    
+    const statusFilter = statusList.length > 0 ? 
+      `AND status IN (${statusList.join(',')})` : 
+      'AND 1=0';
     
     const categoriasResult = await db.pool.query(`
       SELECT 
@@ -37,9 +60,9 @@ router.get('/', async (req, res) => {
         categoria_id,
         SUM(valor) as total
       FROM contas_receber
-      WHERE status = 'liquidado' 
-        AND (tipo IS NULL OR tipo != 'informativo')
-        ${whereClause}
+      WHERE (tipo IS NULL OR tipo != 'informativo')
+        ${statusFilter}
+        ${whereClauseReceber}
       GROUP BY categoria_id
     `, params);
     
@@ -48,7 +71,9 @@ router.get('/', async (req, res) => {
         categoria_id,
         SUM(valor) as total
       FROM contas_pagar
-      WHERE status = 'liquidado' ${whereClause}
+      WHERE 1=1
+        ${statusFilter}
+        ${whereClausePagar}
       GROUP BY categoria_id
     `, params);
     

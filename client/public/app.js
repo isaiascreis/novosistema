@@ -6866,7 +6866,11 @@ window.toggleDatasPersonalizadas = function() {
 window.carregarDRE = async function() {
   try {
     const periodo = document.getElementById('dre-periodo')?.value || 'mes';
-    let url = `${API_URL}/dre?periodo=${periodo}`;
+    const tipoData = document.querySelector('input[name="dre-tipo-data"]:checked')?.value || 'vencimento';
+    const statusAberto = document.getElementById('dre-status-aberto')?.checked || false;
+    const statusLiquidado = document.getElementById('dre-status-liquidado')?.checked || false;
+    
+    let url = `${API_URL}/dre?periodo=${periodo}&tipoData=${tipoData}&statusAberto=${statusAberto}&statusLiquidado=${statusLiquidado}`;
     
     if (periodo === 'personalizado') {
       const dataInicio = document.getElementById('dre-data-inicio')?.value;

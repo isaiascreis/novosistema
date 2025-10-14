@@ -336,6 +336,7 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
     });
     formData.append('messaging_product', 'whatsapp');
     
+    console.log('🎤 [ÁUDIO] Fazendo upload do áudio...');
     const uploadResponse = await axios.post(
       `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/media`,
       formData,
@@ -348,7 +349,9 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
     );
 
     const mediaId = uploadResponse.data.id;
+    console.log('✅ [ÁUDIO] Upload concluído! Media ID:', mediaId);
 
+    console.log('📤 [ÁUDIO] Enviando mensagem de áudio para:', numeroWhatsapp);
     const sendResponse = await axios.post(
       `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
       {
@@ -365,6 +368,8 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
       }
     );
 
+    console.log('✅ [ÁUDIO] Mensagem enviada com sucesso!', sendResponse.data);
+
     const conversa = await db.query(
       'SELECT * FROM conversas WHERE numero_whatsapp = $1',
       [numeroWhatsapp]
@@ -372,10 +377,10 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
 
     if (conversa.rows.length > 0) {
       const mensagemResult = await db.query(
-        `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_por_usuario_id, enviado_em) 
-         VALUES ($1, $2, $3, $4, $5, NOW())
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, midia_url, midia_tipo, whatsapp_message_id, enviado_por_usuario_id, enviado_em) 
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
          RETURNING *`,
-        [conversa.rows[0].id, 'enviada', '🎤 Áudio', sendResponse.data.messages[0].id, usuarioId]
+        [conversa.rows[0].id, 'enviada', '🎤 Áudio', mediaId, 'audio', sendResponse.data.messages[0].id, usuarioId]
       );
 
       if (io) {

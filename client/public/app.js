@@ -12525,13 +12525,6 @@ async function enviarAudioGravado() {
     const data = await response.json();
     console.log('✅ Áudio enviado com sucesso!', data);
     
-    adicionarMensagemNoChat({
-      tipo: 'enviada',
-      conteudo: '[Áudio]',
-      tipo_arquivo: 'audio',
-      enviado_em: new Date()
-    });
-    
     cancelarAudio();
     
   } catch (error) {

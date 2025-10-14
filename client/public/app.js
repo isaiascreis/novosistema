@@ -11038,8 +11038,8 @@ async function abrirConversa(conversaId) {
     chatEl.innerHTML = mensagens.map(m => {
       const isRecebida = m.tipo === 'recebida';
       const align = isRecebida ? 'flex-start' : 'flex-end';
-      const bg = isRecebida ? '#3a3a3a' : '#667eea';
-      const color = 'white';
+      const bg = isRecebida ? '#f7fafc' : '#4a90e2';
+      const color = isRecebida ? '#2d3748' : 'white';
       
       let conteudoHtml = '';
       if (m.midia_tipo === 'audio' && m.midia_url) {
@@ -11058,7 +11058,7 @@ async function abrirConversa(conversaId) {
       
       return `
         <div style="display: flex; justify-content: ${align}; margin-bottom: 12px;">
-          <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px;">
+          <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
             ${conteudoHtml}
             <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">
               ${new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
@@ -11083,8 +11083,8 @@ function adicionarMensagemNoChat(mensagem) {
   
   const isRecebida = mensagem.tipo === 'recebida';
   const align = isRecebida ? 'flex-start' : 'flex-end';
-  const bg = isRecebida ? '#3a3a3a' : '#667eea';
-  const color = 'white';
+  const bg = isRecebida ? '#f7fafc' : '#4a90e2';
+  const color = isRecebida ? '#2d3748' : 'white';
   
   let conteudoHtml = '';
   if (mensagem.midia_tipo === 'audio' && mensagem.midia_url) {
@@ -11104,7 +11104,7 @@ function adicionarMensagemNoChat(mensagem) {
   const div = document.createElement('div');
   div.style.cssText = `display: flex; justify-content: ${align}; margin-bottom: 12px;`;
   div.innerHTML = `
-    <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px;">
+    <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
       ${conteudoHtml}
       <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">
         ${new Date(mensagem.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
@@ -12203,19 +12203,19 @@ async function abrirTransferirConversa() {
     const usuarios = await response.json();
 
     const dialogHtml = `
-      <div id="transferir-conversa-dialog" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 9999;">
-        <div style="background: #2a2a2a; border-radius: 8px; padding: 24px; max-width: 500px; width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.5);">
-          <h3 style="margin: 0 0 16px 0; color: #fff;">Transferir Atendimento</h3>
-          <p style="margin: 0 0 20px 0; color: #888;">Selecione o atendente para transferir esta conversa:</p>
+      <div id="transferir-conversa-dialog" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 9999;">
+        <div style="background: white; border-radius: 8px; padding: 24px; max-width: 500px; width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+          <h3 style="margin: 0 0 16px 0; color: #2d3748;">Transferir Atendimento</h3>
+          <p style="margin: 0 0 20px 0; color: #718096;">Selecione o atendente para transferir esta conversa:</p>
           
-          <select id="atendente-destino-select" style="width: 100%; padding: 10px; background: #1e1e1e; border: 1px solid #3a3a3a; border-radius: 6px; color: #e0e0e0; margin-bottom: 20px; font-size: 14px;">
+          <select id="atendente-destino-select" style="width: 100%; padding: 10px; background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 6px; color: #2d3748; margin-bottom: 20px; font-size: 14px;">
             <option value="">Selecione um atendente...</option>
             ${usuarios.map(u => `<option value="${u.id}">${u.nome} - ${u.cargo}</option>`).join('')}
           </select>
 
           <div style="display: flex; gap: 10px; justify-content: flex-end;">
-            <button onclick="fecharTransferirConversaDialog()" style="background: transparent; border: 1px solid #3a3a3a; color: #e0e0e0; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Cancelar</button>
-            <button onclick="confirmarTransferenciaConversa()" style="background: #667eea; border: none; color: white; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Confirmar</button>
+            <button onclick="fecharTransferirConversaDialog()" style="background: white; border: 1px solid #e2e8f0; color: #4a5568; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Cancelar</button>
+            <button onclick="confirmarTransferenciaConversa()" style="background: #4a90e2; border: none; color: white; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Confirmar</button>
           </div>
         </div>
       </div>

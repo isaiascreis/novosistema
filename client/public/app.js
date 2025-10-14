@@ -12278,11 +12278,58 @@ function criarVendaDoAtendimento() {
   document.body.classList.remove('mode-atendimento');
 }
 
+function toggleAtendimentoMenu() {
+  const container = document.getElementById('whatsapp-container-main');
+  const icon = document.getElementById('menu-toggle-icon');
+  
+  if (container.classList.contains('menu-collapsed')) {
+    container.classList.remove('menu-collapsed');
+    icon.textContent = '☰';
+  } else {
+    container.classList.add('menu-collapsed');
+    icon.textContent = '→';
+  }
+}
+
+function filtrarConversas(filtro) {
+  const menuItems = document.querySelectorAll('.atendimento-menu-item');
+  menuItems.forEach(item => item.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  
+  console.log('Filtrar conversas por:', filtro);
+}
+
+function abrirRelatorioAtendimento() {
+  alert('Relatório de Atendimento - Em desenvolvimento');
+}
+
+function enviarMensagem() {
+  const textarea = document.getElementById('mensagem-texto');
+  const mensagem = textarea.value.trim();
+  
+  if (!mensagem || !conversaAtiva) {
+    return;
+  }
+  
+  textarea.value = '';
+  console.log('Enviar mensagem:', mensagem);
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   await verificarAutenticacao();
   
   if (document.getElementById('analise-periodo')) {
     atualizarDatasAnalise();
     await carregarCategoriasAnalise();
+  }
+
+  const mensagemInput = document.getElementById('mensagem-texto');
+  if (mensagemInput) {
+    mensagemInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        enviarMensagem();
+      }
+    });
   }
 });

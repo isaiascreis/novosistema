@@ -1036,10 +1036,141 @@
 
     .whatsapp-container {
       display: grid;
-      grid-template-columns: 320px 1fr 300px;
+      grid-template-columns: 250px 320px 1fr 300px;
       height: 100vh;
       background: #f5f7fa;
       color: #2d3748;
+    }
+
+    .whatsapp-container.menu-collapsed {
+      grid-template-columns: 60px 320px 1fr 300px;
+    }
+
+    .atendimento-sidebar {
+      background: white;
+      border-right: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.3s ease;
+    }
+
+    .atendimento-sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .atendimento-sidebar-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .atendimento-sidebar-logo img {
+      max-width: 120px;
+      height: auto;
+    }
+
+    .menu-toggle-btn {
+      background: #f7fafc;
+      border: 1px solid #e2e8f0;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #4a5568;
+    }
+
+    .menu-toggle-btn:hover {
+      background: #edf2f7;
+      color: #4a90e2;
+    }
+
+    .atendimento-menu {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 0;
+    }
+
+    .atendimento-menu-section {
+      margin-bottom: 20px;
+    }
+
+    .atendimento-menu-title {
+      padding: 0 20px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #a0aec0;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .atendimento-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 20px;
+      color: #718096;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-left: 3px solid transparent;
+      white-space: nowrap;
+    }
+
+    .atendimento-menu-item:hover {
+      background: #f7fafc;
+      color: #4a90e2;
+    }
+
+    .atendimento-menu-item.active {
+      background: #ebf8ff;
+      color: #4a90e2;
+      border-left-color: #4a90e2;
+      font-weight: 500;
+    }
+
+    .atendimento-menu-icon {
+      font-size: 18px;
+      width: 24px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .atendimento-menu-badge {
+      margin-left: auto;
+      background: #f56565;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .whatsapp-container.menu-collapsed .atendimento-menu-title,
+    .whatsapp-container.menu-collapsed .atendimento-sidebar-logo img {
+      display: none;
+    }
+
+    .whatsapp-container.menu-collapsed .atendimento-menu-item {
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .whatsapp-container.menu-collapsed .atendimento-menu-item span:not(.atendimento-menu-icon) {
+      display: none;
+    }
+
+    .whatsapp-container.menu-collapsed .atendimento-menu-badge {
+      position: absolute;
+      right: 8px;
+      margin-left: 0;
     }
 
     .conversas-panel {
@@ -4165,118 +4296,169 @@
   </div>
   </div>
 
-  <div id="container-atendimento" style="background: #1e1e1e; min-height: 100vh; color: #e0e0e0; padding: 0;">
-    <div style="display: grid; grid-template-columns: 320px 1fr 360px; height: 100vh; gap: 0;">
+  <div id="container-atendimento">
+    <div id="whatsapp-container-main" class="whatsapp-container">
       
-      <!-- Lista de Conversas -->
-      <div style="background: #2a2a2a; border-right: 1px solid #3a3a3a; display: flex; flex-direction: column;">
-        <div style="padding: 20px; border-bottom: 1px solid #3a3a3a;">
-          <h3 style="margin: 0; color: #fff; font-size: 18px; font-weight: 600;">Conversas</h3>
+      <!-- Menu Lateral Atendimento -->
+      <div class="atendimento-sidebar">
+        <div class="atendimento-sidebar-header">
+          <div class="atendimento-sidebar-logo">
+            <img src="/logo.png" alt="Mondial Turismo">
+          </div>
+          <button class="menu-toggle-btn" onclick="toggleAtendimentoMenu()" title="Expandir/Recolher menu">
+            <span id="menu-toggle-icon">☰</span>
+          </button>
         </div>
-        <div id="lista-conversas" style="flex: 1; overflow-y: auto;">
+
+        <div class="atendimento-menu">
+          <div class="atendimento-menu-section">
+            <div class="atendimento-menu-title">Atendimento</div>
+            <div class="atendimento-menu-item active" onclick="filtrarConversas('todas')">
+              <span class="atendimento-menu-icon">💬</span>
+              <span>Todas Conversas</span>
+            </div>
+            <div class="atendimento-menu-item" onclick="filtrarConversas('aguardando')">
+              <span class="atendimento-menu-icon">⏳</span>
+              <span>Aguardando</span>
+              <span class="atendimento-menu-badge" id="badge-aguardando">0</span>
+            </div>
+            <div class="atendimento-menu-item" onclick="filtrarConversas('em_atendimento')">
+              <span class="atendimento-menu-icon">✋</span>
+              <span>Em Atendimento</span>
+              <span class="atendimento-menu-badge" id="badge-em-atendimento" style="background: #48bb78;">0</span>
+            </div>
+            <div class="atendimento-menu-item" onclick="filtrarConversas('resolvidas')">
+              <span class="atendimento-menu-icon">✅</span>
+              <span>Resolvidas</span>
+            </div>
+          </div>
+
+          <div class="atendimento-menu-section">
+            <div class="atendimento-menu-title">Ações Rápidas</div>
+            <div class="atendimento-menu-item" onclick="criarVendaDoAtendimento()">
+              <span class="atendimento-menu-icon">💰</span>
+              <span>Nova Venda</span>
+            </div>
+            <div class="atendimento-menu-item" onclick="showPage('pessoas')">
+              <span class="atendimento-menu-icon">👥</span>
+              <span>Clientes</span>
+            </div>
+            <div class="atendimento-menu-item" onclick="abrirRelatorioAtendimento()">
+              <span class="atendimento-menu-icon">📊</span>
+              <span>Relatório</span>
+            </div>
+          </div>
+
+          <div class="atendimento-menu-section">
+            <div class="atendimento-menu-title">Sistema</div>
+            <div class="atendimento-menu-item" onclick="toggleMode360()">
+              <span class="atendimento-menu-icon">🔙</span>
+              <span>Voltar ao ERP</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista de Conversas -->
+      <div class="conversas-panel">
+        <div class="conversas-header">
+          <h3>Conversas</h3>
+        </div>
+        <div id="lista-conversas">
           <p style="text-align: center; color: #888; padding: 40px 20px;">Nenhuma conversa ativa</p>
         </div>
       </div>
-      
+
       <!-- Área de Chat -->
-      <div style="background: #1e1e1e; display: flex; flex-direction: column;">
-        <div id="chat-header" style="padding: 16px 24px; border-bottom: 1px solid #3a3a3a; display: flex; justify-content: space-between; align-items: center;">
-          <div>
-            <h3 id="chat-titulo" style="margin: 0; color: #fff; font-size: 16px; font-weight: 600;">Selecione uma conversa</h3>
-            <p id="chat-subtitulo" style="margin: 4px 0 0 0; color: #888; font-size: 13px;"></p>
+      <div class="chat-panel">
+        <div class="chat-header">
+          <div class="chat-header-info">
+            <h3 id="chat-titulo">Selecione uma conversa</h3>
+            <p id="chat-subtitulo"></p>
           </div>
-          <div style="display: flex; gap: 12px;">
-            <button id="btn-resolver" class="btn-chat-action" onclick="resolverConversa()" style="display: none;">
-              <span style="margin-right: 6px;">✓</span> Resolver
+          <div class="chat-header-actions">
+            <button id="btn-resolver" class="chat-btn" onclick="resolverConversa()" style="display: none;">
+              <span>✓</span> Resolver
             </button>
-            <button id="btn-transferir" class="btn-chat-action" onclick="abrirTransferirConversa()" style="display: none;">
-              <span style="margin-right: 6px;">👤</span> Transferir
+            <button id="btn-transferir" class="chat-btn" onclick="abrirTransferirConversa()" style="display: none;">
+              <span>👤</span> Transferir
             </button>
           </div>
         </div>
-        
-        <div id="area-chat" style="flex: 1; overflow-y: auto; padding: 24px;">
+
+        <div id="area-chat">
           <p style="text-align: center; color: #888; padding: 40px 0;">Selecione uma conversa para iniciar</p>
         </div>
-        
-        <div style="padding: 16px 24px; border-top: 1px solid #3a3a3a;">
-          <div style="display: flex; gap: 12px; align-items: flex-end;">
-            <textarea id="input-mensagem" placeholder='Shift + Enter para nova linha. "/" para frase rápida' rows="1" style="flex: 1; padding: 12px; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; resize: vertical; min-height: 44px; max-height: 150px; font-family: inherit;"></textarea>
-            <button id="btn-gravar-audio" style="background: #4a4a4a; color: #e0e0e0; border: none; padding: 12px 16px; border-radius: 8px; cursor: pointer; font-size: 18px; transition: all 0.2s;" title="Gravar áudio">🎤</button>
-          </div>
+
+        <div class="chat-input-container">
+          <textarea id="mensagem-texto" placeholder="Digite sua mensagem..." rows="1" style="resize: none;"></textarea>
+          <button class="chat-btn primary" onclick="enviarMensagem()" title="Enviar (Enter)">
+            <span>📤</span>
+          </button>
         </div>
       </div>
-      
+
       <!-- Painel de Informações -->
-      <div id="painel-info" style="background: #2a2a2a; border-left: 1px solid #3a3a3a; overflow-y: auto; display: none;">
-        <div style="padding: 24px; border-bottom: 1px solid #3a3a3a; text-align: center;">
-          <div id="info-avatar" style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 32px; color: white; font-weight: 600;"></div>
-          <h3 id="info-nome" style="margin: 0 0 8px 0; color: #fff; font-size: 18px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;">
-            <span id="info-status-indicator" style="width: 8px; height: 8px; border-radius: 50%; background: #48bb78; display: inline-block;"></span>
-          </h3>
-          <p id="info-telefone" style="margin: 0 0 16px 0; color: #888; font-size: 14px;"></p>
-          <div style="display: flex; gap: 12px; justify-content: center;">
-            <button style="background: #4a4a4a; color: #e0e0e0; border: none; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px;">📞</button>
-            <button style="background: #4a4a4a; color: #e0e0e0; border: none; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px;">💬</button>
-            <button onclick="abrirWhatsAppExterno()" style="background: #25D366; color: white; border: none; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px;">
-              <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      <div id="painel-info" class="info-panel">
+        <div class="info-header">
+          <div id="info-avatar" class="info-avatar-large"></div>
+          <h3 id="info-nome"></h3>
+          <p id="info-telefone"></p>
+        </div>
+
+        <div class="info-section">
+          <div class="info-section-header" onclick="toggleSection('contato')">
+            <h4>Contato</h4>
+            <span id="arrow-contato">▼</span>
+          </div>
+          <div id="section-contato" class="info-section-content">
+            <div class="info-item">
+              <label>Celular</label>
+              <p id="info-celular">-</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <div class="info-section-header" onclick="toggleSection('atendimento')">
+            <h4>Atendimento</h4>
+            <span id="arrow-atendimento">▼</span>
+          </div>
+          <div id="section-atendimento" class="info-section-content">
+            <div class="info-item">
+              <label>Status</label>
+              <p>Em atendimento</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <div class="info-section-header" onclick="toggleSection('acoes')">
+            <h4>Ações Rápidas</h4>
+            <span id="arrow-acoes">▼</span>
+          </div>
+          <div id="section-acoes" class="info-section-content">
+            <button class="action-btn" onclick="criarVendaDoAtendimento()">
+              💰 Criar Venda
+            </button>
+            <button class="action-btn" onclick="abrirWhatsAppExterno()">
+              📱 Abrir no WhatsApp
             </button>
           </div>
         </div>
-        
-        <div style="padding: 20px;">
-          <div style="margin-bottom: 20px;">
-            <button onclick="toggleSection('contato')" style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: transparent; border: none; color: #fff; font-size: 15px; font-weight: 500; cursor: pointer; padding: 0 0 12px 0; border-bottom: 1px solid #3a3a3a;">
-              Contato
-              <span id="arrow-contato">▼</span>
-            </button>
-            <div id="section-contato" style="margin-top: 16px;">
-              <div style="margin-bottom: 12px;">
-                <p style="margin: 0 0 4px 0; color: #888; font-size: 12px;">Celular</p>
-                <p id="info-celular" style="margin: 0; color: #e0e0e0; font-size: 14px;"></p>
-              </div>
-            </div>
+
+        <div class="info-section">
+          <div class="info-section-header" onclick="toggleSection('historico')">
+            <h4>Histórico</h4>
+            <span id="arrow-historico">▼</span>
           </div>
-          
-          <div style="margin-bottom: 20px;">
-            <button onclick="toggleSection('tags')" style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: transparent; border: none; color: #fff; font-size: 15px; font-weight: 500; cursor: pointer; padding: 0 0 12px 0; border-bottom: 1px solid #3a3a3a;">
-              Tags
-              <span id="arrow-tags">▼</span>
-            </button>
-            <div id="section-tags" style="margin-top: 16px;">
-              <div id="info-tags" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-                <!-- Tags serão inseridas aqui -->
-              </div>
-              <button style="background: transparent; border: 1px solid #3a3a3a; color: #888; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; width: 100%;">+ Adicionar Tag</button>
-            </div>
-          </div>
-          
-          <div style="margin-bottom: 20px;">
-            <button onclick="toggleSection('vendas')" style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: transparent; border: none; color: #fff; font-size: 15px; font-weight: 500; cursor: pointer; padding: 0 0 12px 0; border-bottom: 1px solid #3a3a3a;">
-              Vendas
-              <span id="arrow-vendas">▼</span>
-            </button>
-            <div id="section-vendas" style="margin-top: 16px;">
-              <div id="info-vendas">
-                <!-- Vendas serão inseridas aqui -->
-              </div>
-              <button onclick="criarVendaDoAtendimento()" style="background: #4a4a4a; border: none; color: #e0e0e0; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; width: 100%;">+ Nova Venda</button>
-            </div>
-          </div>
-          
-          <div>
-            <button onclick="toggleSection('notas')" style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: transparent; border: none; color: #fff; font-size: 15px; font-weight: 500; cursor: pointer; padding: 0 0 12px 0; border-bottom: 1px solid #3a3a3a;">
-              Notas
-              <span id="arrow-notas">▼</span>
-            </button>
-            <div id="section-notas" style="margin-top: 16px; display: none;">
-              <textarea placeholder="Adicionar nota..." style="width: 100%; background: #1e1e1e; border: 1px solid #3a3a3a; border-radius: 6px; color: #e0e0e0; padding: 10px; min-height: 80px; font-family: inherit; resize: vertical;"></textarea>
-            </div>
+          <div id="section-historico" class="info-section-content" style="display: none;">
+            <p style="color: #888; text-align: center;">Nenhum histórico disponível</p>
           </div>
         </div>
       </div>
+
     </div>
-  </div>
   </div>
 
   <div id="modal-taxa-cartao" class="modal">

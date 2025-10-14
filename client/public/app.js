@@ -11158,6 +11158,16 @@ function adicionarMensagemNoChat(mensagem) {
     chatEl.innerHTML = '';
   }
   
+  // Evitar duplicação: verificar se mensagem já existe
+  const messageId = mensagem.whatsapp_message_id || mensagem.id;
+  if (messageId) {
+    const existente = chatEl.querySelector(`[data-message-id="${messageId}"]`);
+    if (existente) {
+      console.log('⚠️ Mensagem duplicada ignorada:', messageId);
+      return;
+    }
+  }
+  
   const isRecebida = mensagem.tipo === 'recebida';
   const align = isRecebida ? 'flex-start' : 'flex-end';
   const bg = isRecebida ? '#f7fafc' : '#4a90e2';
@@ -11187,6 +11197,9 @@ function adicionarMensagemNoChat(mensagem) {
   
   const div = document.createElement('div');
   div.style.cssText = `display: flex; justify-content: ${align}; margin-bottom: 12px;`;
+  if (messageId) {
+    div.setAttribute('data-message-id', messageId);
+  }
   div.innerHTML = `
     <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
       ${conteudoHtml}
@@ -12472,10 +12485,12 @@ async function enviarMensagem() {
       
       const data = await response.json();
       
+      // Adicionar feedback instantâneo
       adicionarMensagemNoChat({
         tipo: 'enviada',
         conteudo: mensagem,
-        enviado_em: new Date()
+        enviado_em: new Date(),
+        whatsapp_message_id: data.data?.messages?.[0]?.id || `temp-${Date.now()}`
       });
       
       textarea.value = '';

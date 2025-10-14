@@ -27,6 +27,9 @@ function toggleMode360() {
 function inicializarAtendimento() {
   console.log('Modo Atendimento ativado');
   
+  // Solicitar permissão para notificações
+  solicitarPermissaoNotificacoes();
+  
   if (!socket) {
     socket = io();
     
@@ -40,6 +43,11 @@ function inicializarAtendimento() {
         adicionarMensagemNoChat(data.mensagem);
       }
       atualizarListaConversas();
+      
+      // Mostrar notificação se for mensagem RECEBIDA
+      if (data.mensagem && !data.mensagem.enviada_por_usuario) {
+        mostrarNotificacaoMensagem(data.conversaId, data.clienteNome, data.mensagem.texto);
+      }
     });
     
     socket.on('conversa_atualizada', (data) => {
@@ -110,6 +118,83 @@ function inicializarAtendimento() {
   
   carregarConversas();
 }
+
+// ========== SISTEMA DE NOTIFICAÇÕES ==========
+
+function solicitarPermissaoNotificacoes() {
+  if (!("Notification" in window)) {
+    console.log("Este navegador não suporta notificações desktop");
+    return;
+  }
+  
+  if (Notification.permission === "default") {
+    Notification.requestPermission().then(permission => {
+      if (permission === "granted") {
+        console.log("✅ Permissão de notificações concedida");
+      } else {
+        console.log("❌ Permissão de notificações negada");
+      }
+    });
+  }
+}
+
+function mostrarNotificacaoMensagem(conversaId, clienteNome, mensagemTexto) {
+  if (!("Notification" in window) || Notification.permission !== "granted") {
+    return;
+  }
+  
+  // Preparar título e corpo da notificação
+  const titulo = clienteNome || "Cliente";
+  let corpo = mensagemTexto || "Nova mensagem";
+  
+  // Limitar prévia a 100 caracteres
+  if (corpo.length > 100) {
+    corpo = corpo.substring(0, 97) + "...";
+  }
+  
+  // Criar notificação
+  const notificacao = new Notification(titulo, {
+    body: corpo,
+    icon: '/favicon.ico',
+    badge: '/favicon.ico',
+    tag: `conversa-${conversaId}`,
+    requireInteraction: false,
+    silent: false
+  });
+  
+  // Ao clicar na notificação
+  notificacao.onclick = function() {
+    window.focus();
+    abrirConversaPorId(conversaId);
+    notificacao.close();
+  };
+  
+  // Auto-fechar após 5 segundos
+  setTimeout(() => notificacao.close(), 5000);
+}
+
+function abrirConversaPorId(conversaId) {
+  // Buscar a conversa e abrir
+  fetch(`${API_URL}/conversas/${conversaId}`)
+    .then(res => res.json())
+    .then(conversa => {
+      if (conversa) {
+        // Se não estiver no modo atendimento, mudar
+        if (modoAtual !== 'atendimento') {
+          toggleMode360();
+        }
+        // Abrir a conversa
+        setTimeout(() => {
+          abrirConversa(conversa);
+        }, 100);
+      }
+    })
+    .catch(err => {
+      console.error('Erro ao abrir conversa:', err);
+    });
+}
+
+// ========== FIM DO SISTEMA DE NOTIFICAÇÕES ==========
 
 function resetarFormularioSeguro(formId) {
   const form = document.getElementById(formId);

@@ -124,10 +124,23 @@ async function processarMensagemRecebida(message, value, io) {
     console.log(`Mensagem salva: Conversa ${conversaId}, De: ${numeroWhatsapp}`);
 
     if (io) {
+      // Buscar nome do cliente para notificação
+      let clienteNome = numeroWhatsapp;
+      if (conversa.rows[0].pessoa_id) {
+        const pessoa = await db.query(
+          'SELECT nome FROM pessoas WHERE id = $1',
+          [conversa.rows[0].pessoa_id]
+        );
+        if (pessoa.rows.length > 0) {
+          clienteNome = pessoa.rows[0].nome;
+        }
+      }
+
       io.emit('nova_mensagem', {
         conversaId,
         mensagem: mensagemResult.rows[0],
-        conversa: conversa.rows[0]
+        conversa: conversa.rows[0],
+        clienteNome: clienteNome
       });
 
       io.emit('conversa_atualizada', {

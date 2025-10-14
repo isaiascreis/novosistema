@@ -11,24 +11,33 @@ const upload = multer({ dest: '/tmp/uploads/' });
 
 // Função auxiliar para determinar quais usuários devem receber notificação
 async function obterUsuariosParaNotificacao(conversa) {
+  console.log('🔍 DEBUG obterUsuariosParaNotificacao: Iniciando...');
   const usuariosNotificacao = [];
   
   // Se há atendente atribuído, adicionar
   if (conversa.atendente_id) {
+    console.log('✅ Atendente encontrado:', conversa.atendente_id);
     usuariosNotificacao.push(conversa.atendente_id);
+  } else {
+    console.log('⚠️ Sem atendente atribuído');
   }
   
   // Buscar todos os diretores (sempre recebem todas as notificações)
+  console.log('🔍 Buscando diretores com cargo = "Diretor" e ativo = true...');
   const diretores = await db.query(
     'SELECT id FROM usuarios WHERE cargo = $1 AND ativo = true',
     ['Diretor']
   );
+  console.log(`✅ ${diretores.rows.length} diretor(es) encontrado(s):`, diretores.rows);
+  
   diretores.rows.forEach(dir => {
     if (!usuariosNotificacao.includes(dir.id)) {
       usuariosNotificacao.push(dir.id);
+      console.log('  📌 Diretor adicionado:', dir.id);
     }
   });
   
+  console.log('✅ Total de usuários para notificar:', usuariosNotificacao);
   return usuariosNotificacao;
 }
 
@@ -171,10 +180,17 @@ async function processarMensagemRecebida(message, value, io) {
     );
 
     console.log(`Mensagem salva: Conversa ${conversaId}, De: ${numeroWhatsapp}`);
+    console.log('🔍 DEBUG: Verificando Socket.IO...');
+    console.log('🔍 io disponível?', !!io);
 
     if (io) {
+      console.log('✅ Socket.IO disponível! Preparando notificação...');
+      
       // Buscar nome do cliente para notificação
       let clienteNome = numeroWhatsapp;
+      console.log('🔍 DEBUG: Buscando nome do cliente...');
+      console.log('🔍 pessoa_id da conversa:', conversa.rows[0].pessoa_id);
+      
       if (conversa.rows[0].pessoa_id) {
         const pessoa = await db.query(
           'SELECT nome FROM pessoas WHERE id = $1',
@@ -182,11 +198,20 @@ async function processarMensagemRecebida(message, value, io) {
         );
         if (pessoa.rows.length > 0) {
           clienteNome = pessoa.rows[0].nome;
+          console.log('✅ Nome do cliente encontrado:', clienteNome);
         }
       }
 
       // Buscar usuários que devem receber a notificação
+      console.log('🔍 DEBUG: Buscando usuários para notificação...');
+      console.log('🔍 Conversa:', {
+        id: conversa.rows[0].id,
+        atendente_id: conversa.rows[0].atendente_id,
+        status: conversa.rows[0].status
+      });
+      
       const usuariosNotificacao = await obterUsuariosParaNotificacao(conversa.rows[0]);
+      console.log('✅ Usuários para notificação:', usuariosNotificacao);
 
       // Enviar notificação apenas para os usuários corretos
       const eventData = {

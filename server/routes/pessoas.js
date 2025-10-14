@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { requireAuth } = require('../middleware/auth');
 
 router.get('/', async (req, res) => {
   try {
@@ -288,6 +289,62 @@ router.get('/:id/perfil', async (req, res) => {
     });
   } catch (error) {
     console.error('Erro ao buscar perfil:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/:id/transferir', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { usuario_destino_id } = req.body;
+    const usuarioLogado = req.usuario;
+
+    if (!usuario_destino_id) {
+      return res.status(400).json({ error: 'Usuário destino é obrigatório' });
+    }
+
+    const pessoaResult = await db.query('SELECT * FROM pessoas WHERE id = $1', [id]);
+    
+    if (pessoaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Cliente não encontrado' });
+    }
+
+    const usuarioDestinoResult = await db.query('SELECT * FROM usuarios WHERE id = $1', [usuario_destino_id]);
+    
+    if (usuarioDestinoResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Usuário destino não encontrado' });
+    }
+
+    const cargoNorm = usuarioLogado.cargo ? usuarioLogado.cargo.toLowerCase() : '';
+
+    if (cargoNorm === 'vendedor') {
+      return res.status(403).json({ error: 'Vendedores não podem transferir clientes' });
+    }
+
+    if (cargoNorm === 'supervisor') {
+      const equipeResult = await db.query(
+        'SELECT id FROM usuarios WHERE supervisor_id = $1 OR id = $1',
+        [usuarioLogado.id]
+      );
+      
+      const idsEquipe = equipeResult.rows.map(u => u.id);
+      
+      if (!idsEquipe.includes(usuario_destino_id)) {
+        return res.status(403).json({ error: 'Supervisor só pode transferir para membros da sua equipe' });
+      }
+    }
+
+    const updateResult = await db.query(
+      'UPDATE pessoas SET usuario_atribuido_id = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING *',
+      [usuario_destino_id, id]
+    );
+
+    res.json({
+      message: 'Cliente transferido com sucesso',
+      pessoa: updateResult.rows[0]
+    });
+  } catch (error) {
+    console.error('Erro ao transferir cliente:', error);
     res.status(500).json({ error: error.message });
   }
 });

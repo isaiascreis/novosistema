@@ -1,0 +1,18 @@
+(index):4668 A parser-blocking, cross site (i.e. different eTLD+1) script, https://cdn.jsdelivr.net/npm/flatpickr, is invoked via document.write. The network request for this script MAY be blocked by the browser in this or a future page load due to poor network connectivity. If blocked in this page load, it will be confirmed in a subsequent console message. See https://www.chromestatus.com/feature/5718547946799104 for more details.
+(anonymous) @ (index):4668
+(index):4668 A parser-blocking, cross site (i.e. different eTLD+1) script, https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js, is invoked via document.write. The network request for this script MAY be blocked by the browser in this or a future page load due to poor network connectivity. If blocked in this page load, it will be confirmed in a subsequent console message. See https://www.chromestatus.com/feature/5718547946799104 for more details.
+(anonymous) @ (index):4668
+(index):4668 A parser-blocking, cross site (i.e. different eTLD+1) script, https://cdn.socket.io/4.7.2/socket.io.min.js, is invoked via document.write. The network request for this script MAY be blocked by the browser in this or a future page load due to poor network connectivity. If blocked in this page load, it will be confirmed in a subsequent console message. See https://www.chromestatus.com/feature/5718547946799104 for more details.
+(anonymous) @ (index):4668
+app.js?t=1760469988019:448 [DEBUG] Iniciando carregamento de metas...
+/api/metas/ativas-com-progresso:1  Failed to load resource: the server responded with a status of 500 ()
+app.js?t=1760469988019:454 [ERRO] Erro ao carregar metas: 500
+carregarMetasAtivas @ app.js?t=1760469988019:454
+app.js?t=1760469988019:28 Modo Atendimento ativado
+app.js?t=1760469988019:34 Socket.IO conectado
+/api/whatsapp/registro/solicitar-codigo:1  Failed to load resource: the server responded with a status of 500 ()
+app.js?t=1760469988019:12824 Erro completo: Error: Request code error
+
+Detalhes: Request code error
+    at solicitarCodigoWhatsApp (app.js?t=1760469988019:12821:13)
+solicitarCodigoWhatsApp @ app.js?t=1760469988019:12824

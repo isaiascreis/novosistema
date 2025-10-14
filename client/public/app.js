@@ -6966,6 +6966,7 @@ window.carregarDRE = async function() {
                 <table style="width: 100%; font-size: 11px;">
                   <thead>
                     <tr style="background: #f0f0f0; text-align: left;">
+                      <th style="padding: 6px; color: #718096; font-weight: 600; font-size: 11px; width: 30px;"></th>
                       <th style="padding: 6px; color: #718096; font-weight: 600; font-size: 11px;">Descrição</th>
                       <th style="padding: 6px; color: #718096; font-weight: 600; font-size: 11px;">Data</th>
                       <th style="padding: 6px; color: #718096; font-weight: 600; font-size: 11px;">Status</th>
@@ -6973,8 +6974,16 @@ window.carregarDRE = async function() {
                     </tr>
                   </thead>
                   <tbody>
-                    ${cat.lancamentos.map(l => `
+                    ${cat.lancamentos.map(l => {
+                      const isLiquidado = l.status === 'liquidado' || l.status === 'recebido' || l.status === 'pago';
+                      const isParcial = l.status === 'parcial';
+                      return `
                       <tr style="border-bottom: 1px solid #e2e8f0;">
+                        <td style="padding: 6px; text-align: center;">
+                          ${isLiquidado ? `<span style="color: #10b981; font-size: 14px;" title="Liquidado">✓</span>` : 
+                            isParcial ? `<span style="color: #3b82f6; font-size: 14px;" title="Parcial">◐</span>` : 
+                            `<span style="color: #f59e0b; font-size: 14px;" title="Pendente">○</span>`}
+                        </td>
                         <td style="padding: 6px; color: #2d3748; font-size: 11px;">
                           ${l.descricao || '-'}
                           ${l.venda_codigo ? `<br><small style="color: #718096; font-size: 10px;">Reserva #${l.venda_codigo}</small>` : ''}
@@ -6983,18 +6992,18 @@ window.carregarDRE = async function() {
                         <td style="padding: 6px; color: #4a5568; font-size: 11px;">${formatarData(l.data_vencimento)}</td>
                         <td style="padding: 6px;">
                           <span style="padding: 2px 6px; border-radius: 3px; font-size: 10px; background: ${
-                            l.status === 'liquidado' || l.status === 'recebido' || l.status === 'pago' ? '#d1fae5' : 
-                            l.status === 'parcial' ? '#dbeafe' : '#fef3c7'
+                            isLiquidado ? '#d1fae5' : 
+                            isParcial ? '#dbeafe' : '#fef3c7'
                           }; color: ${
-                            l.status === 'liquidado' || l.status === 'recebido' || l.status === 'pago' ? '#065f46' : 
-                            l.status === 'parcial' ? '#1e40af' : '#92400e'
+                            isLiquidado ? '#065f46' : 
+                            isParcial ? '#1e40af' : '#92400e'
                           };">
                             ${l.status}
                           </span>
                         </td>
                         <td style="padding: 6px; text-align: right; color: ${cor}; font-weight: 500; font-size: 11px;">${formatarValor(l.valor)}</td>
                       </tr>
-                    `).join('')}
+                    `}).join('')}
                   </tbody>
                 </table>
               </div>

@@ -920,7 +920,7 @@ router.post('/nova-conversa', requireAuth, async (req, res) => {
 
     let pessoaId = null;
     const pessoaExistente = await db.query(
-      'SELECT id FROM pessoas WHERE telefone = $1 OR celular = $1',
+      'SELECT id FROM pessoas WHERE telefone = $1',
       [numeroWhatsapp]
     );
 
@@ -928,8 +928,8 @@ router.post('/nova-conversa', requireAuth, async (req, res) => {
       pessoaId = pessoaExistente.rows[0].id;
     } else {
       const novaPessoa = await db.query(
-        `INSERT INTO pessoas (tipo, nome, telefone, celular) 
-         VALUES ('cliente', $1, $2, $2) 
+        `INSERT INTO pessoas (tipo_pessoa, nome, telefone) 
+         VALUES ('Física', $1, $2) 
          RETURNING id`,
         [nome, numeroWhatsapp]
       );

@@ -12703,11 +12703,14 @@ function fecharModalNovaConversa() {
 }
 
 async function criarNovaConversa(event) {
+  console.log('🚀 [DEBUG] criarNovaConversa() chamada', event);
   event.preventDefault();
   
   const nome = document.getElementById('novo-cliente-nome').value.trim();
   const telefone = document.getElementById('novo-cliente-telefone').value.trim();
   const mensagemInicial = document.getElementById('nova-mensagem-inicial')?.value.trim() || '';
+  
+  console.log('📝 [DEBUG] Dados do formulário:', { nome, telefone, mensagemInicial });
   
   if (!nome || !telefone) {
     alert('Por favor, preencha todos os campos');

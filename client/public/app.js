@@ -10966,16 +10966,19 @@ async function carregarConversas() {
     
     if (filtroAtivo === 'minhas') {
       // Mostrar apenas conversas atribuídas ao usuário logado
-      console.log('🔍 [DEBUG] Filtro Minhas:', {
-        usuarioLogadoId: usuarioLogado?.id,
-        usuarioLogadoIdTipo: typeof usuarioLogado?.id,
-        conversas: conversas.map(c => ({ 
-          id: c.id, 
-          atendente_id: c.atendente_id, 
+      console.log('🔍 [DEBUG] Usuario Logado ID:', usuarioLogado?.id, 'tipo:', typeof usuarioLogado?.id);
+      console.log('🔍 [DEBUG] Total de conversas:', conversas.length);
+      conversas.forEach((c, i) => {
+        console.log(`  Conversa ${i + 1}:`, {
+          id: c.id,
+          pessoa_nome: c.pessoa_nome,
+          atendente_id: c.atendente_id,
           atendente_id_tipo: typeof c.atendente_id,
-          atendente_nome: c.atendente_nome 
-        }))
+          atendente_nome: c.atendente_nome,
+          match: Number(c.atendente_id) === Number(usuarioLogado?.id)
+        });
       });
+      
       // Comparação segura convertendo ambos para Number
       conversasFiltradas = conversas.filter(c => Number(c.atendente_id) === Number(usuarioLogado?.id));
       console.log('✅ [DEBUG] Conversas filtradas:', conversasFiltradas.length);

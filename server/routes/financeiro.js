@@ -197,6 +197,8 @@ router.post('/contas-receber', async (req, res) => {
 router.put('/contas-receber/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    console.log('📝 PUT /contas-receber/' + id, 'Body:', JSON.stringify(req.body, null, 2));
+    
     const {
       venda_id,
       venda_item_id,
@@ -219,16 +221,20 @@ router.put('/contas-receber/:id', async (req, res) => {
     );
     
     if (contaAtual.rows.length === 0) {
+      console.error('❌ Conta a receber não encontrada:', id);
       return res.status(404).json({ error: 'Conta a receber não encontrada' });
     }
     
     const conta = contaAtual.rows[0];
+    console.log('✅ Conta atual:', { id: conta.id, status: conta.status, conciliado: conta.conciliado, valor: conta.valor, saldo_em_aberto: conta.saldo_em_aberto });
     
     if (conta.conciliado) {
+      console.error('❌ Tentativa de editar lançamento conciliado');
       return res.status(400).json({ error: 'Não é possível editar um lançamento conciliado' });
     }
     
     if (conta.status === 'liquidado') {
+      console.error('❌ Tentativa de editar conta já liquidada');
       return res.status(400).json({ error: 'Não é possível editar uma conta já liquidada' });
     }
     

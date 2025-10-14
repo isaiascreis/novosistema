@@ -542,7 +542,7 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
 
 router.get('/conversas', requireAuth, async (req, res) => {
   try {
-    const usuarioId = req.session.userId;
+    const usuarioId = req.session.usuarioId;
     
     const usuarioResult = await db.query(
       'SELECT cargo FROM usuarios WHERE id = $1',
@@ -584,7 +584,7 @@ router.get('/conversas', requireAuth, async (req, res) => {
 router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const usuarioId = req.session.userId;
+    const usuarioId = req.session.usuarioId;
 
     const usuarioResult = await db.query(
       'SELECT cargo FROM usuarios WHERE id = $1',
@@ -849,7 +849,7 @@ router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const { atendenteId } = req.body;
-    const usuarioId = req.session.userId;
+    const usuarioId = req.session.usuarioId;
     
     const usuarioResult = await db.query(
       'SELECT cargo FROM usuarios WHERE id = $1',
@@ -903,7 +903,7 @@ router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
 router.post('/nova-conversa', requireAuth, async (req, res) => {
   try {
     const { nome, telefone, mensagemInicial } = req.body;
-    const usuarioId = req.session.userId;
+    const usuarioId = req.session.usuarioId;
 
     if (!nome || !telefone) {
       return res.status(400).json({ error: 'Nome e telefone são obrigatórios' });

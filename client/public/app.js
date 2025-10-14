@@ -388,24 +388,33 @@ async function carregarDashboard() {
 
 async function carregarMetasAtivas() {
   try {
+    console.log('[DEBUG] Iniciando carregamento de metas...');
     const response = await fetch(`${API_URL}/metas/ativas-com-progresso`, {
       credentials: 'include'
     });
     
     if (!response.ok) {
-      console.error('Erro ao carregar metas');
+      console.error('[ERRO] Erro ao carregar metas:', response.status);
       return;
     }
     
     const metas = await response.json();
+    console.log('[DEBUG] Metas recebidas:', metas);
+    
     const widgetMetas = document.getElementById('widget-metas');
     
-    if (!widgetMetas) return;
+    if (!widgetMetas) {
+      console.error('[ERRO] Elemento widget-metas não encontrado');
+      return;
+    }
     
     if (metas.length === 0) {
+      console.log('[DEBUG] Nenhuma meta ativa encontrada');
       widgetMetas.style.display = 'none';
       return;
     }
+    
+    console.log('[DEBUG] Renderizando widget com meta:', metas[0]);
     
     const meta = metas[0];
     const percentual = Math.min(meta.percentual || 0, 100);
@@ -514,8 +523,9 @@ async function carregarMetasAtivas() {
     `;
     
     widgetMetas.style.display = 'block';
+    console.log('[DEBUG] Widget de metas exibido com sucesso!');
   } catch (error) {
-    console.error('Erro ao carregar metas:', error);
+    console.error('[ERRO] Erro ao carregar metas:', error);
   }
 }
 

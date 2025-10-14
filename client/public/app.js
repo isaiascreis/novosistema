@@ -9169,6 +9169,12 @@ window.carregarConfiguracoes = async function() {
     document.getElementById('config-website').value = config.website || '';
     document.getElementById('config-endereco').value = config.endereco || '';
     document.getElementById('config-logomarca').value = config.logomarca_url || '';
+    document.getElementById('config-politica-privacidade').value = config.politica_privacidade || '';
+    document.getElementById('config-nome-dpo').value = config.nome_dpo || '';
+    document.getElementById('config-email-dpo').value = config.email_dpo || '';
+    
+    const urlPolitica = `${window.location.origin}/politica-privacidade.html`;
+    document.getElementById('url-politica-privacidade').textContent = urlPolitica;
   } catch (error) {
     console.error('Erro ao carregar configurações:', error);
     mostrarAlerta('Erro ao carregar configurações: ' + error.message, 'error');
@@ -9187,7 +9193,10 @@ window.salvarConfiguracoes = async function(event) {
       email: document.getElementById('config-email').value,
       website: document.getElementById('config-website').value || null,
       endereco: document.getElementById('config-endereco').value,
-      logomarca_url: document.getElementById('config-logomarca').value || null
+      logomarca_url: document.getElementById('config-logomarca').value || null,
+      politica_privacidade: document.getElementById('config-politica-privacidade').value || '',
+      nome_dpo: document.getElementById('config-nome-dpo').value || '',
+      email_dpo: document.getElementById('config-email-dpo').value || ''
     };
     
     const response = await fetch(`${API_URL}/configuracoes`, {
@@ -9201,7 +9210,7 @@ window.salvarConfiguracoes = async function(event) {
       throw new Error(error.error || 'Erro ao salvar configurações');
     }
     
-    mostrarAlerta('Configurações salvas com sucesso!', 'success');
+    mostrarAlerta('Configurações salvas com sucesso! A política de privacidade está disponível publicamente.', 'success');
   } catch (error) {
     mostrarAlerta('Erro ao salvar configurações: ' + error.message, 'error');
   }

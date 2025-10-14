@@ -60,4 +60,4 @@ Preferred communication style: Simple, everyday language.
 
 **Key Integration Points:**
 - PDF generation for sales documents.
-- WhatsApp Business API (via Meta Cloud API webhook).
+- WhatsApp Business API (via Meta Cloud API webhook). **WABA Configuration:** WhatsApp Business Account ID `1235510418335411` must be subscribed to the app via Graph API (`POST /v18.0/{WABA_ID}/subscribed_apps`) to receive incoming messages through webhooks. Phone Number ID is `837596492770358`.

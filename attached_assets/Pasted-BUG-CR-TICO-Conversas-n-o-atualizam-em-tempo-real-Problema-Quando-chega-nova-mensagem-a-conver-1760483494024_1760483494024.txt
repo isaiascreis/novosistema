@@ -1,0 +1,67 @@
+BUG CRÍTICO – Conversas não atualizam em tempo real
+
+Problema:
+
+Quando chega nova mensagem, a conversa não aparece/atualiza na lista ou no chat aberto.
+
+Só aparece após eu trocar de conversa e voltar.
+
+Comportamento esperado:
+
+Atualização em tempo real (sem trocar de tela) no chat aberto e na lista de conversas (última mensagem, badge de não lidas, ordenação por updatedAt).
+
+Possíveis causas (verificar):
+
+Listener de tempo real ausente ou mal configurado (ex.: onSnapshot/WebSocket não registrado para o thread ativo ou removido no unmount).
+
+Query/ordenção incorreta (não está ordenando por updatedAt/createdAt desc; filtro não inclui novas mensagens).
+
+Estado não reativo (mutação direta do array/objeto; falta de setState/dispatch; chave de lista key errada).
+
+Unsubscribe indevido (listener é cancelado ao abrir o thread e não reativado).
+
+Throttle/debounce excessivo no handler de novas mensagens bloqueando o repaint.
+
+Cache/stale data (persistência offline/RTDB cache sem includeMetadataChanges/serverTimestamp).
+
+Regra de segurança impede leitura do novo doc (mensagem escrita mas leitura negada).
+
+Tipos de campos (timestamp salvo como string; updatedAt não recebe serverTimestamp).
+
+Virtualized list não re-renderiza por falta de itemKey estável ou data imutável.
+
+Canal de eventos (topic/socket da conversa não batendo com o ID do thread).
+
+O que ajustar:
+
+Garantir 2 listeners ativos:
+a) Lista de conversas (ordenada por updatedAt desc, limite N).
+b) Thread aberto (listener por conversationId em messages, ordenado por createdAt asc).
+
+Em cada snapshot, merge imutável no estado e setState/dispatch.
+
+Salvar updatedAt = serverTimestamp() na conversa a cada nova mensagem.
+
+Corrigir chaves de lista (key) e evitar mutação direta.
+
+Confirmar permite leitura das novas mensagens nas regras.
+
+Remover throttles desnecessários; revalidar unsubscribe/cleanup.
+
+Critérios de aceite:
+
+Chegou mensagem → aparece em até 1s no chat aberto e na lista (conteúdo, badge e reordenação).
+
+Trocar de conversa não é necessário para ver a atualização.
+
+Após refresh da página, histórico e último estado aparecem corretos.
+
+Logs/diagnóstico (adicionar temporariamente):
+
+Logar registro e disparo dos listeners (montagem/unmount).
+
+Logar payload do snapshot (tamanho, IDs, createdAt/updatedAt).
+
+Logar setState/dispatch após cada snapshot.
+
+Verificar no console se há “Missing or insufficient permissions” ou unsubscribe inesperado.

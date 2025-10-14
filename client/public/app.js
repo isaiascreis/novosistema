@@ -38,7 +38,12 @@ function inicializarAtendimento() {
     });
     
     socket.on('nova_mensagem', (data) => {
-      console.log('Nova mensagem recebida:', data);
+      console.log('📨 [NOTIF] Nova mensagem recebida:', data);
+      console.log('📨 [NOTIF] Mensagem:', data.mensagem);
+      console.log('📨 [NOTIF] É do usuário?', data.mensagem?.enviada_por_usuario);
+      console.log('📨 [NOTIF] Cliente Nome:', data.clienteNome);
+      console.log('📨 [NOTIF] Permissão notificações:', Notification.permission);
+      
       if (conversaAtiva && conversaAtiva.id === data.conversaId) {
         adicionarMensagemNoChat(data.mensagem);
       }
@@ -46,7 +51,10 @@ function inicializarAtendimento() {
       
       // Mostrar notificação se for mensagem RECEBIDA
       if (data.mensagem && !data.mensagem.enviada_por_usuario) {
-        mostrarNotificacaoMensagem(data.conversaId, data.clienteNome, data.mensagem.texto);
+        console.log('✅ [NOTIF] Tentando mostrar notificação...');
+        mostrarNotificacaoMensagem(data.conversaId, data.clienteNome, data.mensagem.conteudo || data.mensagem.texto);
+      } else {
+        console.log('❌ [NOTIF] Notificação bloqueada - mensagem do usuário');
       }
     });
     

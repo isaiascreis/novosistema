@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Política de Privacidade</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      padding: 50px;
+    }
+    
+    h1 {
+      color: #667eea;
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    
+    .subtitle {
+      text-align: center;
+      color: #666;
+      font-size: 1.1em;
+      margin-bottom: 40px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid #e0e0e0;
+    }
+    
+    .content {
+      font-size: 1.05em;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    
+    .loading {
+      text-align: center;
+      padding: 60px 20px;
+      color: #667eea;
+      font-size: 1.2em;
+    }
+    
+    .error {
+      text-align: center;
+      padding: 60px 20px;
+      color: #e53e3e;
+      font-size: 1.1em;
+    }
+    
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 2px solid #e0e0e0;
+      color: #666;
+      font-size: 0.95em;
+    }
+    
+    @media (max-width: 768px) {
+      .container {
+        padding: 30px 20px;
+      }
+      
+      h1 {
+        font-size: 2em;
+      }
+      
+      .content {
+        font-size: 1em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Política de Privacidade</h1>
+    <div class="subtitle" id="company-name">Carregando...</div>
+    
+    <div id="loading" class="loading">
+      <p>📄 Carregando política de privacidade...</p>
+    </div>
+    
+    <div id="error" class="error" style="display: none;">
+      <p>❌ Erro ao carregar a política de privacidade. Por favor, tente novamente mais tarde.</p>
+    </div>
+    
+    <div id="content" class="content" style="display: none;"></div>
+    
+    <div id="footer" class="footer" style="display: none;">
+      <p><strong>Última atualização:</strong> <span id="update-date"></span></p>
+      <p style="margin-top: 10px;"><strong>Encarregado pela Proteção de Dados (DPO):</strong></p>
+      <p id="dpo-info"></p>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = window.location.origin;
+    
+    async function carregarPolitica() {
+      try {
+        const response = await fetch(`${API_URL}/api/public/politica-privacidade`);
+        
+        if (!response.ok) {
+          throw new Error('Erro ao carregar política');
+        }
+        
+        const data = await response.json();
+        
+        document.getElementById('loading').style.display = 'none';
+        
+        if (!data.politica_privacidade || data.politica_privacidade.trim() === '') {
+          document.getElementById('error').style.display = 'block';
+          document.getElementById('error').innerHTML = '<p>⚠️ A política de privacidade ainda não foi configurada.</p>';
+          return;
+        }
+        
+        document.getElementById('company-name').textContent = data.razao_social || 'Nossa Empresa';
+        
+        document.getElementById('content').textContent = data.politica_privacidade;
+        document.getElementById('content').style.display = 'block';
+        
+        document.getElementById('update-date').textContent = new Date().toLocaleDateString('pt-BR');
+        
+        let dpoInfo = '';
+        if (data.nome_dpo) {
+          dpoInfo = data.nome_dpo;
+        }
+        if (data.email_dpo) {
+          dpoInfo += dpoInfo ? ` - ${data.email_dpo}` : data.email_dpo;
+        }
+        
+        if (dpoInfo) {
+          document.getElementById('dpo-info').textContent = dpoInfo;
+          document.getElementById('footer').style.display = 'block';
+        }
+        
+      } catch (error) {
+        console.error('Erro:', error);
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('error').style.display = 'block';
+      }
+    }
+    
+    carregarPolitica();
+  </script>
+</body>
+</html>

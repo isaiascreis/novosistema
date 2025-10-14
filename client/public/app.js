@@ -11059,18 +11059,20 @@ async function abrirConversa(conversaId) {
       const color = isRecebida ? '#2d3748' : 'white';
       
       let conteudoHtml = '';
-      if (m.midia_tipo === 'audio' && m.midia_url) {
+      if (m.midia_tipo === 'audio' && m.midia_url && m.midia_url.trim() !== '') {
         conteudoHtml = `
           <div style="display: flex; align-items: center; gap: 8px;">
             <span>🎤</span>
-            <audio controls style="max-width: 200px;">
+            <audio controls style="max-width: 200px;" onerror="this.parentElement.innerHTML='<span style=\\'color: #f56565;\\'>⚠️ Áudio indisponível</span>'">
               <source src="/api/whatsapp/media/${m.midia_url}" type="audio/ogg">
               Seu navegador não suporta áudio.
             </audio>
           </div>
         `;
+      } else if (m.midia_tipo === 'audio') {
+        conteudoHtml = `<div style="font-size: 14px; color: #f56565;">🎤 Áudio indisponível</div>`;
       } else {
-        conteudoHtml = `<div style="font-size: 14px; word-wrap: break-word;">${m.conteudo}</div>`;
+        conteudoHtml = `<div style="font-size: 14px; word-wrap: break-word;">${m.conteudo || ''}</div>`;
       }
       
       return `
@@ -11104,18 +11106,20 @@ function adicionarMensagemNoChat(mensagem) {
   const color = isRecebida ? '#2d3748' : 'white';
   
   let conteudoHtml = '';
-  if (mensagem.midia_tipo === 'audio' && mensagem.midia_url) {
+  if (mensagem.midia_tipo === 'audio' && mensagem.midia_url && mensagem.midia_url.trim() !== '') {
     conteudoHtml = `
       <div style="display: flex; align-items: center; gap: 8px;">
         <span>🎤</span>
-        <audio controls style="max-width: 200px;">
+        <audio controls style="max-width: 200px;" onerror="this.parentElement.innerHTML='<span style=\\'color: #f56565;\\'>⚠️ Áudio indisponível</span>'">
           <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/ogg">
           Seu navegador não suporta áudio.
         </audio>
       </div>
     `;
+  } else if (mensagem.midia_tipo === 'audio') {
+    conteudoHtml = `<div style="font-size: 14px; color: #f56565;">🎤 Áudio indisponível</div>`;
   } else {
-    conteudoHtml = `<div style="font-size: 14px; word-wrap: break-word;">${mensagem.conteudo}</div>`;
+    conteudoHtml = `<div style="font-size: 14px; word-wrap: break-word;">${mensagem.conteudo || ''}</div>`;
   }
   
   const div = document.createElement('div');

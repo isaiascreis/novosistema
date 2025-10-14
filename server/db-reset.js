@@ -186,6 +186,7 @@ const resetDatabase = async () => {
         aprovadores TEXT,
         
         observacoes TEXT,
+        usuario_atribuido_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
@@ -193,6 +194,10 @@ const resetDatabase = async () => {
 
     await client.query(`
       CREATE INDEX idx_pessoas_cpf_cnpj ON pessoas(cpf_cnpj);
+    `);
+
+    await client.query(`
+      CREATE INDEX idx_pessoas_usuario_atribuido ON pessoas(usuario_atribuido_id);
     `);
 
     await client.query(`

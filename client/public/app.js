@@ -12303,6 +12303,11 @@ function abrirRelatorioAtendimento() {
   alert('Relatório de Atendimento - Em desenvolvimento');
 }
 
+let mediaRecorder = null;
+let audioChunks = [];
+let audioBlob = null;
+let isRecording = false;
+
 function enviarMensagem() {
   const textarea = document.getElementById('mensagem-texto');
   const mensagem = textarea.value.trim();
@@ -12313,6 +12318,105 @@ function enviarMensagem() {
   
   textarea.value = '';
   console.log('Enviar mensagem:', mensagem);
+}
+
+async function iniciarGravacaoAudio() {
+  const btnAudio = document.getElementById('btn-gravar-audio');
+  
+  if (isRecording) {
+    pararGravacao();
+    return;
+  }
+  
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks = [];
+    
+    mediaRecorder.ondataavailable = (event) => {
+      audioChunks.push(event.data);
+    };
+    
+    mediaRecorder.onstop = () => {
+      audioBlob = new Blob(audioChunks, { type: 'audio/ogg; codecs=opus' });
+      mostrarPreviewAudio(audioBlob);
+      
+      stream.getTracks().forEach(track => track.stop());
+    };
+    
+    mediaRecorder.start();
+    isRecording = true;
+    
+    btnAudio.innerHTML = '<span style="color: #f56565;">⏹</span>';
+    btnAudio.title = 'Parar gravação';
+    
+  } catch (error) {
+    console.error('Erro ao acessar microfone:', error);
+    alert('Não foi possível acessar o microfone. Verifique as permissões do navegador.');
+  }
+}
+
+function pararGravacao() {
+  if (mediaRecorder && isRecording) {
+    mediaRecorder.stop();
+    isRecording = false;
+    
+    const btnAudio = document.getElementById('btn-gravar-audio');
+    btnAudio.innerHTML = '<span>🎤</span>';
+    btnAudio.title = 'Gravar áudio';
+  }
+}
+
+function mostrarPreviewAudio(blob) {
+  const audioUrl = URL.createObjectURL(blob);
+  
+  const previewHtml = `
+    <div id="audio-preview" style="position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: white; padding: 16px 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; display: flex; align-items: center; gap: 12px;">
+      <span style="font-size: 24px;">🎤</span>
+      <audio controls style="max-width: 250px;">
+        <source src="${audioUrl}" type="audio/ogg">
+      </audio>
+      <button onclick="cancelarAudio()" style="background: transparent; border: 1px solid #e2e8f0; color: #718096; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px;">
+        ✕ Cancelar
+      </button>
+      <button onclick="enviarAudioGravado()" style="background: #4a90e2; border: none; color: white; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500;">
+        📤 Enviar
+      </button>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', previewHtml);
+}
+
+function cancelarAudio() {
+  const preview = document.getElementById('audio-preview');
+  if (preview) {
+    preview.remove();
+  }
+  audioBlob = null;
+  audioChunks = [];
+}
+
+async function enviarAudioGravado() {
+  if (!audioBlob || !conversaAtiva) {
+    return;
+  }
+  
+  try {
+    const formData = new FormData();
+    formData.append('audio', audioBlob, 'audio.ogg');
+    formData.append('conversaId', conversaAtiva.id);
+    
+    console.log('Enviando áudio...');
+    
+    cancelarAudio();
+    
+    alert('Funcionalidade de envio de áudio será implementada com a integração do WhatsApp Business API');
+    
+  } catch (error) {
+    console.error('Erro ao enviar áudio:', error);
+    alert('Erro ao enviar áudio');
+  }
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

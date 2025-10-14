@@ -153,8 +153,22 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAuth, async (req, res) => {
   try {
+    // Se vem apenas o campo nome, fazer update simples
+    if (req.body.nome && Object.keys(req.body).length === 1) {
+      const result = await db.query(
+        `UPDATE pessoas SET nome = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING *`,
+        [req.body.nome, req.params.id]
+      );
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: 'Pessoa não encontrada' });
+      }
+      return res.json(result.rows[0]);
+    }
+    
+    // Update completo
     const {
       nome,
       cpf_cnpj,

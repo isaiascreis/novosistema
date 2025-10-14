@@ -11132,6 +11132,47 @@ async function abrirConversa(conversaId) {
   }
 }
 
+async function editarNomeContato() {
+  if (!conversaAtiva || !conversaAtiva.pessoa_id) {
+    alert('Não é possível editar o nome desta conversa.');
+    return;
+  }
+  
+  const nomeAtual = conversaAtiva.pessoa_nome || conversaAtiva.numero_whatsapp;
+  const novoNome = prompt('Digite o novo nome do contato:', nomeAtual);
+  
+  if (!novoNome || novoNome.trim() === '' || novoNome === nomeAtual) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`/api/pessoas/${conversaAtiva.pessoa_id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ nome: novoNome.trim() })
+    });
+    
+    if (!response.ok) throw new Error('Erro ao atualizar nome');
+    
+    // Atualizar na conversa ativa
+    conversaAtiva.pessoa_nome = novoNome.trim();
+    
+    // Atualizar interface
+    const iniciais = novoNome.trim().split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+    document.getElementById('info-avatar').textContent = iniciais;
+    document.getElementById('info-nome').innerHTML = `${novoNome.trim()} <span id="info-status-indicator" style="width: 8px; height: 8px; border-radius: 50%; background: #48bb78; display: inline-block;"></span>`;
+    
+    // Atualizar lista de conversas
+    atualizarListaConversas();
+    
+    alert('Nome atualizado com sucesso! ✅');
+  } catch (error) {
+    console.error('Erro ao editar nome:', error);
+    alert('Erro ao atualizar nome. Tente novamente.');
+  }
+}
+
 function adicionarMensagemNoChat(mensagem) {
   const chatEl = document.getElementById('area-chat');
   

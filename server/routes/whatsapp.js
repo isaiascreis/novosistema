@@ -3,6 +3,11 @@ const router = express.Router();
 const axios = require('axios');
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const multer = require('multer');
+const fs = require('fs');
+const FormData = require('form-data');
+
+const upload = multer({ dest: '/tmp/uploads/' });
 
 router.get('/webhook', (req, res) => {
   const VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN || 'mondial_turismo_2024';
@@ -65,14 +70,16 @@ async function processarMensagemRecebida(message, value, io) {
       [numeroWhatsapp]
     );
 
+    const fotoPerfil = value.contacts?.[0]?.profile?.photo_url || null;
+    
     if (conversa.rows.length === 0) {
       const pessoa = await buscarOuCriarPessoa(numeroWhatsapp, value);
       
       const novaConversa = await db.query(
-        `INSERT INTO conversas (numero_whatsapp, pessoa_id, status, ultima_mensagem, ultima_mensagem_em, mensagens_nao_lidas) 
-         VALUES ($1, $2, $3, $4, NOW(), 1) 
+        `INSERT INTO conversas (numero_whatsapp, pessoa_id, status, ultima_mensagem, ultima_mensagem_em, mensagens_nao_lidas, foto_perfil_url) 
+         VALUES ($1, $2, $3, $4, NOW(), 1, $5) 
          RETURNING *`,
-        [numeroWhatsapp, pessoa?.id || null, 'aguardando', conteudo.substring(0, 100)]
+        [numeroWhatsapp, pessoa?.id || null, 'aguardando', conteudo.substring(0, 100), fotoPerfil]
       );
       conversa = novaConversa;
     } else {
@@ -81,9 +88,10 @@ async function processarMensagemRecebida(message, value, io) {
          SET ultima_mensagem = $1, 
              ultima_mensagem_em = NOW(), 
              mensagens_nao_lidas = mensagens_nao_lidas + 1,
-             atualizado_em = NOW()
+             atualizado_em = NOW(),
+             foto_perfil_url = COALESCE($3, foto_perfil_url)
          WHERE numero_whatsapp = $2`,
-        [conteudo.substring(0, 100), numeroWhatsapp]
+        [conteudo.substring(0, 100), numeroWhatsapp, fotoPerfil]
       );
     }
 
@@ -297,6 +305,96 @@ router.post('/enviar', requireAuth, async (req, res) => {
     res.json({ success: true, data: resultado });
   } catch (error) {
     console.error('Erro ao enviar mensagem:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, res) => {
+  try {
+    const { numeroWhatsapp } = req.body;
+    const usuarioId = req.usuario?.id;
+    const io = req.app.get('io');
+
+    if (!numeroWhatsapp || !req.file) {
+      return res.status(400).json({ error: 'Número e áudio são obrigatórios' });
+    }
+
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+
+    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+      throw new Error('Credenciais do WhatsApp não configuradas');
+    }
+
+    const formData = new FormData();
+    formData.append('file', fs.createReadStream(req.file.path), {
+      filename: 'audio.ogg',
+      contentType: 'audio/ogg'
+    });
+    formData.append('messaging_product', 'whatsapp');
+    
+    const uploadResponse = await axios.post(
+      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/media`,
+      formData,
+      {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+          ...formData.getHeaders()
+        }
+      }
+    );
+
+    const mediaId = uploadResponse.data.id;
+
+    const sendResponse = await axios.post(
+      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
+      {
+        messaging_product: 'whatsapp',
+        to: numeroWhatsapp,
+        type: 'audio',
+        audio: { id: mediaId }
+      },
+      {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+
+    const conversa = await db.query(
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
+      [numeroWhatsapp]
+    );
+
+    if (conversa.rows.length > 0) {
+      const mensagemResult = await db.query(
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_por_usuario_id, enviado_em) 
+         VALUES ($1, $2, $3, $4, $5, NOW())
+         RETURNING *`,
+        [conversa.rows[0].id, 'enviada', '🎤 Áudio', sendResponse.data.messages[0].id, usuarioId]
+      );
+
+      if (io) {
+        io.emit('nova_mensagem', {
+          conversaId: conversa.rows[0].id,
+          mensagem: mensagemResult.rows[0],
+          conversa: conversa.rows[0]
+        });
+      }
+    }
+
+    fs.unlinkSync(req.file.path);
+
+    res.json({ success: true, data: sendResponse.data });
+  } catch (error) {
+    console.error('Erro ao enviar áudio:', error.message);
+    if (error.response) {
+      console.error('Dados do erro:', JSON.stringify(error.response.data, null, 2));
+    }
+    if (req.file && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
     res.status(500).json({ error: error.message });
   }
 });

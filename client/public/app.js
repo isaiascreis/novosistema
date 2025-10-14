@@ -79,7 +79,64 @@ function inicializarAtendimento() {
         }, 1500);
       }
     });
+    
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        enviarMensagem();
+      }
+    });
+    
     inputEl.dataset.digitandoConfigured = 'true';
+  }
+  
+  const btnAudio = document.getElementById('btn-gravar-audio');
+  if (btnAudio && !btnAudio.dataset.audioConfigured) {
+    let mediaRecorder;
+    let audioChunks = [];
+    let gravando = false;
+    
+    btnAudio.addEventListener('click', async () => {
+      if (!conversaAtiva) {
+        alert('Selecione uma conversa primeiro');
+        return;
+      }
+      
+      if (!gravando) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          
+          mediaRecorder.ondataavailable = (event) => {
+            audioChunks.push(event.data);
+          };
+          
+          mediaRecorder.onstop = async () => {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/ogg; codecs=opus' });
+            await enviarAudio(audioBlob);
+            stream.getTracks().forEach(track => track.stop());
+          };
+          
+          mediaRecorder.start();
+          gravando = true;
+          btnAudio.style.background = '#f56565';
+          btnAudio.innerHTML = '⏹️';
+          btnAudio.title = 'Parar gravação';
+        } catch (error) {
+          console.error('Erro ao acessar microfone:', error);
+          alert('Não foi possível acessar o microfone. Verifique as permissões do navegador.');
+        }
+      } else {
+        mediaRecorder.stop();
+        gravando = false;
+        btnAudio.style.background = '#4fd1c5';
+        btnAudio.innerHTML = '🎤';
+        btnAudio.title = 'Gravar áudio';
+      }
+    });
+    
+    btnAudio.dataset.audioConfigured = 'true';
   }
   
   carregarConversas();
@@ -10819,17 +10876,27 @@ async function carregarConversas() {
       const statusColor = c.status === 'aguardando' ? '#f56565' : c.status === 'em_atendimento' ? '#4fd1c5' : '#48bb78';
       const naoLidas = c.mensagens_nao_lidas > 0 ? `<span style="background: #f56565; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px;">${c.mensagens_nao_lidas}</span>` : '';
       
+      const nomeExibicao = c.pessoa_nome || c.numero_whatsapp;
+      const iniciais = nomeExibicao.substring(0, 2).toUpperCase();
+      
+      const avatar = c.foto_perfil_url 
+        ? `<img src="${c.foto_perfil_url}" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover;">`
+        : `<div style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 18px;">${iniciais}</div>`;
+      
       return `
-        <div onclick="abrirConversa(${c.id})" style="padding: 12px; border-bottom: 1px solid #e2e8f0; cursor: pointer; transition: background 0.2s;" 
+        <div onclick="abrirConversa(${c.id})" style="padding: 12px; border-bottom: 1px solid #e2e8f0; cursor: pointer; transition: background 0.2s; display: flex; gap: 12px;" 
              onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='white'">
-          <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px;">
-            <strong style="font-size: 14px;">${c.pessoa_nome || c.numero_whatsapp}</strong>
-            ${naoLidas}
-          </div>
-          <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">${c.ultima_mensagem || 'Sem mensagens'}</div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 11px; color: ${statusColor};">● ${c.status.replace('_', ' ').toUpperCase()}</span>
-            <span style="font-size: 11px; color: #a0aec0;">${new Date(c.ultima_mensagem_em).toLocaleString('pt-BR')}</span>
+          ${avatar}
+          <div style="flex: 1; min-width: 0;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px;">
+              <strong style="font-size: 14px;">${nomeExibicao}</strong>
+              ${naoLidas}
+            </div>
+            <div style="font-size: 12px; color: #718096; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${c.ultima_mensagem || 'Sem mensagens'}</div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 11px; color: ${statusColor};">● ${c.status.replace('_', ' ').toUpperCase()}</span>
+              <span style="font-size: 11px; color: #a0aec0;">${new Date(c.ultima_mensagem_em).toLocaleString('pt-BR')}</span>
+            </div>
           </div>
         </div>
       `;
@@ -10982,6 +11049,37 @@ async function enviarMensagem() {
   } catch (error) {
     console.error('Erro ao enviar mensagem:', error);
     alert('Erro ao enviar mensagem');
+  }
+}
+
+async function enviarAudio(audioBlob) {
+  if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) {
+    alert('Selecione uma conversa primeiro');
+    return;
+  }
+  
+  try {
+    const formData = new FormData();
+    formData.append('audio', audioBlob, 'audio.ogg');
+    formData.append('numeroWhatsapp', conversaAtiva.numeroWhatsapp);
+    
+    const response = await fetch('/api/whatsapp/enviar-audio', {
+      method: 'POST',
+      credentials: 'include',
+      body: formData
+    });
+    
+    if (!response.ok) throw new Error('Erro ao enviar áudio');
+    
+    const data = await response.json();
+    adicionarMensagemNoChat({
+      tipo: 'enviada',
+      conteudo: '🎤 Áudio',
+      enviado_em: new Date()
+    });
+  } catch (error) {
+    console.error('Erro ao enviar áudio:', error);
+    alert('Erro ao enviar áudio');
   }
 }
 

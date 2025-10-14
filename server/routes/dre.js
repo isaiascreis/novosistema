@@ -77,6 +77,14 @@ router.get('/', async (req, res) => {
       GROUP BY categoria_id
     `, params);
     
+    const statusFilterReceber = statusList.length > 0 ? 
+      `AND cr.status IN (${statusList.join(',')})` : 
+      'AND 1=0';
+    
+    const statusFilterPagar = statusList.length > 0 ? 
+      `AND cp.status IN (${statusList.join(',')})` : 
+      'AND 1=0';
+    
     const lancamentosReceitasResult = await db.pool.query(`
       SELECT 
         cr.id,
@@ -92,7 +100,7 @@ router.get('/', async (req, res) => {
       LEFT JOIN pessoas p ON cr.pessoa_id = p.id
       LEFT JOIN vendas v ON cr.venda_id = v.id
       WHERE (cr.tipo IS NULL OR cr.tipo != 'informativo')
-        ${statusFilter}
+        ${statusFilterReceber}
         ${whereClauseReceber}
       ORDER BY cr.data_vencimento
     `, params);
@@ -112,7 +120,7 @@ router.get('/', async (req, res) => {
       LEFT JOIN pessoas f ON cp.fornecedor_id = f.id
       LEFT JOIN vendas v ON cp.venda_id = v.id
       WHERE 1=1
-        ${statusFilter}
+        ${statusFilterPagar}
         ${whereClausePagar}
       ORDER BY cp.data_vencimento
     `, params);

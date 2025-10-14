@@ -207,14 +207,22 @@ async function processarStatusMensagem(status, io) {
     if (novoStatus === 'failed') statusSistema = 'failed';
     
     // Atualizar status da mensagem
-    const result = await db.query(
-      `UPDATE mensagens 
-       SET status = $1, 
-           lido_em = CASE WHEN $1 = 'read' THEN NOW() ELSE lido_em END
-       WHERE whatsapp_message_id = $2 
-       RETURNING *`,
-      [statusSistema, whatsappMessageId]
-    );
+    let query, params;
+    if (statusSistema === 'read') {
+      query = `UPDATE mensagens 
+               SET status = $1, lido_em = NOW()
+               WHERE whatsapp_message_id = $2 
+               RETURNING *`;
+      params = [statusSistema, whatsappMessageId];
+    } else {
+      query = `UPDATE mensagens 
+               SET status = $1
+               WHERE whatsapp_message_id = $2 
+               RETURNING *`;
+      params = [statusSistema, whatsappMessageId];
+    }
+    
+    const result = await db.query(query, params);
     
     if (result.rows.length > 0) {
       const mensagem = result.rows[0];

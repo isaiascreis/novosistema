@@ -100,7 +100,9 @@ router.post('/contas-receber', async (req, res) => {
       descricao,
       observacao,
       anexos,
-      recorrente
+      recorrente,
+      conta_bancaria_id,
+      forma_pagamento
     } = req.body;
     
     if (!categoria_id) {
@@ -153,13 +155,14 @@ router.post('/contas-receber', async (req, res) => {
           INSERT INTO contas_receber (
             venda_id, venda_item_id, pessoa_id, fornecedor_id, categoria_id, centro_custo,
             valor, saldo_em_aberto, data_vencimento, descricao, observacao, anexos, status,
-            grupo_recorrencia, numero_parcela_recorrencia, total_parcelas_recorrencia
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, 'pendente', $12, $13, $14)
+            grupo_recorrencia, numero_parcela_recorrencia, total_parcelas_recorrencia,
+            conta_bancaria_id, metodo_pagamento
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, 'pendente', $12, $13, $14, $15, $16)
           RETURNING *
         `, [
           venda_id, venda_item_id, pessoa_id, fornecedor_id, categoria_id, centro_custo, 
           valor, dataAtual, descricaoRecorrente, observacao, JSON.stringify(anexos || []),
-          grupoRecorrencia, i, totalParcelas
+          grupoRecorrencia, i, totalParcelas, conta_bancaria_id, forma_pagamento
         ]);
         
         lancamentos.push(result.rows[0]);
@@ -179,10 +182,11 @@ router.post('/contas-receber', async (req, res) => {
     const result = await db.pool.query(`
       INSERT INTO contas_receber (
         venda_id, venda_item_id, pessoa_id, fornecedor_id, categoria_id, centro_custo,
-        valor, saldo_em_aberto, data_vencimento, descricao, observacao, anexos, status
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, 'pendente')
+        valor, saldo_em_aberto, data_vencimento, descricao, observacao, anexos, status,
+        conta_bancaria_id, metodo_pagamento
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, 'pendente', $12, $13)
       RETURNING *
-    `, [venda_id, venda_item_id, pessoa_id, fornecedor_id, categoria_id, centro_custo, valor, data_vencimento, descricao, observacao, JSON.stringify(anexos || [])]);
+    `, [venda_id, venda_item_id, pessoa_id, fornecedor_id, categoria_id, centro_custo, valor, data_vencimento, descricao, observacao, JSON.stringify(anexos || []), conta_bancaria_id, forma_pagamento]);
     
     res.status(201).json(result.rows[0]);
   } catch (error) {
@@ -204,7 +208,9 @@ router.put('/contas-receber/:id', async (req, res) => {
       data_vencimento,
       descricao,
       observacao,
-      anexos
+      anexos,
+      conta_bancaria_id,
+      forma_pagamento
     } = req.body;
     
     const contaAtual = await db.pool.query(
@@ -249,10 +255,11 @@ router.put('/contas-receber/:id', async (req, res) => {
       UPDATE contas_receber SET
         venda_id = $1, venda_item_id = $2, pessoa_id = $3, fornecedor_id = $4, categoria_id = $5,
         centro_custo = $6, valor = $7, saldo_em_aberto = $8, data_vencimento = $9,
-        descricao = $10, observacao = $11, anexos = $12, status = $13, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $14
+        descricao = $10, observacao = $11, anexos = $12, status = $13, 
+        conta_bancaria_id = $14, metodo_pagamento = $15, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $16
       RETURNING *
-    `, [venda_id, venda_item_id, pessoa_id, fornecedor_id, categoria_id, centro_custo, valor, novoSaldoAberto, data_vencimento, descricao, observacao, JSON.stringify(anexos || []), novoStatus, id]);
+    `, [venda_id, venda_item_id, pessoa_id, fornecedor_id, categoria_id, centro_custo, valor, novoSaldoAberto, data_vencimento, descricao, observacao, JSON.stringify(anexos || []), novoStatus, conta_bancaria_id, forma_pagamento, id]);
     
     res.json(result.rows[0]);
   } catch (error) {

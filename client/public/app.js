@@ -10956,6 +10956,8 @@ async function carregarHistoricoLancamento(tipo, id) {
   }
 }
 
+let todasConversas = []; // Armazenar todas as conversas para busca
+
 async function carregarConversas() {
   try {
     const response = await fetch('/api/whatsapp/conversas', {
@@ -10964,7 +10966,19 @@ async function carregarConversas() {
     if (!response.ok) throw new Error('Erro ao carregar conversas');
     
     let conversas = await response.json();
+    todasConversas = conversas; // Armazenar para busca
+    
     const listaEl = document.getElementById('lista-conversas');
+    
+    // Aplicar busca primeiro
+    const termoBusca = document.getElementById('busca-conversas')?.value?.toLowerCase() || '';
+    if (termoBusca) {
+      conversas = conversas.filter(c => {
+        const nome = (c.pessoa_nome || '').toLowerCase();
+        const telefone = (c.numero_whatsapp || '').toLowerCase();
+        return nome.includes(termoBusca) || telefone.includes(termoBusca);
+      });
+    }
     
     // Aplicar filtro
     let conversasFiltradas = conversas;
@@ -11026,6 +11040,10 @@ async function carregarConversas() {
 
 function atualizarListaConversas() {
   carregarConversas();
+}
+
+function filtrarConversasPorBusca(termo) {
+  carregarConversas(); // Recarregar com o filtro aplicado
 }
 
 async function abrirConversa(conversaId) {

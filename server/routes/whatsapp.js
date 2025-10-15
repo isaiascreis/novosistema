@@ -9,6 +9,22 @@ const FormData = require('form-data');
 
 const upload = multer({ dest: '/tmp/uploads/' });
 
+function normalizarNumeroWhatsApp(numero) {
+  if (!numero) return null;
+  
+  const numeroLimpo = numero.toString().replace(/\D/g, '');
+  
+  if (numeroLimpo.startsWith('55')) {
+    return numeroLimpo;
+  }
+  
+  if (numeroLimpo.length === 11 || numeroLimpo.length === 10) {
+    return '55' + numeroLimpo;
+  }
+  
+  return numeroLimpo;
+}
+
 // Função auxiliar para distribuição automática round-robin
 async function atribuirAtendenteAutomatico() {
   try {
@@ -182,14 +198,17 @@ router.post('/webhook', async (req, res) => {
 
 async function processarMensagemRecebida(message, value, io) {
   try {
-    const numeroWhatsapp = message.from;
+    const numeroWhatsappOriginal = message.from;
+    const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
     const conteudo = message.text?.body || '';
     const whatsappMessageId = message.id;
     const tipo = message.type;
 
+    console.log(`📞 Número original: ${numeroWhatsappOriginal} -> Normalizado: ${numeroWhatsapp}`);
+
     let conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
-      [numeroWhatsapp]
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1 OR numero_whatsapp = $2',
+      [numeroWhatsapp, numeroWhatsappOriginal]
     );
 
     const fotoPerfil = value.contacts?.[0]?.profile?.photo_url || null;
@@ -218,9 +237,25 @@ async function processarMensagemRecebida(message, value, io) {
         [numeroWhatsapp, pessoa?.id || null, 'ativa', conteudo.substring(0, 100), fotoPerfil, atendenteId]
       );
       conversa = novaConversa;
+      
+      if (conversa.rows.length > 0 && conversa.rows[0].numero_whatsapp !== numeroWhatsapp) {
+        await db.query(
+          'UPDATE conversas SET numero_whatsapp = $1 WHERE id = $2',
+          [numeroWhatsapp, conversa.rows[0].id]
+        );
+        console.log(`✅ Conversa ${conversa.rows[0].id} atualizada para número normalizado: ${numeroWhatsapp}`);
+      }
     } else {
-      // Verificar se conversa estava resolvida - REABERTURA AUTOMÁTICA
       const conversaAtual = conversa.rows[0];
+      
+      if (conversaAtual.numero_whatsapp !== numeroWhatsapp) {
+        console.log(`🔄 Atualizando número da conversa ${conversaAtual.id}: ${conversaAtual.numero_whatsapp} -> ${numeroWhatsapp}`);
+        await db.query(
+          'UPDATE conversas SET numero_whatsapp = $1 WHERE id = $2',
+          [numeroWhatsapp, conversaAtual.id]
+        );
+      }
+      
       if (conversaAtual.status === 'resolvida') {
         console.log('🔄 Reabrindo conversa resolvida:', conversaAtual.id);
         await db.query(
@@ -233,8 +268,8 @@ async function processarMensagemRecebida(message, value, io) {
                mensagens_nao_lidas = mensagens_nao_lidas + 1,
                atualizado_em = NOW(),
                foto_perfil_url = COALESCE($3, foto_perfil_url)
-           WHERE numero_whatsapp = $2`,
-          [conteudo.substring(0, 100), numeroWhatsapp, fotoPerfil]
+           WHERE id = $2`,
+          [conteudo.substring(0, 100), conversaAtual.id, fotoPerfil]
         );
       } else {
         await db.query(
@@ -244,14 +279,14 @@ async function processarMensagemRecebida(message, value, io) {
                mensagens_nao_lidas = mensagens_nao_lidas + 1,
                atualizado_em = NOW(),
                foto_perfil_url = COALESCE($3, foto_perfil_url)
-           WHERE numero_whatsapp = $2`,
-          [conteudo.substring(0, 100), numeroWhatsapp, fotoPerfil]
+           WHERE id = $2`,
+          [conteudo.substring(0, 100), conversaAtual.id, fotoPerfil]
         );
       }
       
       conversa = await db.query(
-        'SELECT * FROM conversas WHERE numero_whatsapp = $1',
-        [numeroWhatsapp]
+        'SELECT * FROM conversas WHERE id = $1',
+        [conversaAtual.id]
       );
     }
 
@@ -431,8 +466,11 @@ async function buscarOuCriarPessoa(numeroWhatsapp, value) {
   }
 }
 
-async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
+async function enviarMensagem(numeroWhatsappOriginal, mensagem, usuarioId, io) {
   try {
+    const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
+    console.log(`📞 Envio - Número original: ${numeroWhatsappOriginal} -> Normalizado: ${numeroWhatsapp}`);
+    
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
     const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
     const WHATSAPP_PHONE_CERT = process.env.WHATSAPP_PHONE_CERT;
@@ -578,9 +616,12 @@ router.post('/enviar', requireAuth, async (req, res) => {
 
 router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, res) => {
   try {
-    const { numeroWhatsapp } = req.body;
+    const { numeroWhatsapp: numeroWhatsappOriginal } = req.body;
+    const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
     const usuarioId = req.usuario?.id;
     const io = req.app.get('io');
+
+    console.log(`📞 Áudio - Número original: ${numeroWhatsappOriginal} -> Normalizado: ${numeroWhatsapp}`);
 
     if (!numeroWhatsapp || !req.file) {
       return res.status(400).json({ error: 'Número e áudio são obrigatórios' });
@@ -636,8 +677,8 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
     console.log('✅ [ÁUDIO] Mensagem enviada com sucesso!', sendResponse.data);
 
     const conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
-      [numeroWhatsapp]
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1 OR numero_whatsapp = $2',
+      [numeroWhatsapp, numeroWhatsappOriginal]
     );
 
     if (conversa.rows.length > 0) {
@@ -681,9 +722,12 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
 
 router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, res) => {
   try {
-    const { numeroWhatsapp } = req.body;
+    const { numeroWhatsapp: numeroWhatsappOriginal } = req.body;
+    const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
     const usuarioId = req.usuario?.id;
     const io = req.app.get('io');
+
+    console.log(`📞 Anexo - Número original: ${numeroWhatsappOriginal} -> Normalizado: ${numeroWhatsapp}`);
 
     if (!numeroWhatsapp || !req.file) {
       return res.status(400).json({ error: 'Número e arquivo são obrigatórios' });
@@ -751,8 +795,8 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
     console.log(`✅ [ANEXO] Mensagem enviada com sucesso!`);
 
     const conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
-      [numeroWhatsapp]
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1 OR numero_whatsapp = $2',
+      [numeroWhatsapp, numeroWhatsappOriginal]
     );
 
     if (conversa.rows.length > 0) {
@@ -1448,15 +1492,12 @@ router.post('/nova-conversa', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Nome e telefone são obrigatórios' });
     }
 
-    const numeroWhatsapp = telefone.replace(/\D/g, '');
+    const numeroFormatado = normalizarNumeroWhatsApp(telefone);
+    console.log(`📞 Nova conversa - Telefone original: ${telefone} -> Normalizado: ${numeroFormatado}`);
     
-    if (numeroWhatsapp.length < 10) {
+    if (!numeroFormatado || numeroFormatado.length < 10) {
       return res.status(400).json({ error: 'Número de telefone inválido' });
     }
-
-    const numeroFormatado = numeroWhatsapp.length === 11 
-      ? `55${numeroWhatsapp}`
-      : numeroWhatsapp;
 
     const conversaExistente = await db.query(
       'SELECT * FROM conversas WHERE numero_whatsapp = $1',
@@ -1471,9 +1512,11 @@ router.post('/nova-conversa', requireAuth, async (req, res) => {
     }
 
     let pessoaId = null;
+    const numeroSemDDI = numeroFormatado.replace(/^55/, '');
+    
     const pessoaExistente = await db.query(
       'SELECT id FROM pessoas WHERE telefone = $1',
-      [numeroWhatsapp]
+      [numeroSemDDI]
     );
 
     if (pessoaExistente.rows.length > 0) {
@@ -1483,7 +1526,7 @@ router.post('/nova-conversa', requireAuth, async (req, res) => {
         `INSERT INTO pessoas (nome, telefone) 
          VALUES ($1, $2) 
          RETURNING id`,
-        [nome, numeroWhatsapp]
+        [nome, numeroSemDDI]
       );
       pessoaId = novaPessoa.rows[0].id;
     }
@@ -1602,8 +1645,11 @@ router.get('/templates', requireAuth, async (req, res) => {
 // Enviar mensagem template
 router.post('/enviar-template', requireAuth, async (req, res) => {
   try {
-    const { numeroWhatsapp, templateName, languageCode = 'pt_BR', components = [], templateBody = '' } = req.body;
+    const { numeroWhatsapp: numeroWhatsappOriginal, templateName, languageCode = 'pt_BR', components = [], templateBody = '' } = req.body;
     const usuarioId = req.session.usuarioId;
+    
+    const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
+    console.log(`📞 Template - Número original: ${numeroWhatsappOriginal} -> Normalizado: ${numeroWhatsapp}`);
 
     if (!numeroWhatsapp || !templateName) {
       return res.status(400).json({ error: 'Número e nome do template são obrigatórios' });

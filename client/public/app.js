@@ -11763,7 +11763,17 @@ async function abrirConversa(conversaId) {
       const color = isRecebida ? '#2d3748' : 'white';
       
       let conteudoHtml = '';
-      if (m.midia_tipo === 'audio' && m.midia_url && m.midia_url.trim() !== '') {
+      
+      // Verificar se a mensagem foi removida
+      if (m.removida) {
+        conteudoHtml = `
+          <div style="background: rgba(0,0,0,0.05); padding: 8px 12px; border-radius: 8px; font-style: italic; color: #718096;">
+            <span style="color: #ef4444; font-size: 16px;">🚫</span> Mensagem removida
+          </div>
+        `;
+      }
+      // Áudio
+      else if (m.midia_tipo === 'audio' && m.midia_url && m.midia_url.trim() !== '') {
         conteudoHtml = `
           <div style="display: flex; align-items: center; gap: 8px;">
             <span>🎤</span>
@@ -11778,9 +11788,43 @@ async function abrirConversa(conversaId) {
             </audio>
           </div>
         `;
-      } else if (m.midia_tipo === 'audio') {
+      } 
+      // Imagem
+      else if (m.midia_tipo === 'image' && m.midia_url && m.midia_url.trim() !== '') {
+        const caption = m.conteudo ? `<div style="margin-top: 8px; font-size: 14px;">${m.conteudo}</div>` : '';
+        conteudoHtml = `
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <img src="/api/whatsapp/media/${m.midia_url}" 
+              alt="Imagem" 
+              style="max-width: 280px; max-height: 280px; border-radius: 8px; cursor: pointer;"
+              onclick="window.open(this.src, '_blank')"
+              onerror="this.parentElement.innerHTML='<span style=\\'color: #f56565;\\'>📷 Erro ao carregar imagem</span>'"
+            />
+            ${caption}
+          </div>
+        `;
+      }
+      // Documento/Arquivo
+      else if (m.midia_tipo === 'document' && m.midia_url && m.midia_url.trim() !== '') {
+        const fileName = m.conteudo || 'Documento';
+        conteudoHtml = `
+          <div style="display: flex; align-items: center; gap: 10px; padding: 8px; background: rgba(0,0,0,0.05); border-radius: 8px;">
+            <span style="font-size: 24px;">📄</span>
+            <div style="flex: 1;">
+              <div style="font-size: 13px; font-weight: 500;">${fileName}</div>
+              <a href="/api/whatsapp/media/${m.midia_url}" download target="_blank" style="font-size: 12px; color: #4a90e2; text-decoration: none;">
+                Baixar arquivo
+              </a>
+            </div>
+          </div>
+        `;
+      }
+      // Áudio indisponível
+      else if (m.midia_tipo === 'audio') {
         conteudoHtml = `<div style="font-size: 14px; color: #f56565;">🎤 Áudio indisponível</div>`;
-      } else {
+      } 
+      // Texto
+      else {
         conteudoHtml = `<div style="font-size: 14px; word-wrap: break-word;">${m.conteudo || ''}</div>`;
       }
       

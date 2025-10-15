@@ -8817,10 +8817,9 @@ window.mostrarFormRecebimento = async function(contaId) {
         
         <div class="form-group">
           <label>Plano de Contas</label>
-          <select id="rec-categoria">
-            <option value="">Selecione...</option>
-            ${categorias.map(cat => `<option value="${cat.id}" ${conta.categoria_id == cat.id ? 'selected' : ''}>${cat.codigo} - ${cat.descricao}</option>`).join('')}
-          </select>
+          <input type="text" id="rec-categoria-busca" placeholder="Digite para buscar..." autocomplete="off" value="${conta.categoria_codigo ? conta.categoria_codigo + ' - ' + (conta.categoria_descricao || '') : ''}">
+          <input type="hidden" id="rec-categoria" value="${conta.categoria_id || ''}">
+          <div id="rec-categoria-resultados" style="position: absolute; background: white; border: 1px solid #ddd; max-height: 200px; overflow-y: auto; width: calc(100% - 40px); z-index: 1000; display: none;"></div>
         </div>
         
         <div class="form-group">
@@ -8834,6 +8833,43 @@ window.mostrarFormRecebimento = async function(contaId) {
       <button type="button" class="btn btn-secondary" onclick="fecharModalGenerica()">Cancelar</button>
       <button type="button" class="btn btn-primary" onclick="salvarRecebimento(${contaId})">Registrar Recebimento</button>
     `;
+    
+    const categoriaBusca = document.getElementById('rec-categoria-busca');
+    const categoriaResultados = document.getElementById('rec-categoria-resultados');
+    const categoriaIdHidden = document.getElementById('rec-categoria');
+    
+    categoriaBusca.addEventListener('input', (e) => {
+      const termo = e.target.value.toLowerCase();
+      if (termo.length < 2) {
+        categoriaResultados.style.display = 'none';
+        return;
+      }
+      
+      const resultados = categorias.filter(c => 
+        c.codigo.toLowerCase().includes(termo) || c.descricao.toLowerCase().includes(termo)
+      );
+      
+      if (resultados.length > 0) {
+        categoriaResultados.innerHTML = resultados.map(c => `
+          <div style="padding: 8px; cursor: pointer; border-bottom: 1px solid #eee;" 
+               onmouseover="this.style.background='#f5f5f5'" 
+               onmouseout="this.style.background='white'"
+               onclick="document.getElementById('rec-categoria-busca').value='${c.codigo} - ${c.descricao.replace(/'/g, "\\'")}'; 
+                        document.getElementById('rec-categoria').value='${c.id}'; 
+                        document.getElementById('rec-categoria-resultados').style.display='none';">
+            <strong>${c.codigo}</strong> - ${c.descricao}
+          </div>
+        `).join('');
+        categoriaResultados.style.display = 'block';
+      } else {
+        categoriaResultados.innerHTML = '<div style="padding: 8px; color: #999;">Nenhuma categoria encontrada</div>';
+        categoriaResultados.style.display = 'block';
+      }
+    });
+    
+    categoriaBusca.addEventListener('blur', () => {
+      setTimeout(() => { categoriaResultados.style.display = 'none'; }, 200);
+    });
     
     modal.style.display = 'flex';
   } catch (error) {
@@ -8942,10 +8978,9 @@ window.mostrarFormPagamento = async function(contaId) {
         
         <div class="form-group">
           <label>Plano de Contas</label>
-          <select id="pag-categoria">
-            <option value="">Selecione...</option>
-            ${categorias.map(cat => `<option value="${cat.id}" ${conta.categoria_id == cat.id ? 'selected' : ''}>${cat.codigo} - ${cat.descricao}</option>`).join('')}
-          </select>
+          <input type="text" id="pag-categoria-busca" placeholder="Digite para buscar..." autocomplete="off" value="${conta.categoria_codigo ? conta.categoria_codigo + ' - ' + (conta.categoria_descricao || '') : ''}">
+          <input type="hidden" id="pag-categoria" value="${conta.categoria_id || ''}">
+          <div id="pag-categoria-resultados" style="position: absolute; background: white; border: 1px solid #ddd; max-height: 200px; overflow-y: auto; width: calc(100% - 40px); z-index: 1000; display: none;"></div>
         </div>
         
         <div class="form-group">
@@ -8959,6 +8994,43 @@ window.mostrarFormPagamento = async function(contaId) {
       <button type="button" class="btn btn-secondary" onclick="fecharModalGenerica()">Cancelar</button>
       <button type="button" class="btn btn-primary" onclick="salvarPagamento(${contaId})">Registrar Pagamento</button>
     `;
+    
+    const categoriaBusca = document.getElementById('pag-categoria-busca');
+    const categoriaResultados = document.getElementById('pag-categoria-resultados');
+    const categoriaIdHidden = document.getElementById('pag-categoria');
+    
+    categoriaBusca.addEventListener('input', (e) => {
+      const termo = e.target.value.toLowerCase();
+      if (termo.length < 2) {
+        categoriaResultados.style.display = 'none';
+        return;
+      }
+      
+      const resultados = categorias.filter(c => 
+        c.codigo.toLowerCase().includes(termo) || c.descricao.toLowerCase().includes(termo)
+      );
+      
+      if (resultados.length > 0) {
+        categoriaResultados.innerHTML = resultados.map(c => `
+          <div style="padding: 8px; cursor: pointer; border-bottom: 1px solid #eee;" 
+               onmouseover="this.style.background='#f5f5f5'" 
+               onmouseout="this.style.background='white'"
+               onclick="document.getElementById('pag-categoria-busca').value='${c.codigo} - ${c.descricao.replace(/'/g, "\\'")}'; 
+                        document.getElementById('pag-categoria').value='${c.id}'; 
+                        document.getElementById('pag-categoria-resultados').style.display='none';">
+            <strong>${c.codigo}</strong> - ${c.descricao}
+          </div>
+        `).join('');
+        categoriaResultados.style.display = 'block';
+      } else {
+        categoriaResultados.innerHTML = '<div style="padding: 8px; color: #999;">Nenhuma categoria encontrada</div>';
+        categoriaResultados.style.display = 'block';
+      }
+    });
+    
+    categoriaBusca.addEventListener('blur', () => {
+      setTimeout(() => { categoriaResultados.style.display = 'none'; }, 200);
+    });
     
     modal.style.display = 'flex';
   } catch (error) {

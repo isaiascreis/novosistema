@@ -2750,6 +2750,8 @@ async function carregarFiltrosVendas() {
 }
 
 async function carregarPessoas(filtros = {}) {
+  console.log('🔍 [DEBUG] carregarPessoas() chamada com filtros:', filtros);
+  
   try {
     const params = new URLSearchParams();
     
@@ -2758,9 +2760,13 @@ async function carregarPessoas(filtros = {}) {
     if (filtros.telefone) params.append('telefone', filtros.telefone);
     
     const url = `${API_URL}/pessoas${params.toString() ? '?' + params.toString() : ''}`;
+    console.log('📡 [DEBUG] Fazendo requisição para:', url);
+    
     const response = await fetch(url, {
       credentials: 'include'
     });
+    
+    console.log('📊 [DEBUG] Resposta status:', response.status);
     
     if (!response.ok) {
       throw new Error(`Erro ao carregar pessoas: ${response.status}`);

@@ -9,6 +9,52 @@ const FormData = require('form-data');
 
 const upload = multer({ dest: '/tmp/uploads/' });
 
+// Função auxiliar para distribuição automática round-robin
+async function atribuirAtendenteAutomatico() {
+  try {
+    // Buscar atendentes ativos (não diretores, pois diretores gerenciam)
+    const atendentes = await db.query(
+      `SELECT id FROM usuarios 
+       WHERE ativo = true 
+       AND cargo IN ('Vendedor', 'Supervisor', 'vendedor', 'supervisor')
+       ORDER BY id ASC`
+    );
+    
+    if (atendentes.rows.length === 0) {
+      console.log('⚠️ Nenhum atendente disponível para distribuição automática');
+      return null;
+    }
+    
+    // Buscar último atendente que recebeu atribuição
+    const ultimoConfig = await db.query(
+      'SELECT valor FROM config_sistema WHERE chave = $1',
+      ['ultimo_atendente_distribuido']
+    );
+    
+    const ultimoAtendenteId = parseInt(ultimoConfig.rows[0]?.valor || '0');
+    
+    // Encontrar índice do último atendente
+    const ultimoIndex = atendentes.rows.findIndex(a => a.id === ultimoAtendenteId);
+    
+    // Próximo atendente (round-robin)
+    const proximoIndex = (ultimoIndex + 1) % atendentes.rows.length;
+    const proximoAtendente = atendentes.rows[proximoIndex];
+    
+    // Atualizar configuração
+    await db.query(
+      `UPDATE config_sistema 
+       SET valor = $1, updated_at = NOW()
+       WHERE chave = $2`,
+      [proximoAtendente.id.toString(), 'ultimo_atendente_distribuido']
+    );
+    
+    return proximoAtendente.id;
+  } catch (error) {
+    console.error('Erro na distribuição automática:', error);
+    return null;
+  }
+}
+
 // Função auxiliar para determinar quais usuários devem receber notificação
 async function obterUsuariosParaNotificacao(conversa) {
   console.log('🔍 DEBUG obterUsuariosParaNotificacao: Iniciando...');
@@ -133,24 +179,57 @@ async function processarMensagemRecebida(message, value, io) {
     if (conversa.rows.length === 0) {
       const pessoa = await buscarOuCriarPessoa(numeroWhatsapp, value);
       
+      // Verificar se distribuição automática está habilitada
+      const configDistribuicao = await db.query(
+        'SELECT valor FROM config_sistema WHERE chave = $1',
+        ['distribuicao_automatica']
+      );
+      
+      let atendenteId = null;
+      
+      if (configDistribuicao.rows[0]?.valor === 'true') {
+        // Buscar próximo atendente disponível (round-robin)
+        atendenteId = await atribuirAtendenteAutomatico();
+        console.log('🤖 Distribuição automática: atendente', atendenteId, 'atribuído');
+      }
+      
       const novaConversa = await db.query(
-        `INSERT INTO conversas (numero_whatsapp, pessoa_id, status, ultima_mensagem, ultima_mensagem_em, mensagens_nao_lidas, foto_perfil_url) 
-         VALUES ($1, $2, $3, $4, NOW(), 1, $5) 
+        `INSERT INTO conversas (numero_whatsapp, pessoa_id, status, ultima_mensagem, ultima_mensagem_em, mensagens_nao_lidas, foto_perfil_url, atendente_id) 
+         VALUES ($1, $2, $3, $4, NOW(), 1, $5, $6) 
          RETURNING *`,
-        [numeroWhatsapp, pessoa?.id || null, 'aguardando', conteudo.substring(0, 100), fotoPerfil]
+        [numeroWhatsapp, pessoa?.id || null, 'ativa', conteudo.substring(0, 100), fotoPerfil, atendenteId]
       );
       conversa = novaConversa;
     } else {
-      await db.query(
-        `UPDATE conversas 
-         SET ultima_mensagem = $1, 
-             ultima_mensagem_em = NOW(), 
-             mensagens_nao_lidas = mensagens_nao_lidas + 1,
-             atualizado_em = NOW(),
-             foto_perfil_url = COALESCE($3, foto_perfil_url)
-         WHERE numero_whatsapp = $2`,
-        [conteudo.substring(0, 100), numeroWhatsapp, fotoPerfil]
-      );
+      // Verificar se conversa estava resolvida - REABERTURA AUTOMÁTICA
+      const conversaAtual = conversa.rows[0];
+      if (conversaAtual.status === 'resolvida') {
+        console.log('🔄 Reabrindo conversa resolvida:', conversaAtual.id);
+        await db.query(
+          `UPDATE conversas 
+           SET status = 'ativa', 
+               resolvida_em = NULL, 
+               resolvida_por = NULL,
+               ultima_mensagem = $1, 
+               ultima_mensagem_em = NOW(), 
+               mensagens_nao_lidas = mensagens_nao_lidas + 1,
+               atualizado_em = NOW(),
+               foto_perfil_url = COALESCE($3, foto_perfil_url)
+           WHERE numero_whatsapp = $2`,
+          [conteudo.substring(0, 100), numeroWhatsapp, fotoPerfil]
+        );
+      } else {
+        await db.query(
+          `UPDATE conversas 
+           SET ultima_mensagem = $1, 
+               ultima_mensagem_em = NOW(), 
+               mensagens_nao_lidas = mensagens_nao_lidas + 1,
+               atualizado_em = NOW(),
+               foto_perfil_url = COALESCE($3, foto_perfil_url)
+           WHERE numero_whatsapp = $2`,
+          [conteudo.substring(0, 100), numeroWhatsapp, fotoPerfil]
+        );
+      }
       
       conversa = await db.query(
         'SELECT * FROM conversas WHERE numero_whatsapp = $1',
@@ -1752,6 +1831,129 @@ router.get('/conversas/:conversaId/transferencias', requireAuth, async (req, res
     
   } catch (error) {
     console.error('Erro ao buscar histórico de transferências:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ========== RESOLVER / REABRIR CONVERSA ==========
+
+// POST: Resolver conversa
+router.post('/conversas/:id/resolver', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const usuarioId = req.usuario.id;
+    
+    await db.query(
+      `UPDATE conversas 
+       SET status = 'resolvida', resolvida_em = NOW(), resolvida_por = $1
+       WHERE id = $2`,
+      [usuarioId, id]
+    );
+    
+    const conversaAtualizada = await db.query(
+      `SELECT c.*, p.nome as pessoa_nome, u.nome as atendente_nome
+       FROM conversas c
+       LEFT JOIN pessoas p ON c.pessoa_id = p.id
+       LEFT JOIN usuarios u ON c.atendente_id = u.id
+       WHERE c.id = $1`,
+      [id]
+    );
+    
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('conversa_atualizada', conversaAtualizada.rows[0]);
+    }
+    
+    res.json({ success: true, conversa: conversaAtualizada.rows[0] });
+  } catch (error) {
+    console.error('Erro ao resolver conversa:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST: Reabrir conversa
+router.post('/conversas/:id/reabrir', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    await db.query(
+      `UPDATE conversas 
+       SET status = 'ativa', resolvida_em = NULL, resolvida_por = NULL
+       WHERE id = $1`,
+      [id]
+    );
+    
+    const conversaAtualizada = await db.query(
+      `SELECT c.*, p.nome as pessoa_nome, u.nome as atendente_nome
+       FROM conversas c
+       LEFT JOIN pessoas p ON c.pessoa_id = p.id
+       LEFT JOIN usuarios u ON c.atendente_id = u.id
+       WHERE c.id = $1`,
+      [id]
+    );
+    
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('conversa_atualizada', conversaAtualizada.rows[0]);
+    }
+    
+    res.json({ success: true, conversa: conversaAtualizada.rows[0] });
+  } catch (error) {
+    console.error('Erro ao reabrir conversa:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ========== CONFIGURAÇÕES DO SISTEMA ==========
+
+// GET: Buscar configuração
+router.get('/config/:chave', requireAuth, async (req, res) => {
+  try {
+    const { chave } = req.params;
+    
+    const result = await db.query(
+      'SELECT * FROM config_sistema WHERE chave = $1',
+      [chave]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Configuração não encontrada' });
+    }
+    
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error('Erro ao buscar configuração:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// PUT: Atualizar configuração
+router.put('/config/:chave', requireAuth, async (req, res) => {
+  try {
+    const { chave } = req.params;
+    const { valor } = req.body;
+    const { cargo } = req.usuario;
+    
+    // Apenas diretores podem alterar configurações do sistema
+    if (cargo !== 'Diretor' && cargo !== 'diretor') {
+      return res.status(403).json({ error: 'Acesso negado' });
+    }
+    
+    const result = await db.query(
+      `UPDATE config_sistema 
+       SET valor = $1, updated_at = NOW()
+       WHERE chave = $2
+       RETURNING *`,
+      [valor, chave]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Configuração não encontrada' });
+    }
+    
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error('Erro ao atualizar configuração:', error);
     res.status(500).json({ error: error.message });
   }
 });

@@ -2674,6 +2674,11 @@ async function carregarPessoas(filtros = {}) {
     const response = await fetch(url, {
       credentials: 'include'
     });
+    
+    if (!response.ok) {
+      throw new Error(`Erro ao carregar pessoas: ${response.status}`);
+    }
+    
     const pessoas = await response.json();
     
     const container = document.getElementById('pessoas-list');

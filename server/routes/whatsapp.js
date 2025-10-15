@@ -433,6 +433,35 @@ async function processarStatusMensagem(status, io) {
     
     console.log(`📊 Status recebido: ${whatsappMessageId} -> ${novoStatus}`);
     
+    // 🔴 LOG DETALHADO PARA MENSAGENS COM FALHA
+    if (novoStatus === 'failed') {
+      console.error('\n❌ ========== MENSAGEM FALHOU ==========');
+      console.error('📅 Timestamp:', new Date().toISOString());
+      console.error('🆔 Message ID:', whatsappMessageId);
+      console.error('📞 Destinatário:', status.recipient_id);
+      console.error('📦 Objeto completo:', JSON.stringify(status, null, 2));
+      
+      if (status.errors && status.errors.length > 0) {
+        console.error('\n🔍 DETALHES DOS ERROS:');
+        status.errors.forEach((err, idx) => {
+          console.error(`\n   Erro ${idx + 1}:`);
+          console.error(`   📋 Código: ${err.code}`);
+          console.error(`   📝 Título: ${err.title}`);
+          console.error(`   💬 Mensagem: ${err.message}`);
+          if (err.error_data) {
+            console.error(`   📊 Detalhes: ${JSON.stringify(err.error_data, null, 2)}`);
+          }
+          
+          // Diagnóstico específico
+          if (err.code === 131047 || err.code === 131030) {
+            console.error(`   ⚠️  DIAGNÓSTICO: Janela de 24h expirada`);
+            console.error(`   💡 SOLUÇÃO: Use um template aprovado para reengajar`);
+          }
+        });
+      }
+      console.error('==========================================\n');
+    }
+    
     // Mapear status do WhatsApp para nosso sistema
     let statusSistema = 'sent';
     if (novoStatus === 'delivered') statusSistema = 'delivered';
@@ -522,9 +551,19 @@ async function buscarOuCriarPessoa(numeroWhatsapp, value) {
 }
 
 async function enviarMensagem(numeroWhatsappOriginal, mensagem, usuarioId, io) {
+  const timestampInicio = new Date().toISOString();
+  
   try {
     const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
-    console.log(`📞 Envio - Número original: ${numeroWhatsappOriginal} -> Normalizado: ${numeroWhatsapp}`);
+    
+    // 📋 LOG DETALHADO - INÍCIO
+    console.log('\n🚀 ========== TENTATIVA DE ENVIO ==========');
+    console.log('📅 Timestamp:', timestampInicio);
+    console.log('👤 Usuário ID:', usuarioId);
+    console.log('📞 Número Original:', numeroWhatsappOriginal);
+    console.log('📞 Número Normalizado:', numeroWhatsapp);
+    console.log('💬 Mensagem:', mensagem);
+    console.log('📏 Tamanho mensagem:', mensagem.length, 'caracteres');
     
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
     const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
@@ -540,25 +579,29 @@ async function enviarMensagem(numeroWhatsappOriginal, mensagem, usuarioId, io) {
     let tipoMensagem = 'texto';
     
     try {
-      console.log('📤 Tentando enviar texto livre para:', numeroWhatsapp);
+      const payloadEnvio = {
+        messaging_product: 'whatsapp',
+        to: numeroWhatsapp,
+        type: 'text',
+        text: { body: mensagem }
+      };
       
-      response = await axios.post(
-        url,
-        {
-          messaging_product: 'whatsapp',
-          to: numeroWhatsapp,
-          type: 'text',
-          text: { body: mensagem }
-        },
-        {
-          headers: {
-            'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
-            'Content-Type': 'application/json'
-          }
+      console.log('📤 Payload de envio:', JSON.stringify(payloadEnvio, null, 2));
+      console.log('🔗 URL da API:', url);
+      console.log('🔑 Token presente:', WHATSAPP_TOKEN ? `Sim (${WHATSAPP_TOKEN.substring(0, 10)}...)` : 'Não');
+      
+      response = await axios.post(url, payloadEnvio, {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json'
         }
-      );
+      });
       
-      console.log('✅ Texto livre enviado com sucesso!');
+      const timestampSucesso = new Date().toISOString();
+      console.log('✅ SUCESSO - Texto livre enviado!');
+      console.log('📅 Timestamp resposta:', timestampSucesso);
+      console.log('📊 Status HTTP:', response.status);
+      console.log('📦 Resposta completa:', JSON.stringify(response.data, null, 2));
     } catch (textoError) {
       if (textoError.response?.status === 400 && 
           (textoError.response?.data?.error?.code === 131030 || 
@@ -638,28 +681,62 @@ async function enviarMensagem(numeroWhatsappOriginal, mensagem, usuarioId, io) {
 
     return response.data;
   } catch (error) {
-    console.error('❌ ERRO DETALHADO AO ENVIAR MENSAGEM:');
-    console.error('   Mensagem:', error.message);
+    const timestampErro = new Date().toISOString();
+    
+    // 📋 LOG DETALHADO - ERRO COMPLETO
+    console.error('\n❌ ========== FALHA NO ENVIO ==========');
+    console.error('📅 Timestamp erro:', timestampErro);
+    console.error('📅 Tempo decorrido:', ((new Date(timestampErro) - new Date(timestampInicio)) / 1000).toFixed(2), 'segundos');
+    console.error('📞 Número tentado:', numeroWhatsappOriginal, '→', normalizarNumeroWhatsApp(numeroWhatsappOriginal));
+    console.error('💬 Mensagem tentada:', mensagem);
+    console.error('🔴 Erro principal:', error.message);
     
     if (error.response) {
-      console.error('   Status:', error.response.status);
-      console.error('   Dados:', JSON.stringify(error.response.data, null, 2));
+      console.error('\n📡 RESPOSTA DA API DO WHATSAPP:');
+      console.error('   📊 Status HTTP:', error.response.status);
+      console.error('   📦 Headers:', JSON.stringify(error.response.headers, null, 2));
+      console.error('   📦 Dados completos:', JSON.stringify(error.response.data, null, 2));
       
-      // Mensagens mais amigáveis para o usuário
       const errorData = error.response.data?.error;
       
-      if (errorData?.code === 131030 || error.message.includes('24 hour')) {
+      if (errorData) {
+        console.error('\n🔍 DETALHES DO ERRO:');
+        console.error('   Código:', errorData.code);
+        console.error('   Mensagem:', errorData.message);
+        console.error('   Tipo:', errorData.type);
+        console.error('   FBTrace ID:', errorData.fbtrace_id);
+        
+        // Log específico por tipo de erro
+        if (errorData.code === 131030 || errorData.code === 131047) {
+          console.error('\n⚠️  DIAGNÓSTICO: Janela de 24h expirada');
+          console.error('   → Use um template aprovado para reengajar o cliente');
+        } else if (errorData.code === 131026) {
+          console.error('\n⚠️  DIAGNÓSTICO: Número inválido ou não registrado no WhatsApp');
+        } else if (errorData.code === 131000) {
+          console.error('\n⚠️  DIAGNÓSTICO: Número inválido ou formato incorreto');
+        } else if (errorData.code === 131009) {
+          console.error('\n⚠️  DIAGNÓSTICO: Token de autenticação inválido ou expirado');
+        } else if (errorData.code === 100) {
+          console.error('\n⚠️  DIAGNÓSTICO: Parâmetro inválido na requisição');
+        }
+      }
+      
+      // Mensagens mais amigáveis para o usuário
+      if (errorData?.code === 131030 || errorData?.code === 131047 || error.message.includes('24 hour')) {
         throw new Error('A janela de 24 horas expirou. Use um template aprovado pelo WhatsApp para iniciar uma nova conversa.');
-      } else if (errorData?.code === 131026) {
-        throw new Error('Número inválido ou não registrado no WhatsApp.');
-      } else if (errorData?.code === 100) {
-        throw new Error('Credenciais do WhatsApp inválidas. Verifique as configurações.');
+      } else if (errorData?.code === 131026 || errorData?.code === 131000) {
+        throw new Error('Número inválido ou não registrado no WhatsApp. Verifique o formato: +5562999999999');
+      } else if (errorData?.code === 131009 || errorData?.code === 100) {
+        throw new Error('Credenciais do WhatsApp inválidas ou expiradas. Verifique as configurações.');
       } else if (errorData?.message) {
         throw new Error(`WhatsApp API: ${errorData.message}`);
       }
+    } else {
+      console.error('\n🔴 ERRO SEM RESPOSTA DA API:');
+      console.error('   Stack:', error.stack);
     }
     
-    console.error('   Erro completo:', error);
+    console.error('==========================================\n');
     throw error;
   }
 }

@@ -657,14 +657,18 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
     const mediaId = uploadResponse.data.id;
     console.log('✅ [ÁUDIO] Upload concluído! Media ID:', mediaId);
 
-    console.log('📤 [ÁUDIO] Enviando mensagem de áudio para:', numeroWhatsapp);
+    console.log('📤 [ÁUDIO] Enviando mensagem de áudio como documento para:', numeroWhatsapp);
     const sendResponse = await axios.post(
       `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
       {
         messaging_product: 'whatsapp',
         to: numeroWhatsapp,
-        type: 'audio',
-        audio: { id: mediaId }
+        type: 'document',
+        document: { 
+          id: mediaId,
+          filename: 'audio-message.ogg',
+          caption: '🎤 Mensagem de áudio'
+        }
       },
       {
         headers: {

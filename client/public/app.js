@@ -12985,11 +12985,14 @@ async function confirmarTransferenciaConversa() {
 
     const data = await response.json();
     
+    // Atualizar informações do atendente na interface (se elementos existirem)
     const atendenteNome = document.getElementById('chat-atendente-nome');
-    atendenteNome.textContent = data.conversa.atendente_nome || 'Sem atribuição';
+    if (atendenteNome) {
+      atendenteNome.textContent = data.conversa.atendente_nome || 'Sem atribuição';
+    }
     
     const atendenteInfo = document.getElementById('chat-atendente-info');
-    if (data.conversa.atendente_nome) {
+    if (atendenteInfo && data.conversa.atendente_nome) {
       atendenteInfo.style.background = '#e6f7ff';
       atendenteInfo.style.color = '#2d3748';
     }
@@ -13141,7 +13144,7 @@ async function enviarMensagem() {
   
   const textarea = document.getElementById('mensagem-texto');
   const mensagem = textarea.value.trim();
-  const btnEnviar = document.querySelector('.chat-btn.primary');
+  const btnEnviar = document.querySelector('.input-btn-send');
   
   if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) {
     alert('Selecione uma conversa primeiro');
@@ -13153,18 +13156,20 @@ async function enviarMensagem() {
     return;
   }
   
-  if (btnEnviar.disabled) {
+  if (btnEnviar && btnEnviar.disabled) {
     console.log('⚠️ [DEBUG] Botão já está desabilitado, bloqueando envio duplicado');
     return;
   }
   
   console.log('📤 [DEBUG] Enviando mensagem:', mensagem);
   
-  const textoOriginalBtn = btnEnviar.innerHTML;
-  btnEnviar.disabled = true;
-  btnEnviar.innerHTML = '<span style="display: inline-block; animation: spin 1s linear infinite;">⏳</span>';
-  btnEnviar.style.opacity = '0.6';
-  btnEnviar.style.cursor = 'not-allowed';
+  const textoOriginalBtn = btnEnviar ? btnEnviar.innerHTML : '📤';
+  if (btnEnviar) {
+    btnEnviar.disabled = true;
+    btnEnviar.innerHTML = '<span style="display: inline-block; animation: spin 1s linear infinite;">⏳</span>';
+    btnEnviar.style.opacity = '0.6';
+    btnEnviar.style.cursor = 'not-allowed';
+  }
   
   try {
     if (anexosSelecionados.length > 0) {
@@ -13242,10 +13247,12 @@ async function enviarMensagem() {
     console.error('❌ Erro ao enviar:', error);
     alert('Erro ao enviar mensagem: ' + error.message);
   } finally {
-    btnEnviar.disabled = false;
-    btnEnviar.innerHTML = textoOriginalBtn;
-    btnEnviar.style.opacity = '';
-    btnEnviar.style.cursor = '';
+    if (btnEnviar) {
+      btnEnviar.disabled = false;
+      btnEnviar.innerHTML = textoOriginalBtn;
+      btnEnviar.style.opacity = '';
+      btnEnviar.style.cursor = '';
+    }
   }
 }
 
@@ -13918,6 +13925,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     await carregarCategoriasAnalise();
   }
 
+  // ========== ATALHOS DE TECLADO ==========
+  
+  // Atalho para campo de mensagem (Enter/Shift+Enter)
   const mensagemInput = document.getElementById('mensagem-texto');
   if (mensagemInput) {
     mensagemInput.addEventListener('keydown', (e) => {
@@ -13925,6 +13935,69 @@ document.addEventListener('DOMContentLoaded', async () => {
         e.preventDefault();
         enviarMensagem();
       }
+      // Shift+Enter já funciona nativamente para quebra de linha
     });
   }
+  
+  // Atalhos globais (Ctrl+K para busca, Esc para fechar painéis, Alt para funções)
+  document.addEventListener('keydown', (e) => {
+    // Ctrl+K: Abrir busca de conversas
+    if (e.ctrlKey && e.key === 'k') {
+      e.preventDefault();
+      const buscaInput = document.querySelector('.busca-conversas input');
+      if (buscaInput) {
+        buscaInput.focus();
+        buscaInput.select();
+      }
+    }
+    
+    // Alt+E: Abrir seletor de emoji
+    if (e.altKey && e.key === 'e') {
+      e.preventDefault();
+      if (typeof abrirSeletorEmoji === 'function') {
+        abrirSeletorEmoji();
+      }
+    }
+    
+    // Alt+A: Abrir seletor de anexo
+    if (e.altKey && e.key === 'a') {
+      e.preventDefault();
+      const inputAnexo = document.getElementById('input-anexo');
+      if (inputAnexo) {
+        inputAnexo.click();
+      }
+    }
+    
+    // Alt+R: Iniciar gravação de áudio
+    if (e.altKey && e.key === 'r') {
+      e.preventDefault();
+      if (typeof iniciarGravacaoAudio === 'function') {
+        iniciarGravacaoAudio();
+      }
+    }
+    
+    // Esc: Fechar painéis abertos
+    if (e.key === 'Escape') {
+      // Fechar modal de transferência se estiver aberto
+      const modalTransferencia = document.getElementById('transferir-conversa-dialog');
+      if (modalTransferencia && modalTransferencia.style.display === 'flex') {
+        fecharTransferirConversaDialog();
+        return;
+      }
+      
+      // Fechar modal de nova conversa se estiver aberto
+      const modalNovaConversa = document.getElementById('modal-nova-conversa');
+      if (modalNovaConversa && modalNovaConversa.style.display === 'flex') {
+        fecharModalNovaConversa();
+        return;
+      }
+      
+      // Fechar painel lateral de contato se estiver aberto
+      const painelContato = document.querySelector('.painel-contato');
+      if (painelContato && painelContato.classList.contains('aberto')) {
+        fecharPainelContato();
+        return;
+      }
+    }
+  });
 });

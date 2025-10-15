@@ -5186,18 +5186,18 @@
 
         <!-- Input de Mensagem Clean -->
         <div class="chat-input-clean">
-          <button class="input-btn" onclick="abrirSeletorEmoji()" title="Adicionar emoji">
-            😊
-          </button>
-          <button class="input-btn" onclick="document.getElementById('input-anexo').click()" title="Anexar arquivo">
-            📎
-          </button>
           <input type="file" id="input-anexo" multiple accept="image/*,.pdf,.zip,.rar,.doc,.docx,.xls,.xlsx" style="display: none;" onchange="handleAnexoSelecionado(event)">
           <textarea id="mensagem-texto" placeholder="Digite sua mensagem..." rows="1"></textarea>
-          <button class="input-btn" id="btn-gravar-audio" onclick="iniciarGravacaoAudio()" title="Gravar áudio">
+          <button class="input-btn" onclick="abrirSeletorEmoji()" title="Adicionar emoji (Alt+E)">
+            😊
+          </button>
+          <button class="input-btn" onclick="document.getElementById('input-anexo').click()" title="Anexar arquivo (Alt+A)">
+            📎
+          </button>
+          <button class="input-btn" id="btn-gravar-audio" onclick="iniciarGravacaoAudio()" title="Gravar áudio (Alt+R)">
             🎤
           </button>
-          <button class="input-btn-send" onclick="enviarMensagem()" title="Enviar (Enter)">
+          <button class="input-btn-send" id="btn-enviar" onclick="enviarMensagem()" title="Enviar (Enter)">
             📤
           </button>
         </div>

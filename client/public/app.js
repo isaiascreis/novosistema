@@ -78,6 +78,15 @@ function inicializarAtendimento() {
       }
     });
 
+    socket.on('mensagem_deletada', (data) => {
+      console.log('🗑️ Mensagem deletada:', data);
+      
+      // Atualizar UI se for da conversa ativa (normalizar IDs para string)
+      if (conversaAtiva && String(conversaAtiva.id) === String(data.conversaId)) {
+        atualizarMensagemDeletada(data.mensagemId);
+      }
+    });
+
     socket.on('atendente_digitando', (data) => {
       if (conversaAtiva && conversaAtiva.id === data.conversaId) {
         mostrarIndicadorDigitando(data.usuarioNome, data.digitando);
@@ -12122,11 +12131,52 @@ function adicionarMensagemNoChat(mensagem) {
   }
   
   const div = document.createElement('div');
-  div.style.cssText = `display: flex; justify-content: ${align}; margin-bottom: 12px;`;
+  div.style.cssText = `display: flex; justify-content: ${align}; margin-bottom: 12px; position: relative; group`;
   if (messageId) {
     div.setAttribute('data-message-id', messageId);
   }
+  // Sempre adicionar o ID do banco para facilitar localização
+  if (mensagem.id) {
+    div.setAttribute('data-db-id', mensagem.id);
+  }
+  
+  // Botão de apagar (apenas para mensagens enviadas pelo próprio usuário ou se for diretor)
+  const usuarioAtual = JSON.parse(localStorage.getItem('usuario') || '{}');
+  const isDiretor = usuarioAtual.cargo === 'Diretor' || usuarioAtual.cargo === 'diretor';
+  const isAutor = mensagem.usuario_id === usuarioAtual.id;
+  const podeApagar = !isRecebida && (isDiretor || isAutor);
+  
+  const botaoApagarHtml = podeApagar ? `
+    <button 
+      onclick="apagarMensagem(${mensagem.id})"
+      style="
+        position: absolute;
+        ${isRecebida ? 'right: -30px' : 'left: -30px'};
+        top: 50%;
+        transform: translateY(-50%);
+        background: #f56565;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 14px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        transition: all 0.2s;
+      "
+      onmouseover="this.style.background='#e53e3e'"
+      onmouseout="this.style.background='#f56565'"
+      title="Apagar mensagem para todos"
+      class="btn-apagar-msg"
+    >🗑️</button>
+  ` : '';
+  
   div.innerHTML = `
+    ${botaoApagarHtml}
     <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
       ${conteudoHtml}
       <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right; display: flex; align-items: center; justify-content: flex-end;">
@@ -12135,6 +12185,17 @@ function adicionarMensagemNoChat(mensagem) {
       </div>
     </div>
   `;
+  
+  // Mostrar botão ao passar o mouse
+  div.addEventListener('mouseenter', () => {
+    const btn = div.querySelector('.btn-apagar-msg');
+    if (btn) btn.style.display = 'flex';
+  });
+  
+  div.addEventListener('mouseleave', () => {
+    const btn = div.querySelector('.btn-apagar-msg');
+    if (btn) btn.style.display = 'none';
+  });
   
   chatEl.appendChild(div);
   chatEl.scrollTop = chatEl.scrollHeight;
@@ -13966,6 +14027,57 @@ async function enviarMensagem() {
       btnEnviar.style.opacity = '';
       btnEnviar.style.cursor = '';
     }
+  }
+}
+
+async function apagarMensagem(mensagemId) {
+  if (!confirm('Tem certeza que deseja apagar esta mensagem para todos?')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`/api/whatsapp/mensagens/${mensagemId}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao apagar mensagem');
+    }
+    
+    const data = await response.json();
+    
+    // Encontrar e atualizar a mensagem específica no chat
+    atualizarMensagemDeletada(mensagemId);
+    
+    mostrarToast('success', 'Mensagem Apagada', 'A mensagem foi apagada para todos');
+    
+  } catch (error) {
+    console.error('❌ Erro ao apagar mensagem:', error);
+    mostrarToast('error', 'Erro ao Apagar', error.message);
+  }
+}
+
+function atualizarMensagemDeletada(mensagemId) {
+  const chatEl = document.getElementById('area-chat');
+  
+  // Procurar pelo ID exato do banco de dados
+  const mensagemEl = chatEl.querySelector(`[data-db-id="${mensagemId}"]`);
+  
+  if (mensagemEl) {
+    const conteudoDiv = mensagemEl.querySelector('div > div');
+    if (conteudoDiv) {
+      conteudoDiv.style.opacity = '0.5';
+      conteudoDiv.style.fontStyle = 'italic';
+      conteudoDiv.innerHTML = '<div style="font-size: 14px;">🚫 Mensagem apagada</div>';
+      
+      // Remover botão de apagar
+      const btnApagar = mensagemEl.querySelector('.btn-apagar-msg');
+      if (btnApagar) btnApagar.remove();
+    }
+  } else {
+    console.warn('⚠️ Mensagem não encontrada para deletar:', mensagemId);
   }
 }
 

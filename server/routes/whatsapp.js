@@ -2823,4 +2823,100 @@ router.put('/config/:chave', requireAuth, async (req, res) => {
   }
 });
 
+// DELETE: Apagar mensagem para todos
+router.delete('/mensagens/:messageId', requireAuth, async (req, res) => {
+  try {
+    const { messageId } = req.params;
+    const usuarioId = req.usuario?.id;
+    const cargo = req.usuario?.cargo;
+
+    console.log('🗑️ [DELETE] Tentando apagar mensagem:', messageId);
+
+    // Buscar a mensagem no banco
+    const mensagemQuery = await db.query(
+      'SELECT * FROM mensagens WHERE id = $1',
+      [messageId]
+    );
+
+    if (mensagemQuery.rows.length === 0) {
+      return res.status(404).json({ error: 'Mensagem não encontrada' });
+    }
+
+    const mensagem = mensagemQuery.rows[0];
+
+    // Verificar se a mensagem foi enviada (não recebida)
+    if (mensagem.tipo !== 'enviada') {
+      return res.status(400).json({ error: 'Só é possível apagar mensagens enviadas' });
+    }
+
+    // AUTORIZAÇÃO: Verificar se o usuário pode apagar esta mensagem
+    const isDiretor = cargo === 'Diretor' || cargo === 'diretor';
+    const isAutor = mensagem.usuario_id === usuarioId;
+    
+    if (!isDiretor && !isAutor) {
+      console.log('⛔ [DELETE] Acesso negado - usuário não é autor nem diretor');
+      return res.status(403).json({ error: 'Você não tem permissão para apagar esta mensagem' });
+    }
+
+    // Verificar se foi enviada há menos de 24 horas
+    const horasDesdeEnvio = (new Date() - new Date(mensagem.enviado_em)) / (1000 * 60 * 60);
+    if (horasDesdeEnvio > 24) {
+      return res.status(400).json({ error: 'Mensagens só podem ser apagadas em até 24 horas após envio' });
+    }
+
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+
+    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+      throw new Error('Credenciais do WhatsApp incompletas');
+    }
+
+    // Deletar mensagem via API do WhatsApp
+    console.log('📤 [DELETE] Enviando requisição de delete para WhatsApp:', mensagem.whatsapp_message_id);
+    
+    const deleteResponse = await axios.delete(
+      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages/${mensagem.whatsapp_message_id}`,
+      {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`
+        }
+      }
+    );
+
+    console.log('✅ [DELETE] Mensagem deletada no WhatsApp:', deleteResponse.data);
+
+    // Marcar mensagem como deletada no banco
+    await db.query(
+      'UPDATE mensagens SET conteudo = $1, deletado_em = NOW() WHERE id = $2',
+      ['🚫 Mensagem apagada', messageId]
+    );
+
+    // Emitir evento via Socket.IO
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('mensagem_deletada', {
+        mensagemId: messageId,
+        conversaId: mensagem.conversa_id
+      });
+    }
+
+    res.json({ 
+      success: true, 
+      message: 'Mensagem apagada com sucesso',
+      data: deleteResponse.data 
+    });
+
+  } catch (error) {
+    console.error('❌ [DELETE] Erro ao apagar mensagem:', error.message);
+    if (error.response) {
+      console.error('❌ [DELETE] Dados do erro:', JSON.stringify(error.response.data, null, 2));
+    }
+    
+    const statusCode = error.response?.status || 500;
+    res.status(statusCode).json({ 
+      error: error.response?.data?.error?.message || error.message 
+    });
+  }
+});
+
 module.exports = router;

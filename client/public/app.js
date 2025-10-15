@@ -3856,7 +3856,7 @@ function handleAnexosUpload(event) {
           <div style="font-size: 12px; color: #718096;">${(file.size / 1024).toFixed(2)} KB</div>
         </div>
       </div>
-      <button type="button" onclick="removerAnexo('${file.name}')" style="background: #f56565; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+      <button type="button" onclick="removerAnexoLancamento('${file.name}')" style="background: #f56565; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
         🗑️ Remover
       </button>
     `;
@@ -3866,7 +3866,7 @@ function handleAnexosUpload(event) {
   event.target.value = '';
 }
 
-window.removerAnexo = function(fileName) {
+window.removerAnexoLancamento = function(fileName) {
   anexosNovoLancamento = anexosNovoLancamento.filter(f => f.name !== fileName);
   const listaAnexos = document.getElementById('novo-lanc-lista-anexos');
   listaAnexos.innerHTML = '';
@@ -3881,7 +3881,7 @@ window.removerAnexo = function(fileName) {
           <div style="font-size: 12px; color: #718096;">${(file.size / 1024).toFixed(2)} KB</div>
         </div>
       </div>
-      <button type="button" onclick="removerAnexo('${file.name}')" style="background: #f56565; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+      <button type="button" onclick="removerAnexoLancamento('${file.name}')" style="background: #f56565; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
         🗑️ Remover
       </button>
     `;
@@ -13175,8 +13175,15 @@ function abrirCadastroRapidoCliente() {
   
   console.log('✅ Abrindo modal de cadastro...');
   
-  // Abrir modal
-  document.getElementById('modal-cliente').style.display = 'flex';
+  // Abrir modal com z-index alto para aparecer sobre o WhatsApp
+  const modalCliente = document.getElementById('modal-cliente');
+  if (modalCliente) {
+    modalCliente.style.display = 'flex';
+    modalCliente.style.zIndex = '10000'; // Z-index alto para sobrepor o módulo WhatsApp
+    console.log('✅ Modal exibido com display:', modalCliente.style.display, 'z-index:', modalCliente.style.zIndex);
+  } else {
+    console.error('❌ Modal #modal-cliente não encontrado no DOM!');
+  }
 }
 
 // ✅ FUNÇÃO: Fixar/desfixar conversa
@@ -13581,7 +13588,7 @@ function mostrarPreviewAnexos() {
           <div style="font-size: 12px; font-weight: 500; color: #2d3748; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${file.name}</div>
           <div style="font-size: 11px; color: #718096;">${formatFileSize(file.size)}</div>
         </div>
-        <button onclick="removerAnexo(${index})" style="background: transparent; border: none; color: #f56565; cursor: pointer; font-size: 18px; padding: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;" title="Remover">×</button>
+        <button onclick="removerAnexoWhatsApp(${index})" style="background: transparent; border: none; color: #f56565; cursor: pointer; font-size: 18px; padding: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;" title="Remover">×</button>
       </div>
     `;
   }).join('');
@@ -13601,7 +13608,7 @@ function formatFileSize(bytes) {
   return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
 }
 
-function removerAnexo(index) {
+window.removerAnexoWhatsApp = function(index) {
   anexosSelecionados.splice(index, 1);
   mostrarPreviewAnexos();
 }

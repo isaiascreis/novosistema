@@ -73,8 +73,9 @@ async function obterUsuariosParaNotificacao(conversa) {
     
     if (atendente.rows.length > 0) {
       const { cargo, supervisor_id } = atendente.rows[0];
+      const cargoLower = cargo ? cargo.toLowerCase() : '';
       
-      if (cargo === 'vendedor' && supervisor_id) {
+      if (cargoLower === 'vendedor' && supervisor_id) {
         if (!usuariosNotificacao.includes(supervisor_id)) {
           usuariosNotificacao.push(supervisor_id);
           console.log('  📌 Supervisor do vendedor adicionado:', supervisor_id);
@@ -812,6 +813,7 @@ router.get('/conversas', requireAuth, async (req, res) => {
       [usuarioId]
     );
     const cargo = usuarioResult.rows[0]?.cargo;
+    const cargoLower = cargo ? cargo.toLowerCase() : '';
     
     let query = `
       SELECT 
@@ -829,15 +831,15 @@ router.get('/conversas', requireAuth, async (req, res) => {
     const params = [];
     
     // Regras de visualização hierárquica
-    if (cargo === 'diretor') {
+    if (cargoLower === 'diretor') {
       // Diretor vê todas as conversas
       // Sem filtro
-    } else if (cargo === 'supervisor') {
+    } else if (cargoLower === 'supervisor') {
       // Supervisor vê suas conversas + conversas dos vendedores da sua equipe + conversas não atribuídas
       query += ` WHERE (
         c.atendente_id = $1 
         OR c.atendente_id IN (
-          SELECT id FROM usuarios WHERE supervisor_id = $1 AND cargo = 'vendedor'
+          SELECT id FROM usuarios WHERE supervisor_id = $1 AND LOWER(cargo) = 'vendedor'
         )
         OR c.atendente_id IS NULL
       )`;

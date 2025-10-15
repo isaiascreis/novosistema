@@ -1754,6 +1754,8 @@
       background: #f9fafb;
       display: flex;
       flex-direction: column;
+      min-height: 0;
+      max-height: 100%;
     }
 
     .chat-empty-state {
@@ -1785,6 +1787,9 @@
       gap: 10px;
       align-items: flex-end;
       flex-shrink: 0;
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
     }
 
     .input-btn {

@@ -1563,6 +1563,139 @@ router.post('/nova-conversa', requireAuth, async (req, res) => {
   }
 });
 
+// Buscar templates aprovados
+router.get('/templates', requireAuth, async (req, res) => {
+  try {
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+    const WHATSAPP_BUSINESS_ACCOUNT_ID = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || '1235510418335411';
+
+    if (!WHATSAPP_TOKEN) {
+      return res.status(400).json({ error: 'Token do WhatsApp não configurado' });
+    }
+
+    const response = await axios.get(
+      `https://graph.facebook.com/v18.0/${WHATSAPP_BUSINESS_ACCOUNT_ID}/message_templates`,
+      {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`
+        },
+        params: {
+          status: 'APPROVED',
+          limit: 100
+        }
+      }
+    );
+
+    res.json({ 
+      success: true, 
+      templates: response.data.data || [] 
+    });
+  } catch (error) {
+    console.error('❌ Erro ao buscar templates:', error.response?.data || error.message);
+    res.status(500).json({ 
+      error: 'Erro ao buscar templates',
+      detalhes: error.response?.data || error.message 
+    });
+  }
+});
+
+// Enviar mensagem template
+router.post('/enviar-template', requireAuth, async (req, res) => {
+  try {
+    const { numeroWhatsapp, templateName, languageCode = 'pt_BR', components = [] } = req.body;
+    const usuarioId = req.session.usuarioId;
+
+    if (!numeroWhatsapp || !templateName) {
+      return res.status(400).json({ error: 'Número e nome do template são obrigatórios' });
+    }
+
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+
+    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+      return res.status(400).json({ error: 'Credenciais do WhatsApp não configuradas' });
+    }
+
+    const templateMessage = {
+      messaging_product: 'whatsapp',
+      to: numeroWhatsapp,
+      type: 'template',
+      template: {
+        name: templateName,
+        language: {
+          code: languageCode
+        }
+      }
+    };
+
+    if (components.length > 0) {
+      templateMessage.template.components = components;
+    }
+
+    const response = await axios.post(
+      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
+      templateMessage,
+      {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+
+    // Buscar ou criar conversa
+    let conversa = await db.query(
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
+      [numeroWhatsapp]
+    );
+
+    if (conversa.rows.length === 0) {
+      // Criar conversa se não existir
+      const novaConversa = await db.query(
+        `INSERT INTO conversas (numero_whatsapp, atendente_id, status, ultima_mensagem) 
+         VALUES ($1, $2, 'em_atendimento', 'Template enviado') 
+         RETURNING *`,
+        [numeroWhatsapp, usuarioId]
+      );
+      conversa = novaConversa;
+    }
+
+    const conversaId = conversa.rows[0].id;
+
+    // Salvar mensagem no banco
+    await db.query(
+      `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_por_usuario_id, status, enviado_em) 
+       VALUES ($1, 'enviada', $2, $3, $4, 'sent', NOW())`,
+      [
+        conversaId,
+        `📋 Template: ${templateName}`,
+        response.data.messages[0].id,
+        usuarioId
+      ]
+    );
+
+    // Atualizar conversa
+    await db.query(
+      `UPDATE conversas 
+       SET ultima_mensagem = $1, ultima_mensagem_em = NOW() 
+       WHERE id = $2`,
+      [`📋 Template: ${templateName}`, conversaId]
+    );
+
+    res.json({ 
+      success: true, 
+      data: response.data,
+      conversaId: conversaId
+    });
+  } catch (error) {
+    console.error('❌ Erro ao enviar template:', error.response?.data || error.message);
+    res.status(500).json({ 
+      error: 'Erro ao enviar template',
+      detalhes: error.response?.data || error.message 
+    });
+  }
+});
+
 router.post('/registro/registrar-numero', requireAuth, async (req, res) => {
   try {
     const { pin } = req.body;

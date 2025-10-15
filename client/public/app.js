@@ -11669,17 +11669,58 @@ async function abrirConversa(conversaId) {
       avisoJanela = ' ⚠️ Janela 24h expirada';
       document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}${avisoJanela}`;
       
-      // Mostrar aviso na área de input
-      const avisoDiv = document.getElementById('aviso-janela-24h');
-      if (avisoDiv) {
-        avisoDiv.style.display = 'block';
+      // Marcar que a janela expirou
+      conversaAtiva.janela24hExpirada = true;
+      
+      // DESABILITAR completamente envio normal e destacar botão de templates
+      const btnEnviar = document.querySelector('.input-btn-send');
+      const textarea = document.getElementById('mensagem-texto');
+      const btnTemplate = document.querySelector('[onclick="abrirSeletorTemplates()"]');
+      
+      if (btnEnviar) {
+        btnEnviar.disabled = true; // Desabilitar de verdade
+        btnEnviar.style.opacity = '0.5';
+        btnEnviar.style.cursor = 'not-allowed';
+        btnEnviar.title = 'Janela de 24h expirada - Use templates';
+      }
+      
+      if (textarea) {
+        textarea.readOnly = true; // Bloquear digitação
+        textarea.placeholder = '⚠️ Janela 24h expirada - Use o botão 📋 Templates';
+        textarea.style.background = '#fff3cd';
+      }
+      
+      if (btnTemplate) {
+        btnTemplate.style.animation = 'pulse 2s infinite';
+        btnTemplate.style.boxShadow = '0 0 10px rgba(72, 187, 120, 0.5)';
       }
     } else {
       document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}`;
       
-      const avisoDiv = document.getElementById('aviso-janela-24h');
-      if (avisoDiv) {
-        avisoDiv.style.display = 'none';
+      // Marcar que a janela está OK
+      conversaAtiva.janela24hExpirada = false;
+      
+      // Restaurar envio normal
+      const btnEnviar = document.querySelector('.input-btn-send');
+      const textarea = document.getElementById('mensagem-texto');
+      const btnTemplate = document.querySelector('[onclick="abrirSeletorTemplates()"]');
+      
+      if (btnEnviar) {
+        btnEnviar.disabled = false; // Habilitar de volta
+        btnEnviar.style.opacity = '';
+        btnEnviar.style.cursor = '';
+        btnEnviar.title = 'Enviar (Enter)';
+      }
+      
+      if (textarea) {
+        textarea.readOnly = false; // Permitir digitação
+        textarea.placeholder = 'Digite sua mensagem...';
+        textarea.style.background = '';
+      }
+      
+      if (btnTemplate) {
+        btnTemplate.style.animation = '';
+        btnTemplate.style.boxShadow = '';
       }
     }
     
@@ -13743,17 +13784,11 @@ async function enviarMensagem() {
     return;
   }
   
-  // Verificar janela de 24h do WhatsApp
-  if (conversaAtiva.conversa?.ultima_mensagem_em) {
-    const ultimaMensagem = new Date(conversaAtiva.conversa.ultima_mensagem_em);
-    const agora = new Date();
-    const horasPassadas = (agora - ultimaMensagem) / (1000 * 60 * 60);
-    
-    if (horasPassadas > 24) {
-      mostrarToast('error', 'Janela de 24h Expirada', 
-        'Não é possível enviar mensagens após 24h sem resposta do cliente. Use mensagens template aprovadas ou aguarde o cliente responder.');
-      return;
-    }
+  // BLOQUEIO: Verificar se janela de 24h expirou
+  if (conversaAtiva.janela24hExpirada === true) {
+    mostrarToast('error', 'Janela de 24h Expirada', 
+      'Não é possível enviar mensagens normais. Clique no botão 📋 verde pulsando para usar mensagens template aprovadas.');
+    return;
   }
   
   if (!mensagem && anexosSelecionados.length === 0) {
@@ -13850,7 +13885,14 @@ async function enviarMensagem() {
     }
   } catch (error) {
     console.error('❌ Erro ao enviar:', error);
-    alert('Erro ao enviar mensagem: ' + error.message);
+    
+    // Verificar se é erro de janela 24h
+    if (error.message && error.message.includes('24 hours')) {
+      mostrarToast('error', 'Janela de 24h Expirada', 
+        'Use mensagens template aprovadas. Clique no botão 📋 para selecionar um template.');
+    } else {
+      mostrarToast('error', 'Erro ao Enviar', error.message);
+    }
   } finally {
     if (btnEnviar) {
       btnEnviar.disabled = false;
@@ -14285,6 +14327,119 @@ async function testarCredenciaisWhatsApp() {
     alert(mensagem);
   } catch (error) {
     alert('❌ Erro ao testar credenciais:\n\n' + error.message);
+  }
+}
+
+async function abrirSeletorTemplates() {
+  if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) {
+    mostrarToast('warning', 'Atenção', 'Selecione uma conversa primeiro');
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/whatsapp/templates`, {
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      throw new Error('Erro ao carregar templates');
+    }
+
+    const data = await response.json();
+    const templates = data.templates || [];
+
+    if (templates.length === 0) {
+      mostrarToast('warning', 'Sem Templates', 'Nenhum template aprovado encontrado. Crie templates no Meta Business Manager.');
+      return;
+    }
+
+    const templateHtml = `
+      <div id="modal-templates" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: flex; align-items: center; justify-content: center;">
+        <div style="background: white; border-radius: 12px; padding: 24px; max-width: 600px; width: 90%; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 8px 24px rgba(0,0,0,0.2);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3 style="margin: 0; font-size: 18px; color: #2d3748;">📋 Mensagens Template</h3>
+            <button onclick="fecharSeletorTemplates()" style="background: transparent; border: none; color: #718096; cursor: pointer; font-size: 24px; padding: 0; width: 32px; height: 32px;">×</button>
+          </div>
+          
+          <p style="margin: 0 0 16px 0; font-size: 12px; color: #718096;">
+            Templates pré-aprovados que podem ser enviados a qualquer momento, mesmo fora da janela de 24h.
+          </p>
+          
+          <div style="flex: 1; overflow-y: auto; margin-bottom: 16px;">
+            ${templates.map(template => `
+              <div onclick="enviarTemplate('${template.name}', '${template.language}')" style="background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='#edf2f7'; this.style.borderColor='#4a90e2'" onmouseout="this.style.background='#f7fafc'; this.style.borderColor='#e2e8f0'">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                  <h4 style="margin: 0; font-size: 14px; color: #2d3748;">${template.name}</h4>
+                  <span style="background: #48bb78; color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500;">APROVADO</span>
+                </div>
+                <p style="margin: 4px 0 0 0; font-size: 11px; color: #718096;">Categoria: ${template.category || 'N/A'}</p>
+                ${template.components ? `
+                  <div style="margin-top: 8px; padding: 8px; background: white; border-radius: 4px; border-left: 3px solid #4a90e2;">
+                    ${template.components.map(comp => {
+                      if (comp.type === 'BODY') {
+                        return `<p style="margin: 0; font-size: 11px; color: #4a5568;">${comp.text || ''}</p>`;
+                      }
+                      return '';
+                    }).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.insertAdjacentHTML('beforeend', templateHtml);
+  } catch (error) {
+    console.error('Erro ao carregar templates:', error);
+    mostrarToast('error', 'Erro', 'Não foi possível carregar os templates: ' + error.message);
+  }
+}
+
+function fecharSeletorTemplates() {
+  const modal = document.getElementById('modal-templates');
+  if (modal) {
+    modal.remove();
+  }
+}
+
+async function enviarTemplate(templateName, language) {
+  if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) {
+    mostrarToast('warning', 'Atenção', 'Selecione uma conversa primeiro');
+    return;
+  }
+
+  try {
+    fecharSeletorTemplates();
+
+    const response = await fetch(`${API_URL}/whatsapp/enviar-template`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        numeroWhatsapp: conversaAtiva.numeroWhatsapp,
+        templateName: templateName,
+        languageCode: language
+      })
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao enviar template');
+    }
+
+    const data = await response.json();
+    
+    mostrarToast('success', 'Template Enviado', `O template "${templateName}" foi enviado com sucesso!`);
+    
+    // Recarregar mensagens
+    if (conversaAtiva.id) {
+      await abrirConversa(conversaAtiva.id);
+    }
+  } catch (error) {
+    console.error('Erro ao enviar template:', error);
+    mostrarToast('error', 'Erro ao Enviar', error.message);
   }
 }
 

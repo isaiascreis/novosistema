@@ -2032,6 +2032,17 @@
         opacity: 0.7;
       }
     }
+    @keyframes pulse {
+      0% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.1);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
 
     /* ========== DASHBOARD DE MÉTRICAS SLA ========== */
     .dashboard-sla {
@@ -5396,6 +5407,9 @@
         <div class="chat-input-clean">
           <input type="file" id="input-anexo" multiple accept="image/*,.pdf,.zip,.rar,.doc,.docx,.xls,.xlsx" style="display: none;" onchange="handleAnexoSelecionado(event)">
           <textarea id="mensagem-texto" placeholder="Digite sua mensagem..." rows="1"></textarea>
+          <button class="input-btn" onclick="abrirSeletorTemplates()" title="Mensagens Template (Alt+T)" style="background: #48bb78; color: white;">
+            📋
+          </button>
           <button class="input-btn" onclick="abrirSeletorEmoji()" title="Adicionar emoji (Alt+E)">
             😊
           </button>

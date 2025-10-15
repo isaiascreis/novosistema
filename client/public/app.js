@@ -13923,13 +13923,20 @@ async function enviarMensagem() {
   const mensagem = textarea.value.trim();
   const btnEnviar = document.querySelector('.input-btn-send');
   
+  console.log('📋 [DEBUG] conversaAtiva:', conversaAtiva);
+  console.log('📋 [DEBUG] janela24hExpirada:', conversaAtiva?.janela24hExpirada);
+  console.log('📋 [DEBUG] mensagem:', mensagem);
+  console.log('📋 [DEBUG] btnEnviar.disabled:', btnEnviar?.disabled);
+  
   if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) {
+    console.log('❌ [DEBUG] Sem conversa ativa');
     mostrarToast('warning', 'Atenção', 'Selecione uma conversa primeiro');
     return;
   }
   
   // BLOQUEIO: Verificar se janela de 24h expirou
   if (conversaAtiva.janela24hExpirada === true) {
+    console.log('❌ [DEBUG] Janela 24h expirada, bloqueando envio');
     mostrarToast('error', 'Janela de 24h Expirada', 
       'Não é possível enviar mensagens normais. Clique no botão 📋 verde pulsando para usar mensagens template aprovadas.');
     return;
@@ -13944,6 +13951,8 @@ async function enviarMensagem() {
     console.log('⚠️ [DEBUG] Botão já está desabilitado, bloqueando envio duplicado');
     return;
   }
+  
+  console.log('✅ [DEBUG] Todas as validações passaram, prosseguindo com envio...');
   
   console.log('📤 [DEBUG] Enviando mensagem:', mensagem);
   

@@ -11738,13 +11738,31 @@ async function abrirConversa(conversaId) {
     }
     
     // Verificar janela de 24h do WhatsApp
-    const horasDesdeUltimaMensagem = tempoDesdeUltima / 3600;
+    // IMPORTANTE: Janela de 24h conta a partir da ÚLTIMA MENSAGEM RECEBIDA (do cliente)
+    const ultimaMensagemRecebida = mensagens
+      .filter(m => m.tipo === 'recebida')
+      .sort((a, b) => new Date(b.enviado_em) - new Date(a.enviado_em))[0];
+    
+    let janela24hExpirada = false;
     let avisoJanela = '';
     
-    if (horasDesdeUltimaMensagem > 24) {
-      avisoJanela = ' ⚠️ Janela 24h expirada';
-      document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}${avisoJanela}`;
+    if (ultimaMensagemRecebida) {
+      const tempoDesdeUltimaMsgCliente = (new Date() - new Date(ultimaMensagemRecebida.enviado_em)) / 1000;
+      const horasDesdeUltimaMsgCliente = tempoDesdeUltimaMsgCliente / 3600;
       
+      if (horasDesdeUltimaMsgCliente > 24) {
+        janela24hExpirada = true;
+        avisoJanela = ' ⚠️ Janela 24h expirada';
+      }
+    } else {
+      // Se não tem mensagem recebida, a janela está expirada (precisa template para iniciar)
+      janela24hExpirada = true;
+      avisoJanela = ' ⚠️ Use templates para iniciar';
+    }
+    
+    document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}${avisoJanela}`;
+    
+    if (janela24hExpirada) {
       // Marcar que a janela expirou
       conversaAtiva.janela24hExpirada = true;
       
@@ -11771,8 +11789,6 @@ async function abrirConversa(conversaId) {
         btnTemplate.style.boxShadow = '0 0 10px rgba(72, 187, 120, 0.5)';
       }
     } else {
-      document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}`;
-      
       // Marcar que a janela está OK
       conversaAtiva.janela24hExpirada = false;
       

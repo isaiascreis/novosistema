@@ -1229,7 +1229,7 @@ router.post('/registro/verificar-codigo', requireAuth, async (req, res) => {
 });
 
 router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
-  const client = await db.getClient();
+  const client = await db.pool.connect();
   
   try {
     await client.query('BEGIN');

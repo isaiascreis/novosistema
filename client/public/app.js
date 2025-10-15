@@ -14047,12 +14047,24 @@ function cancelarAudio() {
 }
 
 async function enviarAudioGravado() {
+  console.log('🔵 [DEBUG] enviarAudioGravado() chamada');
+  console.log('🔵 [DEBUG] enviandoAudio:', enviandoAudio);
+  console.log('🔵 [DEBUG] audioBlob:', audioBlob);
+  console.log('🔵 [DEBUG] conversaAtiva:', conversaAtiva);
+  
   if (enviandoAudio) {
     console.log('⚠️ Áudio já está sendo enviado, aguarde...');
     return;
   }
   
-  if (!audioBlob || !conversaAtiva) {
+  if (!audioBlob) {
+    console.error('❌ audioBlob está vazio!');
+    alert('Erro: áudio não gravado corretamente');
+    return;
+  }
+  
+  if (!conversaAtiva) {
+    console.error('❌ Nenhuma conversa selecionada!');
     alert('Selecione uma conversa primeiro');
     return;
   }
@@ -14073,12 +14085,15 @@ async function enviarAudioGravado() {
     formData.append('numeroWhatsapp', conversaAtiva.numeroWhatsapp);
     
     console.log('🎤 Enviando áudio para:', conversaAtiva.numeroWhatsapp);
+    console.log('🎤 Tamanho do blob:', audioBlob.size, 'bytes');
     
     const response = await fetch('/api/whatsapp/enviar-audio', {
       method: 'POST',
       credentials: 'include',
       body: formData
     });
+    
+    console.log('📡 Resposta recebida. Status:', response.status);
     
     if (!response.ok) {
       const error = await response.json();

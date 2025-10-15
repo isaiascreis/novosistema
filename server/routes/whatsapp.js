@@ -640,19 +640,34 @@ async function enviarMensagem(numeroWhatsappOriginal, mensagem, usuarioId, io) {
   } catch (error) {
     console.error('❌ ERRO DETALHADO AO ENVIAR MENSAGEM:');
     console.error('   Mensagem:', error.message);
+    
     if (error.response) {
       console.error('   Status:', error.response.status);
       console.error('   Dados:', JSON.stringify(error.response.data, null, 2));
-    } else {
-      console.error('   Erro completo:', error);
+      
+      // Mensagens mais amigáveis para o usuário
+      const errorData = error.response.data?.error;
+      
+      if (errorData?.code === 131030 || error.message.includes('24 hour')) {
+        throw new Error('A janela de 24 horas expirou. Use um template aprovado pelo WhatsApp para iniciar uma nova conversa.');
+      } else if (errorData?.code === 131026) {
+        throw new Error('Número inválido ou não registrado no WhatsApp.');
+      } else if (errorData?.code === 100) {
+        throw new Error('Credenciais do WhatsApp inválidas. Verifique as configurações.');
+      } else if (errorData?.message) {
+        throw new Error(`WhatsApp API: ${errorData.message}`);
+      }
     }
+    
+    console.error('   Erro completo:', error);
     throw error;
   }
 }
 
 router.post('/enviar', requireAuth, async (req, res) => {
   try {
-    const { numeroWhatsapp, mensagem } = req.body;
+    const { numeroWhatsapp: numeroWhatsappOriginal, mensagem } = req.body;
+    const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
     const usuarioId = req.usuario?.id;
     const io = req.app.get('io');
 
@@ -660,11 +675,33 @@ router.post('/enviar', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Número e mensagem são obrigatórios' });
     }
 
+    // Verificar se a conversa existe
+    const conversa = await db.query(
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1 OR numero_whatsapp = $2',
+      [numeroWhatsapp, numeroWhatsappOriginal]
+    );
+
+    if (conversa.rows.length === 0) {
+      return res.status(404).json({ 
+        error: 'Conversa não encontrada. Crie uma nova conversa antes de enviar mensagens.' 
+      });
+    }
+
     const resultado = await enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io);
     res.json({ success: true, data: resultado });
   } catch (error) {
-    console.error('Erro ao enviar mensagem:', error.message);
-    const statusCode = error.message.includes('Credenciais') ? 400 : 500;
+    console.error('❌ Erro ao enviar mensagem:', error.message);
+    
+    // Determinar código de status baseado no tipo de erro
+    let statusCode = 500;
+    if (error.message.includes('Credenciais') || error.message.includes('inválidas')) {
+      statusCode = 400;
+    } else if (error.message.includes('24 horas') || error.message.includes('template')) {
+      statusCode = 403;
+    } else if (error.message.includes('não encontrada')) {
+      statusCode = 404;
+    }
+    
     res.status(statusCode).json({ error: error.message });
   }
 });

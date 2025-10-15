@@ -1104,11 +1104,6 @@ async function carregarDadosFormulario() {
             option.style.display = 'none';
           }
         }
-        
-        // Se houver busca e nenhuma opção selecionada, abrir o select
-        if (busca && clienteSelect.value === '') {
-          clienteSelect.focus();
-        }
       });
       
       // Limpar busca quando selecionar um cliente

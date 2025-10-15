@@ -56,9 +56,10 @@ function inicializarAtendimento() {
       // ✅ CORREÇÃO: Atualizar dados em memória ANTES de renderizar
       atualizarConversaEmMemoria(data);
       
-      // Mostrar notificação se for mensagem RECEBIDA
+      // Mostrar notificação e tocar som se for mensagem RECEBIDA
       if (data.mensagem && !data.mensagem.enviada_por_usuario) {
         mostrarNotificacaoMensagem(data.conversaId, data.clienteNome, data.mensagem.conteudo || data.mensagem.texto);
+        tocarSomNotificacao();
       }
     });
     
@@ -165,6 +166,57 @@ function abrirConversaPorId(conversaId) {
       console.error('Erro ao abrir conversa:', err);
     });
 }
+
+// ========== SISTEMA DE SOM DE NOTIFICAÇÃO ==========
+
+let ultimoSomNotificacao = 0;
+const DEBOUNCE_SOM_MS = 2000;
+
+function tocarSomNotificacao() {
+  const agora = Date.now();
+  
+  if (agora - ultimoSomNotificacao < DEBOUNCE_SOM_MS) {
+    console.log('🔇 Som bloqueado por debounce');
+    return;
+  }
+  
+  if (!usuarioLogado || modoAtual !== 'atendimento') {
+    console.log('🔇 Som bloqueado - usuário não logado ou não está no modo atendimento');
+    return;
+  }
+  
+  ultimoSomNotificacao = agora;
+  
+  try {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+    oscillator.type = 'sine';
+    
+    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.15);
+    
+    console.log('🔔 Som de notificação tocado');
+    
+    setTimeout(() => {
+      audioContext.close();
+    }, 200);
+    
+  } catch (error) {
+    console.error('Erro ao tocar som de notificação:', error);
+  }
+}
+
+// ========== FIM DO SISTEMA DE SOM DE NOTIFICAÇÃO ==========
 
 // ========== FIM DO SISTEMA DE NOTIFICAÇÕES ==========
 

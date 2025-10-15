@@ -4,6 +4,7 @@ let usuarioLogado = null;
 let modoAtual = 'erp';
 let socket = null;
 let conversaAtiva = null;
+let pollingInterval = null; // Intervalo de polling para novas mensagens
 
 function toggleMode360() {
   const body = document.body;
@@ -21,6 +22,7 @@ function toggleMode360() {
     toggleText.textContent = 'Atendimento';
     iconEl.textContent = '📞';
     modoAtual = 'erp';
+    pararPolling(); // Parar polling ao sair do modo atendimento
   }
 }
 
@@ -110,6 +112,87 @@ function inicializarAtendimento() {
   }
   
   carregarConversas();
+  iniciarPolling(); // Iniciar polling de 5 em 5 segundos
+}
+
+// ========== SISTEMA DE POLLING (Auto-refresh de 5 em 5 segundos) ==========
+
+function iniciarPolling() {
+  // Limpar intervalo anterior se existir
+  if (pollingInterval) {
+    clearInterval(pollingInterval);
+  }
+  
+  // Criar novo intervalo de 5 segundos
+  pollingInterval = setInterval(async () => {
+    try {
+      // Atualizar lista de conversas
+      await carregarConversas();
+      
+      // Se houver conversa ativa, buscar novas mensagens
+      if (conversaAtiva && conversaAtiva.id) {
+        await atualizarMensagensConversaAtiva();
+      }
+    } catch (error) {
+      console.error('Erro no polling:', error);
+    }
+  }, 5000); // 5000ms = 5 segundos
+  
+  console.log('✅ Polling iniciado - atualizando a cada 5 segundos');
+}
+
+function pararPolling() {
+  if (pollingInterval) {
+    clearInterval(pollingInterval);
+    pollingInterval = null;
+    console.log('⏹️ Polling parado');
+  }
+}
+
+async function atualizarMensagensConversaAtiva() {
+  if (!conversaAtiva || !conversaAtiva.id) return;
+  
+  try {
+    const response = await fetch(`/api/whatsapp/conversas/${conversaAtiva.id}/mensagens`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) return;
+    
+    const data = await response.json();
+    const novasMensagens = data.mensagens || data;
+    
+    // Buscar mensagens atuais do chat
+    const chatEl = document.getElementById('area-chat');
+    const mensagensAtuais = chatEl.querySelectorAll('[data-message-id]');
+    const idsAtuais = Array.from(mensagensAtuais).map(el => el.dataset.messageId);
+    
+    // Verificar se há mensagens novas
+    const mensagensNovas = novasMensagens.filter(m => 
+      !idsAtuais.includes(m.whatsapp_message_id || String(m.id))
+    );
+    
+    // Se houver mensagens novas, adicionar ao chat
+    if (mensagensNovas.length > 0) {
+      console.log(`📨 ${mensagensNovas.length} nova(s) mensagem(ns) detectada(s)`);
+      
+      mensagensNovas.forEach(mensagem => {
+        adicionarMensagemNoChat(mensagem);
+        
+        // Tocar som e mostrar notificação se for mensagem recebida
+        if (mensagem.tipo === 'recebida') {
+          const nomeContato = conversaAtiva.conversa?.pessoa_nome || conversaAtiva.numeroWhatsapp || 'Cliente';
+          mostrarNotificacaoMensagem(conversaAtiva.id, nomeContato, mensagem.conteudo || mensagem.texto);
+          tocarSomNotificacao();
+        }
+      });
+      
+      // Scroll para o final
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+  } catch (error) {
+    console.error('Erro ao atualizar mensagens:', error);
+  }
 }
 
 // ========== SISTEMA DE NOTIFICAÇÕES ==========
@@ -11254,27 +11337,28 @@ async function abrirConversa(conversaId) {
     const nomeExibicao = conversa?.pessoa_nome || conversa?.numero_whatsapp || 'Contato';
     const iniciais = nomeExibicao.substring(0, 2).toUpperCase();
     
+    // Atualizar header clean com avatar
+    const chatAvatar = document.getElementById('chat-avatar-header');
+    if (chatAvatar) {
+      chatAvatar.textContent = iniciais;
+    }
+    
     document.getElementById('chat-titulo').textContent = nomeExibicao;
     document.getElementById('chat-subtitulo').textContent = `Última atividade: ${new Date(conversa?.ultima_mensagem_em).toLocaleString('pt-BR')}`;
     document.getElementById('btn-resolver').style.display = 'flex';
     document.getElementById('btn-transferir').style.display = 'flex';
     
-    const atendenteInfo = document.getElementById('chat-atendente-info');
-    const atendenteNome = document.getElementById('chat-atendente-nome');
-    if (conversa?.atendente_nome) {
-      atendenteNome.textContent = conversa.atendente_nome;
-      atendenteInfo.style.display = 'block';
-    } else {
-      atendenteNome.textContent = 'Sem atribuição';
-      atendenteInfo.style.display = 'block';
-      atendenteInfo.style.background = '#fff5f5';
-      atendenteInfo.style.color = '#f56565';
-    }
-    
+    // Atualizar painel lateral clean
     document.getElementById('info-avatar').textContent = iniciais;
-    document.getElementById('info-nome').innerHTML = `${nomeExibicao} <span id="info-status-indicator" style="width: 8px; height: 8px; border-radius: 50%; background: #48bb78; display: inline-block;"></span>`;
+    document.getElementById('info-nome').innerHTML = nomeExibicao;
     document.getElementById('info-telefone').textContent = conversa?.numero_whatsapp || '';
     document.getElementById('info-celular').textContent = conversa?.numero_whatsapp || '';
+    
+    // Atualizar info do atendente no painel lateral
+    const atendenteNomeEl = document.getElementById('info-atendente-nome');
+    if (atendenteNomeEl) {
+      atendenteNomeEl.textContent = conversa?.atendente_nome || 'Sem atribuição';
+    }
     
     document.getElementById('painel-info').style.display = 'block';
     
@@ -12702,11 +12786,7 @@ async function excluirConversa(conversaId) {
   }
 }
 
-function abrirWhatsAppExterno() {
-  if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) return;
-  const numero = conversaAtiva.numeroWhatsapp.replace(/\D/g, '');
-  window.open(`https://wa.me/${numero}`, '_blank');
-}
+// Função removida - não é mais necessária
 
 function criarVendaDoAtendimento() {
   showPage('nova-venda');

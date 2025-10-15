@@ -2876,10 +2876,18 @@ router.delete('/mensagens/:messageId', requireAuth, async (req, res) => {
     }
 
     // Deletar mensagem via API do WhatsApp
-    console.log('📤 [DELETE] Enviando requisição de delete para WhatsApp:', mensagem.whatsapp_message_id);
+    // Sanitizar o ID removendo quebras de linha e espaços extras
+    const whatsappMsgId = mensagem.whatsapp_message_id?.toString().trim().replace(/[\r\n\t]/g, '');
+    
+    console.log('📤 [DELETE] whatsapp_message_id bruto:', JSON.stringify(mensagem.whatsapp_message_id));
+    console.log('📤 [DELETE] whatsapp_message_id sanitizado:', whatsappMsgId);
+    
+    if (!whatsappMsgId || whatsappMsgId === 'null' || whatsappMsgId === 'undefined') {
+      return res.status(400).json({ error: 'ID da mensagem do WhatsApp inválido' });
+    }
     
     const deleteResponse = await axios.delete(
-      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages/${mensagem.whatsapp_message_id}`,
+      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages/${whatsappMsgId}`,
       {
         headers: {
           'Authorization': `Bearer ${WHATSAPP_TOKEN}`

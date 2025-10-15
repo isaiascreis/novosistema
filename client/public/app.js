@@ -12152,22 +12152,22 @@ function adicionarMensagemNoChat(mensagem) {
       onclick="apagarMensagem(${mensagem.id})"
       style="
         position: absolute;
-        ${isRecebida ? 'right: -30px' : 'left: -30px'};
-        top: 50%;
-        transform: translateY(-50%);
+        right: -8px;
+        top: -8px;
         background: #f56565;
         color: white;
         border: none;
         border-radius: 50%;
-        width: 24px;
-        height: 24px;
+        width: 22px;
+        height: 22px;
         display: none;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        font-size: 14px;
+        font-size: 12px;
         box-shadow: 0 2px 4px rgba(0,0,0,0.2);
         transition: all 0.2s;
+        z-index: 10;
       "
       onmouseover="this.style.background='#e53e3e'"
       onmouseout="this.style.background='#f56565'"
@@ -12177,8 +12177,8 @@ function adicionarMensagemNoChat(mensagem) {
   ` : '';
   
   div.innerHTML = `
-    ${botaoApagarHtml}
-    <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+    <div style="position: relative; max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+      ${botaoApagarHtml}
       ${conteudoHtml}
       <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right; display: flex; align-items: center; justify-content: flex-end;">
         ${new Date(mensagem.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}

@@ -6,6 +6,7 @@ let socket = null;
 let conversaAtiva = null;
 let pollingInterval = null; // Intervalo de polling para novas mensagens
 let mensagensProntas = []; // Mensagens prontas para autocomplete
+let enviandoMensagem = false; // Flag para bloquear polling durante envio
 
 function toggleMode360() {
   const body = document.body;
@@ -306,6 +307,12 @@ function iniciarPolling() {
   // Criar novo intervalo de 5 segundos
   pollingInterval = setInterval(async () => {
     try {
+      // 🛡️ NÃO atualizar se estiver enviando mensagem (evita race condition)
+      if (enviandoMensagem) {
+        console.log('⏸️ Polling pausado - Enviando mensagem...');
+        return;
+      }
+      
       // Atualizar lista de conversas
       await carregarConversas();
       
@@ -13987,6 +13994,9 @@ async function enviarMensagem() {
   
   console.log('📤 [DEBUG] Enviando mensagem:', mensagem);
   
+  // 🛡️ Bloquear polling durante envio
+  enviandoMensagem = true;
+  
   const textoOriginalBtn = btnEnviar ? btnEnviar.innerHTML : '📤';
   if (btnEnviar) {
     btnEnviar.disabled = true;
@@ -14052,10 +14062,12 @@ async function enviarMensagem() {
       
       if (!response.ok) {
         const error = await response.json();
+        console.error('❌ [DEBUG] Erro na resposta:', error);
         throw new Error(error.error || 'Erro ao enviar mensagem');
       }
       
       const data = await response.json();
+      console.log('✅ [DEBUG] Mensagem enviada com sucesso:', data);
       
       // Adicionar feedback instantâneo
       adicionarMensagemNoChat({
@@ -14078,6 +14090,9 @@ async function enviarMensagem() {
       mostrarToast('error', 'Erro ao Enviar', error.message);
     }
   } finally {
+    // 🛡️ Liberar polling novamente
+    enviandoMensagem = false;
+    
     if (btnEnviar) {
       btnEnviar.disabled = false;
       btnEnviar.innerHTML = textoOriginalBtn;

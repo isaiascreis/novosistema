@@ -11601,11 +11601,15 @@ async function abrirConversa(conversaId) {
     const mensagens = data.mensagens || data;
     const conversa = data.conversa;
     
+    console.log('🔍 [DEBUG] abrirConversa - Dados recebidos:', { conversaId, conversa, numeroWhatsapp: conversa?.numero_whatsapp });
+    
     conversaAtiva = { 
       id: conversaId, 
       numeroWhatsapp: conversa?.numero_whatsapp || conversaAtiva?.numeroWhatsapp,
       conversa: conversa || conversaAtiva?.conversa
     };
+    
+    console.log('✅ [DEBUG] conversaAtiva configurada:', conversaAtiva);
     
     // ✅ CORREÇÃO: Zerar mensagens não lidas em memória e re-renderizar
     const index = todasConversas.findIndex(c => c.id === conversaId);

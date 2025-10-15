@@ -811,7 +811,22 @@ router.get('/conversas', requireAuth, async (req, res) => {
     
     const params = [];
     
-    if (cargo !== 'diretor') {
+    // Regras de visualização hierárquica
+    if (cargo === 'diretor') {
+      // Diretor vê todas as conversas
+      // Sem filtro
+    } else if (cargo === 'supervisor') {
+      // Supervisor vê suas conversas + conversas dos vendedores da sua equipe + conversas não atribuídas
+      query += ` WHERE (
+        c.atendente_id = $1 
+        OR c.atendente_id IN (
+          SELECT id FROM usuarios WHERE supervisor_id = $1 AND cargo = 'vendedor'
+        )
+        OR c.atendente_id IS NULL
+      )`;
+      params.push(usuarioId);
+    } else {
+      // Vendedor vê apenas suas conversas + conversas não atribuídas
       query += ` WHERE (c.atendente_id = $1 OR c.atendente_id IS NULL)`;
       params.push(usuarioId);
     }

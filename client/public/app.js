@@ -14000,4 +14000,315 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
   });
+
+  // ========== SISTEMA DE MENSAGENS PRONTAS / AUTOCOMPLETE ==========
+  
+  let mensagensProntas = [];
+  
+  // Carregar mensagens prontas ao iniciar
+  carregarMensagensProntas();
+  
+  // Listener para autocomplete no campo de mensagem
+  const campoMensagem = document.getElementById('mensagem-texto');
+  if (campoMensagem) {
+    campoMensagem.addEventListener('input', (e) => {
+      const texto = e.target.value;
+      const cursorPos = e.target.selectionStart;
+      
+      // Verificar se há "/" no texto
+      const textoAteCursor = texto.substring(0, cursorPos);
+      const ultimaBarra = textoAteCursor.lastIndexOf('/');
+      
+      if (ultimaBarra !== -1) {
+        const atalhoDigitado = textoAteCursor.substring(ultimaBarra);
+        mostrarAutocompleteMensagens(atalhoDigitado, e.target);
+      } else {
+        esconderAutocompleteMensagens();
+      }
+    });
+  }
 });
+
+// ========== FUNÇÕES DE MENSAGENS PRONTAS ==========
+
+async function carregarMensagensProntas() {
+  try {
+    const response = await fetch('/api/whatsapp/mensagens-prontas', {
+      credentials: 'include'
+    });
+    
+    if (response.ok) {
+      mensagensProntas = await response.json();
+      console.log('✅ Mensagens prontas carregadas:', mensagensProntas.length);
+    }
+  } catch (error) {
+    console.error('Erro ao carregar mensagens prontas:', error);
+  }
+}
+
+async function abrirGerenciadorMensagensProntas() {
+  const modal = document.getElementById('modal-mensagens-prontas');
+  modal.style.display = 'flex';
+  
+  await carregarListaMensagensProntas();
+  await carregarUsuariosParaSelect();
+}
+
+function fecharGerenciadorMensagensProntas() {
+  document.getElementById('modal-mensagens-prontas').style.display = 'none';
+  cancelarFormularioMP();
+}
+
+async function carregarListaMensagensProntas() {
+  const lista = document.getElementById('lista-mensagens-prontas');
+  
+  if (mensagensProntas.length === 0) {
+    lista.innerHTML = '<p style="color: #718096; text-align: center; padding: 40px 0;">Nenhuma mensagem pronta cadastrada</p>';
+    return;
+  }
+  
+  lista.innerHTML = mensagensProntas.map(mp => `
+    <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px;">
+      <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+        <div>
+          <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 4px;">
+            <code style="background: #edf2f7; padding: 2px 8px; border-radius: 4px; color: #4a90e2; font-weight: 600;">${mp.atalho}</code>
+            <span style="color: #2d3748; font-weight: 600;">${mp.titulo}</span>
+          </div>
+          <p style="margin: 8px 0; color: #4a5568; font-size: 14px;">${mp.mensagem.substring(0, 100)}${mp.mensagem.length > 100 ? '...' : ''}</p>
+          <div style="display: flex; gap: 12px; font-size: 12px; color: #718096;">
+            <span>👁️ ${mp.visibilidade === 'todos' ? 'Todos' : mp.visibilidade === 'diretor' ? 'Diretores' : mp.usuario_nome || 'Específico'}</span>
+            <span>👤 ${mp.criador_nome || 'Sistema'}</span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button onclick="editarMensagemPronta(${mp.id})" class="btn btn-sm" style="padding: 6px 12px;">✏️</button>
+          <button onclick="deletarMensagemPronta(${mp.id})" class="btn btn-sm" style="padding: 6px 12px; background: #f56565; color: white;">🗑️</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function abrirFormularioMensagemPronta() {
+  document.getElementById('form-mensagem-pronta').style.display = 'block';
+  document.querySelector('#form-mensagem-pronta h3').textContent = 'Nova Mensagem Pronta';
+  limparFormularioMP();
+}
+
+function limparFormularioMP() {
+  document.getElementById('mp-id').value = '';
+  document.getElementById('mp-atalho').value = '';
+  document.getElementById('mp-titulo').value = '';
+  document.getElementById('mp-mensagem').value = '';
+  document.getElementById('mp-visibilidade').value = 'todos';
+  document.getElementById('mp-usuario-id').value = '';
+  toggleUsuarioEspecificoMP();
+}
+
+function cancelarFormularioMP() {
+  document.getElementById('form-mensagem-pronta').style.display = 'none';
+  limparFormularioMP();
+}
+
+function toggleUsuarioEspecificoMP() {
+  const visibilidade = document.getElementById('mp-visibilidade').value;
+  const container = document.getElementById('mp-usuario-container');
+  container.style.display = visibilidade === 'especifico' ? 'block' : 'none';
+}
+
+async function carregarUsuariosParaSelect() {
+  try {
+    const response = await fetch('/api/usuarios', { credentials: 'include' });
+    const usuarios = await response.json();
+    
+    const select = document.getElementById('mp-usuario-id');
+    select.innerHTML = '<option value="">Selecione...</option>' + 
+      usuarios.map(u => `<option value="${u.id}">${u.nome} - ${u.cargo}</option>`).join('');
+  } catch (error) {
+    console.error('Erro ao carregar usuários:', error);
+  }
+}
+
+async function salvarMensagemPronta() {
+  const id = document.getElementById('mp-id').value;
+  const atalho = document.getElementById('mp-atalho').value.trim();
+  const titulo = document.getElementById('mp-titulo').value.trim();
+  const mensagem = document.getElementById('mp-mensagem').value.trim();
+  const visibilidade = document.getElementById('mp-visibilidade').value;
+  const usuarioId = document.getElementById('mp-usuario-id').value;
+  
+  if (!atalho || !titulo || !mensagem || !visibilidade) {
+    alert('Preencha todos os campos obrigatórios');
+    return;
+  }
+  
+  if (!atalho.startsWith('/')) {
+    alert('O atalho deve começar com "/"');
+    return;
+  }
+  
+  if (visibilidade === 'especifico' && !usuarioId) {
+    alert('Selecione um usuário');
+    return;
+  }
+  
+  try {
+    const url = id ? `/api/whatsapp/mensagens-prontas/${id}` : '/api/whatsapp/mensagens-prontas';
+    const method = id ? 'PUT' : 'POST';
+    
+    const response = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ atalho, titulo, mensagem, visibilidade, usuarioId: usuarioId || null })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao salvar');
+    }
+    
+    await carregarMensagensProntas();
+    await carregarListaMensagensProntas();
+    cancelarFormularioMP();
+    alert('Mensagem pronta salva com sucesso!');
+    
+  } catch (error) {
+    alert('Erro: ' + error.message);
+  }
+}
+
+async function editarMensagemPronta(id) {
+  const mp = mensagensProntas.find(m => m.id === id);
+  if (!mp) return;
+  
+  document.getElementById('mp-id').value = mp.id;
+  document.getElementById('mp-atalho').value = mp.atalho;
+  document.getElementById('mp-titulo').value = mp.titulo;
+  document.getElementById('mp-mensagem').value = mp.mensagem;
+  document.getElementById('mp-visibilidade').value = mp.visibilidade;
+  document.getElementById('mp-usuario-id').value = mp.usuario_id || '';
+  toggleUsuarioEspecificoMP();
+  
+  document.querySelector('#form-mensagem-pronta h3').textContent = 'Editar Mensagem Pronta';
+  document.getElementById('form-mensagem-pronta').style.display = 'block';
+  document.getElementById('form-mensagem-pronta').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function deletarMensagemPronta(id) {
+  if (!confirm('Deseja realmente deletar esta mensagem pronta?')) return;
+  
+  try {
+    const response = await fetch(`/api/whatsapp/mensagens-prontas/${id}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao deletar');
+    
+    await carregarMensagensProntas();
+    await carregarListaMensagensProntas();
+    alert('Mensagem pronta deletada com sucesso!');
+    
+  } catch (error) {
+    alert('Erro ao deletar: ' + error.message);
+  }
+}
+
+// ========== AUTOCOMPLETE DE ATALHOS ==========
+
+function mostrarAutocompleteMensagens(atalhoDigitado, inputElement) {
+  const dropdown = document.getElementById('autocomplete-atalhos');
+  
+  const sugestoes = mensagensProntas.filter(mp => 
+    mp.atalho.toLowerCase().startsWith(atalhoDigitado.toLowerCase())
+  );
+  
+  if (sugestoes.length === 0) {
+    esconderAutocompleteMensagens();
+    return;
+  }
+  
+  const rect = inputElement.getBoundingClientRect();
+  dropdown.style.left = rect.left + 'px';
+  dropdown.style.top = (rect.bottom + 5) + 'px';
+  dropdown.style.width = rect.width + 'px';
+  dropdown.style.display = 'block';
+  
+  dropdown.innerHTML = sugestoes.map((mp, index) => `
+    <div 
+      onclick="selecionarMensagemPronta('${mp.atalho}', \`${mp.mensagem.replace(/`/g, '\\`')}\`)"
+      style="padding: 12px; cursor: pointer; border-bottom: 1px solid #e2e8f0; transition: background 0.2s;"
+      onmouseover="this.style.background='#f7fafc'"
+      onmouseout="this.style.background='white'">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <code style="color: #4a90e2; font-weight: 600;">${mp.atalho}</code>
+          <span style="color: #2d3748; margin-left: 8px;">${mp.titulo}</span>
+        </div>
+        <span style="color: #a0aec0; font-size: 12px;">Enter ↵</span>
+      </div>
+      <p style="margin: 4px 0 0 0; color: #718096; font-size: 12px;">${mp.mensagem.substring(0, 60)}...</p>
+    </div>
+  `).join('');
+}
+
+function esconderAutocompleteMensagens() {
+  const dropdown = document.getElementById('autocomplete-atalhos');
+  dropdown.style.display = 'none';
+}
+
+function selecionarMensagemPronta(atalho, mensagem) {
+  const campoMensagem = document.getElementById('mensagem-texto');
+  const texto = campoMensagem.value;
+  
+  const ultimaBarra = texto.lastIndexOf('/');
+  const textoAntes = texto.substring(0, ultimaBarra);
+  
+  campoMensagem.value = textoAntes + mensagem;
+  campoMensagem.focus();
+  
+  esconderAutocompleteMensagens();
+}
+
+document.addEventListener('click', (e) => {
+  const dropdown = document.getElementById('autocomplete-atalhos');
+  const campoMensagem = document.getElementById('mensagem-texto');
+  
+  if (e.target !== campoMensagem && e.target !== dropdown) {
+    esconderAutocompleteMensagens();
+  }
+});
+
+// ========== INDICADOR "CLIENTE DIGITANDO..." ==========
+
+let indicadorDigitandoTimeout = null;
+
+socket.on('cliente_digitando', (data) => {
+  if (!conversaAtiva || conversaAtiva.id !== data.conversaId) return;
+  
+  mostrarIndicadorDigitando(data.numeroWhatsapp);
+  
+  if (indicadorDigitandoTimeout) {
+    clearTimeout(indicadorDigitandoTimeout);
+  }
+  
+  indicadorDigitandoTimeout = setTimeout(() => {
+    esconderIndicadorDigitando();
+  }, 3000);
+});
+
+function mostrarIndicadorDigitando(numero) {
+  const chatSubtitulo = document.getElementById('chat-subtitulo');
+  if (chatSubtitulo) {
+    chatSubtitulo.innerHTML = '<span style="color: #4a90e2; font-weight: 500;">✍️ Digitando...</span>';
+  }
+}
+
+function esconderIndicadorDigitando() {
+  const chatSubtitulo = document.getElementById('chat-subtitulo');
+  if (chatSubtitulo && conversaAtiva) {
+    chatSubtitulo.textContent = conversaAtiva.numeroWhatsapp || '';
+  }
+}

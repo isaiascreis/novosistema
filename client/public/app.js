@@ -659,6 +659,7 @@ const TIPO_SERVICO_MAP = {
   'Hotel': 'hotel',
   'Transfer': 'transfer',
   'Aluguel de Carro': 'aluguel-carro',
+  'Carro': 'aluguel-carro',
   'Pacote': 'pacote',
   'Ingresso': 'ingresso',
   'Seguro Viagem': 'seguro',
@@ -669,7 +670,7 @@ const TIPO_MODAL_TO_SERVICO = {
   'aereo': 'Aéreo',
   'hotel': 'Hotel',
   'transfer': 'Transfer',
-  'aluguel-carro': 'Aluguel de Carro',
+  'aluguel-carro': 'Carro',
   'pacote': 'Pacote',
   'ingresso': 'Ingresso',
   'seguro': 'Seguro Viagem',
@@ -1160,7 +1161,7 @@ window.abrirModalItem = function(tipo) {
     aereo: '✈️',
     hotel: '🏨',
     transfer: '🚐',
-    'aluguel-carro': '🚗',
+    'aluguel-carro': '🚙',
     pacote: '📦',
     ingresso: '🎫',
     seguro: '🛡️',
@@ -5527,6 +5528,11 @@ window.abrirMenuIncluirServico = function() {
           <button onclick="incluirServicoVenda('seguro')" style="padding: 16px; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s;" onmouseover="this.style.borderColor='#4299e1'; this.style.background='#ebf8ff'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f7fafc'">
             <div style="font-size: 24px; margin-bottom: 8px;">🛡️</div>
             <div style="font-weight: 600; color: #2d3748;">Seguro</div>
+          </button>
+          
+          <button onclick="incluirServicoVenda('aluguel-carro')" style="padding: 16px; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s;" onmouseover="this.style.borderColor='#4299e1'; this.style.background='#ebf8ff'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f7fafc'">
+            <div style="font-size: 24px; margin-bottom: 8px;">🚙</div>
+            <div style="font-weight: 600; color: #2d3748;">Carro</div>
           </button>
           
           <button onclick="incluirServicoVenda('taxa')" style="padding: 16px; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s;" onmouseover="this.style.borderColor='#4299e1'; this.style.background='#ebf8ff'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f7fafc'">

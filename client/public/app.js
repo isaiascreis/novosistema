@@ -14818,11 +14818,18 @@ let dashboardDataFim = null;
 let chartVolumeConversas = null;
 
 async function abrirDashboardAtendimento() {
-  // Esconder container de atendimento
-  document.getElementById('whatsapp-container-main').style.display = 'none';
+  const container = document.getElementById('whatsapp-container-main');
+  const dashboard = document.getElementById('tela-dashboard-atendimento');
+  
+  // Esconder container de atendimento se existir
+  if (container) {
+    container.style.display = 'none';
+  }
   
   // Mostrar tela de dashboard
-  document.getElementById('tela-dashboard-atendimento').style.display = 'block';
+  if (dashboard) {
+    dashboard.style.display = 'block';
+  }
   
   dashboardPeriodoAtual = 'hoje';
   ativarFiltroDashboard('hoje');
@@ -14831,11 +14838,18 @@ async function abrirDashboardAtendimento() {
 }
 
 function fecharDashboardAtendimento() {
+  const container = document.getElementById('whatsapp-container-main');
+  const dashboard = document.getElementById('tela-dashboard-atendimento');
+  
   // Esconder tela de dashboard
-  document.getElementById('tela-dashboard-atendimento').style.display = 'none';
+  if (dashboard) {
+    dashboard.style.display = 'none';
+  }
   
   // Mostrar container de atendimento
-  document.getElementById('whatsapp-container-main').style.display = 'flex';
+  if (container) {
+    container.style.display = 'flex';
+  }
 }
 
 function ativarFiltroDashboard(periodo) {

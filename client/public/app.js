@@ -8008,9 +8008,47 @@ window.atualizarFiltroStatus = function(tipo) {
   }
 };
 
+window.atualizarFiltroPeriodo = function(tipo) {
+  const periodo = document.getElementById(`filtro-${tipo}-periodo`).value;
+  const customDiv = document.getElementById(`filtro-${tipo}-periodo-custom`);
+  
+  if (periodo === 'personalizado') {
+    customDiv.style.display = 'grid';
+  } else {
+    customDiv.style.display = 'none';
+    if (tipo === 'receber') {
+      carregarContasReceber();
+    } else {
+      carregarContasPagar();
+    }
+  }
+};
+
 async function carregarContasReceber() {
   try {
-    const response = await fetch(`${API_URL}/financeiro/contas-receber`);
+    const periodo = document.getElementById('filtro-receber-periodo')?.value || 'todos';
+    let dataInicio = null;
+    let dataFim = null;
+    
+    if (periodo === 'este-mes') {
+      const hoje = new Date();
+      dataInicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().split('T')[0];
+      dataFim = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).toISOString().split('T')[0];
+    } else if (periodo === 'mes-passado') {
+      const hoje = new Date();
+      dataInicio = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1).toISOString().split('T')[0];
+      dataFim = new Date(hoje.getFullYear(), hoje.getMonth(), 0).toISOString().split('T')[0];
+    } else if (periodo === 'personalizado') {
+      dataInicio = document.getElementById('filtro-receber-data-inicio')?.value || null;
+      dataFim = document.getElementById('filtro-receber-data-fim')?.value || null;
+    }
+    
+    const params = new URLSearchParams();
+    if (dataInicio) params.append('data_inicio', dataInicio);
+    if (dataFim) params.append('data_fim', dataFim);
+    
+    const url = params.toString() ? `${API_URL}/financeiro/contas-receber?${params.toString()}` : `${API_URL}/financeiro/contas-receber`;
+    const response = await fetch(url);
     let contas = await response.json();
     
     const checkboxes = document.querySelectorAll('.filtro-receber-status-item:checked');
@@ -8113,7 +8151,29 @@ async function carregarContasReceber() {
 
 async function carregarContasPagar() {
   try {
-    const response = await fetch(`${API_URL}/financeiro/contas-pagar`);
+    const periodo = document.getElementById('filtro-pagar-periodo')?.value || 'todos';
+    let dataInicio = null;
+    let dataFim = null;
+    
+    if (periodo === 'este-mes') {
+      const hoje = new Date();
+      dataInicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().split('T')[0];
+      dataFim = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).toISOString().split('T')[0];
+    } else if (periodo === 'mes-passado') {
+      const hoje = new Date();
+      dataInicio = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1).toISOString().split('T')[0];
+      dataFim = new Date(hoje.getFullYear(), hoje.getMonth(), 0).toISOString().split('T')[0];
+    } else if (periodo === 'personalizado') {
+      dataInicio = document.getElementById('filtro-pagar-data-inicio')?.value || null;
+      dataFim = document.getElementById('filtro-pagar-data-fim')?.value || null;
+    }
+    
+    const params = new URLSearchParams();
+    if (dataInicio) params.append('data_inicio', dataInicio);
+    if (dataFim) params.append('data_fim', dataFim);
+    
+    const url = params.toString() ? `${API_URL}/financeiro/contas-pagar?${params.toString()}` : `${API_URL}/financeiro/contas-pagar`;
+    const response = await fetch(url);
     let contas = await response.json();
     
     const checkboxes = document.querySelectorAll('.filtro-pagar-status-item:checked');

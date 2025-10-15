@@ -5,7 +5,7 @@ const { requireAuth } = require('../middleware/auth');
 
 router.get('/contas-receber', async (req, res) => {
   try {
-    const { status, venda_id } = req.query;
+    const { status, venda_id, data_inicio, data_fim } = req.query;
     
     let query = `
       SELECT cr.*,
@@ -38,6 +38,18 @@ router.get('/contas-receber', async (req, res) => {
     if (venda_id) {
       query += ` AND cr.venda_id = $${paramIndex}`;
       params.push(venda_id);
+      paramIndex++;
+    }
+    
+    if (data_inicio) {
+      query += ` AND cr.data_vencimento >= $${paramIndex}`;
+      params.push(data_inicio);
+      paramIndex++;
+    }
+    
+    if (data_fim) {
+      query += ` AND cr.data_vencimento <= $${paramIndex}`;
+      params.push(data_fim);
       paramIndex++;
     }
     
@@ -566,7 +578,7 @@ router.delete('/contas-receber/:id', async (req, res) => {
 
 router.get('/contas-pagar', async (req, res) => {
   try {
-    const { status, venda_id } = req.query;
+    const { status, venda_id, data_inicio, data_fim } = req.query;
     
     let query = `
       SELECT cp.*,
@@ -599,6 +611,18 @@ router.get('/contas-pagar', async (req, res) => {
     if (venda_id) {
       query += ` AND cp.venda_id = $${paramIndex}`;
       params.push(venda_id);
+      paramIndex++;
+    }
+    
+    if (data_inicio) {
+      query += ` AND cp.data_vencimento >= $${paramIndex}`;
+      params.push(data_inicio);
+      paramIndex++;
+    }
+    
+    if (data_fim) {
+      query += ` AND cp.data_vencimento <= $${paramIndex}`;
+      params.push(data_fim);
       paramIndex++;
     }
     

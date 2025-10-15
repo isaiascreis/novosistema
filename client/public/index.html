@@ -3521,6 +3521,19 @@
             </div>
             <div style="background: linear-gradient(135deg, #f8f9ff 0%, #faf5ff 100%); padding: 20px; margin: 20px; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
               <div class="form-group" style="margin: 0;">
+                <label style="font-size: 12px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Período</label>
+                <select id="filtro-receber-periodo" onchange="atualizarFiltroPeriodo('receber')" style="padding: 12px; font-size: 15px; border: 2px solid #e2e8f0; border-radius: 8px; width: 100%; background: white;">
+                  <option value="todos">📅 Todos os Períodos</option>
+                  <option value="este-mes">📆 Este Mês</option>
+                  <option value="mes-passado">📆 Mês Passado</option>
+                  <option value="personalizado">🔧 Personalizado</option>
+                </select>
+                <div id="filtro-receber-periodo-custom" style="display: none; margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                  <input type="date" id="filtro-receber-data-inicio" onchange="carregarContasReceber()" style="padding: 8px; font-size: 13px; border: 2px solid #e2e8f0; border-radius: 6px; width: 100%; background: white;">
+                  <input type="date" id="filtro-receber-data-fim" onchange="carregarContasReceber()" style="padding: 8px; font-size: 13px; border: 2px solid #e2e8f0; border-radius: 6px; width: 100%; background: white;">
+                </div>
+              </div>
+              <div class="form-group" style="margin: 0;">
                 <label style="font-size: 12px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Status</label>
                 <div style="background: white; border: 2px solid #e2e8f0; border-radius: 8px; padding: 12px;">
                   <label style="display: flex; align-items: center; margin-bottom: 8px; cursor: pointer; font-size: 12px; color: #374151;">
@@ -3565,6 +3578,19 @@
               <button class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('pagar')" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 12px 24px; font-size: 15px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: transform 0.2s;">+ Novo Lançamento</button>
             </div>
             <div style="background: linear-gradient(135deg, #f8f9ff 0%, #faf5ff 100%); padding: 20px; margin: 20px; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+              <div class="form-group" style="margin: 0;">
+                <label style="font-size: 12px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Período</label>
+                <select id="filtro-pagar-periodo" onchange="atualizarFiltroPeriodo('pagar')" style="padding: 12px; font-size: 15px; border: 2px solid #e2e8f0; border-radius: 8px; width: 100%; background: white;">
+                  <option value="todos">📅 Todos os Períodos</option>
+                  <option value="este-mes">📆 Este Mês</option>
+                  <option value="mes-passado">📆 Mês Passado</option>
+                  <option value="personalizado">🔧 Personalizado</option>
+                </select>
+                <div id="filtro-pagar-periodo-custom" style="display: none; margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                  <input type="date" id="filtro-pagar-data-inicio" onchange="carregarContasPagar()" style="padding: 8px; font-size: 13px; border: 2px solid #e2e8f0; border-radius: 6px; width: 100%; background: white;">
+                  <input type="date" id="filtro-pagar-data-fim" onchange="carregarContasPagar()" style="padding: 8px; font-size: 13px; border: 2px solid #e2e8f0; border-radius: 6px; width: 100%; background: white;">
+                </div>
+              </div>
               <div class="form-group" style="margin: 0;">
                 <label style="font-size: 12px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Status</label>
                 <div style="background: white; border: 2px solid #e2e8f0; border-radius: 8px; padding: 12px;">

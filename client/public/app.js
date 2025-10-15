@@ -11758,8 +11758,20 @@ async function abrirConversa(conversaId) {
     let avisoJanela = '';
     
     if (ultimaMensagemRecebida) {
-      const tempoDesdeUltimaMsgCliente = (new Date() - new Date(ultimaMensagemRecebida.enviado_em)) / 1000;
-      const horasDesdeUltimaMsgCliente = tempoDesdeUltimaMsgCliente / 3600;
+      // 🔧 FIX: Usar UTC para garantir cálculo correto independente do timezone do navegador
+      const agora = Date.now(); // Timestamp UTC em milissegundos
+      const timestampUltimaMsgCliente = new Date(ultimaMensagemRecebida.enviado_em).getTime(); // Converter para timestamp UTC
+      const tempoDesdeUltimaMsgCliente = (agora - timestampUltimaMsgCliente) / 1000; // Diferença em segundos
+      const horasDesdeUltimaMsgCliente = tempoDesdeUltimaMsgCliente / 3600; // Converter para horas
+      
+      // 📋 LOG DETALHADO para debug
+      console.log('🕐 [JANELA 24H] Verificação de janela:');
+      console.log('  📅 Agora (UTC timestamp):', agora, '→', new Date(agora).toISOString());
+      console.log('  📅 Última msg recebida:', ultimaMensagemRecebida.enviado_em);
+      console.log('  📅 Última msg (timestamp):', timestampUltimaMsgCliente, '→', new Date(timestampUltimaMsgCliente).toISOString());
+      console.log('  ⏱️  Tempo desde última msg:', tempoDesdeUltimaMsgCliente.toFixed(0), 'segundos');
+      console.log('  ⏰ Horas desde última msg:', horasDesdeUltimaMsgCliente.toFixed(2), 'horas');
+      console.log('  ✅ Janela 24h status:', horasDesdeUltimaMsgCliente > 24 ? '❌ EXPIRADA' : '✅ ATIVA');
       
       if (horasDesdeUltimaMsgCliente > 24) {
         janela24hExpirada = true;
@@ -11769,6 +11781,7 @@ async function abrirConversa(conversaId) {
       // Se não tem mensagem recebida, a janela está expirada (precisa template para iniciar)
       janela24hExpirada = true;
       avisoJanela = ' ⚠️ Use templates para iniciar';
+      console.log('🕐 [JANELA 24H] Nenhuma mensagem recebida do cliente - janela expirada');
     }
     
     document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}`;

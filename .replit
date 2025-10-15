@@ -7,6 +7,7 @@ requiredFiles = [".replit", "replit.nix", "package.json", "package-lock.json"]
 
 [nix]
 channel = "stable-24_11"
+packages = ["ffmpeg"]
 
 [deployment]
 run = ["node", "server/index.js"]
@@ -49,10 +50,6 @@ localPort = 33255
 externalPort = 3001
 
 [[ports]]
-localPort = 33901
-externalPort = 8008
-
-[[ports]]
 localPort = 34209
 externalPort = 8000
 
@@ -71,6 +68,10 @@ externalPort = 3000
 [[ports]]
 localPort = 38203
 externalPort = 3003
+
+[[ports]]
+localPort = 38939
+externalPort = 8008
 
 [[ports]]
 localPort = 38947

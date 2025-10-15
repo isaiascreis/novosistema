@@ -6,8 +6,48 @@ const { requireAuth } = require('../middleware/auth');
 const multer = require('multer');
 const fs = require('fs');
 const FormData = require('form-data');
+const { spawn } = require('child_process');
 
 const upload = multer({ dest: '/tmp/uploads/' });
+
+function converterOggParaMp3(inputPath, outputPath) {
+  return new Promise((resolve, reject) => {
+    const ffmpeg = spawn('ffmpeg', [
+      '-i', inputPath,
+      '-codec:a', 'libmp3lame',
+      '-qscale:a', '2',
+      '-y',
+      outputPath
+    ]);
+
+    let stderr = '';
+
+    ffmpeg.stderr.on('data', (data) => {
+      stderr += data.toString();
+    });
+
+    ffmpeg.on('close', (code) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        console.error('❌ [FFmpeg] Stderr:', stderr);
+        reject(new Error(`FFmpeg exited with code ${code}`));
+      }
+    });
+
+    const timeout = setTimeout(() => {
+      ffmpeg.kill();
+      reject(new Error('FFmpeg timeout after 30 seconds'));
+    }, 30000);
+
+    ffmpeg.on('error', (err) => {
+      clearTimeout(timeout);
+      reject(new Error(`Failed to start FFmpeg: ${err.message}`));
+    });
+
+    ffmpeg.on('exit', () => clearTimeout(timeout));
+  });
+}
 
 function normalizarNumeroWhatsApp(numero) {
   if (!numero) return null;
@@ -615,6 +655,8 @@ router.post('/enviar', requireAuth, async (req, res) => {
 });
 
 router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, res) => {
+  const mp3Path = req.file ? req.file.path + '.mp3' : null;
+  
   try {
     const { numeroWhatsapp: numeroWhatsappOriginal } = req.body;
     const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
@@ -635,14 +677,23 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
       throw new Error('Credenciais do WhatsApp incompletas. Verifique WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e WHATSAPP_PHONE_CERT');
     }
 
+    console.log('🔄 [ÁUDIO] Convertendo OGG para MP3...');
+    try {
+      await converterOggParaMp3(req.file.path, mp3Path);
+      console.log('✅ [ÁUDIO] Conversão para MP3 concluída!');
+    } catch (ffmpegError) {
+      console.error('❌ [ÁUDIO] Erro na conversão FFmpeg:', ffmpegError.message);
+      throw new Error('Falha ao converter áudio para MP3');
+    }
+
     const formData = new FormData();
-    formData.append('file', fs.createReadStream(req.file.path), {
-      filename: 'audio.ogg',
-      contentType: 'audio/ogg'
+    formData.append('file', fs.createReadStream(mp3Path), {
+      filename: 'audio-message.mp3',
+      contentType: 'audio/mpeg'
     });
     formData.append('messaging_product', 'whatsapp');
     
-    console.log('🎤 [ÁUDIO] Fazendo upload do áudio...');
+    console.log('🎤 [ÁUDIO] Fazendo upload do MP3...');
     const uploadResponse = await axios.post(
       `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/media`,
       formData,
@@ -657,7 +708,7 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
     const mediaId = uploadResponse.data.id;
     console.log('✅ [ÁUDIO] Upload concluído! Media ID:', mediaId);
 
-    console.log('📤 [ÁUDIO] Enviando mensagem de áudio como documento para:', numeroWhatsapp);
+    console.log('📤 [ÁUDIO] Enviando mensagem de áudio MP3 como documento para:', numeroWhatsapp);
     const sendResponse = await axios.post(
       `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
       {
@@ -666,7 +717,7 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
         type: 'document',
         document: { 
           id: mediaId,
-          filename: 'audio-message.ogg',
+          filename: 'audio-message.mp3',
           caption: '🎤 Mensagem de áudio'
         }
       },
@@ -708,17 +759,23 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
       }
     }
 
-    fs.unlinkSync(req.file.path);
+    if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    if (fs.existsSync(mp3Path)) fs.unlinkSync(mp3Path);
 
     res.json({ success: true, data: sendResponse.data });
   } catch (error) {
-    console.error('Erro ao enviar áudio:', error.message);
+    console.error('❌ [ÁUDIO] Erro ao enviar:', error.message);
     if (error.response) {
-      console.error('Dados do erro:', JSON.stringify(error.response.data, null, 2));
+      console.error('❌ [ÁUDIO] Dados do erro:', JSON.stringify(error.response.data, null, 2));
     }
+    
     if (req.file && fs.existsSync(req.file.path)) {
       fs.unlinkSync(req.file.path);
     }
+    if (mp3Path && fs.existsSync(mp3Path)) {
+      fs.unlinkSync(mp3Path);
+    }
+    
     const statusCode = error.message.includes('Credenciais') ? 400 : 500;
     res.status(statusCode).json({ error: error.message });
   }

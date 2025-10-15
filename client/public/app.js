@@ -14750,11 +14750,23 @@ function abrirRegistroWhatsApp() {
 
 async function abrirConfiguracoesAtendimento() {
   try {
+    console.log('🔧 Buscando configuração de distribuição automática...');
     const response = await fetch(`${API_URL}/whatsapp/config/distribuicao_automatica`, {
       credentials: 'include'
     });
     
+    console.log('📡 Status da resposta:', response.status);
+    
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error('❌ Erro na resposta:', errorData);
+      alert(`❌ Erro: ${errorData.error || 'Falha ao buscar configuração'}`);
+      return;
+    }
+    
     const config = await response.json();
+    console.log('✅ Configuração carregada:', config);
+    
     const habilitado = config.valor === 'true';
     
     const resultado = confirm(
@@ -14784,8 +14796,8 @@ async function abrirConfiguracoesAtendimento() {
       }
     }
   } catch (error) {
-    console.error('Erro ao carregar configurações:', error);
-    alert('❌ Erro ao carregar configurações de atendimento');
+    console.error('❌ Erro ao carregar configurações:', error);
+    alert(`❌ Erro ao carregar configurações de atendimento: ${error.message}`);
   }
 }
 

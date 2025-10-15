@@ -2775,19 +2775,23 @@ router.get('/dashboard/desempenho-atendentes', requireAuth, async (req, res) => 
 router.get('/config/:chave', requireAuth, async (req, res) => {
   try {
     const { chave } = req.params;
+    console.log(`📥 [CONFIG] Buscando configuração: ${chave}`);
     
     const result = await db.query(
       'SELECT * FROM config_sistema WHERE chave = $1',
       [chave]
     );
     
+    console.log(`📊 [CONFIG] Resultado da busca:`, result.rows.length > 0 ? result.rows[0] : 'Não encontrado');
+    
     if (result.rows.length === 0) {
+      console.warn(`⚠️ [CONFIG] Configuração "${chave}" não encontrada no banco`);
       return res.status(404).json({ error: 'Configuração não encontrada' });
     }
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Erro ao buscar configuração:', error);
+    console.error('❌ [CONFIG] Erro ao buscar configuração:', error);
     res.status(500).json({ error: error.message });
   }
 });

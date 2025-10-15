@@ -1904,6 +1904,38 @@ router.post('/conversas/:id/reabrir', requireAuth, async (req, res) => {
   }
 });
 
+// POST: Vincular pessoa à conversa
+router.post('/conversas/:id/vincular-pessoa', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { pessoaId } = req.body;
+    
+    await db.query(
+      'UPDATE conversas SET pessoa_id = $1 WHERE id = $2',
+      [pessoaId, id]
+    );
+    
+    const conversaAtualizada = await db.query(
+      `SELECT c.*, p.nome as pessoa_nome, u.nome as atendente_nome
+       FROM conversas c
+       LEFT JOIN pessoas p ON c.pessoa_id = p.id
+       LEFT JOIN usuarios u ON c.atendente_id = u.id
+       WHERE c.id = $1`,
+      [id]
+    );
+    
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('conversa_atualizada', conversaAtualizada.rows[0]);
+    }
+    
+    res.json({ success: true, conversa: conversaAtualizada.rows[0] });
+  } catch (error) {
+    console.error('Erro ao vincular pessoa à conversa:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // ========== CONFIGURAÇÕES DO SISTEMA ==========
 
 // GET: Buscar configuração

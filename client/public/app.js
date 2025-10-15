@@ -5960,6 +5960,39 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
       const eraEdicao = pessoaEditandoId !== null;
       alert(eraEdicao ? 'Pessoa atualizada com sucesso!' : 'Pessoa cadastrada com sucesso!');
       
+      // Se veio do chat, vincular à conversa
+      if (window.cadastroVeioDoChat && window.conversaParaVincular && !eraEdicao) {
+        try {
+          await fetch(`${API_URL}/whatsapp/conversas/${window.conversaParaVincular}/vincular-pessoa`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ pessoaId: novaPessoa.id })
+          });
+          
+          // Atualizar conversa ativa
+          if (conversaAtiva && conversaAtiva.id === window.conversaParaVincular) {
+            conversaAtiva.conversa.pessoa_id = novaPessoa.id;
+            conversaAtiva.conversa.pessoa_nome = novaPessoa.nome;
+            
+            // Atualizar interface
+            document.getElementById('info-nome').textContent = novaPessoa.nome;
+            document.getElementById('chat-titulo').textContent = novaPessoa.nome;
+            
+            // Ocultar botão de cadastro
+            const btnCadastrar = document.getElementById('btn-cadastrar-cliente-chat');
+            if (btnCadastrar) btnCadastrar.style.display = 'none';
+          }
+          
+          await carregarConversas();
+        } catch (error) {
+          console.error('Erro ao vincular pessoa à conversa:', error);
+        }
+        
+        window.cadastroVeioDoChat = false;
+        window.conversaParaVincular = null;
+      }
+      
       resetarFormularioSeguro('cliente-form');
       const idadeDisplay = document.getElementById('cliente-idade-display');
       if (idadeDisplay) idadeDisplay.style.display = 'none';
@@ -11684,6 +11717,16 @@ async function abrirConversa(conversaId) {
       atendenteNomeEl.textContent = conversa?.atendente_nome || 'Sem atribuição';
     }
     
+    // Mostrar/ocultar botão de cadastro de cliente
+    const btnCadastrar = document.getElementById('btn-cadastrar-cliente-chat');
+    if (btnCadastrar) {
+      if (conversa?.pessoa_id) {
+        btnCadastrar.style.display = 'none';
+      } else {
+        btnCadastrar.style.display = 'inline-block';
+      }
+    }
+    
     document.getElementById('painel-info').style.display = 'block';
     
     const chatEl = document.getElementById('area-chat');
@@ -13098,6 +13141,32 @@ async function reabrirConversa() {
     console.error('Erro ao reabrir conversa:', error);
     alert('❌ Erro ao reabrir conversa: ' + error.message);
   }
+}
+
+// Função para cadastrar cliente rapidamente pelo chat
+function abrirCadastroRapidoCliente() {
+  if (!conversaAtiva || !conversaAtiva.conversa) return;
+  
+  const conversa = conversaAtiva.conversa;
+  
+  // Resetar formulário
+  pessoaEditandoId = null;
+  document.querySelector('#modal-cliente .modal-title').textContent = 'Cadastrar Cliente';
+  
+  // Preencher com dados da conversa
+  document.getElementById('cliente-nome').value = conversa.pessoa_nome || '';
+  document.getElementById('cliente-telefone').value = conversa.numero_whatsapp || '';
+  document.getElementById('cliente-email').value = '';
+  document.getElementById('cliente-cpf').value = '';
+  document.getElementById('cliente-data-nasc').value = '';
+  document.getElementById('cliente-endereco').value = '';
+  
+  // Marcar que veio do chat para vincular após salvar
+  window.cadastroVeioDoChat = true;
+  window.conversaParaVincular = conversaAtiva.id;
+  
+  // Abrir modal
+  document.getElementById('modal-cliente').style.display = 'flex';
 }
 
 // ✅ FUNÇÃO: Fixar/desfixar conversa

@@ -5258,6 +5258,34 @@
           </button>
         </div>
 
+        <!-- Notas Internas -->
+        <div class="info-section-clean">
+          <div class="info-section-title">
+            <span class="info-icon">📝</span>
+            <h4>Notas Internas</h4>
+          </div>
+          <div style="margin-bottom: 12px;">
+            <textarea id="nova-nota-textarea" placeholder="Adicionar nota interna..." rows="3" style="width: 100%; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; resize: vertical;"></textarea>
+            <button onclick="salvarNotaInterna()" class="btn btn-primary" style="width: 100%; margin-top: 8px; padding: 8px; font-size: 13px;">
+              💾 Salvar Nota
+            </button>
+          </div>
+          <div id="lista-notas-internas" style="max-height: 250px; overflow-y: auto;">
+            <!-- Notas serão carregadas aqui -->
+          </div>
+        </div>
+
+        <!-- Histórico de Transferências -->
+        <div class="info-section-clean">
+          <div class="info-section-title">
+            <span class="info-icon">🔄</span>
+            <h4>Histórico de Transferências</h4>
+          </div>
+          <div id="historico-transferencias" style="max-height: 200px; overflow-y: auto;">
+            <!-- Histórico será carregado aqui -->
+          </div>
+        </div>
+
         <!-- Histórico -->
         <div class="info-section-clean">
           <div class="info-section-title">

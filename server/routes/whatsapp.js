@@ -1142,6 +1142,16 @@ router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
       return res.status(403).json({ error: 'Acesso negado: você não pode transferir conversas de outros atendentes' });
     }
     
+    // Registrar histórico de transferência (se houver mudança de atendente)
+    if (conversa.atendente_id !== atendenteId) {
+      await db.query(
+        `INSERT INTO historico_transferencias 
+         (conversa_id, atendente_anterior_id, atendente_novo_id, transferido_por)
+         VALUES ($1, $2, $3, $4)`,
+        [id, conversa.atendente_id, atendenteId || null, usuarioId]
+      );
+    }
+    
     await db.query(
       `UPDATE conversas 
        SET atendente_id = $1, atualizado_em = NOW() 
@@ -1161,6 +1171,8 @@ router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
     const io = req.app.get('io');
     if (io) {
       io.emit('conversa_atualizada', conversaAtualizada.rows[0]);
+      // Emitir evento de transferência para atualizar histórico em tempo real
+      io.emit('transferencia_realizada', { conversaId: id });
     }
     
     res.json({ success: true, conversa: conversaAtualizada.rows[0] });
@@ -1601,6 +1613,145 @@ router.delete('/mensagens-prontas/:id', requireAuth, async (req, res) => {
     
   } catch (error) {
     console.error('Erro ao deletar mensagem pronta:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ========== NOTAS INTERNAS ==========
+
+// GET: Listar notas de uma conversa
+router.get('/conversas/:conversaId/notas', requireAuth, async (req, res) => {
+  try {
+    const { conversaId } = req.params;
+    
+    const notas = await db.query(
+      `SELECT n.*, u.nome as usuario_nome
+       FROM notas_internas n
+       LEFT JOIN usuarios u ON u.id = n.usuario_id
+       WHERE n.conversa_id = $1
+       ORDER BY n.created_at DESC`,
+      [conversaId]
+    );
+    
+    res.json(notas.rows);
+    
+  } catch (error) {
+    console.error('Erro ao listar notas internas:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST: Criar nota interna
+router.post('/conversas/:conversaId/notas', requireAuth, async (req, res) => {
+  try {
+    const { conversaId } = req.params;
+    const { nota } = req.body;
+    const usuarioId = req.usuario.id;
+    
+    if (!nota || !nota.trim()) {
+      return res.status(400).json({ error: 'Nota não pode estar vazia' });
+    }
+    
+    const result = await db.query(
+      `INSERT INTO notas_internas (conversa_id, usuario_id, nota)
+       VALUES ($1, $2, $3)
+       RETURNING *`,
+      [conversaId, usuarioId, nota.trim()]
+    );
+    
+    // Buscar com nome do usuário
+    const notaCompleta = await db.query(
+      `SELECT n.*, u.nome as usuario_nome
+       FROM notas_internas n
+       LEFT JOIN usuarios u ON u.id = n.usuario_id
+       WHERE n.id = $1`,
+      [result.rows[0].id]
+    );
+    
+    res.json(notaCompleta.rows[0]);
+    
+  } catch (error) {
+    console.error('Erro ao criar nota interna:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// PUT: Editar nota interna
+router.put('/notas/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { nota } = req.body;
+    
+    if (!nota || !nota.trim()) {
+      return res.status(400).json({ error: 'Nota não pode estar vazia' });
+    }
+    
+    const result = await db.query(
+      `UPDATE notas_internas 
+       SET nota = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING *`,
+      [nota.trim(), id]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Nota não encontrada' });
+    }
+    
+    res.json(result.rows[0]);
+    
+  } catch (error) {
+    console.error('Erro ao editar nota interna:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// DELETE: Deletar nota interna
+router.delete('/notas/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const result = await db.query(
+      'DELETE FROM notas_internas WHERE id = $1 RETURNING *',
+      [id]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Nota não encontrada' });
+    }
+    
+    res.json({ success: true });
+    
+  } catch (error) {
+    console.error('Erro ao deletar nota interna:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET: Histórico de transferências de uma conversa
+router.get('/conversas/:conversaId/transferencias', requireAuth, async (req, res) => {
+  try {
+    const { conversaId } = req.params;
+    
+    const transferencias = await db.query(
+      `SELECT 
+        ht.*,
+        u1.nome as atendente_anterior_nome,
+        u2.nome as atendente_novo_nome,
+        u3.nome as transferido_por_nome
+       FROM historico_transferencias ht
+       LEFT JOIN usuarios u1 ON u1.id = ht.atendente_anterior_id
+       LEFT JOIN usuarios u2 ON u2.id = ht.atendente_novo_id
+       LEFT JOIN usuarios u3 ON u3.id = ht.transferido_por
+       WHERE ht.conversa_id = $1
+       ORDER BY ht.created_at DESC`,
+      [conversaId]
+    );
+    
+    res.json(transferencias.rows);
+    
+  } catch (error) {
+    console.error('Erro ao buscar histórico de transferências:', error);
     res.status(500).json({ error: error.message });
   }
 });

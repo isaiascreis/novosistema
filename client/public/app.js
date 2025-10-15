@@ -11661,7 +11661,27 @@ async function abrirConversa(conversaId) {
       slaIcon = '🔴';
     }
     
-    document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}`;
+    // Verificar janela de 24h do WhatsApp
+    const horasDesdeUltimaMensagem = tempoDesdeUltima / 3600;
+    let avisoJanela = '';
+    
+    if (horasDesdeUltimaMensagem > 24) {
+      avisoJanela = ' ⚠️ Janela 24h expirada';
+      document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}${avisoJanela}`;
+      
+      // Mostrar aviso na área de input
+      const avisoDiv = document.getElementById('aviso-janela-24h');
+      if (avisoDiv) {
+        avisoDiv.style.display = 'block';
+      }
+    } else {
+      document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}`;
+      
+      const avisoDiv = document.getElementById('aviso-janela-24h');
+      if (avisoDiv) {
+        avisoDiv.style.display = 'none';
+      }
+    }
     
     // Mostrar botões corretos baseado no status
     const statusConversa = conversa?.status || 'ativa';
@@ -13719,8 +13739,21 @@ async function enviarMensagem() {
   const btnEnviar = document.querySelector('.input-btn-send');
   
   if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) {
-    alert('Selecione uma conversa primeiro');
+    mostrarToast('warning', 'Atenção', 'Selecione uma conversa primeiro');
     return;
+  }
+  
+  // Verificar janela de 24h do WhatsApp
+  if (conversaAtiva.conversa?.ultima_mensagem_em) {
+    const ultimaMensagem = new Date(conversaAtiva.conversa.ultima_mensagem_em);
+    const agora = new Date();
+    const horasPassadas = (agora - ultimaMensagem) / (1000 * 60 * 60);
+    
+    if (horasPassadas > 24) {
+      mostrarToast('error', 'Janela de 24h Expirada', 
+        'Não é possível enviar mensagens após 24h sem resposta do cliente. Use mensagens template aprovadas ou aguarde o cliente responder.');
+      return;
+    }
   }
   
   if (!mensagem && anexosSelecionados.length === 0) {

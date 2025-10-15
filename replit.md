@@ -34,6 +34,7 @@ Preferred communication style: Simple, everyday language.
 - **Expense Analysis Dashboard:** Visual dashboard for expense tracking with period filters, category breakdown, summary cards, and drill-down capability.
 - **Client Assignment System:** Hierarchical client assignment with `usuario_atribuido_id` field. Access control ensures `vendedores` see their assigned clients, `supervisores` see their team's, and `diretores` see all. Includes client search in sales forms.
 - **Supplier Management:** Comprehensive supplier system with service type selection, commission tracking, and contact management. Unified service type mapping ensures correct item modal display.
+- **Data Validation & Normalization:** Payment methods are automatically normalized to lowercase with type validation and trimming in backend routes (contas_pagar and contas_receber) to ensure database constraint compliance. Widget API calls include credentials for proper session authentication.
 
 ## Data Storage
 

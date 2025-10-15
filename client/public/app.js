@@ -1029,7 +1029,10 @@ async function carregarMetasAtivas() {
 
 async function carregarRankingVendedores() {
   try {
-    const response = await fetch(`${API_URL}/widgets/ranking-vendedores`);
+    const response = await fetch(`${API_URL}/widgets/ranking-vendedores`, {
+      credentials: 'include'
+    });
+    if (!response.ok) return;
     const ranking = await response.json();
     
     const container = document.getElementById('ranking-vendedores-list');
@@ -9279,7 +9282,14 @@ document.getElementById('moeda-form').addEventListener('submit', async (e) => {
 
 async function carregarWidgets() {
   try {
-    const response = await fetch(`${API_URL}/widgets`);
+    const response = await fetch(`${API_URL}/widgets`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      return;
+    }
+    
     const data = await response.json();
     
     document.getElementById('proximas-viagens-count').textContent = data.proximasViagens || 0;
@@ -9300,7 +9310,10 @@ async function carregarWidgets() {
 
 window.mostrarProximasViagens = async function() {
   try {
-    const response = await fetch(`${API_URL}/widgets/proximas-viagens`);
+    const response = await fetch(`${API_URL}/widgets/proximas-viagens`, {
+      credentials: 'include'
+    });
+    if (!response.ok) return;
     const data = await response.json();
     
     const modalHtml = `
@@ -9344,7 +9357,10 @@ window.mostrarProximasViagens = async function() {
 
 window.mostrarComissoesPendentes = async function() {
   try {
-    const response = await fetch(`${API_URL}/widgets/comissoes-pendentes`);
+    const response = await fetch(`${API_URL}/widgets/comissoes-pendentes`, {
+      credentials: 'include'
+    });
+    if (!response.ok) return;
     const data = await response.json();
     
     const totalComissoes = data.reduce((sum, comissao) => sum + parseFloat(comissao.valor || 0), 0);
@@ -9482,7 +9498,10 @@ window.irParaContaPagarComissao = async function(contaPagarId) {
 
 window.mostrarProximosRetornos = async function() {
   try {
-    const response = await fetch(`${API_URL}/widgets/proximos-retornos`);
+    const response = await fetch(`${API_URL}/widgets/proximos-retornos`, {
+      credentials: 'include'
+    });
+    if (!response.ok) return;
     const data = await response.json();
     
     const modalHtml = `
@@ -9526,7 +9545,10 @@ window.mostrarProximosRetornos = async function() {
 
 window.mostrarNotificacoes = async function() {
   try {
-    const response = await fetch(`${API_URL}/widgets/notificacoes`);
+    const response = await fetch(`${API_URL}/widgets/notificacoes`, {
+      credentials: 'include'
+    });
+    if (!response.ok) return;
     const data = await response.json();
     
     const modalHtml = `

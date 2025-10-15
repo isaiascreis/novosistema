@@ -14006,18 +14006,30 @@ async function iniciarGravacaoAudio() {
 }
 
 function pararGravacao() {
+  console.log('🔵 [DEBUG] pararGravacao() chamada');
+  console.log('🔵 [DEBUG] mediaRecorder:', mediaRecorder);
+  console.log('🔵 [DEBUG] isRecording:', isRecording);
+  
   if (mediaRecorder && isRecording) {
+    console.log('🔵 [DEBUG] Parando gravação...');
     mediaRecorder.stop();
     isRecording = false;
     
     const btnAudio = document.getElementById('btn-gravar-audio');
     btnAudio.innerHTML = '<span>🎤</span>';
     btnAudio.title = 'Gravar áudio';
+  } else {
+    console.log('❌ [DEBUG] Não pode parar - mediaRecorder ou isRecording inválido');
   }
 }
 
 function mostrarPreviewAudio(blob) {
+  console.log('🔵 [DEBUG] mostrarPreviewAudio() chamada');
+  console.log('🔵 [DEBUG] blob:', blob);
+  console.log('🔵 [DEBUG] blob.size:', blob?.size);
+  
   const audioUrl = URL.createObjectURL(blob);
+  console.log('🔵 [DEBUG] audioUrl criado:', audioUrl);
   
   const previewHtml = `
     <div id="audio-preview" style="position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: white; padding: 16px 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; display: flex; align-items: center; gap: 12px;">
@@ -14035,6 +14047,7 @@ function mostrarPreviewAudio(blob) {
   `;
   
   document.body.insertAdjacentHTML('beforeend', previewHtml);
+  console.log('✅ [DEBUG] Preview de áudio inserido no DOM');
 }
 
 function cancelarAudio() {

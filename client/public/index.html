@@ -5052,6 +5052,10 @@
 
           <div class="atendimento-menu-section">
             <div class="atendimento-menu-title">Sistema</div>
+            <div class="atendimento-menu-item" onclick="abrirConfiguracoesAtendimento()">
+              <span class="atendimento-menu-icon">⚙️</span>
+              <span>Configurações de Atendimento</span>
+            </div>
             <div class="atendimento-menu-item" onclick="testarCredenciaisWhatsApp()">
               <span class="atendimento-menu-icon">🔬</span>
               <span>Testar Credenciais</span>
@@ -5173,6 +5177,9 @@
           <div class="chat-header-right">
             <button id="btn-resolver" class="chat-btn-clean success" onclick="resolverConversa()" style="display: none;" title="Resolver conversa">
               ✓ Resolver
+            </button>
+            <button id="btn-reabrir" class="chat-btn-clean warning" onclick="reabrirConversa()" style="display: none;" title="Reabrir conversa">
+              🔄 Reabrir
             </button>
             <button id="btn-transferir" class="chat-btn-clean" onclick="abrirTransferirConversa()" style="display: none;" title="Transferir conversa">
               👤 Transferir

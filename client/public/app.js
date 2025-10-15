@@ -11365,7 +11365,7 @@ function renderizarListaConversas() {
     } else if (filtroAtivo === 'em_atendimento') {
       conversasFiltradas = conversas.filter(c => c.status === 'em_atendimento');
     } else if (filtroAtivo === 'resolvidas') {
-      conversasFiltradas = conversas.filter(c => c.status === 'finalizada');
+      conversasFiltradas = conversas.filter(c => c.status === 'resolvida');
     }
     
     // ✅ APLICAR FILTRO DE SLA
@@ -11471,6 +11471,9 @@ function renderizarListaConversas() {
       
       slaBadge = `<span class="conversa-sla ${slaClass}">${slaTexto}</span>`;
       
+      // Badge de status resolvida
+      const statusBadge = c.status === 'resolvida' ? '<span style="background: #48bb78; color: white; padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: 600; margin-left: 6px;">✓ RESOLVIDA</span>' : '';
+      
       // Botões de ação
       const isDiretor = usuarioLogado?.cargo === 'diretor';
       const btnFixar = `<button class="conversa-action-btn" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada})" title="${c.fixada ? 'Desfixar' : 'Fixar'}">${c.fixada ? '📍' : '📌'}</button>`;
@@ -11480,7 +11483,7 @@ function renderizarListaConversas() {
         <div class="conversa-item ${isActive} ${isFixada}" onclick="abrirConversa(${c.id})">
           ${avatar}
           <div class="conversa-content">
-            <p class="conversa-nome">${nomeExibicao} ${slaBadge}</p>
+            <p class="conversa-nome">${nomeExibicao} ${slaBadge} ${statusBadge}</p>
             <p class="conversa-ultima-mensagem">${c.ultima_mensagem || 'Sem mensagens'}</p>
             <div class="conversa-atendente ${atendenteClass}">
               <span>👤</span>
@@ -11622,7 +11625,16 @@ async function abrirConversa(conversaId) {
     }
     
     document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}`;
-    document.getElementById('btn-resolver').style.display = 'flex';
+    
+    // Mostrar botões corretos baseado no status
+    const statusConversa = conversa?.status || 'ativa';
+    if (statusConversa === 'resolvida') {
+      document.getElementById('btn-resolver').style.display = 'none';
+      document.getElementById('btn-reabrir').style.display = 'flex';
+    } else {
+      document.getElementById('btn-resolver').style.display = 'flex';
+      document.getElementById('btn-reabrir').style.display = 'none';
+    }
     document.getElementById('btn-transferir').style.display = 'flex';
     
     // ✅ Atualizar indicador a cada 30 segundos
@@ -13015,15 +13027,76 @@ async function confirmarTransferenciaConversa() {
 async function resolverConversa() {
   if (!conversaAtiva) return;
   
-  if (confirm('Deseja marcar esta conversa como resolvida?')) {
-    alert('Conversa marcada como resolvida!');
+  if (!confirm('✅ Deseja marcar esta conversa como resolvida?\n\nA conversa será removida da fila ativa e poderá ser reaberta posteriormente.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/resolver`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao resolver conversa');
+    }
+
+    const data = await response.json();
+    
+    alert('✅ Conversa resolvida com sucesso!');
+    
     conversaAtiva = null;
     document.getElementById('chat-titulo').textContent = 'Selecione uma conversa';
     document.getElementById('chat-subtitulo').textContent = '';
     document.getElementById('btn-resolver').style.display = 'none';
+    document.getElementById('btn-reabrir').style.display = 'none';
     document.getElementById('btn-transferir').style.display = 'none';
-    document.getElementById('painel-info').style.display = 'none';
-    document.getElementById('area-chat').innerHTML = '<p style="text-align: center; color: #888; padding: 40px 0;">Selecione uma conversa para iniciar</p>';
+    if (document.getElementById('painel-info')) {
+      document.getElementById('painel-info').style.display = 'none';
+    }
+    document.getElementById('area-chat').innerHTML = '<div class="chat-empty-state"><div class="empty-icon">💬</div><p>Selecione uma conversa para começar</p></div>';
+    
+    await carregarConversas();
+    
+  } catch (error) {
+    console.error('Erro ao resolver conversa:', error);
+    alert('❌ Erro ao resolver conversa: ' + error.message);
+  }
+}
+
+async function reabrirConversa() {
+  if (!conversaAtiva) return;
+  
+  if (!confirm('🔄 Deseja reabrir esta conversa?\n\nA conversa voltará para a fila ativa.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/reabrir`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao reabrir conversa');
+    }
+
+    const data = await response.json();
+    
+    alert('🔄 Conversa reaberta com sucesso!');
+    
+    document.getElementById('btn-resolver').style.display = 'inline-block';
+    document.getElementById('btn-reabrir').style.display = 'none';
+    
+    await carregarConversas();
+    
+  } catch (error) {
+    console.error('Erro ao reabrir conversa:', error);
+    alert('❌ Erro ao reabrir conversa: ' + error.message);
   }
 }
 
@@ -13667,6 +13740,47 @@ async function testarCredenciaisWhatsApp() {
 function abrirRegistroWhatsApp() {
   document.getElementById('modal-registro-whatsapp').style.display = 'flex';
   mostrarTabRegistro('direto');
+}
+
+async function abrirConfiguracoesAtendimento() {
+  try {
+    const response = await fetch(`${API_URL}/whatsapp/config/distribuicao_automatica`, {
+      credentials: 'include'
+    });
+    
+    const config = await response.json();
+    const habilitado = config.valor === 'true';
+    
+    const resultado = confirm(
+      `⚙️ DISTRIBUIÇÃO AUTOMÁTICA DE CONVERSAS\n\n` +
+      `Status atual: ${habilitado ? '✅ HABILITADA' : '❌ DESABILITADA'}\n\n` +
+      `Quando habilitada, novas conversas são automaticamente atribuídas aos atendentes de forma sequencial (round-robin).\n\n` +
+      `Deseja ${habilitado ? 'DESABILITAR' : 'HABILITAR'}?`
+    );
+    
+    if (resultado) {
+      const novoValor = !habilitado;
+      
+      const updateResponse = await fetch(`${API_URL}/whatsapp/config/distribuicao_automatica`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ valor: novoValor.toString() })
+      });
+      
+      if (updateResponse.ok) {
+        alert(`✅ Distribuição automática ${novoValor ? 'HABILITADA' : 'DESABILITADA'} com sucesso!`);
+      } else {
+        const error = await updateResponse.json();
+        alert(`❌ Erro: ${error.error || 'Falha ao atualizar configuração'}`);
+      }
+    }
+  } catch (error) {
+    console.error('Erro ao carregar configurações:', error);
+    alert('❌ Erro ao carregar configurações de atendimento');
+  }
 }
 
 function mostrarTabRegistro(tipo) {

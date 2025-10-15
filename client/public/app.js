@@ -11129,18 +11129,18 @@ function atualizarConversaEmMemoria(data) {
   const index = todasConversas.findIndex(c => c.id === conversaId);
   
   if (index !== -1) {
-    // Atualizar conversa existente
-    todasConversas[index].ultima_mensagem = mensagem.conteudo || mensagem.texto || 'Nova mensagem';
-    todasConversas[index].ultima_mensagem_em = mensagem.enviado_em || new Date().toISOString();
-    
-    // Incrementar mensagens não lidas se não for da conversa ativa
-    if (!conversaAtiva || conversaAtiva.id !== conversaId) {
-      todasConversas[index].mensagens_nao_lidas = (todasConversas[index].mensagens_nao_lidas || 0) + 1;
-    }
-    
-    // Atualizar outros campos se vieram do servidor
+    // Se vieram dados completos do servidor, usar eles
     if (conversa) {
-      Object.assign(todasConversas[index], conversa);
+      todasConversas[index] = { ...todasConversas[index], ...conversa };
+    } else {
+      // Senão, atualizar campos manualmente
+      todasConversas[index].ultima_mensagem = mensagem.conteudo || mensagem.texto || 'Nova mensagem';
+      todasConversas[index].ultima_mensagem_em = mensagem.enviado_em || new Date().toISOString();
+      
+      // Incrementar mensagens não lidas se não for da conversa ativa
+      if (!conversaAtiva || conversaAtiva.id !== conversaId) {
+        todasConversas[index].mensagens_nao_lidas = (todasConversas[index].mensagens_nao_lidas || 0) + 1;
+      }
     }
   } else if (conversa) {
     // Adicionar nova conversa

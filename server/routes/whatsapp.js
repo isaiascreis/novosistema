@@ -151,6 +151,11 @@ async function processarMensagemRecebida(message, value, io) {
          WHERE numero_whatsapp = $2`,
         [conteudo.substring(0, 100), numeroWhatsapp, fotoPerfil]
       );
+      
+      conversa = await db.query(
+        'SELECT * FROM conversas WHERE numero_whatsapp = $1',
+        [numeroWhatsapp]
+      );
     }
 
     const conversaId = conversa.rows[0].id;
@@ -226,15 +231,6 @@ async function processarMensagemRecebida(message, value, io) {
       usuariosNotificacao.forEach(usuarioId => {
         console.log(`  📤 Emitindo "nova_mensagem" para usuario_${usuarioId}`);
         io.to(`usuario_${usuarioId}`).emit('nova_mensagem', eventData);
-      });
-
-      // Atualização de conversa também filtrada
-      usuariosNotificacao.forEach(usuarioId => {
-        console.log(`  📤 Emitindo "conversa_atualizada" para usuario_${usuarioId}`);
-        io.to(`usuario_${usuarioId}`).emit('conversa_atualizada', {
-          conversaId,
-          conversa: conversa.rows[0]
-        });
       });
     }
 

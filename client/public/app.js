@@ -8133,7 +8133,10 @@ async function carregarContasPagar() {
     const filtroValor = document.getElementById('filtro-pagar-valor')?.value || '';
     
     if (filtroFornecedor) {
-      contas = contas.filter(c => c.fornecedor_nome?.toLowerCase().includes(filtroFornecedor));
+      contas = contas.filter(c => {
+        const parteEnvolvida = (c.fornecedor_nome || c.vendedor_nome || c.supervisor_nome || '').toLowerCase();
+        return parteEnvolvida.includes(filtroFornecedor);
+      });
     }
     
     if (filtroValor) {
@@ -8153,7 +8156,7 @@ async function carregarContasPagar() {
         <table class="data-table">
           <thead>
             <tr>
-              <th style="min-width: 150px;">Fornecedor</th>
+              <th style="min-width: 150px;">Parte Envolvida</th>
               <th style="min-width: 100px;">Reserva</th>
               <th style="min-width: 180px;">Categoria</th>
               <th style="min-width: 110px;">Vencimento</th>
@@ -8172,9 +8175,27 @@ async function carregarContasPagar() {
                                   conta.status === 'cancelado' ? 'badge-error' : 'badge-info';
               const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
               
+              // Identificar tipo de entidade
+              let parteEnvolvida = '-';
+              let tipoEntidade = '';
+              
+              if (conta.fornecedor_nome) {
+                parteEnvolvida = conta.fornecedor_nome;
+                tipoEntidade = 'Fornecedor';
+              } else if (conta.vendedor_nome) {
+                parteEnvolvida = conta.vendedor_nome;
+                tipoEntidade = 'Vendedor';
+              } else if (conta.supervisor_nome) {
+                parteEnvolvida = conta.supervisor_nome;
+                tipoEntidade = 'Supervisor';
+              }
+              
               return `
                 <tr data-conta-pagar-id="${conta.id}">
-                  <td><strong>${conta.fornecedor_nome || '-'}</strong></td>
+                  <td>
+                    <strong>${parteEnvolvida}</strong>
+                    ${tipoEntidade ? `<br><small style="color: #718096; font-size: 10px;">${tipoEntidade}</small>` : ''}
+                  </td>
                   <td>${conta.venda_codigo || '-'}</td>
                   <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
                   <td>${formatarDataSemTimezone(conta.data_vencimento)}</td>

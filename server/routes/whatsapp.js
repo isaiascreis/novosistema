@@ -1228,6 +1228,94 @@ router.post('/registro/verificar-codigo', requireAuth, async (req, res) => {
   }
 });
 
+// ========== NOVA ROTA DE TRANSFERÊNCIA (SEM MENSAGEM DE SISTEMA) ==========
+router.post('/conversas/:id/transferir', requireAuth, async (req, res) => {
+  const client = await db.pool.connect();
+  
+  try {
+    await client.query('BEGIN');
+    
+    const { id } = req.params;
+    const { atendenteId } = req.body;
+    const usuarioId = req.session.usuarioId;
+    
+    const usuarioResult = await client.query(
+      'SELECT cargo FROM usuarios WHERE id = $1',
+      [usuarioId]
+    );
+    
+    if (usuarioResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(401).json({ error: 'Usuário não autenticado' });
+    }
+    
+    const cargo = usuarioResult.rows[0].cargo;
+    
+    const conversaResult = await client.query(
+      'SELECT * FROM conversas WHERE id = $1',
+      [id]
+    );
+    
+    if (conversaResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+    
+    const conversa = conversaResult.rows[0];
+    
+    if (cargo !== 'diretor' && conversa.atendente_id && conversa.atendente_id !== usuarioId) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Você não tem permissão para transferir esta conversa' });
+    }
+    
+    const atendenteIdFinal = atendenteId || null;
+    
+    if (conversa.atendente_id !== atendenteIdFinal) {
+      await client.query(
+        `INSERT INTO historico_transferencias 
+         (conversa_id, atendente_anterior_id, atendente_novo_id, transferido_por)
+         VALUES ($1, $2, $3, $4)`,
+        [id, conversa.atendente_id, atendenteIdFinal, usuarioId]
+      );
+    }
+    
+    await client.query(
+      `UPDATE conversas 
+       SET atendente_id = $1, atualizado_em = NOW() 
+       WHERE id = $2`,
+      [atendenteIdFinal, id]
+    );
+    
+    await client.query('COMMIT');
+    
+    const conversaAtualizada = await db.query(
+      `SELECT c.*, p.nome as pessoa_nome, u.nome as atendente_nome
+       FROM conversas c
+       LEFT JOIN pessoas p ON c.pessoa_id = p.id
+       LEFT JOIN usuarios u ON c.atendente_id = u.id
+       WHERE c.id = $1`,
+      [id]
+    );
+    
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('conversa_atualizada', {
+        conversaId: id,
+        conversa: conversaAtualizada.rows[0]
+      });
+      io.emit('transferencia_realizada', { conversaId: id });
+    }
+    
+    res.json({ success: true, conversa: conversaAtualizada.rows[0] });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('❌ Erro ao transferir conversa:', error);
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
 router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
   const client = await db.pool.connect();
   

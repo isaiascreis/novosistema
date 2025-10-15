@@ -13090,16 +13090,87 @@ function fecharTransferirConversaDialog() {
   }
 }
 
+// ========== SISTEMA DE NOTIFICAÇÕES TOAST ==========
+function mostrarToast(tipo, titulo, mensagem, duracao = 5000, detalhesExtras = null) {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+  
+  const toastId = `toast-${Date.now()}`;
+  const iconMap = {
+    success: '✅',
+    error: '❌',
+    info: 'ℹ️',
+    warning: '⚠️'
+  };
+  
+  const toastHtml = `
+    <div class="toast ${tipo}" id="${toastId}">
+      <div class="toast-icon">${iconMap[tipo] || 'ℹ️'}</div>
+      <div class="toast-content">
+        <div class="toast-title">${titulo}</div>
+        <div class="toast-message">${mensagem}</div>
+        ${detalhesExtras || ''}
+      </div>
+      <button class="toast-close" onclick="fecharToast('${toastId}')">×</button>
+    </div>
+  `;
+  
+  container.insertAdjacentHTML('beforeend', toastHtml);
+  
+  setTimeout(() => {
+    fecharToast(toastId);
+  }, duracao);
+}
+
+function mostrarToastTransferencia(de, para, clienteNome) {
+  const detalhes = `
+    <div class="toast-transfer">
+      <div class="toast-user">
+        <div class="toast-user-avatar">${de ? de.charAt(0).toUpperCase() : '?'}</div>
+        <span>${de || 'Sem atribuição'}</span>
+      </div>
+      <div class="toast-arrow">→</div>
+      <div class="toast-user">
+        <div class="toast-user-avatar">${para ? para.charAt(0).toUpperCase() : '?'}</div>
+        <span>${para || 'Sem atribuição'}</span>
+      </div>
+    </div>
+  `;
+  
+  mostrarToast(
+    'success', 
+    'Conversa Transferida', 
+    `Cliente: ${clienteNome}`,
+    6000,
+    detalhes
+  );
+}
+
+function fecharToast(toastId) {
+  const toast = document.getElementById(toastId);
+  if (toast) {
+    toast.classList.add('removing');
+    setTimeout(() => {
+      toast.remove();
+    }, 300);
+  }
+}
+
 async function confirmarTransferenciaConversa() {
   try {
     const atendenteDestinoId = document.getElementById('atendente-destino-select').value;
+    const selectElement = document.getElementById('atendente-destino-select');
     
     if (!atendenteDestinoId) {
-      alert('Selecione um atendente para transferir');
+      mostrarToast('warning', 'Atenção', 'Selecione um atendente para transferir');
       return;
     }
 
-    const response = await fetch(`/api/whatsapp/conversas/${conversaAtiva.id}/atribuir`, {
+    const atendenteDestinoNome = selectElement.options[selectElement.selectedIndex].text;
+    const atendenteAnteriorNome = conversaAtiva.atendente_nome || 'Sem atribuição';
+    const clienteNome = conversaAtiva.pessoa_nome || conversaAtiva.numero_whatsapp;
+
+    const response = await fetch(`/api/whatsapp/conversas/${conversaAtiva.id}/transferir`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -13113,7 +13184,6 @@ async function confirmarTransferenciaConversa() {
 
     const data = await response.json();
     
-    // Atualizar informações do atendente na interface (se elementos existirem)
     const atendenteNome = document.getElementById('chat-atendente-nome');
     if (atendenteNome) {
       atendenteNome.textContent = data.conversa.atendente_nome || 'Sem atribuição';
@@ -13127,11 +13197,11 @@ async function confirmarTransferenciaConversa() {
 
     await carregarConversas();
     
-    alert('Atendimento transferido com sucesso!');
+    mostrarToastTransferencia(atendenteAnteriorNome, atendenteDestinoNome, clienteNome);
     fecharTransferirConversaDialog();
   } catch (error) {
     console.error('Erro ao transferir atendimento:', error);
-    alert('Erro ao transferir atendimento: ' + error.message);
+    mostrarToast('error', 'Erro ao Transferir', error.message);
   }
 }
 

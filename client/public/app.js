@@ -2772,14 +2772,20 @@ async function carregarPessoas(filtros = {}) {
       throw new Error(`Erro ao carregar pessoas: ${response.status}`);
     }
     
+    console.log('🔄 [DEBUG] Processando JSON...');
     const pessoas = await response.json();
+    console.log('📋 [DEBUG] Pessoas recebidas:', pessoas);
+    console.log('📊 [DEBUG] Total de pessoas:', pessoas.length);
     
     const container = document.getElementById('pessoas-list');
+    console.log('📦 [DEBUG] Container encontrado:', !!container);
     
     if (pessoas.length === 0) {
       container.innerHTML = '<p style="color: #a0aec0;">Nenhuma pessoa encontrada.</p>';
       return;
     }
+    
+    console.log('🎨 [DEBUG] Renderizando tabela...');
 
     container.innerHTML = `
       <table>

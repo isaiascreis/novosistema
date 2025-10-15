@@ -1087,6 +1087,38 @@ async function carregarDadosFormulario() {
     clienteSelect.innerHTML = '<option value="">Selecione um cliente</option>' +
       pessoas.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
 
+    // Adicionar funcionalidade de busca de cliente
+    const clienteBusca = document.getElementById('cliente-busca');
+    if (clienteBusca) {
+      clienteBusca.addEventListener('input', function() {
+        const busca = this.value.toLowerCase().trim();
+        const options = clienteSelect.options;
+        
+        for (let i = 1; i < options.length; i++) {
+          const option = options[i];
+          const texto = option.textContent.toLowerCase();
+          
+          if (texto.includes(busca)) {
+            option.style.display = '';
+          } else {
+            option.style.display = 'none';
+          }
+        }
+        
+        // Se houver busca e nenhuma opção selecionada, abrir o select
+        if (busca && clienteSelect.value === '') {
+          clienteSelect.focus();
+        }
+      });
+      
+      // Limpar busca quando selecionar um cliente
+      clienteSelect.addEventListener('change', function() {
+        if (this.value) {
+          clienteBusca.value = this.options[this.selectedIndex].text;
+        }
+      });
+    }
+
     const vendedorSelect = document.getElementById('vendedor-select');
     vendedorSelect.innerHTML = '<option value="">Selecione um vendedor</option>' +
       vendedores.map(v => `<option value="${v.id}">${v.nome} (${v.cargo || v.cargos?.map(c => c.cargo).join(', ') || 'sem cargo'})</option>`).join('');

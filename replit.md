@@ -61,3 +61,13 @@ Preferred communication style: Simple, everyday language.
 **Key Integration Points:**
 - PDF generation for sales documents.
 - WhatsApp Business API (via Meta Cloud API webhook). **WABA Configuration:** WhatsApp Business Account ID `1235510418335411` must be subscribed to the app via Graph API (`POST /v18.0/{WABA_ID}/subscribed_apps`) to receive incoming messages through webhooks. Phone Number ID is `837596492770358`.
+
+## WhatsApp Phone Number Normalization (October 2025)
+
+Implemented robust phone number normalization system to prevent duplicate conversations:
+
+- **normalizarNumeroWhatsApp() function**: Removes non-numeric characters and ensures DDI 55 prefix
+- **Applied across all routes**: Message send, template send, audio, attachment, new conversation
+- **Dual lookup strategy**: Searches by normalized number OR original format for backward compatibility  
+- **Automatic migration**: Updates legacy records to normalized format progressively when messages arrive
+- **Prevents duplicates**: Same WhatsApp number always maps to single conversation record

@@ -1602,7 +1602,7 @@ router.get('/templates', requireAuth, async (req, res) => {
 // Enviar mensagem template
 router.post('/enviar-template', requireAuth, async (req, res) => {
   try {
-    const { numeroWhatsapp, templateName, languageCode = 'pt_BR', components = [] } = req.body;
+    const { numeroWhatsapp, templateName, languageCode = 'pt_BR', components = [], templateBody = '' } = req.body;
     const usuarioId = req.session.usuarioId;
 
     if (!numeroWhatsapp || !templateName) {
@@ -1653,22 +1653,24 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
       // Criar conversa se não existir
       const novaConversa = await db.query(
         `INSERT INTO conversas (numero_whatsapp, atendente_id, status, ultima_mensagem) 
-         VALUES ($1, $2, 'em_atendimento', 'Template enviado') 
+         VALUES ($1, $2, 'em_atendimento', $3) 
          RETURNING *`,
-        [numeroWhatsapp, usuarioId]
+        [numeroWhatsapp, usuarioId, templateBody || `Template: ${templateName}`]
       );
       conversa = novaConversa;
     }
 
     const conversaId = conversa.rows[0].id;
 
-    // Salvar mensagem no banco
+    // Salvar mensagem no banco com o conteúdo real do template
+    const conteudoMensagem = templateBody || `📋 Template: ${templateName}`;
+    
     await db.query(
       `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_por_usuario_id, status, enviado_em) 
        VALUES ($1, 'enviada', $2, $3, $4, 'sent', NOW())`,
       [
         conversaId,
-        `📋 Template: ${templateName}`,
+        conteudoMensagem,
         response.data.messages[0].id,
         usuarioId
       ]
@@ -1679,7 +1681,7 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
       `UPDATE conversas 
        SET ultima_mensagem = $1, ultima_mensagem_em = NOW() 
        WHERE id = $2`,
-      [`📋 Template: ${templateName}`, conversaId]
+      [conteudoMensagem, conversaId]
     );
 
     res.json({ 

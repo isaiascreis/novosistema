@@ -14366,25 +14366,31 @@ async function abrirSeletorTemplates() {
           </p>
           
           <div style="flex: 1; overflow-y: auto; margin-bottom: 16px;">
-            ${templates.map(template => `
-              <div onclick="enviarTemplate('${template.name}', '${template.language}')" style="background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='#edf2f7'; this.style.borderColor='#4a90e2'" onmouseout="this.style.background='#f7fafc'; this.style.borderColor='#e2e8f0'">
-                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
-                  <h4 style="margin: 0; font-size: 14px; color: #2d3748;">${template.name}</h4>
-                  <span style="background: #48bb78; color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500;">APROVADO</span>
-                </div>
-                <p style="margin: 4px 0 0 0; font-size: 11px; color: #718096;">Categoria: ${template.category || 'N/A'}</p>
-                ${template.components ? `
-                  <div style="margin-top: 8px; padding: 8px; background: white; border-radius: 4px; border-left: 3px solid #4a90e2;">
-                    ${template.components.map(comp => {
-                      if (comp.type === 'BODY') {
-                        return `<p style="margin: 0; font-size: 11px; color: #4a5568;">${comp.text || ''}</p>`;
-                      }
-                      return '';
-                    }).join('')}
+            ${templates.map(template => {
+              const bodyComponent = template.components?.find(c => c.type === 'BODY');
+              const bodyText = bodyComponent?.text || `Template: ${template.name}`;
+              const escapedBody = bodyText.replace(/'/g, "\\'").replace(/\n/g, '\\n');
+              
+              return `
+                <div onclick="enviarTemplate('${template.name}', '${template.language}', '${escapedBody}')" style="background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='#edf2f7'; this.style.borderColor='#4a90e2'" onmouseout="this.style.background='#f7fafc'; this.style.borderColor='#e2e8f0'">
+                  <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                    <h4 style="margin: 0; font-size: 14px; color: #2d3748;">${template.name}</h4>
+                    <span style="background: #48bb78; color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500;">APROVADO</span>
                   </div>
-                ` : ''}
-              </div>
-            `).join('')}
+                  <p style="margin: 4px 0 0 0; font-size: 11px; color: #718096;">Categoria: ${template.category || 'N/A'}</p>
+                  ${template.components ? `
+                    <div style="margin-top: 8px; padding: 8px; background: white; border-radius: 4px; border-left: 3px solid #4a90e2;">
+                      ${template.components.map(comp => {
+                        if (comp.type === 'BODY') {
+                          return `<p style="margin: 0; font-size: 11px; color: #4a5568;">${comp.text || ''}</p>`;
+                        }
+                        return '';
+                      }).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
           </div>
         </div>
       </div>
@@ -14404,7 +14410,7 @@ function fecharSeletorTemplates() {
   }
 }
 
-async function enviarTemplate(templateName, language) {
+async function enviarTemplate(templateName, language, templateBody) {
   if (!conversaAtiva || !conversaAtiva.numeroWhatsapp) {
     mostrarToast('warning', 'Atenção', 'Selecione uma conversa primeiro');
     return;
@@ -14420,7 +14426,8 @@ async function enviarTemplate(templateName, language) {
       body: JSON.stringify({
         numeroWhatsapp: conversaAtiva.numeroWhatsapp,
         templateName: templateName,
-        languageCode: language
+        languageCode: language,
+        templateBody: templateBody || `📋 Template: ${templateName}`
       })
     });
 
@@ -14431,7 +14438,7 @@ async function enviarTemplate(templateName, language) {
 
     const data = await response.json();
     
-    mostrarToast('success', 'Template Enviado', `O template "${templateName}" foi enviado com sucesso!`);
+    mostrarToast('success', 'Template Enviado', `Template enviado com sucesso!`);
     
     // Recarregar mensagens
     if (conversaAtiva.id) {

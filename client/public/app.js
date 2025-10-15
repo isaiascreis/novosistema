@@ -15132,3 +15132,121 @@ function verificarPermissoesMenuCRM() {
 if (document.getElementById('container-atendimento')) {
   verificarPermissoesMenuCRM();
 }
+
+// ========== CONFIGURAÇÕES DA EMPRESA E PERSONALIZAÇÃO ==========
+
+// Preview de imagens quando selecionadas
+document.addEventListener('DOMContentLoaded', () => {
+  const uploadLogomarca = document.getElementById('upload-logomarca');
+  const uploadFundoLogin = document.getElementById('upload-fundo-login');
+  const previewLogomarca = document.getElementById('preview-logomarca');
+  const previewFundoLogin = document.getElementById('preview-fundo-login');
+
+  if (uploadLogomarca) {
+    uploadLogomarca.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file && file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          previewLogomarca.src = event.target.result;
+          previewLogomarca.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+
+  if (uploadFundoLogin) {
+    uploadFundoLogin.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file && file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          previewFundoLogin.src = event.target.result;
+          previewFundoLogin.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+});
+
+async function salvarConfiguracoes(event) {
+  event.preventDefault();
+
+  try {
+    // Salvar dados básicos da empresa
+    const dadosEmpresa = {
+      razaoSocial: document.getElementById('config-razao-social')?.value,
+      cnpj: document.getElementById('config-cnpj')?.value,
+      telefone: document.getElementById('config-telefone')?.value,
+      telefoneSuporte: document.getElementById('config-telefone-suporte')?.value,
+      email: document.getElementById('config-email')?.value,
+      website: document.getElementById('config-website')?.value,
+      endereco: document.getElementById('config-endereco')?.value,
+      logomarca: document.getElementById('config-logomarca')?.value,
+      politicaPrivacidade: document.getElementById('config-politica-privacidade')?.value,
+      nomeDpo: document.getElementById('config-nome-dpo')?.value,
+      emailDpo: document.getElementById('config-email-dpo')?.value
+    };
+
+    // Upload da logomarca
+    const uploadLogomarca = document.getElementById('upload-logomarca');
+    if (uploadLogomarca && uploadLogomarca.files[0]) {
+      const formData = new FormData();
+      formData.append('image', uploadLogomarca.files[0]);
+      formData.append('tipo', 'logomarca');
+      
+      const uploadResponse = await fetch('/api/config/upload-image', {
+        method: 'POST',
+        credentials: 'include',
+        body: formData
+      });
+      
+      if (uploadResponse.ok) {
+        const data = await uploadResponse.json();
+        console.log('Logomarca enviada:', data.url);
+      }
+    }
+
+    // Upload da imagem de fundo
+    const uploadFundoLogin = document.getElementById('upload-fundo-login');
+    if (uploadFundoLogin && uploadFundoLogin.files[0]) {
+      const formData = new FormData();
+      formData.append('image', uploadFundoLogin.files[0]);
+      formData.append('tipo', 'login-background');
+      
+      const uploadResponse = await fetch('/api/config/upload-image', {
+        method: 'POST',
+        credentials: 'include',
+        body: formData
+      });
+      
+      if (uploadResponse.ok) {
+        const data = await uploadResponse.json();
+        console.log('Imagem de fundo enviada:', data.url);
+      }
+    }
+
+    // Salvar todas as configurações
+    const response = await fetch('/api/config/empresa', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify(dadosEmpresa)
+    });
+
+    if (response.ok) {
+      alert('Configurações salvas com sucesso!');
+    } else {
+      const error = await response.json();
+      alert('Erro ao salvar configurações: ' + (error.error || 'Erro desconhecido'));
+    }
+
+  } catch (error) {
+    console.error('Erro ao salvar configurações:', error);
+    alert('Erro ao salvar configurações. Verifique o console para mais detalhes.');
+  }
+}

@@ -99,6 +99,7 @@ app.use('/api/widgets', widgetsRoutes);
 app.use('/api/clausulas', clausulasRoutes);
 app.use('/api/dre', dreRoutes);
 app.use('/api/configuracoes', configuracoesRoutes);
+app.use('/api/config', configuracoesRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/metas', metasRoutes);
 app.use('/api/comissoes', comissoesRoutes);

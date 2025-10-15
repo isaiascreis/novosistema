@@ -1,0 +1,65 @@
+ [DEBUG] Iniciando carregamento de metas...
+/api/metas/ativas-com-progresso:1  Failed to load resource: the server responded with a status of 500 ()
+ [ERRO] Erro ao carregar metas: 500
+carregarMetasAtivas @ app.js?t=1760535251827:867
+ ✅ Mensagens prontas carregadas: 1
+ Modo Atendimento ativado
+ ✅ Polling iniciado - atualizando a cada 5 segundos
+ 🔴 ALERTA: Conversa 12 (556295730813) está atrasada há 33 minutos
+ 🔴 ALERTA: Conversa 48 (Paula  ( chile )) está atrasada há 35 minutos
+ 🔴 ALERTA: Conversa 47 (cliente gramado) está atrasada há 37 minutos
+ 🔴 ALERTA: Conversa 46 (Jullyana) está atrasada há 41 minutos
+ 🔴 ALERTA: Conversa 3 (553499705591) está atrasada há 54 minutos
+ 🔴 ALERTA: Conversa 45 (Amanda Garcia) está atrasada há 67 minutos
+ 🔴 ALERTA: Conversa 44 (Yanne Michele) está atrasada há 87 minutos
+ 🔴 ALERTA: Conversa 43 (Pai) está atrasada há 87 minutos
+ 🔴 ALERTA: Conversa 38 (teste) está atrasada há 108 minutos
+ 🔴 ALERTA: Conversa 36 (Bruna Ayala) está atrasada há 109 minutos
+ 🔴 ALERTA: Conversa 31 (Luzinete) está atrasada há 111 minutos
+ 🔴 ALERTA: Conversa 22 (Cláudio) está atrasada há 176 minutos
+ 🔴 ALERTA: Conversa 19 (Rony) está atrasada há 864 minutos
+ 🔴 ALERTA: Conversa 10 (556282356814) está atrasada há 954 minutos
+ 🔴 ALERTA: Conversa 11 (556493188157) está atrasada há 1133 minutos
+ 🔴 ALERTA: Conversa 9 (556195585611) está atrasada há 1352 minutos
+ 🔴 ALERTA: Conversa 8 (556496540614) está atrasada há 1358 minutos
+ 🔴 ALERTA: Conversa 7 (556499971116) está atrasada há 1423 minutos
+ 🔴 ALERTA: Conversa 6 (559293906618) está atrasada há 1495 minutos
+ 🔴 ALERTA: Conversa 4 (553484319789) está atrasada há 1505 minutos
+ Socket.IO conectado
+ Usuário entrou no atendimento: 7
+ 🔴 ALERTA: Conversa 50 (Alletia Fernandes) está atrasada há 30 minutos
+ 🔍 [DEBUG] abrirConversa - Dados recebidos: Object
+ ✅ [DEBUG] conversaAtiva configurada: Object
+ 🔄 Carregando áudio...
+ 🔄 Carregando áudio...
+ 🔄 Carregando áudio...
+ 🔄 Carregando áudio...
+ ✅ Áudio pronto
+ ✅ Áudio pronto
+(index):1 ✅ Áudio pronto
+(index):1 ✅ Áudio pronto
+app.js?t=1760535251827:14009 🔵 [DEBUG] pararGravacao() chamada
+app.js?t=1760535251827:14010 🔵 [DEBUG] mediaRecorder: MediaRecorder
+app.js?t=1760535251827:14011 🔵 [DEBUG] isRecording: true
+app.js?t=1760535251827:14014 🔵 [DEBUG] Parando gravação...
+app.js?t=1760535251827:14027 🔵 [DEBUG] mostrarPreviewAudio() chamada
+app.js?t=1760535251827:14028 🔵 [DEBUG] blob: Blob
+app.js?t=1760535251827:14029 🔵 [DEBUG] blob.size: 64052
+app.js?t=1760535251827:14032 🔵 [DEBUG] audioUrl criado: blob:https://mondialturismobr.replit.app/6b259109-5328-4fa2-ab25-a994e1ad5f10
+app.js?t=1760535251827:14050 ✅ [DEBUG] Preview de áudio inserido no DOM
+app.js?t=1760535251827:14063 🔵 [DEBUG] enviarAudioGravado() chamada
+app.js?t=1760535251827:14064 🔵 [DEBUG] enviandoAudio: false
+app.js?t=1760535251827:14065 🔵 [DEBUG] audioBlob: Blob
+app.js?t=1760535251827:14066 🔵 [DEBUG] conversaAtiva: Object
+app.js?t=1760535251827:14100 🎤 Enviando áudio para: 556492489263
+app.js?t=1760535251827:14101 🎤 Tamanho do blob: 64052 bytes
+app.js?t=1760535251827:50 Nova mensagem recebida: Object
+app.js?t=1760535251827:51 Conversa ativa: 26
+app.js?t=1760535251827:52 Data conversaId: 26
+app.js?t=1760535251827:55 ✅ Adicionando mensagem ao chat
+app.js?t=1760535251827:543 🔔 Som de notificação tocado
+(index):1 🔄 Carregando áudio...
+app.js?t=1760535251827:14109 📡 Resposta recebida. Status: 200
+app.js?t=1760535251827:14117 ✅ Áudio enviado com sucesso! Object
+app.js?t=1760535251827:88 📊 Status atualizado: ObjectconversaId: 26lido_em: nullmensagemId: 258status: "failed"whatsappMessageId: "wamid.HBgMNTU2NDkyNDg5MjYzFQIAERgSMzNBQTQzRDkwREExRDNERUZGAA=="[[Prototype]]: Object
+(index):1 ✅ Áudio pronto

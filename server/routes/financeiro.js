@@ -753,8 +753,12 @@ router.post('/contas-pagar', async (req, res) => {
       RETURNING *
     `, [venda_id, venda_item_id, fornecedor_id, pessoa_id, vendedor_id, supervisor_id, categoria_id, centro_custo, valor, data_vencimento, descricao, observacao, JSON.stringify(anexos || []), conta_bancaria_id, metodo_pagamento]);
     
+    console.log('✅ Conta a pagar criada com sucesso:', result.rows[0].id);
     res.status(201).json(result.rows[0]);
   } catch (error) {
+    console.error('❌ Erro ao criar conta a pagar:', error);
+    console.error('📋 Stack trace:', error.stack);
+    console.error('📦 Dados recebidos:', JSON.stringify(req.body, null, 2));
     res.status(500).json({ error: error.message });
   }
 });

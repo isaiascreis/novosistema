@@ -8400,6 +8400,43 @@ window.mostrarFormContaReceber = async function() {
       setTimeout(() => { vendaResultados.style.display = 'none'; }, 200);
     });
     
+    const categoriaBusca = document.getElementById('cr-categoria-busca');
+    const categoriaResultados = document.getElementById('cr-categoria-resultados');
+    const categoriaIdHidden = document.getElementById('cr-categoria-id');
+    
+    categoriaBusca.addEventListener('input', (e) => {
+      const termo = e.target.value.toLowerCase();
+      if (termo.length < 2) {
+        categoriaResultados.style.display = 'none';
+        return;
+      }
+      
+      const resultados = categorias.filter(c => 
+        c.codigo.toLowerCase().includes(termo) || c.descricao.toLowerCase().includes(termo)
+      );
+      
+      if (resultados.length > 0) {
+        categoriaResultados.innerHTML = resultados.map(c => `
+          <div style="padding: 8px; cursor: pointer; border-bottom: 1px solid #eee;" 
+               onmouseover="this.style.background='#f5f5f5'" 
+               onmouseout="this.style.background='white'"
+               onclick="document.getElementById('cr-categoria-busca').value='${c.codigo} - ${c.descricao.replace(/'/g, "\\'")}'; 
+                        document.getElementById('cr-categoria-id').value='${c.id}'; 
+                        document.getElementById('cr-categoria-resultados').style.display='none';">
+            <strong>${c.codigo}</strong> - ${c.descricao}
+          </div>
+        `).join('');
+        categoriaResultados.style.display = 'block';
+      } else {
+        categoriaResultados.innerHTML = '<div style="padding: 8px; color: #999;">Nenhuma categoria encontrada</div>';
+        categoriaResultados.style.display = 'block';
+      }
+    });
+    
+    categoriaBusca.addEventListener('blur', () => {
+      setTimeout(() => { categoriaResultados.style.display = 'none'; }, 200);
+    });
+    
     modal.style.display = 'flex';
   } catch (error) {
     console.error('Erro ao carregar dados do formulário:', error);

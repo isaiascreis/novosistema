@@ -14074,6 +14074,20 @@ function inserirEmoji(emoji) {
   fecharSeletorEmoji();
 }
 
+function formatarTelefoneNovaConversa(input) {
+  let valor = input.value.replace(/\D/g, '');
+  
+  if (valor.length <= 10) {
+    // Formato: (00) 0000-0000
+    valor = valor.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');
+  } else {
+    // Formato: (00) 00000-0000
+    valor = valor.replace(/^(\d{2})(\d{5})(\d{0,4}).*/, '($1) $2-$3');
+  }
+  
+  input.value = valor;
+}
+
 function abrirNovaConversa() {
   const formHtml = `
     <div id="modal-nova-conversa" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: flex; align-items: center; justify-content: center;">
@@ -14091,8 +14105,18 @@ function abrirNovaConversa() {
           
           <div>
             <label style="display: block; margin-bottom: 6px; font-size: 13px; color: #2d3748; font-weight: 500;">Telefone (WhatsApp) *</label>
-            <input type="tel" id="novo-cliente-telefone" required style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; box-sizing: border-box;" placeholder="(00) 00000-0000">
-            <p style="margin: 4px 0 0 0; font-size: 11px; color: #718096;">Digite o número com DDD</p>
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+              <div style="background: #f7fafc; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; color: #4a5568; font-weight: 500; white-space: nowrap;">
+                +55
+              </div>
+              <input type="tel" id="novo-cliente-telefone" required maxlength="15" style="flex: 1; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; box-sizing: border-box;" placeholder="(00) 00000-0000" oninput="formatarTelefoneNovaConversa(this)">
+            </div>
+            <div style="background: #edf2f7; padding: 8px 12px; border-radius: 6px; border-left: 3px solid #4a90e2;">
+              <p style="margin: 0; font-size: 11px; color: #4a5568; line-height: 1.5;">
+                <strong>Formato:</strong> +55 (DDD) Número<br>
+                <strong>Exemplo:</strong> +55 (11) 98765-4321
+              </p>
+            </div>
           </div>
           
           <div>

@@ -1299,11 +1299,19 @@ router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
         mensagemTexto = `Conversa desatribuida por ${transferidoPor}`;
       }
       
+      console.log('📝 Inserindo mensagem de sistema:', {
+        conversa_id: id,
+        tipo: 'sistema',
+        conteudo: mensagemTexto
+      });
+      
       await client.query(
         `INSERT INTO mensagens (conversa_id, tipo, conteudo, enviado_em) 
-         VALUES ($1, 'sistema', $2, NOW())`,
-        [id, mensagemTexto]
+         VALUES ($1, $2, $3, NOW())`,
+        [id, 'sistema', mensagemTexto]
       );
+      
+      console.log('✅ Mensagem de sistema inserida com sucesso');
     }
     
     await client.query(

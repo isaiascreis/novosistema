@@ -670,8 +670,6 @@ router.post('/enviar', requireAuth, async (req, res) => {
 });
 
 router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, res) => {
-  const mp3Path = req.file ? req.file.path + '.mp3' : null;
-  
   try {
     const { numeroWhatsapp: numeroWhatsappOriginal } = req.body;
     const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
@@ -692,23 +690,14 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
       throw new Error('Credenciais do WhatsApp incompletas. Verifique WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e WHATSAPP_PHONE_CERT');
     }
 
-    console.log('🔄 [ÁUDIO] Convertendo OGG para MP3...');
-    try {
-      await converterOggParaMp3(req.file.path, mp3Path);
-      console.log('✅ [ÁUDIO] Conversão para MP3 concluída!');
-    } catch (ffmpegError) {
-      console.error('❌ [ÁUDIO] Erro na conversão FFmpeg:', ffmpegError.message);
-      throw new Error('Falha ao converter áudio para MP3');
-    }
-
     const formData = new FormData();
-    formData.append('file', fs.createReadStream(mp3Path), {
-      filename: 'audio-message.mp3',
-      contentType: 'audio/mpeg'
+    formData.append('file', fs.createReadStream(req.file.path), {
+      filename: 'voice-note.ogg',
+      contentType: 'audio/ogg; codecs=opus'
     });
     formData.append('messaging_product', 'whatsapp');
     
-    console.log('🎤 [ÁUDIO] Fazendo upload do MP3...');
+    console.log('🎤 [ÁUDIO] Fazendo upload do áudio OGG...');
     const uploadResponse = await axios.post(
       `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/media`,
       formData,
@@ -723,7 +712,7 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
     const mediaId = uploadResponse.data.id;
     console.log('✅ [ÁUDIO] Upload concluído! Media ID:', mediaId);
 
-    console.log('📤 [ÁUDIO] Enviando mensagem de áudio MP3 para:', numeroWhatsapp);
+    console.log('📤 [ÁUDIO] Enviando nota de voz para:', numeroWhatsapp);
     const sendResponse = await axios.post(
       `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
       {
@@ -731,7 +720,8 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
         to: numeroWhatsapp,
         type: 'audio',
         audio: { 
-          id: mediaId
+          id: mediaId,
+          voice: true
         }
       },
       {
@@ -742,7 +732,7 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
       }
     );
 
-    console.log('✅ [ÁUDIO] Mensagem enviada com sucesso!', sendResponse.data);
+    console.log('✅ [ÁUDIO] Nota de voz enviada com sucesso!', sendResponse.data);
 
     const conversa = await db.query(
       'SELECT * FROM conversas WHERE numero_whatsapp = $1 OR numero_whatsapp = $2',
@@ -773,7 +763,6 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
     }
 
     if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-    if (fs.existsSync(mp3Path)) fs.unlinkSync(mp3Path);
 
     res.json({ success: true, data: sendResponse.data });
   } catch (error) {
@@ -784,9 +773,6 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
     
     if (req.file && fs.existsSync(req.file.path)) {
       fs.unlinkSync(req.file.path);
-    }
-    if (mp3Path && fs.existsSync(mp3Path)) {
-      fs.unlinkSync(mp3Path);
     }
     
     const statusCode = error.message.includes('Credenciais') ? 400 : 500;

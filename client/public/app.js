@@ -113,6 +113,10 @@ function inicializarAtendimento() {
         document.getElementById('btn-transferir').style.display = 'none';
         document.getElementById('painel-info').style.display = 'none';
         document.getElementById('area-chat').innerHTML = '<p style="text-align: center; color: #888; padding: 40px 0;">Selecione uma conversa para iniciar</p>';
+        
+        // Esconder alerta de janela 24h
+        const alertaJanela = document.getElementById('alerta-janela-24h');
+        if (alertaJanela) alertaJanela.style.display = 'none';
       }
       
       // Re-renderizar
@@ -11760,11 +11764,25 @@ async function abrirConversa(conversaId) {
       avisoJanela = ' ⚠️ Use templates para iniciar';
     }
     
-    document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}${avisoJanela}`;
+    document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}`;
+    
+    const alertaJanela = document.getElementById('alerta-janela-24h');
+    const alertaIcone = document.getElementById('alerta-icone');
+    const alertaTexto = document.getElementById('alerta-texto');
     
     if (janela24hExpirada) {
       // Marcar que a janela expirou
       conversaAtiva.janela24hExpirada = true;
+      
+      // Mostrar ALERTA AMARELO/VERMELHO
+      if (alertaJanela) {
+        alertaJanela.style.display = 'block';
+        alertaJanela.style.background = '#fef3c7';
+        alertaJanela.style.borderLeftColor = '#f59e0b';
+        alertaJanela.style.color = '#92400e';
+        alertaIcone.textContent = '⚠️';
+        alertaTexto.textContent = 'Janela de 24h expirada - Use apenas Templates (botão 📋 verde)';
+      }
       
       // DESABILITAR completamente envio normal e destacar botão de templates
       const btnEnviar = document.querySelector('.input-btn-send');
@@ -11772,16 +11790,18 @@ async function abrirConversa(conversaId) {
       const btnTemplate = document.querySelector('[onclick="abrirSeletorTemplates()"]');
       
       if (btnEnviar) {
-        btnEnviar.disabled = true; // Desabilitar de verdade
+        btnEnviar.disabled = true;
         btnEnviar.style.opacity = '0.5';
         btnEnviar.style.cursor = 'not-allowed';
         btnEnviar.title = 'Janela de 24h expirada - Use templates';
       }
       
       if (textarea) {
-        textarea.readOnly = true; // Bloquear digitação
-        textarea.placeholder = '⚠️ Janela 24h expirada - Use o botão 📋 Templates';
-        textarea.style.background = '#fff3cd';
+        textarea.disabled = true;
+        textarea.value = '';
+        textarea.placeholder = '🚫 Digitação bloqueada - Use Templates';
+        textarea.style.background = '#fef3c7';
+        textarea.style.cursor = 'not-allowed';
       }
       
       if (btnTemplate) {
@@ -11792,22 +11812,33 @@ async function abrirConversa(conversaId) {
       // Marcar que a janela está OK
       conversaAtiva.janela24hExpirada = false;
       
+      // Mostrar ALERTA VERDE
+      if (alertaJanela) {
+        alertaJanela.style.display = 'block';
+        alertaJanela.style.background = '#f0fdf4';
+        alertaJanela.style.borderLeftColor = '#22c55e';
+        alertaJanela.style.color = '#166534';
+        alertaIcone.textContent = '✅';
+        alertaTexto.textContent = 'Janela de 24h ativa - Envio liberado para mensagens normais';
+      }
+      
       // Restaurar envio normal
       const btnEnviar = document.querySelector('.input-btn-send');
       const textarea = document.getElementById('mensagem-texto');
       const btnTemplate = document.querySelector('[onclick="abrirSeletorTemplates()"]');
       
       if (btnEnviar) {
-        btnEnviar.disabled = false; // Habilitar de volta
+        btnEnviar.disabled = false;
         btnEnviar.style.opacity = '';
         btnEnviar.style.cursor = '';
         btnEnviar.title = 'Enviar (Enter)';
       }
       
       if (textarea) {
-        textarea.readOnly = false; // Permitir digitação
+        textarea.disabled = false;
         textarea.placeholder = 'Digite sua mensagem...';
         textarea.style.background = '';
+        textarea.style.cursor = '';
       }
       
       if (btnTemplate) {

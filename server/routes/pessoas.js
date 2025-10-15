@@ -34,14 +34,14 @@ router.get('/', requireAuth, async (req, res) => {
     if (cargoNorm === 'vendedor') {
       paramCount++;
       params.push(usuarioLogado.id);
-      whereClauses.push(`p.usuario_atribuido_id = $${paramCount}`);
+      whereClauses.push(`(p.usuario_atribuido_id = $${paramCount} OR p.usuario_atribuido_id IS NULL)`);
     } else if (cargoNorm === 'supervisor') {
       paramCount++;
       params.push(usuarioLogado.id);
-      whereClauses.push(`p.usuario_atribuido_id IN (
+      whereClauses.push(`(p.usuario_atribuido_id IN (
         SELECT id FROM usuarios 
         WHERE supervisor_id = $${paramCount} OR id = $${paramCount}
-      )`);
+      ) OR p.usuario_atribuido_id IS NULL)`);
     }
     
     const whereClause = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';

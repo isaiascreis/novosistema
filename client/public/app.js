@@ -14229,7 +14229,21 @@ function formatarTelefoneNovaConversa(input) {
   input.value = valor;
 }
 
-function abrirNovaConversa() {
+async function abrirNovaConversa() {
+  let mensagensProntas = [];
+  
+  try {
+    const response = await fetch('/api/whatsapp/mensagens-prontas', {
+      credentials: 'include'
+    });
+    
+    if (response.ok) {
+      mensagensProntas = await response.json();
+    }
+  } catch (error) {
+    console.error('Erro ao carregar mensagens prontas:', error);
+  }
+  
   const formHtml = `
     <div id="modal-nova-conversa" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: flex; align-items: center; justify-content: center;">
       <div style="background: white; border-radius: 12px; padding: 24px; max-width: 450px; width: 90%; box-shadow: 0 8px 24px rgba(0,0,0,0.2);">
@@ -14261,8 +14275,10 @@ function abrirNovaConversa() {
           </div>
           
           <div>
-            <label style="display: block; margin-bottom: 6px; font-size: 13px; color: #2d3748; font-weight: 500;">Mensagem Inicial (opcional)</label>
-            <textarea id="nova-mensagem-inicial" rows="3" style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; box-sizing: border-box; resize: vertical;" placeholder="Digite a primeira mensagem que será enviada..."></textarea>
+            <label style="display: block; margin-bottom: 6px; font-size: 13px; color: #2d3748; font-weight: 500;">Mensagem Pronta (opcional)</label>
+            <select id="nova-mensagem-pronta-id" style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; box-sizing: border-box; background: white; cursor: pointer;" onchange="visualizarMensagemProntaSelecionada()">
+            </select>
+            <div id="preview-mensagem-pronta" style="margin-top: 8px; padding: 10px; background: #f7fafc; border-radius: 6px; font-size: 12px; color: #4a5568; display: none;"></div>
           </div>
           
           <div style="display: flex; gap: 12px; margin-top: 8px;">
@@ -14279,7 +14295,63 @@ function abrirNovaConversa() {
   `;
   
   document.body.insertAdjacentHTML('beforeend', formHtml);
+  
+  window.mensagensProntasNovaConversa = mensagensProntas;
+  
+  const selectMensagens = document.getElementById('nova-mensagem-pronta-id');
+  
+  const optionVazia = document.createElement('option');
+  optionVazia.value = '';
+  optionVazia.textContent = 'Selecione uma mensagem pronta...';
+  selectMensagens.appendChild(optionVazia);
+  
+  mensagensProntas.forEach(msg => {
+    const option = document.createElement('option');
+    option.value = msg.id;
+    option.textContent = msg.titulo;
+    selectMensagens.appendChild(option);
+  });
+  
   document.getElementById('novo-cliente-nome').focus();
+}
+
+function visualizarMensagemProntaSelecionada() {
+  const selectMensagem = document.getElementById('nova-mensagem-pronta-id');
+  const previewDiv = document.getElementById('preview-mensagem-pronta');
+  
+  if (!selectMensagem || !previewDiv) return;
+  
+  const mensagemId = selectMensagem.value;
+  
+  if (!mensagemId) {
+    previewDiv.style.display = 'none';
+    return;
+  }
+  
+  const mensagemSelecionada = window.mensagensProntasNovaConversa.find(m => m.id == mensagemId);
+  
+  if (mensagemSelecionada) {
+    previewDiv.textContent = '';
+    
+    const labelPreview = document.createElement('strong');
+    labelPreview.textContent = 'Preview:';
+    previewDiv.appendChild(labelPreview);
+    
+    previewDiv.appendChild(document.createElement('br'));
+    
+    const linhas = mensagemSelecionada.conteudo.split('\n');
+    linhas.forEach((linha, index) => {
+      const textoLinha = document.createTextNode(linha);
+      previewDiv.appendChild(textoLinha);
+      if (index < linhas.length - 1) {
+        previewDiv.appendChild(document.createElement('br'));
+      }
+    });
+    
+    previewDiv.style.display = 'block';
+  } else {
+    previewDiv.style.display = 'none';
+  }
 }
 
 function fecharModalNovaConversa() {
@@ -14287,6 +14359,7 @@ function fecharModalNovaConversa() {
   if (modal) {
     modal.remove();
   }
+  delete window.mensagensProntasNovaConversa;
 }
 
 async function criarNovaConversa(event) {
@@ -14295,9 +14368,18 @@ async function criarNovaConversa(event) {
   
   const nome = document.getElementById('novo-cliente-nome').value.trim();
   const telefone = document.getElementById('novo-cliente-telefone').value.trim();
-  const mensagemInicial = document.getElementById('nova-mensagem-inicial')?.value.trim() || '';
+  const mensagemProntaId = document.getElementById('nova-mensagem-pronta-id')?.value || '';
   
-  console.log('📝 [DEBUG] Dados do formulário:', { nome, telefone, mensagemInicial });
+  let mensagemInicial = '';
+  
+  if (mensagemProntaId && window.mensagensProntasNovaConversa) {
+    const mensagemSelecionada = window.mensagensProntasNovaConversa.find(m => m.id == mensagemProntaId);
+    if (mensagemSelecionada) {
+      mensagemInicial = mensagemSelecionada.conteudo;
+    }
+  }
+  
+  console.log('📝 [DEBUG] Dados do formulário:', { nome, telefone, mensagemProntaId, mensagemInicial });
   
   if (!nome || !telefone) {
     alert('Por favor, preencha todos os campos');

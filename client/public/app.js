@@ -11203,6 +11203,10 @@ window.salvarDetalhesLancamento = async function() {
   try {
     const vendaId = document.getElementById('detalhes-venda-id').value;
     
+    const categoriaId = document.getElementById('detalhes-categoria').value;
+    const contaBancariaId = document.getElementById('detalhes-conta-bancaria').value;
+    const metodoPagamento = document.getElementById('detalhes-metodo-pagamento').value;
+    
     const dados = {
       descricao: document.getElementById('detalhes-descricao').value,
       valor: parseFloat(document.getElementById('detalhes-valor').value),
@@ -11210,18 +11214,19 @@ window.salvarDetalhesLancamento = async function() {
       data_vencimento: document.getElementById('detalhes-data-vencimento').value,
       data_competencia: document.getElementById('detalhes-data-competencia').value || null,
       observacao: document.getElementById('detalhes-observacoes').value,
-      categoria_id: document.getElementById('detalhes-categoria').value || null,
-      conta_bancaria_id: document.getElementById('detalhes-conta-bancaria').value || null,
-      metodo_pagamento: document.getElementById('detalhes-metodo-pagamento').value || null,
+      categoria_id: categoriaId && categoriaId.trim() !== '' ? parseInt(categoriaId) : null,
+      conta_bancaria_id: contaBancariaId && contaBancariaId.trim() !== '' ? parseInt(contaBancariaId) : null,
+      metodo_pagamento: metodoPagamento && metodoPagamento.trim() !== '' ? metodoPagamento : null,
       venda_id: vendaId ? parseInt(vendaId) : null
     };
     
     if (tipoLancamentoAtual === 'receber') {
-      dados.pessoa_id = document.getElementById('detalhes-entidade').value || null;
+      const pessoaId = document.getElementById('detalhes-entidade').value;
+      dados.pessoa_id = pessoaId && pessoaId.trim() !== '' ? parseInt(pessoaId) : null;
     } else {
       // Processar entidade com prefixo (F-, C-, V-, S-)
       const entidadeValue = document.getElementById('detalhes-entidade').value;
-      if (entidadeValue) {
+      if (entidadeValue && entidadeValue.trim() !== '') {
         const [prefixo, id] = entidadeValue.split('-');
         if (prefixo === 'F') {
           dados.fornecedor_id = parseInt(id);

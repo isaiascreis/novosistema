@@ -8287,10 +8287,9 @@ window.mostrarFormContaReceber = async function() {
         
         <div class="form-group">
           <label>Categoria (Plano de Contas) *</label>
-          <select id="cr-categoria-id" required>
-            <option value="">Selecione...</option>
-            ${categorias.map(c => `<option value="${c.id}">${c.codigo} - ${c.descricao}</option>`).join('')}
-          </select>
+          <input type="text" id="cr-categoria-busca" placeholder="Digite para buscar..." autocomplete="off" required>
+          <input type="hidden" id="cr-categoria-id" required>
+          <div id="cr-categoria-resultados" style="position: absolute; background: white; border: 1px solid #ddd; max-height: 200px; overflow-y: auto; width: calc(100% - 40px); z-index: 1000; display: none;"></div>
         </div>
         
         <div class="grid grid-2">

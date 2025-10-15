@@ -8547,10 +8547,9 @@ window.mostrarFormContaPagar = async function() {
         
         <div class="form-group">
           <label>Categoria (Plano de Contas) *</label>
-          <select id="cp-categoria-id" required>
-            <option value="">Selecione...</option>
-            ${categorias.map(c => `<option value="${c.id}">${c.codigo} - ${c.descricao}</option>`).join('')}
-          </select>
+          <input type="text" id="cp-categoria-busca" placeholder="Digite para buscar..." autocomplete="off" required>
+          <input type="hidden" id="cp-categoria-id" required>
+          <div id="cp-categoria-resultados" style="position: absolute; background: white; border: 1px solid #ddd; max-height: 200px; overflow-y: auto; width: calc(100% - 40px); z-index: 1000; display: none;"></div>
         </div>
         
         <div class="grid grid-2">
@@ -8659,6 +8658,43 @@ window.mostrarFormContaPagar = async function() {
     
     vendaBusca.addEventListener('blur', () => {
       setTimeout(() => { vendaResultados.style.display = 'none'; }, 200);
+    });
+    
+    const categoriaBusca = document.getElementById('cp-categoria-busca');
+    const categoriaResultados = document.getElementById('cp-categoria-resultados');
+    const categoriaIdHidden = document.getElementById('cp-categoria-id');
+    
+    categoriaBusca.addEventListener('input', (e) => {
+      const termo = e.target.value.toLowerCase();
+      if (termo.length < 2) {
+        categoriaResultados.style.display = 'none';
+        return;
+      }
+      
+      const resultados = categorias.filter(c => 
+        c.codigo.toLowerCase().includes(termo) || c.descricao.toLowerCase().includes(termo)
+      );
+      
+      if (resultados.length > 0) {
+        categoriaResultados.innerHTML = resultados.map(c => `
+          <div style="padding: 8px; cursor: pointer; border-bottom: 1px solid #eee;" 
+               onmouseover="this.style.background='#f5f5f5'" 
+               onmouseout="this.style.background='white'"
+               onclick="document.getElementById('cp-categoria-busca').value='${c.codigo} - ${c.descricao.replace(/'/g, "\\'")}'; 
+                        document.getElementById('cp-categoria-id').value='${c.id}'; 
+                        document.getElementById('cp-categoria-resultados').style.display='none';">
+            <strong>${c.codigo}</strong> - ${c.descricao}
+          </div>
+        `).join('');
+        categoriaResultados.style.display = 'block';
+      } else {
+        categoriaResultados.innerHTML = '<div style="padding: 8px; color: #999;">Nenhuma categoria encontrada</div>';
+        categoriaResultados.style.display = 'block';
+      }
+    });
+    
+    categoriaBusca.addEventListener('blur', () => {
+      setTimeout(() => { categoriaResultados.style.display = 'none'; }, 200);
     });
     
     modal.style.display = 'flex';

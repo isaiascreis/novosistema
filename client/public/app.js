@@ -14412,8 +14412,42 @@ async function registrarNumeroWhatsApp() {
   }
 }
 
+// ========== SISTEMA DE LOGOUT AUTOMÁTICO POR INATIVIDADE ==========
+
+let inactivityTimer;
+const INACTIVITY_TIMEOUT = 60 * 60 * 1000; // 1 hora em millisegundos
+
+function resetInactivityTimer() {
+  clearTimeout(inactivityTimer);
+  
+  inactivityTimer = setTimeout(() => {
+    alert('Sua sessão expirou por inatividade. Você será redirecionado para o login.');
+    fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'include'
+    }).then(() => {
+      window.location.href = '/login.html';
+    }).catch(() => {
+      window.location.href = '/login.html';
+    });
+  }, INACTIVITY_TIMEOUT);
+}
+
+function iniciarMonitoramentoInatividade() {
+  const eventos = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'];
+  
+  eventos.forEach(evento => {
+    document.addEventListener(evento, resetInactivityTimer, true);
+  });
+  
+  resetInactivityTimer();
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   await verificarAutenticacao();
+  
+  // Iniciar monitoramento de inatividade após autenticação bem-sucedida
+  iniciarMonitoramentoInatividade();
   
   if (document.getElementById('analise-periodo')) {
     atualizarDatasAnalise();

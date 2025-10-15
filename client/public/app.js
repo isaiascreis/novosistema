@@ -13079,7 +13079,7 @@ async function abrirTransferirConversa() {
     document.body.insertAdjacentHTML('beforeend', dialogHtml);
   } catch (error) {
     console.error('Erro ao abrir diálogo de transferência:', error);
-    alert('Erro ao carregar lista de atendentes');
+    mostrarToast('error', 'Erro', 'Não foi possível carregar a lista de atendentes');
   }
 }
 

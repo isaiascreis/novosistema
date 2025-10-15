@@ -1472,4 +1472,137 @@ router.get('/metricas/sla', requireAuth, async (req, res) => {
   }
 });
 
+// ========== MENSAGENS PRONTAS / RESPOSTAS RÁPIDAS ==========
+
+// GET: Listar mensagens prontas (com filtro de visibilidade)
+router.get('/mensagens-prontas', requireAuth, async (req, res) => {
+  try {
+    const { id: usuarioId, cargo } = req.usuario;
+    
+    let query = `
+      SELECT 
+        mp.*,
+        u.nome as usuario_nome,
+        c.nome as criador_nome
+      FROM mensagens_prontas mp
+      LEFT JOIN usuarios u ON u.id = mp.usuario_id
+      LEFT JOIN usuarios c ON c.id = mp.criado_por
+      WHERE 
+        mp.visibilidade = 'todos'
+        OR (mp.visibilidade = 'especifico' AND mp.usuario_id = $1)
+        OR (mp.visibilidade = 'diretor' AND $2 = 'Diretor')
+      ORDER BY mp.atalho ASC
+    `;
+    
+    const result = await db.query(query, [usuarioId, cargo]);
+    res.json(result.rows);
+    
+  } catch (error) {
+    console.error('Erro ao listar mensagens prontas:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST: Criar mensagem pronta
+router.post('/mensagens-prontas', requireAuth, async (req, res) => {
+  try {
+    const { atalho, titulo, mensagem, visibilidade, usuarioId } = req.body;
+    const criadoPor = req.usuario.id;
+    
+    // Validações
+    if (!atalho || !titulo || !mensagem || !visibilidade) {
+      return res.status(400).json({ error: 'Dados incompletos' });
+    }
+    
+    // Verificar se atalho já existe
+    const existe = await db.query(
+      'SELECT id FROM mensagens_prontas WHERE atalho = $1',
+      [atalho]
+    );
+    
+    if (existe.rows.length > 0) {
+      return res.status(400).json({ error: 'Este atalho já está em uso' });
+    }
+    
+    // Inserir mensagem pronta
+    const result = await db.query(
+      `INSERT INTO mensagens_prontas 
+       (atalho, titulo, mensagem, visibilidade, usuario_id, criado_por) 
+       VALUES ($1, $2, $3, $4, $5, $6) 
+       RETURNING *`,
+      [atalho, titulo, mensagem, visibilidade, usuarioId || null, criadoPor]
+    );
+    
+    res.json(result.rows[0]);
+    
+  } catch (error) {
+    console.error('Erro ao criar mensagem pronta:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// PUT: Editar mensagem pronta
+router.put('/mensagens-prontas/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { atalho, titulo, mensagem, visibilidade, usuarioId } = req.body;
+    
+    // Validações
+    if (!atalho || !titulo || !mensagem || !visibilidade) {
+      return res.status(400).json({ error: 'Dados incompletos' });
+    }
+    
+    // Verificar se atalho já existe (exceto o próprio)
+    const existe = await db.query(
+      'SELECT id FROM mensagens_prontas WHERE atalho = $1 AND id != $2',
+      [atalho, id]
+    );
+    
+    if (existe.rows.length > 0) {
+      return res.status(400).json({ error: 'Este atalho já está em uso' });
+    }
+    
+    const result = await db.query(
+      `UPDATE mensagens_prontas 
+       SET atalho = $1, titulo = $2, mensagem = $3, visibilidade = $4, 
+           usuario_id = $5, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $6
+       RETURNING *`,
+      [atalho, titulo, mensagem, visibilidade, usuarioId || null, id]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Mensagem pronta não encontrada' });
+    }
+    
+    res.json(result.rows[0]);
+    
+  } catch (error) {
+    console.error('Erro ao editar mensagem pronta:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// DELETE: Deletar mensagem pronta
+router.delete('/mensagens-prontas/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const result = await db.query(
+      'DELETE FROM mensagens_prontas WHERE id = $1 RETURNING *',
+      [id]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Mensagem pronta não encontrada' });
+    }
+    
+    res.json({ success: true, mensagem: result.rows[0] });
+    
+  } catch (error) {
+    console.error('Erro ao deletar mensagem pronta:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

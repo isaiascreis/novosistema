@@ -5040,6 +5040,10 @@
               <span class="atendimento-menu-icon">👥</span>
               <span>Clientes</span>
             </div>
+            <div class="atendimento-menu-item" onclick="abrirGerenciadorMensagensProntas()">
+              <span class="atendimento-menu-icon">💬</span>
+              <span>Mensagens Prontas</span>
+            </div>
             <div class="atendimento-menu-item" onclick="abrirRelatorioAtendimento()">
               <span class="atendimento-menu-icon">📊</span>
               <span>Relatório</span>
@@ -5449,6 +5453,76 @@
       </div>
     </div>
   </div>
+
+  <!-- Modal: Gerenciador de Mensagens Prontas -->
+  <div id="modal-mensagens-prontas" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: 12px; max-width: 900px; width: 90%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+      
+      <!-- Header -->
+      <div style="padding: 24px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="margin: 0; color: #2d3748; font-size: 20px;">💬 Mensagens Prontas</h2>
+        <button onclick="fecharGerenciadorMensagensProntas()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #718096;">&times;</button>
+      </div>
+
+      <!-- Conteúdo -->
+      <div style="flex: 1; overflow-y: auto; padding: 24px;">
+        
+        <!-- Botão Nova Mensagem -->
+        <button onclick="abrirFormularioMensagemPronta()" class="btn btn-primary" style="margin-bottom: 20px;">
+          ➕ Nova Mensagem Pronta
+        </button>
+
+        <!-- Lista de Mensagens -->
+        <div id="lista-mensagens-prontas"></div>
+
+        <!-- Formulário (inicialmente oculto) -->
+        <div id="form-mensagem-pronta" style="display: none; background: #f7fafc; border-radius: 8px; padding: 20px; margin-top: 20px;">
+          <h3 style="margin: 0 0 20px 0; color: #2d3748;">Nova Mensagem Pronta</h3>
+          
+          <input type="hidden" id="mp-id">
+          
+          <div class="form-group">
+            <label>Atalho * <small style="color: #718096;">(ex: /orcamento, /saudacao)</small></label>
+            <input type="text" id="mp-atalho" class="form-control" placeholder="/orcamento" maxlength="50">
+          </div>
+
+          <div class="form-group">
+            <label>Título *</label>
+            <input type="text" id="mp-titulo" class="form-control" placeholder="Orçamento de Viagem" maxlength="255">
+          </div>
+
+          <div class="form-group">
+            <label>Mensagem *</label>
+            <textarea id="mp-mensagem" class="form-control" rows="5" placeholder="Olá! Gostaria de um orçamento? Estamos à disposição..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Visibilidade *</label>
+            <select id="mp-visibilidade" class="form-control" onchange="toggleUsuarioEspecificoMP()">
+              <option value="todos">Todos os atendentes</option>
+              <option value="especifico">Usuário específico</option>
+              <option value="diretor">Somente diretores</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="mp-usuario-container" style="display: none;">
+            <label>Selecionar Usuário *</label>
+            <select id="mp-usuario-id" class="form-control">
+              <option value="">Selecione...</option>
+            </select>
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button onclick="salvarMensagemPronta()" class="btn btn-primary">💾 Salvar</button>
+            <button onclick="cancelarFormularioMP()" class="btn btn-secondary">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dropdown de Autocomplete para Atalhos -->
+  <div id="autocomplete-atalhos" style="display: none; position: absolute; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-height: 250px; overflow-y: auto; z-index: 9999;"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>

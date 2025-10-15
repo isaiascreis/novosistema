@@ -2247,6 +2247,142 @@ router.delete('/conversas/:id/desvincular-venda/:vendaId', requireAuth, async (r
   }
 });
 
+// ========== DASHBOARD DE ATENDIMENTO ==========
+
+// GET: Métricas do dashboard
+router.get('/dashboard/metricas', requireAuth, async (req, res) => {
+  try {
+    const { periodo, dataInicio, dataFim } = req.query;
+    
+    let whereClause = '';
+    let params = [];
+    
+    if (periodo === 'hoje') {
+      whereClause = "WHERE DATE(criado_em) = CURRENT_DATE";
+    } else if (periodo === '7dias') {
+      whereClause = "WHERE criado_em >= CURRENT_DATE - INTERVAL '7 days'";
+    } else if (periodo === '30dias') {
+      whereClause = "WHERE criado_em >= CURRENT_DATE - INTERVAL '30 days'";
+    } else if (periodo === 'customizado' && dataInicio && dataFim) {
+      whereClause = "WHERE DATE(criado_em) BETWEEN $1 AND $2";
+      params = [dataInicio, dataFim];
+    }
+    
+    // Total de conversas
+    const totalQuery = await db.query(
+      `SELECT COUNT(*) as total FROM conversas ${whereClause}`,
+      params
+    );
+    const totalConversas = parseInt(totalQuery.rows[0].total);
+    
+    // Status das conversas
+    const statusQuery = await db.query(
+      `SELECT 
+        COUNT(*) FILTER (WHERE status = 'em_atendimento') as em_andamento,
+        COUNT(*) FILTER (WHERE status = 'aguardando') as aguardando,
+        COUNT(*) FILTER (WHERE status = 'resolvida') as resolvidas
+       FROM conversas ${whereClause}`,
+      params
+    );
+    
+    // Conversas atrasadas (> 30 minutos sem resposta)
+    const atrasadasQuery = await db.query(
+      `SELECT COUNT(*) as total 
+       FROM conversas 
+       WHERE status != 'resolvida' 
+       AND EXTRACT(EPOCH FROM (NOW() - ultima_mensagem_em))/60 > 30
+       ${whereClause ? 'AND ' + whereClause.replace('WHERE', '') : ''}`,
+      params
+    );
+    
+    // Volume por dia
+    let volumeQuery;
+    if (periodo === 'hoje') {
+      volumeQuery = await db.query(
+        `SELECT DATE(criado_em) as data, COUNT(*) as total 
+         FROM conversas 
+         WHERE DATE(criado_em) = CURRENT_DATE
+         GROUP BY DATE(criado_em)
+         ORDER BY data`
+      );
+    } else {
+      volumeQuery = await db.query(
+        `SELECT DATE(criado_em) as data, COUNT(*) as total 
+         FROM conversas 
+         ${whereClause}
+         GROUP BY DATE(criado_em)
+         ORDER BY data`,
+        params
+      );
+    }
+    
+    // Calcular variação (comparar com período anterior)
+    let variacao = 0;
+    // TODO: Implementar cálculo de variação
+    
+    res.json({
+      totalConversas,
+      emAndamento: parseInt(statusQuery.rows[0].em_andamento),
+      aguardando: parseInt(statusQuery.rows[0].aguardando),
+      resolvidas: parseInt(statusQuery.rows[0].resolvidas),
+      atrasadas: parseInt(atrasadasQuery.rows[0].total),
+      volumePorDia: volumeQuery.rows,
+      variacao
+    });
+    
+  } catch (error) {
+    console.error('Erro ao buscar métricas dashboard:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET: Desempenho por atendente
+router.get('/dashboard/desempenho-atendentes', requireAuth, async (req, res) => {
+  try {
+    const { periodo, dataInicio, dataFim } = req.query;
+    
+    let whereClause = '';
+    let params = [];
+    
+    if (periodo === 'hoje') {
+      whereClause = "AND DATE(c.criado_em) = CURRENT_DATE";
+    } else if (periodo === '7dias') {
+      whereClause = "AND c.criado_em >= CURRENT_DATE - INTERVAL '7 days'";
+    } else if (periodo === '30dias') {
+      whereClause = "AND c.criado_em >= CURRENT_DATE - INTERVAL '30 days'";
+    } else if (periodo === 'customizado' && dataInicio && dataFim) {
+      whereClause = "AND DATE(c.criado_em) BETWEEN $1 AND $2";
+      params = [dataInicio, dataFim];
+    }
+    
+    const query = `
+      SELECT 
+        u.id,
+        u.nome,
+        u.cargo,
+        COUNT(DISTINCT c.id) as total_atendidos,
+        COUNT(DISTINCT c.id) FILTER (WHERE c.status = 'resolvida') as total_concluidos,
+        AVG(EXTRACT(EPOCH FROM (c.primeira_resposta_em - c.criado_em))/60) as tempo_medio_resposta,
+        COUNT(DISTINCT cv.venda_id) as conversoes
+      FROM usuarios u
+      LEFT JOIN conversas c ON c.atendente_id = u.id ${whereClause}
+      LEFT JOIN conversa_vendas cv ON cv.conversa_id = c.id
+      WHERE u.cargo IN ('vendedor', 'supervisor', 'diretor')
+      GROUP BY u.id, u.nome, u.cargo
+      HAVING COUNT(DISTINCT c.id) > 0
+      ORDER BY total_atendidos DESC
+    `;
+    
+    const result = await db.query(query, params);
+    
+    res.json(result.rows);
+    
+  } catch (error) {
+    console.error('Erro ao buscar desempenho atendentes:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // ========== CONFIGURAÇÕES DO SISTEMA ==========
 
 // GET: Buscar configuração

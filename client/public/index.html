@@ -5040,22 +5040,22 @@
               <span class="atendimento-menu-icon">👥</span>
               <span>Clientes</span>
             </div>
+          </div>
+
+          <div class="atendimento-menu-section" id="menu-configuracoes-crm" style="display: none;">
+            <div class="atendimento-menu-title">Configurações</div>
             <div class="atendimento-menu-item" onclick="abrirGerenciadorMensagensProntas()">
               <span class="atendimento-menu-icon">💬</span>
               <span>Mensagens Prontas</span>
-            </div>
-            <div class="atendimento-menu-item" onclick="abrirRelatorioAtendimento()">
-              <span class="atendimento-menu-icon">📊</span>
-              <span>Relatório</span>
             </div>
             <div class="atendimento-menu-item" onclick="abrirDashboardAtendimento()">
               <span class="atendimento-menu-icon">📈</span>
               <span>Dashboard</span>
             </div>
-          </div>
-
-          <div class="atendimento-menu-section">
-            <div class="atendimento-menu-title">Sistema</div>
+            <div class="atendimento-menu-item" onclick="abrirRelatorioAtendimento()">
+              <span class="atendimento-menu-icon">📊</span>
+              <span>Relatório</span>
+            </div>
             <div class="atendimento-menu-item" onclick="abrirConfiguracoesAtendimento()">
               <span class="atendimento-menu-icon">⚙️</span>
               <span>Configurações de Atendimento</span>
@@ -5068,6 +5068,9 @@
               <span class="atendimento-menu-icon">📱</span>
               <span>Registrar WhatsApp</span>
             </div>
+          </div>
+
+          <div class="atendimento-menu-section">
             <div class="atendimento-menu-item" onclick="toggleMode360()">
               <span class="atendimento-menu-icon">🔙</span>
               <span>Voltar ao ERP</span>
@@ -5624,15 +5627,17 @@
     </div>
   </div>
 
-  <!-- Modal Dashboard Atendimento -->
-  <div id="modal-dashboard-atendimento" class="modal">
-    <div class="modal-content" style="max-width: 98%; width: 1400px; height: 95vh; overflow-y: auto;">
-      <div class="modal-header">
-        <h2 class="modal-title">📈 Dashboard de Atendimento</h2>
-        <span class="close" onclick="fecharModal('modal-dashboard-atendimento')">&times;</span>
+  <!-- Tela Dashboard Atendimento -->
+  <div id="tela-dashboard-atendimento" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #f7fafc; z-index: 1000; overflow-y: auto;">
+    <div style="max-width: 1400px; margin: 0 auto; padding: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h1 style="margin: 0; color: #2d3748; font-size: 28px; font-weight: 700;">📈 Dashboard de Atendimento</h1>
+        <button onclick="fecharDashboardAtendimento()" style="padding: 10px 20px; background: #e2e8f0; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; color: #2d3748;">
+          ← Voltar para Conversas
+        </button>
       </div>
       
-      <div style="padding: 24px;">
+      <div>
         <!-- Filtros de Período -->
         <div style="display: flex; gap: 12px; margin-bottom: 24px; align-items: center;">
           <label style="font-weight: 500; color: #2d3748;">Período:</label>

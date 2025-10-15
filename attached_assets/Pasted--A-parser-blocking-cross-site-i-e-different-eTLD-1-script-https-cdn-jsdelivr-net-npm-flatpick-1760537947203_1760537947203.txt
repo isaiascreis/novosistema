@@ -1,0 +1,50 @@
+ A parser-blocking, cross site (i.e. different eTLD+1) script, https://cdn.jsdelivr.net/npm/flatpickr, is invoked via document.write. The network request for this script MAY be blocked by the browser in this or a future page load due to poor network connectivity. If blocked in this page load, it will be confirmed in a subsequent console message. See https://www.chromestatus.com/feature/5718547946799104 for more details.
+(anonymous) @ (index):5943
+ A parser-blocking, cross site (i.e. different eTLD+1) script, https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js, is invoked via document.write. The network request for this script MAY be blocked by the browser in this or a future page load due to poor network connectivity. If blocked in this page load, it will be confirmed in a subsequent console message. See https://www.chromestatus.com/feature/5718547946799104 for more details.
+(anonymous) @ (index):5943
+ A parser-blocking, cross site (i.e. different eTLD+1) script, https://cdn.socket.io/4.7.2/socket.io.min.js, is invoked via document.write. The network request for this script MAY be blocked by the browser in this or a future page load due to poor network connectivity. If blocked in this page load, it will be confirmed in a subsequent console message. See https://www.chromestatus.com/feature/5718547946799104 for more details.
+(anonymous) @ (index):5943
+ [DEBUG] Iniciando carregamento de metas...
+/api/metas/ativas-com-progresso:1  Failed to load resource: the server responded with a status of 500 ()
+ [ERRO] Erro ao carregar metas: 500
+carregarMetasAtivas @ app.js?t=1760537922501:877
+ ✅ [AUTOCOMPLETE] Listener adicionado ao campo mensagem-texto
+ ✅ Mensagens prontas carregadas: 1
+ Modo Atendimento ativado
+ ✅ Polling iniciado - atualizando a cada 5 segundos
+ 🔴 ALERTA: Conversa 49 (Poliana) está atrasada há 32 minutos
+ 🔴 ALERTA: Conversa 26 (Viagens & Turismo) está atrasada há 57 minutos
+ 🔴 ALERTA: Conversa 5 (556191692223) está atrasada há 65 minutos
+ 🔴 ALERTA: Conversa 50 (Alletia Fernandes) está atrasada há 73 minutos
+ 🔴 ALERTA: Conversa 12 (556295730813) está atrasada há 77 minutos
+ 🔴 ALERTA: Conversa 48 (Paula  ( chile )) está atrasada há 80 minutos
+ 🔴 ALERTA: Conversa 47 (cliente gramado) está atrasada há 81 minutos
+ 🔴 ALERTA: Conversa 46 (Jullyana) está atrasada há 85 minutos
+ 🔴 ALERTA: Conversa 3 (553499705591) está atrasada há 98 minutos
+app.js?t=1760537922501:224 🔴 ALERTA: Conversa 44 (Yanne Michele) está atrasada há 131 minutos
+app.js?t=1760537922501:224 🔴 ALERTA: Conversa 43 (Pai) está atrasada há 132 minutos
+app.js?t=1760537922501:224 🔴 ALERTA: Conversa 38 (teste) está atrasada há 152 minutos
+app.js?t=1760537922501:224 🔴 ALERTA: Conversa 36 (Bruna Ayala) está atrasada há 153 minutos
+app.js?t=1760537922501:224 🔴 ALERTA: Conversa 31 (Luzinete) está atrasada há 155 minutos
+app.js?t=1760537922501:224 🔴 ALERTA: Conversa 22 (Cláudio) está atrasada há 220 minutos
+app.js?t=1760537922501:224 🔴 ALERTA: Conversa 19 (Rony) está atrasada há 909 minutos
+app.js?t=1760537922501:224 🔴 ALERTA: Conversa 10 (556282356814) está atrasada há 998 minutos
+app.js?t=1760537922501:224 🔴 ALERTA: Conversa 11 (556493188157) está atrasada há 1177 minutos
+app.js?t=1760537922501:224 🔴 ALERTA: Conversa 9 (556195585611) está atrasada há 1397 minutos
+app.js?t=1760537922501:43 Socket.IO conectado
+app.js?t=1760537922501:46 Usuário entrou no atendimento: 7
+app.js?t=1760537922501:11680 🔍 [DEBUG] abrirConversa - Dados recebidos: Object
+app.js?t=1760537922501:11688 ✅ [DEBUG] conversaAtiva configurada: Object
+app.js?t=1760537922501:15193 🔍 [AUTOCOMPLETE] Atalho digitado: / Mensagens disponíveis: 1
+app.js?t=1760537922501:11680 🔍 [DEBUG] abrirConversa - Dados recebidos: Object
+app.js?t=1760537922501:11688 ✅ [DEBUG] conversaAtiva configurada: Object
+app.js?t=1760537922501:14753 🔧 Buscando configuração de distribuição automática...
+/api/whatsapp/config/distribuicao_automatica:1  Failed to load resource: the server responded with a status of 404 ()
+app.js?t=1760537922501:14758 📡 Status da resposta: 404
+app.js?t=1760537922501:14762 ❌ Erro na resposta: Object
+abrirConfiguracoesAtendimento @ app.js?t=1760537922501:14762
+app.js?t=1760537922501:14753 🔧 Buscando configuração de distribuição automática...
+/api/whatsapp/config/distribuicao_automatica:1  Failed to load resource: the server responded with a status of 404 ()
+app.js?t=1760537922501:14758 📡 Status da resposta: 404
+app.js?t=1760537922501:14762 ❌ Erro na resposta: Object
+abrirConfiguracoesAtendimento @ app.js?t=1760537922501:14762

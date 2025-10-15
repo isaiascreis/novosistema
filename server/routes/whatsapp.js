@@ -240,11 +240,26 @@ async function processarMensagemRecebida(message, value, io) {
   try {
     const numeroWhatsappOriginal = message.from;
     const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
-    const conteudo = message.text?.body || '';
+    
+    let conteudo = '';
+    
+    if (message.type === 'text') {
+      conteudo = message.text?.body || '';
+    } else if (message.type === 'interactive') {
+      if (message.interactive?.type === 'button_reply') {
+        conteudo = message.interactive?.button_reply?.title || message.interactive?.button_reply?.id || '';
+      } else if (message.interactive?.type === 'list_reply') {
+        conteudo = message.interactive?.list_reply?.title || message.interactive?.list_reply?.id || '';
+      }
+    } else if (message.type === 'button') {
+      conteudo = message.button?.text || message.button?.payload || '';
+    }
+    
     const whatsappMessageId = message.id;
     const tipo = message.type;
 
     console.log(`📞 Número original: ${numeroWhatsappOriginal} -> Normalizado: ${numeroWhatsapp}`);
+    console.log(`📋 Tipo de mensagem: ${tipo}, Conteúdo: "${conteudo}"`);
 
     let conversa = await db.query(
       'SELECT * FROM conversas WHERE numero_whatsapp = $1 OR numero_whatsapp = $2',

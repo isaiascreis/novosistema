@@ -14330,7 +14330,7 @@ function visualizarMensagemProntaSelecionada() {
   
   const mensagemSelecionada = window.mensagensProntasNovaConversa.find(m => m.id == mensagemId);
   
-  if (mensagemSelecionada) {
+  if (mensagemSelecionada && mensagemSelecionada.conteudo) {
     previewDiv.textContent = '';
     
     const labelPreview = document.createElement('strong');

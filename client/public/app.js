@@ -13186,6 +13186,272 @@ function abrirCadastroRapidoCliente() {
   }
 }
 
+// ========== VINCULAR RESERVAS À CONVERSA ==========
+
+let vendaSelecionadaParaVincular = null;
+
+async function abrirVincularReserva() {
+  if (!conversaAtiva) {
+    alert('Selecione uma conversa primeiro!');
+    return;
+  }
+
+  vendaSelecionadaParaVincular = null;
+  document.getElementById('lista-vendas-pessoa').innerHTML = '';
+  
+  // Carregar clientes
+  await carregarClientesParaVinculo();
+  
+  // Abrir modal
+  document.getElementById('modal-vincular-reserva').style.display = 'flex';
+}
+
+async function carregarClientesParaVinculo() {
+  try {
+    const response = await fetch(`${API_URL}/pessoas`, {
+      credentials: 'include'
+    });
+    const pessoas = await response.json();
+    
+    const select = document.getElementById('select-pessoa-reserva');
+    select.innerHTML = '<option value="">Selecione um cliente...</option>';
+    
+    pessoas.forEach(pessoa => {
+      const option = document.createElement('option');
+      option.value = pessoa.id;
+      option.textContent = pessoa.nome;
+      select.appendChild(option);
+    });
+    
+    // Evento de mudança
+    select.onchange = async () => {
+      if (select.value) {
+        await carregarVendasDaPessoa(select.value);
+      } else {
+        document.getElementById('lista-vendas-pessoa').innerHTML = '';
+        vendaSelecionadaParaVincular = null;
+      }
+    };
+  } catch (error) {
+    console.error('Erro ao carregar clientes:', error);
+  }
+}
+
+async function carregarVendasDaPessoa(pessoaId) {
+  try {
+    const response = await fetch(`${API_URL}/vendas?pagante_id=${pessoaId}`, {
+      credentials: 'include'
+    });
+    const vendas = await response.json();
+    
+    const listaDiv = document.getElementById('lista-vendas-pessoa');
+    
+    if (vendas.length === 0) {
+      listaDiv.innerHTML = '<p style="text-align: center; color: #718096; padding: 20px;">Nenhuma reserva encontrada para este cliente</p>';
+      return;
+    }
+    
+    listaDiv.innerHTML = '<h4 style="margin-bottom: 12px; font-size: 14px; color: #2d3748;">Selecione uma reserva:</h4>';
+    
+    vendas.forEach(venda => {
+      const vendaCard = document.createElement('div');
+      vendaCard.style.cssText = 'padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s;';
+      vendaCard.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <div style="font-weight: 600; color: #2d3748;">Reserva #${venda.numero_venda}</div>
+            <div style="font-size: 12px; color: #718096;">Valor: R$ ${parseFloat(venda.total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
+            <div style="font-size: 12px; color: #718096;">Data: ${venda.data_venda ? new Date(venda.data_venda).toLocaleDateString('pt-BR') : '-'}</div>
+          </div>
+          <div style="width: 20px; height: 20px; border: 2px solid #cbd5e0; border-radius: 50%;"></div>
+        </div>
+      `;
+      
+      vendaCard.onclick = () => {
+        // Remover seleção anterior
+        listaDiv.querySelectorAll('div[style*="cursor: pointer"]').forEach(card => {
+          card.style.border = '2px solid #e2e8f0';
+          card.querySelector('div[style*="border-radius: 50%"]').innerHTML = '';
+        });
+        
+        // Marcar como selecionado
+        vendaCard.style.border = '2px solid #805ad5';
+        vendaCard.querySelector('div[style*="border-radius: 50%"]').innerHTML = '✓';
+        vendaCard.querySelector('div[style*="border-radius: 50%"]').style.background = '#805ad5';
+        vendaCard.querySelector('div[style*="border-radius: 50%"]').style.color = 'white';
+        vendaCard.querySelector('div[style*="border-radius: 50%"]').style.display = 'flex';
+        vendaCard.querySelector('div[style*="border-radius: 50%"]').style.alignItems = 'center';
+        vendaCard.querySelector('div[style*="border-radius: 50%"]').style.justifyContent = 'center';
+        
+        vendaSelecionadaParaVincular = venda;
+      };
+      
+      listaDiv.appendChild(vendaCard);
+    });
+  } catch (error) {
+    console.error('Erro ao carregar vendas:', error);
+  }
+}
+
+function alterarTipoVinculoReserva() {
+  const tipo = document.getElementById('tipo-vinculo-reserva').value;
+  
+  if (tipo === 'pessoa') {
+    document.getElementById('vinculo-por-pessoa').style.display = 'block';
+    document.getElementById('vinculo-por-reserva').style.display = 'none';
+  } else {
+    document.getElementById('vinculo-por-pessoa').style.display = 'none';
+    document.getElementById('vinculo-por-reserva').style.display = 'block';
+    document.getElementById('lista-vendas-pessoa').innerHTML = '';
+  }
+  
+  vendaSelecionadaParaVincular = null;
+}
+
+async function vincularReservaSelecionada() {
+  const tipo = document.getElementById('tipo-vinculo-reserva').value;
+  let vendaId = null;
+  
+  if (tipo === 'pessoa') {
+    if (!vendaSelecionadaParaVincular) {
+      alert('Selecione uma reserva para vincular');
+      return;
+    }
+    vendaId = vendaSelecionadaParaVincular.id;
+  } else {
+    const numeroReserva = document.getElementById('input-numero-reserva').value.trim();
+    if (!numeroReserva) {
+      alert('Digite o número da reserva');
+      return;
+    }
+    
+    // Buscar venda pelo número
+    try {
+      const response = await fetch(`${API_URL}/vendas?numero=${numeroReserva}`, {
+        credentials: 'include'
+      });
+      const vendas = await response.json();
+      
+      if (vendas.length === 0) {
+        alert('Reserva não encontrada');
+        return;
+      }
+      
+      vendaId = vendas[0].id;
+    } catch (error) {
+      alert('Erro ao buscar reserva: ' + error.message);
+      return;
+    }
+  }
+  
+  // Vincular
+  try {
+    const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/vincular-venda`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ vendaId })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao vincular reserva');
+    }
+    
+    alert('✅ Reserva vinculada com sucesso!');
+    fecharModal('modal-vincular-reserva');
+    await carregarReservasVinculadas();
+  } catch (error) {
+    alert('❌ Erro ao vincular reserva: ' + error.message);
+  }
+}
+
+async function carregarReservasVinculadas() {
+  if (!conversaAtiva) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/vendas`, {
+      credentials: 'include'
+    });
+    const vendas = await response.json();
+    
+    const secao = document.getElementById('secao-reservas-vinculadas');
+    const lista = document.getElementById('lista-reservas-vinculadas');
+    
+    if (vendas.length === 0) {
+      secao.style.display = 'none';
+      return;
+    }
+    
+    secao.style.display = 'block';
+    lista.innerHTML = '';
+    
+    vendas.forEach(venda => {
+      const card = document.createElement('div');
+      card.style.cssText = 'padding: 12px; background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px;';
+      card.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+          <div>
+            <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">Reserva #${venda.numero_venda}</div>
+            <div style="font-size: 12px; color: #718096;">R$ ${parseFloat(venda.total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
+          </div>
+          <button onclick="desvincularReserva(${venda.id})" style="background: #f56565; color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">
+            ✕ Remover
+          </button>
+        </div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button onclick="irParaReserva(${venda.id})" style="flex: 1; background: #4299e1; color: white; border: none; padding: 6px; border-radius: 6px; font-size: 12px; cursor: pointer;">
+            📋 Ir para Reserva
+          </button>
+          <button onclick="verAnexosReserva(${venda.id})" style="flex: 1; background: #48bb78; color: white; border: none; padding: 6px; border-radius: 6px; font-size: 12px; cursor: pointer;">
+            📎 Ver Anexos
+          </button>
+        </div>
+      `;
+      lista.appendChild(card);
+    });
+  } catch (error) {
+    console.error('Erro ao carregar reservas vinculadas:', error);
+  }
+}
+
+async function desvincularReserva(vendaId) {
+  if (!confirm('Deseja remover o vínculo com esta reserva?')) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/desvincular-venda/${vendaId}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao desvincular');
+    
+    alert('✅ Reserva desvinculada!');
+    await carregarReservasVinculadas();
+  } catch (error) {
+    alert('❌ Erro: ' + error.message);
+  }
+}
+
+function irParaReserva(vendaId) {
+  // Fechar módulo WhatsApp e ir para vendas
+  pararPolling();
+  document.getElementById('whatsapp-360-page').classList.add('page-hidden');
+  
+  // Abrir página de vendas
+  showPage('vendas-page');
+  
+  // Buscar e abrir a venda
+  setTimeout(() => {
+    editarVenda(vendaId);
+  }, 500);
+}
+
+async function verAnexosReserva(vendaId) {
+  // Implementar visualização de anexos
+  alert('🚧 Funcionalidade em desenvolvimento - Ver anexos da reserva #' + vendaId);
+}
+
 // ✅ FUNÇÃO: Fixar/desfixar conversa
 async function toggleFixarConversa(conversaId, fixar) {
   try {

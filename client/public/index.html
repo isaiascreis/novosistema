@@ -5266,6 +5266,21 @@
             <span class="btn-icon">💰</span>
             <span>Criar Venda</span>
           </button>
+          <button class="action-btn-clean" onclick="abrirVincularReserva()" style="margin-top: 8px; background: #805ad5; color: white;">
+            <span class="btn-icon">🔗</span>
+            <span>Vincular Reserva</span>
+          </button>
+        </div>
+
+        <!-- Reservas Vinculadas -->
+        <div class="info-section-clean" id="secao-reservas-vinculadas" style="display: none;">
+          <div class="info-section-title">
+            <span class="info-icon">📋</span>
+            <h4>Reservas Vinculadas</h4>
+          </div>
+          <div id="lista-reservas-vinculadas">
+            <!-- Reservas serão carregadas aqui -->
+          </div>
         </div>
 
         <!-- Notas Internas -->
@@ -5565,6 +5580,46 @@
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <!-- Modal Vincular Reserva -->
+  <div id="modal-vincular-reserva" class="modal">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Vincular Reserva à Conversa</h2>
+        <span class="close" onclick="fecharModal('modal-vincular-reserva')">&times;</span>
+      </div>
+      
+      <div style="padding: 20px;">
+        <div class="form-group">
+          <label>Buscar por:</label>
+          <select id="tipo-vinculo-reserva" onchange="alterarTipoVinculoReserva()" style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <option value="pessoa">Cliente</option>
+            <option value="reserva">Número da Reserva</option>
+          </select>
+        </div>
+
+        <div id="vinculo-por-pessoa" class="form-group">
+          <label>Selecionar Cliente:</label>
+          <select id="select-pessoa-reserva" style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <option value="">Carregando...</option>
+          </select>
+        </div>
+
+        <div id="vinculo-por-reserva" class="form-group" style="display: none;">
+          <label>Número da Reserva:</label>
+          <input type="text" id="input-numero-reserva" placeholder="Digite o número da reserva" style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px;">
+        </div>
+
+        <div id="lista-vendas-pessoa" style="margin-top: 20px; max-height: 300px; overflow-y: auto;">
+          <!-- Vendas do cliente serão exibidas aqui -->
+        </div>
+
+        <button onclick="vincularReservaSelecionada()" class="btn btn-primary" style="width: 100%; margin-top: 20px; padding: 12px; font-size: 14px;">
+          🔗 Vincular Reserva
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Força reload sem cache
     const scriptUrl = '/app.js?t=' + Date.now();

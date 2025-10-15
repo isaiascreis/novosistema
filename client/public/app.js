@@ -10796,8 +10796,8 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
     const usuarios = await resUsuarios.json();
     
     // Filtrar vendedores e supervisores
-    const vendedores = usuarios.filter(u => u.cargos && u.cargos.some(c => c.cargo === 'Vendedor'));
-    const supervisores = usuarios.filter(u => u.cargos && u.cargos.some(c => c.cargo === 'Supervisor'));
+    const vendedores = usuarios.filter(u => u.cargo === 'Vendedor');
+    const supervisores = usuarios.filter(u => u.cargo === 'Supervisor' || u.cargo === 'Diretor');
     
     // Criar lista combinada com prefixos
     const opcoes = [];
@@ -10860,9 +10860,71 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
     throw new Error('Endpoint /categorias-plano-contas retornou HTML. Verifique autenticação ou rota.');
   }
   const categorias = await resCat.json();
-  const selectCategoria = document.getElementById('detalhes-categoria');
-  selectCategoria.innerHTML = '<option value="">Selecione uma categoria...</option>' +
-    categorias.map(c => `<option value="${c.id}" ${lancamento.categoria_id == c.id ? 'selected' : ''}>${c.codigo} - ${c.descricao}</option>`).join('');
+  
+  // Configurar autocomplete de categorias
+  const categoriaBusca = document.getElementById('detalhes-categoria-busca');
+  const categoriaResultados = document.getElementById('detalhes-categoria-resultados');
+  const categoriaIdHidden = document.getElementById('detalhes-categoria');
+  
+  // Armazenar valor inicial se houver
+  let valorInicial = '';
+  if (lancamento.categoria_id && categorias.length > 0) {
+    const catSelecionada = categorias.find(c => c.id == lancamento.categoria_id);
+    if (catSelecionada) {
+      valorInicial = `${catSelecionada.codigo} - ${catSelecionada.descricao}`;
+      categoriaIdHidden.value = catSelecionada.id;
+    }
+  }
+  
+  // Remover listeners antigos antes de adicionar novos (evitar duplicação)
+  const novoCategoriaBusca = categoriaBusca.cloneNode(true);
+  categoriaBusca.parentNode.replaceChild(novoCategoriaBusca, categoriaBusca);
+  const categoriaBuscaAtual = document.getElementById('detalhes-categoria-busca');
+  
+  // Repreencher valor inicial após clonagem
+  if (valorInicial) {
+    categoriaBuscaAtual.value = valorInicial;
+  }
+  
+  categoriaBuscaAtual.addEventListener('input', function() {
+    const termo = this.value.toLowerCase();
+    
+    // Limpar ID hidden quando o usuário digita (evitar envio de ID obsoleto)
+    categoriaIdHidden.value = '';
+    
+    if (termo.length < 2) {
+      categoriaResultados.style.display = 'none';
+      return;
+    }
+    
+    const filtradas = categorias.filter(c => 
+      c.codigo.toLowerCase().includes(termo) || 
+      c.descricao.toLowerCase().includes(termo)
+    );
+    
+    if (filtradas.length === 0) {
+      categoriaResultados.innerHTML = '<div style="padding: 8px; color: #999;">Nenhuma categoria encontrada</div>';
+      categoriaResultados.style.display = 'block';
+    } else {
+      categoriaResultados.innerHTML = filtradas.map(c => `
+        <div style="padding: 8px; cursor: pointer; border-bottom: 1px solid #eee;" 
+             onmouseover="this.style.background='#f5f5f5'" 
+             onmouseout="this.style.background='white'"
+             onclick="document.getElementById('detalhes-categoria-busca').value='${c.codigo} - ${c.descricao.replace(/'/g, "\\'")}'; 
+                      document.getElementById('detalhes-categoria').value='${c.id}'; 
+                      document.getElementById('detalhes-categoria-resultados').style.display='none';">
+          <strong>${c.codigo}</strong> - ${c.descricao}
+        </div>
+      `).join('');
+      categoriaResultados.style.display = 'block';
+    }
+  });
+  
+  categoriaBuscaAtual.addEventListener('blur', function() {
+    setTimeout(() => {
+      categoriaResultados.style.display = 'none';
+    }, 200);
+  });
   
   const resConta = await fetch(`${API_URL}/contas-bancarias`);
   if (!resConta.ok) throw new Error(`Erro ao carregar contas: ${resConta.status}`);

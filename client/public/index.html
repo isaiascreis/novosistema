@@ -5382,6 +5382,17 @@
           </button>
         </div>
         
+        <!-- Filtro por Atendente -->
+        <div style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">
+          <select 
+            id="filtro-atendente" 
+            onchange="filtrarConversasPorAtendente(this.value)"
+            style="width: 100%; padding: 6px 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 11px; background: white; cursor: pointer;"
+          >
+            <option value="">👥 Todos os atendentes</option>
+          </select>
+        </div>
+        
         <div id="lista-conversas" class="lista-conversas-nova">
           <p style="text-align: center; color: #a0aec0; padding: 40px 20px; font-size: 11px;">Nenhuma conversa ativa</p>
         </div>

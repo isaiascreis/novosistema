@@ -130,6 +130,7 @@ function inicializarAtendimento() {
   }
   
   carregarConversas();
+  carregarAtendentesNoFiltro(); // Carregar lista de atendentes no filtro
   iniciarPolling(); // Iniciar polling de 5 em 5 segundos
   carregarMetricasSLA(); // Carregar métricas SLA
   
@@ -200,6 +201,11 @@ function filtrarConversasPorSLA(filtro) {
   });
   
   // Re-renderizar lista com filtro aplicado
+  renderizarListaConversas();
+}
+
+function filtrarConversasPorAtendente(atendenteId) {
+  filtroAtendenteAtivo = atendenteId;
   renderizarListaConversas();
 }
 
@@ -11468,6 +11474,7 @@ async function carregarHistoricoLancamento(tipo, id) {
 
 let todasConversas = []; // Armazenar todas as conversas para busca
 let filtroSLAAtivo = 'todas'; // Controla o filtro de SLA ativo
+let filtroAtendenteAtivo = ''; // Controla o filtro de atendente ativo
 let conversasCriticasAnteriores = new Set(); // Rastrear conversas já alertadas
 
 async function carregarConversas() {
@@ -11482,6 +11489,37 @@ async function carregarConversas() {
     verificarConversasCriticas(); // ✅ Verificar conversas atrasadas
   } catch (error) {
     console.error('Erro ao carregar conversas:', error);
+  }
+}
+
+async function carregarAtendentesNoFiltro() {
+  try {
+    const response = await fetch('/api/usuarios', {
+      credentials: 'include'
+    });
+    if (!response.ok) throw new Error('Erro ao carregar usuários');
+    
+    const usuarios = await response.json();
+    const select = document.getElementById('filtro-atendente');
+    
+    if (!select) return;
+    
+    // Filtrar apenas usuários ativos
+    const atendentes = usuarios.filter(u => u.ativo !== false);
+    
+    // Ordenar alfabeticamente
+    atendentes.sort((a, b) => a.nome.localeCompare(b.nome));
+    
+    // Popular o dropdown
+    select.innerHTML = '<option value="">👥 Todos os atendentes</option>' +
+      atendentes.map(u => {
+        const cargo = u.cargo || (u.cargos && u.cargos.length > 0 ? u.cargos[0].cargo : '');
+        const cargoTexto = cargo ? ` (${cargo})` : '';
+        return `<option value="${u.id}">${u.nome}${cargoTexto}</option>`;
+      }).join('');
+    
+  } catch (error) {
+    console.error('Erro ao carregar atendentes:', error);
   }
 }
 
@@ -11556,6 +11594,13 @@ function renderizarListaConversas() {
         }
         
         return true;
+      });
+    }
+    
+    // ✅ APLICAR FILTRO DE ATENDENTE
+    if (filtroAtendenteAtivo) {
+      conversasFiltradas = conversasFiltradas.filter(c => {
+        return Number(c.atendente_id) === Number(filtroAtendenteAtivo);
       });
     }
     

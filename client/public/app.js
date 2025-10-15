@@ -8071,7 +8071,10 @@ async function carregarContasReceber() {
     const filtroValor = document.getElementById('filtro-receber-valor')?.value || '';
     
     if (filtroCliente) {
-      contas = contas.filter(c => c.pessoa_nome?.toLowerCase().includes(filtroCliente));
+      contas = contas.filter(c => {
+        const parteEnvolvida = (c.pessoa_nome || c.fornecedor_nome || '').toLowerCase();
+        return parteEnvolvida.includes(filtroCliente);
+      });
     }
     
     if (filtroValor) {
@@ -8091,7 +8094,7 @@ async function carregarContasReceber() {
         <table class="data-table">
           <thead>
             <tr>
-              <th style="min-width: 150px;">Cliente</th>
+              <th style="min-width: 150px;">Parte Envolvida</th>
               <th style="min-width: 100px;">Reserva</th>
               <th style="min-width: 180px;">Categoria</th>
               <th style="min-width: 110px;">Vencimento</th>
@@ -8110,9 +8113,23 @@ async function carregarContasReceber() {
                                   conta.status === 'cancelado' ? 'badge-error' : 'badge-info';
               const statusText = conta.status.charAt(0).toUpperCase() + conta.status.slice(1);
               
+              let parteEnvolvida = '-';
+              let tipoEntidade = '';
+              
+              if (conta.pessoa_nome) {
+                parteEnvolvida = conta.pessoa_nome;
+                tipoEntidade = 'Cliente';
+              } else if (conta.fornecedor_nome) {
+                parteEnvolvida = conta.fornecedor_nome;
+                tipoEntidade = 'Fornecedor';
+              }
+              
               return `
                 <tr>
-                  <td><strong>${conta.pessoa_nome || '-'}</strong></td>
+                  <td>
+                    <strong>${parteEnvolvida}</strong>
+                    ${tipoEntidade ? `<br><small style="color: #718096; font-size: 10px;">${tipoEntidade}</small>` : ''}
+                  </td>
                   <td>${conta.venda_codigo || '-'}</td>
                   <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
                   <td>${formatarDataSemTimezone(conta.data_vencimento)}</td>

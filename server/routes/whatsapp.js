@@ -848,6 +848,30 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
   }
 });
 
+router.get('/ultima-mensagem-usuario', requireAuth, async (req, res) => {
+  try {
+    const usuarioId = req.session.usuarioId;
+    
+    const result = await db.query(
+      `SELECT enviado_em 
+       FROM mensagens 
+       WHERE enviado_por_usuario_id = $1 
+       ORDER BY enviado_em DESC 
+       LIMIT 1`,
+      [usuarioId]
+    );
+    
+    if (result.rows.length > 0) {
+      res.json({ ultimaMensagem: result.rows[0].enviado_em });
+    } else {
+      res.json({ ultimaMensagem: null });
+    }
+  } catch (error) {
+    console.error('Erro ao buscar última mensagem:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/conversas', requireAuth, async (req, res) => {
   try {
     const usuarioId = req.session.usuarioId;

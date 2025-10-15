@@ -29,6 +29,9 @@ function toggleMode360() {
 function inicializarAtendimento() {
   console.log('Modo Atendimento ativado');
   
+  // Atualizar informações do usuário no CRM
+  atualizarInfoUsuarioCRM();
+  
   // Solicitar permissão para notificações
   solicitarPermissaoNotificacoes();
   
@@ -313,6 +316,69 @@ function pararPolling() {
     pollingInterval = null;
     console.log('⏹️ Polling parado');
   }
+}
+
+async function atualizarInfoUsuarioCRM() {
+  if (!usuarioLogado) return;
+  
+  const nomeEl = document.getElementById('user-name-crm');
+  const avatarEl = document.getElementById('user-avatar-crm');
+  const timeEl = document.getElementById('user-last-message-time');
+  
+  if (nomeEl && avatarEl) {
+    nomeEl.textContent = usuarioLogado.nome || 'Usuário';
+    const iniciais = usuarioLogado.nome ? usuarioLogado.nome.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() : 'U';
+    avatarEl.textContent = iniciais;
+  }
+  
+  async function atualizarTempo() {
+    try {
+      const response = await fetch('/api/whatsapp/ultima-mensagem-usuario', {
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        
+        if (data.ultimaMensagem && timeEl) {
+          const agora = new Date();
+          const ultimaMensagem = new Date(data.ultimaMensagem);
+          const diferencaMs = agora - ultimaMensagem;
+          const minutos = Math.floor(diferencaMs / 60000);
+          
+          if (minutos < 1) {
+            timeEl.textContent = 'Enviou mensagem agora';
+            timeEl.style.color = '#48bb78';
+          } else if (minutos === 1) {
+            timeEl.textContent = '1 minuto sem enviar mensagem';
+            timeEl.style.color = '#718096';
+          } else if (minutos < 60) {
+            timeEl.textContent = `${minutos} minutos sem enviar mensagem`;
+            timeEl.style.color = '#718096';
+          } else {
+            const horas = Math.floor(minutos / 60);
+            if (horas === 1) {
+              timeEl.textContent = '1 hora sem enviar mensagem';
+            } else if (horas < 24) {
+              timeEl.textContent = `${horas} horas sem enviar mensagem`;
+            } else {
+              const dias = Math.floor(horas / 24);
+              timeEl.textContent = dias === 1 ? '1 dia sem enviar mensagem' : `${dias} dias sem enviar mensagem`;
+            }
+            timeEl.style.color = '#ed8936';
+          }
+        } else if (timeEl) {
+          timeEl.textContent = 'Nenhuma mensagem enviada ainda';
+          timeEl.style.color = '#a0aec0';
+        }
+      }
+    } catch (error) {
+      console.error('Erro ao buscar última mensagem:', error);
+    }
+  }
+  
+  atualizarTempo();
+  setInterval(atualizarTempo, 30000);
 }
 
 async function atualizarMensagensConversaAtiva() {

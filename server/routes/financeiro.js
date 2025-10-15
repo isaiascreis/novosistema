@@ -106,6 +106,11 @@ router.post('/contas-receber', async (req, res) => {
       metodo_pagamento
     } = req.body;
     
+    // Converter método de pagamento para minúscula (requisito do banco)
+    if (metodo_pagamento && typeof metodo_pagamento === 'string') {
+      metodo_pagamento = metodo_pagamento.trim().toLowerCase();
+    }
+    
     if (!categoria_id) {
       return res.status(400).json({ error: 'Categoria é obrigatória' });
     }
@@ -200,7 +205,7 @@ router.put('/contas-receber/:id', requireAuth, async (req, res) => {
     const { id } = req.params;
     console.log('📝 PUT /contas-receber/' + id, 'Body:', JSON.stringify(req.body, null, 2));
     
-    const {
+    let {
       venda_id,
       venda_item_id,
       pessoa_id,
@@ -215,6 +220,11 @@ router.put('/contas-receber/:id', requireAuth, async (req, res) => {
       conta_bancaria_id,
       metodo_pagamento
     } = req.body;
+    
+    // Converter método de pagamento para minúscula (requisito do banco)
+    if (metodo_pagamento && typeof metodo_pagamento === 'string') {
+      metodo_pagamento = metodo_pagamento.trim().toLowerCase();
+    }
     
     const contaAtual = await db.pool.query(
       'SELECT * FROM contas_receber WHERE id = $1',
@@ -667,6 +677,11 @@ router.post('/contas-pagar', async (req, res) => {
       metodo_pagamento
     } = req.body;
     
+    // Converter método de pagamento para minúscula (requisito do banco)
+    if (metodo_pagamento && typeof metodo_pagamento === 'string') {
+      metodo_pagamento = metodo_pagamento.trim().toLowerCase();
+    }
+    
     if (!categoria_id) {
       console.log('❌ Erro: Categoria não fornecida');
       return res.status(400).json({ error: 'Categoria é obrigatória' });
@@ -766,7 +781,7 @@ router.post('/contas-pagar', async (req, res) => {
 router.put('/contas-pagar/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const {
+    let {
       venda_id,
       venda_item_id,
       fornecedor_id,
@@ -783,6 +798,11 @@ router.put('/contas-pagar/:id', requireAuth, async (req, res) => {
       conta_bancaria_id,
       metodo_pagamento
     } = req.body;
+    
+    // Converter método de pagamento para minúscula (requisito do banco)
+    if (metodo_pagamento && typeof metodo_pagamento === 'string') {
+      metodo_pagamento = metodo_pagamento.trim().toLowerCase();
+    }
     
     const contaAtual = await db.pool.query(
       'SELECT * FROM contas_pagar WHERE id = $1',

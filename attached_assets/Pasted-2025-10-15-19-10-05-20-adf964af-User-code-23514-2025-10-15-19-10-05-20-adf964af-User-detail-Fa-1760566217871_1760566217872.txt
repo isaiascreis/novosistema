@@ -1,0 +1,148 @@
+2025-10-15 19:10:05.20
+adf964af
+User
+code: '23514',
+2025-10-15 19:10:05.20
+adf964af
+User
+detail: 'Failing row contains (133, null, null, null, null, null, 4, 60, null, agencia_fornecedor, 550.00, 550.00, 2025-10-01, null, Boleto, null, null, null, pendente, f, Condomínio Shopping Tropical (1/12), , [], null, 2025-10-15 22:10:05.190903, 2025-10-15 22:10:05.190903, f, 98, null, REC-1760566205181, 1, 12, null, null).',
+2025-10-15 19:10:05.20
+adf964af
+User
+hint: undefined,
+2025-10-15 19:10:05.20
+adf964af
+User
+position: undefined,
+2025-10-15 19:10:05.20
+adf964af
+User
+internalPosition: undefined,
+2025-10-15 19:10:05.20
+adf964af
+User
+internalQuery: undefined,
+2025-10-15 19:10:05.20
+adf964af
+User
+where: undefined,
+2025-10-15 19:10:05.20
+adf964af
+User
+schema: 'public',
+2025-10-15 19:10:05.20
+adf964af
+User
+table: 'contas_pagar',
+2025-10-15 19:10:05.20
+adf964af
+User
+column: undefined,
+2025-10-15 19:10:05.20
+adf964af
+User
+dataType: undefined,
+2025-10-15 19:10:05.20
+adf964af
+User
+constraint: 'contas_pagar_metodo_pagamento_check',
+2025-10-15 19:10:05.20
+adf964af
+User
+file: 'execMain.c',
+2025-10-15 19:10:05.20
+adf964af
+User
+line: '2073',
+2025-10-15 19:10:05.20
+adf964af
+User
+routine: 'ExecConstraints'
+2025-10-15 19:10:05.20
+adf964af
+User
+}
+2025-10-15 19:10:05.20
+adf964af
+User
+📋 Stack trace: error: new row for relation "contas_pagar" violates check constraint "contas_pagar_metodo_pagamento_check"
+2025-10-15 19:10:05.20
+adf964af
+User
+at /home/runner/workspace/node_modules/pg-pool/index.js:45:11
+2025-10-15 19:10:05.20
+adf964af
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+2025-10-15 19:10:05.20
+adf964af
+User
+at async /home/runner/workspace/server/routes/financeiro.js:719:24
+2025-10-15 19:10:05.20
+adf964af
+User
+📦 Dados recebidos: {
+2025-10-15 19:10:05.20
+adf964af
+User
+"descricao": "Condomínio Shopping Tropical",
+2025-10-15 19:10:05.20
+adf964af
+User
+"valor": 550,
+2025-10-15 19:10:05.20
+adf964af
+User
+"multa_juros": 0,
+2025-10-15 19:10:05.20
+adf964af
+User
+"data_vencimento": "2025-10-01",
+2025-10-15 19:10:05.20
+adf964af
+User
+"data_competencia": null,
+2025-10-15 19:10:05.20
+adf964af
+User
+"observacao": "",
+2025-10-15 19:10:05.20
+adf964af
+User
+"categoria_id": "60",
+2025-10-15 19:10:05.20
+adf964af
+User
+"conta_bancaria_id": "4",
+2025-10-15 19:10:05.20
+adf964af
+User
+"metodo_pagamento": "Boleto",
+2025-10-15 19:10:05.20
+adf964af
+User
+"venda_id": null,
+2025-10-15 19:10:05.20
+adf964af
+User
+"pessoa_id": 98,
+2025-10-15 19:10:05.20
+adf964af
+User
+"recorrente": {
+2025-10-15 19:10:05.20
+adf964af
+User
+"tipo": "mensal",
+2025-10-15 19:10:05.20
+adf964af
+User
+"repeticoes": 12
+2025-10-15 19:10:05.20
+adf964af
+User
+}
+2025-10-15 19:10:05.20
+adf964af
+User
+}

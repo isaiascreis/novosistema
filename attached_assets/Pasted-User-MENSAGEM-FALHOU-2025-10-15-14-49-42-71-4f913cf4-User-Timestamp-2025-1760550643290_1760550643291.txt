@@ -1,0 +1,129 @@
+User
+❌ ========== MENSAGEM FALHOU ==========
+2025-10-15 14:49:42.71
+4f913cf4
+User
+📅 Timestamp: 2025-10-15T17:49:42.716Z
+2025-10-15 14:49:42.71
+4f913cf4
+User
+🆔 Message ID: wamid.HBgMNTU2NDkzMTg4MTU3FQIAERgSNzA3ODcwRjk0ODQ4Mzk2RUNEAA==
+2025-10-15 14:49:42.71
+4f913cf4
+User
+📞 Destinatário: 556493188157
+2025-10-15 14:49:42.71
+4f913cf4
+User
+📦 Objeto completo: {
+2025-10-15 14:49:42.71
+4f913cf4
+User
+"id": "wamid.HBgMNTU2NDkzMTg4MTU3FQIAERgSNzA3ODcwRjk0ODQ4Mzk2RUNEAA==",
+2025-10-15 14:49:42.71
+4f913cf4
+User
+"status": "failed",
+2025-10-15 14:49:42.71
+4f913cf4
+User
+"timestamp": "1760550582",
+2025-10-15 14:49:42.71
+4f913cf4
+User
+"recipient_id": "556493188157",
+2025-10-15 14:49:42.71
+4f913cf4
+User
+"errors": [
+2025-10-15 14:49:42.71
+4f913cf4
+User
+{
+2025-10-15 14:49:42.71
+4f913cf4
+User
+"code": 131047,
+2025-10-15 14:49:42.71
+4f913cf4
+User
+"title": "Re-engagement message",
+2025-10-15 14:49:42.71
+4f913cf4
+User
+"message": "Re-engagement message",
+2025-10-15 14:49:42.71
+4f913cf4
+User
+"error_data": {
+2025-10-15 14:49:42.71
+4f913cf4
+User
+"details": "Message failed to send because more than 24 hours have passed since the customer last replied to this number."
+2025-10-15 14:49:42.71
+4f913cf4
+User
+},
+2025-10-15 14:49:42.71
+4f913cf4
+User
+"href": "https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes/"
+2025-10-15 14:49:42.71
+4f913cf4
+User
+}
+2025-10-15 14:49:42.71
+4f913cf4
+User
+]
+2025-10-15 14:49:42.71
+4f913cf4
+User
+}
+2025-10-15 14:49:42.71
+4f913cf4
+User
+🔍 DETALHES DOS ERROS:
+2025-10-15 14:49:42.71
+4f913cf4
+User
+2025-10-15 14:49:42.71
+4f913cf4
+User
+Erro 1:
+2025-10-15 14:49:42.71
+4f913cf4
+User
+📋 Código: 131047
+2025-10-15 14:49:42.71
+4f913cf4
+User
+📝 Título: Re-engagement message
+2025-10-15 14:49:42.71
+4f913cf4
+User
+💬 Mensagem: Re-engagement message
+2025-10-15 14:49:42.71
+4f913cf4
+User
+📊 Detalhes: {
+2025-10-15 14:49:42.71
+4f913cf4
+User
+"details": "Message failed to send because more than 24 hours have passed since the customer last replied to this number."
+2025-10-15 14:49:42.71
+4f913cf4
+User
+}
+2025-10-15 14:49:42.71
+4f913cf4
+User
+⚠️ DIAGNÓSTICO: Janela de 24h expirada
+2025-10-15 14:49:42.71
+4f913cf4
+User
+💡 SOLUÇÃO: Use um template aprovado para reengajar
+2025-10-15 14:49:42.71
+4f913cf4
+User
+=========

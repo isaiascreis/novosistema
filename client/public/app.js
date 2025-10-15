@@ -15178,11 +15178,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       
       if (ultimaBarra !== -1) {
         const atalhoDigitado = textoAteCursor.substring(ultimaBarra);
+        console.log('🔍 [AUTOCOMPLETE] Atalho digitado:', atalhoDigitado, 'Mensagens disponíveis:', mensagensProntas.length);
         mostrarAutocompleteMensagens(atalhoDigitado, e.target);
       } else {
         esconderAutocompleteMensagens();
       }
     });
+    console.log('✅ [AUTOCOMPLETE] Listener adicionado ao campo mensagem-texto');
+  } else {
+    console.warn('⚠️ [AUTOCOMPLETE] Campo mensagem-texto não encontrado!');
   }
 });
 

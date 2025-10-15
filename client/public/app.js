@@ -2810,7 +2810,7 @@ async function carregarPessoas(filtros = {}) {
               <td>
                 <button class="btn btn-primary btn-sm" onclick="verPerfilPessoa(${c.id})" style="margin-right: 6px;">👤 Ver Perfil</button>
                 <button class="btn btn-secondary btn-sm" onclick="editarPessoa(${c.id})" style="margin-right: 6px;">Editar</button>
-                ${usuario && (usuario.cargo === 'Diretor' || usuario.cargo === 'Supervisor') ? `
+                ${usuarioLogado && (usuarioLogado.cargo === 'Diretor' || usuarioLogado.cargo === 'Supervisor') ? `
                   <button class="btn btn-warning btn-sm" onclick="abrirTransferirCliente(${c.id}, '${c.nome.replace(/'/g, "\\'")}')">🔄 Transferir</button>
                 ` : ''}
               </td>

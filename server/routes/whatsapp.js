@@ -1229,72 +1229,91 @@ router.post('/registro/verificar-codigo', requireAuth, async (req, res) => {
 });
 
 router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
+  const client = await db.getClient();
+  
   try {
+    await client.query('BEGIN');
+    
     const { id } = req.params;
     const { atendenteId } = req.body;
     const usuarioId = req.session.usuarioId;
     
-    const usuarioResult = await db.query(
+    const usuarioResult = await client.query(
       'SELECT cargo FROM usuarios WHERE id = $1',
       [usuarioId]
     );
-    const cargo = usuarioResult.rows[0]?.cargo;
     
-    const conversaResult = await db.query(
+    if (usuarioResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(401).json({ error: 'Usuário não autenticado' });
+    }
+    
+    const cargo = usuarioResult.rows[0].cargo;
+    
+    const conversaResult = await client.query(
       'SELECT * FROM conversas WHERE id = $1',
       [id]
     );
     
     if (conversaResult.rows.length === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Conversa não encontrada' });
     }
     
     const conversa = conversaResult.rows[0];
     
-    if (cargo !== 'diretor' && conversa.atendente_id !== null && conversa.atendente_id !== usuarioId) {
-      return res.status(403).json({ error: 'Acesso negado: você não pode transferir conversas de outros atendentes' });
+    if (cargo !== 'diretor' && conversa.atendente_id && conversa.atendente_id !== usuarioId) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Você não tem permissão para transferir esta conversa' });
     }
     
-    // Registrar histórico de transferência (se houver mudança de atendente)
-    if (conversa.atendente_id !== atendenteId) {
-      await db.query(
+    const atendenteIdFinal = atendenteId || null;
+    
+    if (conversa.atendente_id !== atendenteIdFinal) {
+      await client.query(
         `INSERT INTO historico_transferencias 
          (conversa_id, atendente_anterior_id, atendente_novo_id, transferido_por)
          VALUES ($1, $2, $3, $4)`,
-        [id, conversa.atendente_id, atendenteId || null, usuarioId]
+        [id, conversa.atendente_id, atendenteIdFinal, usuarioId]
       );
       
-      // Criar mensagem de sistema para transferência
-      const atendenteAnterior = conversa.atendente_id ? await db.query('SELECT nome FROM usuarios WHERE id = $1', [conversa.atendente_id]) : null;
-      const atendenteNovo = atendenteId ? await db.query('SELECT nome FROM usuarios WHERE id = $1', [atendenteId]) : null;
-      const transferidoPor = await db.query('SELECT nome FROM usuarios WHERE id = $1', [usuarioId]);
+      const transferidoPorResult = await client.query(
+        'SELECT nome FROM usuarios WHERE id = $1',
+        [usuarioId]
+      );
+      const transferidoPor = transferidoPorResult.rows[0]?.nome || 'Sistema';
       
-      let mensagemSistema = '';
-      if (atendenteAnterior && atendenteAnterior.rows.length > 0 && atendenteNovo && atendenteNovo.rows.length > 0) {
-        mensagemSistema = `Conversa transferida por ${transferidoPor.rows[0].nome} de ${atendenteAnterior.rows[0].nome} para ${atendenteNovo.rows[0].nome}`;
-      } else if (atendenteNovo && atendenteNovo.rows.length > 0) {
-        mensagemSistema = `Conversa atribuída a ${atendenteNovo.rows[0].nome} por ${transferidoPor.rows[0].nome}`;
+      let mensagemTexto = '';
+      
+      if (conversa.atendente_id && atendenteIdFinal) {
+        const anteriorResult = await client.query('SELECT nome FROM usuarios WHERE id = $1', [conversa.atendente_id]);
+        const novoResult = await client.query('SELECT nome FROM usuarios WHERE id = $1', [atendenteIdFinal]);
+        const anterior = anteriorResult.rows[0]?.nome || 'Desconhecido';
+        const novo = novoResult.rows[0]?.nome || 'Desconhecido';
+        mensagemTexto = `Conversa transferida por ${transferidoPor} de ${anterior} para ${novo}`;
+      } else if (atendenteIdFinal) {
+        const novoResult = await client.query('SELECT nome FROM usuarios WHERE id = $1', [atendenteIdFinal]);
+        const novo = novoResult.rows[0]?.nome || 'Desconhecido';
+        mensagemTexto = `Conversa atribuida a ${novo} por ${transferidoPor}`;
       } else {
-        mensagemSistema = `Conversa desatribuída por ${transferidoPor.rows[0].nome}`;
+        mensagemTexto = `Conversa desatribuida por ${transferidoPor}`;
       }
       
-      const msgSistema = await db.query(
+      await client.query(
         `INSERT INTO mensagens (conversa_id, tipo, conteudo, enviado_em) 
-         VALUES ($1, $2, $3, NOW())
-         RETURNING *`,
-        [id, 'sistema', mensagemSistema]
+         VALUES ($1, 'sistema', $2, NOW())`,
+        [id, mensagemTexto]
       );
-      
-      // Guardar mensagem de sistema para emitir depois
-      var mensagemSistemaParaEmitir = msgSistema.rows[0];
     }
     
-    await db.query(
+    await client.query(
       `UPDATE conversas 
        SET atendente_id = $1, atualizado_em = NOW() 
        WHERE id = $2`,
-      [atendenteId || null, id]
+      [atendenteIdFinal, id]
     );
+    
+    await client.query('COMMIT');
     
     const conversaAtualizada = await db.query(
       `SELECT c.*, p.nome as pessoa_nome, u.nome as atendente_nome
@@ -1307,28 +1326,20 @@ router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
     
     const io = req.app.get('io');
     if (io) {
-      // Emitir mensagem de sistema com payload completo
-      if (mensagemSistemaParaEmitir) {
-        io.emit('nova_mensagem', {
-          conversaId: id,
-          mensagem: mensagemSistemaParaEmitir,
-          conversa: conversaAtualizada.rows[0],
-          clienteNome: conversaAtualizada.rows[0].pessoa_nome || conversaAtualizada.rows[0].numero_whatsapp
-        });
-      }
-      
       io.emit('conversa_atualizada', {
         conversaId: id,
         conversa: conversaAtualizada.rows[0]
       });
-      // Emitir evento de transferência para atualizar histórico em tempo real
       io.emit('transferencia_realizada', { conversaId: id });
     }
     
     res.json({ success: true, conversa: conversaAtualizada.rows[0] });
   } catch (error) {
-    console.error('Erro ao atribuir atendente:', error);
+    await client.query('ROLLBACK');
+    console.error('❌ Erro ao atribuir atendente:', error);
     res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
   }
 });
 

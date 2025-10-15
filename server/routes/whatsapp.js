@@ -64,6 +64,23 @@ async function obterUsuariosParaNotificacao(conversa) {
   if (conversa.atendente_id) {
     console.log('✅ Atendente encontrado:', conversa.atendente_id);
     usuariosNotificacao.push(conversa.atendente_id);
+    
+    // Se o atendente é vendedor, notificar também o supervisor dele
+    const atendente = await db.query(
+      'SELECT cargo, supervisor_id FROM usuarios WHERE id = $1',
+      [conversa.atendente_id]
+    );
+    
+    if (atendente.rows.length > 0) {
+      const { cargo, supervisor_id } = atendente.rows[0];
+      
+      if (cargo === 'vendedor' && supervisor_id) {
+        if (!usuariosNotificacao.includes(supervisor_id)) {
+          usuariosNotificacao.push(supervisor_id);
+          console.log('  📌 Supervisor do vendedor adicionado:', supervisor_id);
+        }
+      }
+    }
   } else {
     console.log('⚠️ Sem atendente atribuído');
   }

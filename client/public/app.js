@@ -13145,16 +13145,24 @@ async function reabrirConversa() {
 
 // Função para cadastrar cliente rapidamente pelo chat
 function abrirCadastroRapidoCliente() {
-  if (!conversaAtiva || !conversaAtiva.conversa) return;
+  console.log('🔧 [DEBUG] Abrindo cadastro rápido de cliente...');
+  console.log('🔧 [DEBUG] conversaAtiva:', conversaAtiva);
+  
+  if (!conversaAtiva || !conversaAtiva.conversa) {
+    console.error('❌ Nenhuma conversa ativa!');
+    alert('Selecione uma conversa primeiro!');
+    return;
+  }
   
   const conversa = conversaAtiva.conversa;
+  console.log('🔧 [DEBUG] Dados da conversa:', conversa);
   
   // Resetar formulário
   pessoaEditandoId = null;
   document.querySelector('#modal-cliente .modal-title').textContent = 'Cadastrar Cliente';
   
   // Preencher com dados da conversa
-  document.getElementById('cliente-nome').value = conversa.pessoa_nome || '';
+  document.getElementById('cliente-nome').value = conversa.pessoa_nome || conversa.numero_whatsapp || '';
   document.getElementById('cliente-telefone').value = conversa.numero_whatsapp || '';
   document.getElementById('cliente-email').value = '';
   document.getElementById('cliente-cpf').value = '';
@@ -13164,6 +13172,8 @@ function abrirCadastroRapidoCliente() {
   // Marcar que veio do chat para vincular após salvar
   window.cadastroVeioDoChat = true;
   window.conversaParaVincular = conversaAtiva.id;
+  
+  console.log('✅ Abrindo modal de cadastro...');
   
   // Abrir modal
   document.getElementById('modal-cliente').style.display = 'flex';

@@ -5,6 +5,7 @@ let modoAtual = 'erp';
 let socket = null;
 let conversaAtiva = null;
 let pollingInterval = null; // Intervalo de polling para novas mensagens
+let mensagensProntas = []; // Mensagens prontas para autocomplete
 
 function toggleMode360() {
   const body = document.body;
@@ -14370,18 +14371,22 @@ function formatarTelefoneNovaConversa(input) {
 }
 
 async function abrirNovaConversa() {
-  let mensagensProntas = [];
+  // Mensagens prontas já estão carregadas na variável global
+  let mensagensProntasLocal = mensagensProntas;
   
-  try {
-    const response = await fetch('/api/whatsapp/mensagens-prontas', {
-      credentials: 'include'
-    });
-    
-    if (response.ok) {
-      mensagensProntas = await response.json();
+  // Recarregar se necessário
+  if (mensagensProntasLocal.length === 0) {
+    try {
+      const response = await fetch('/api/whatsapp/mensagens-prontas', {
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        mensagensProntasLocal = await response.json();
+      }
+    } catch (error) {
+      console.error('Erro ao carregar mensagens prontas:', error);
     }
-  } catch (error) {
-    console.error('Erro ao carregar mensagens prontas:', error);
   }
   
   const formHtml = `
@@ -14436,7 +14441,7 @@ async function abrirNovaConversa() {
   
   document.body.insertAdjacentHTML('beforeend', formHtml);
   
-  window.mensagensProntasNovaConversa = mensagensProntas;
+  window.mensagensProntasNovaConversa = mensagensProntasLocal;
   
   const selectMensagens = document.getElementById('nova-mensagem-pronta-id');
   
@@ -14445,7 +14450,7 @@ async function abrirNovaConversa() {
   optionVazia.textContent = 'Selecione uma mensagem pronta...';
   selectMensagens.appendChild(optionVazia);
   
-  mensagensProntas.forEach(msg => {
+  mensagensProntasLocal.forEach(msg => {
     const option = document.createElement('option');
     option.value = msg.id;
     option.textContent = msg.titulo;
@@ -15156,8 +15161,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // ========== SISTEMA DE MENSAGENS PRONTAS / AUTOCOMPLETE ==========
-  
-  let mensagensProntas = [];
   
   // Carregar mensagens prontas ao iniciar
   carregarMensagensProntas();

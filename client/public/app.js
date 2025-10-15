@@ -113,6 +113,169 @@ function inicializarAtendimento() {
   
   carregarConversas();
   iniciarPolling(); // Iniciar polling de 5 em 5 segundos
+  carregarMetricasSLA(); // Carregar métricas SLA
+  
+  // Atualizar métricas a cada 30 segundos
+  setInterval(carregarMetricasSLA, 30000);
+}
+
+// ========== DASHBOARD DE MÉTRICAS SLA ==========
+
+function toggleDashboardSLA() {
+  const content = document.getElementById('dashboard-sla-content');
+  const arrow = document.getElementById('dashboard-sla-arrow');
+  
+  if (content.style.display === 'none') {
+    content.style.display = 'block';
+    arrow.textContent = '▲';
+  } else {
+    content.style.display = 'none';
+    arrow.textContent = '▼';
+  }
+}
+
+async function carregarMetricasSLA() {
+  try {
+    const response = await fetch('/api/whatsapp/metricas/sla', {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      console.error('Erro ao carregar métricas SLA:', response.status);
+      return;
+    }
+    
+    const metricas = await response.json();
+    
+    // Atualizar cards principais
+    const tempoMedio = metricas.tempoMedioResposta || 0;
+    if (tempoMedio < 60) {
+      document.getElementById('sla-tempo-medio').textContent = `${Math.round(tempoMedio)}s`;
+    } else if (tempoMedio < 3600) {
+      document.getElementById('sla-tempo-medio').textContent = `${Math.round(tempoMedio / 60)} min`;
+    } else {
+      document.getElementById('sla-tempo-medio').textContent = `${Math.round(tempoMedio / 3600)}h`;
+    }
+    
+    document.getElementById('sla-pendentes').textContent = metricas.conversasPendentes || '0';
+    document.getElementById('sla-taxa').textContent = `${Math.round(metricas.taxaSLA || 0)}%`;
+    
+    // Atualizar distribuição
+    document.getElementById('sla-dist-ok').textContent = metricas.slaDistribuicao?.ok || '0';
+    document.getElementById('sla-dist-alerta').textContent = metricas.slaDistribuicao?.alerta || '0';
+    document.getElementById('sla-dist-critico').textContent = metricas.slaDistribuicao?.critico || '0';
+    
+  } catch (error) {
+    console.error('Erro ao carregar métricas SLA:', error);
+  }
+}
+
+function filtrarConversasPorSLA(filtro) {
+  filtroSLAAtivo = filtro;
+  
+  // Atualizar botões ativos
+  document.querySelectorAll('.filtro-btn').forEach(btn => {
+    btn.classList.remove('active');
+    if (btn.dataset.filtro === filtro) {
+      btn.classList.add('active');
+    }
+  });
+  
+  // Re-renderizar lista com filtro aplicado
+  renderizarListaConversas();
+}
+
+// ✅ SISTEMA DE ALERTAS PARA CONVERSAS CRÍTICAS
+function verificarConversasCriticas() {
+  if (!todasConversas || todasConversas.length === 0) return;
+  
+  const agora = Date.now();
+  const conversasCriticasAtuais = new Set();
+  let totalCriticas = 0;
+  
+  todasConversas.forEach(c => {
+    // Ignorar conversas já respondidas
+    if (c.primeira_resposta_em) return;
+    
+    const ultimaMensagemData = new Date(c.ultima_mensagem_em || c.criado_em);
+    const tempoDesdeUltima = Math.floor((agora - ultimaMensagemData.getTime()) / 1000);
+    
+    // Conversa é crítica se passou de 30 min sem resposta
+    if (tempoDesdeUltima >= 1800) { // 30 min
+      conversasCriticasAtuais.add(c.id);
+      totalCriticas++;
+      
+      // Emitir alerta sonoro apenas para novas conversas críticas
+      if (!conversasCriticasAnteriores.has(c.id)) {
+        emitirAlertaSonoro();
+        console.log(`🔴 ALERTA: Conversa ${c.id} (${c.pessoa_nome || c.numero_whatsapp}) está atrasada há ${Math.floor(tempoDesdeUltima / 60)} minutos`);
+      }
+    }
+  });
+  
+  // Atualizar conjunto de conversas críticas
+  conversasCriticasAnteriores = conversasCriticasAtuais;
+  
+  // Atualizar indicador visual no filtro "Atrasadas"
+  const btnAtrasadas = document.querySelector('.filtro-btn[data-filtro="critico"]');
+  if (btnAtrasadas) {
+    if (totalCriticas > 0) {
+      btnAtrasadas.style.animation = 'pulse-sla 2s ease-in-out infinite';
+      btnAtrasadas.innerHTML = `🔴 Atrasadas <span style="background: #ef4444; color: white; padding: 2px 6px; border-radius: 10px; margin-left: 4px; font-size: 10px;">${totalCriticas}</span>`;
+    } else {
+      btnAtrasadas.style.animation = 'none';
+      btnAtrasadas.innerHTML = '🔴 Atrasadas';
+    }
+  }
+}
+
+// ✅ Emitir alerta sonoro (usando Web Audio API)
+function emitirAlertaSonoro() {
+  // Verificar se o usuário está logado e no modo atendimento
+  if (!usuarioLogado) return;
+  
+  // Verificar se está no modo atendimento (interface WhatsApp ativa)
+  const modoAtendimentoAtivo = document.body.classList.contains('mode-atendimento');
+  if (!modoAtendimentoAtivo) return;
+  
+  try {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    // Tom de urgência (frequências alternadas)
+    oscillator.frequency.value = 900;
+    oscillator.type = 'sine';
+    
+    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.5);
+    
+    // Segunda nota após 0.2s
+    setTimeout(() => {
+      const oscillator2 = audioContext.createOscillator();
+      const gainNode2 = audioContext.createGain();
+      
+      oscillator2.connect(gainNode2);
+      gainNode2.connect(audioContext.destination);
+      
+      oscillator2.frequency.value = 700;
+      oscillator2.type = 'sine';
+      
+      gainNode2.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gainNode2.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+      
+      oscillator2.start(audioContext.currentTime);
+      oscillator2.stop(audioContext.currentTime + 0.5);
+    }, 200);
+  } catch (error) {
+    console.error('Erro ao emitir alerta sonoro:', error);
+  }
 }
 
 // ========== SISTEMA DE POLLING (Auto-refresh de 5 em 5 segundos) ==========
@@ -133,6 +296,9 @@ function iniciarPolling() {
       if (conversaAtiva && conversaAtiva.id) {
         await atualizarMensagensConversaAtiva();
       }
+      
+      // ✅ Verificar conversas críticas para alertas sonoros/visuais
+      verificarConversasCriticas();
     } catch (error) {
       console.error('Erro no polling:', error);
     }
@@ -11129,6 +11295,8 @@ async function carregarHistoricoLancamento(tipo, id) {
 }
 
 let todasConversas = []; // Armazenar todas as conversas para busca
+let filtroSLAAtivo = 'todas'; // Controla o filtro de SLA ativo
+let conversasCriticasAnteriores = new Set(); // Rastrear conversas já alertadas
 
 async function carregarConversas() {
   try {
@@ -11139,6 +11307,7 @@ async function carregarConversas() {
     
     todasConversas = await response.json();
     renderizarListaConversas();
+    verificarConversasCriticas(); // ✅ Verificar conversas atrasadas
   } catch (error) {
     console.error('Erro ao carregar conversas:', error);
   }
@@ -11194,6 +11363,30 @@ function renderizarListaConversas() {
       conversasFiltradas = conversas.filter(c => c.status === 'finalizada');
     }
     
+    // ✅ APLICAR FILTRO DE SLA
+    if (filtroSLAAtivo !== 'todas') {
+      conversasFiltradas = conversasFiltradas.filter(c => {
+        const agora = Date.now();
+        const ultimaMensagemData = new Date(c.ultima_mensagem_em || c.criado_em);
+        const tempoDesdeUltima = Math.floor((agora - ultimaMensagemData.getTime()) / 1000);
+        
+        // Se já foi respondida, não aplicar filtro crítico/alerta
+        if (c.primeira_resposta_em && (filtroSLAAtivo === 'alerta' || filtroSLAAtivo === 'critico')) {
+          return false;
+        }
+        
+        if (filtroSLAAtivo === 'ok') {
+          return tempoDesdeUltima < 300; // < 5 min
+        } else if (filtroSLAAtivo === 'alerta') {
+          return tempoDesdeUltima >= 300 && tempoDesdeUltima < 1800; // 5-30 min
+        } else if (filtroSLAAtivo === 'critico') {
+          return tempoDesdeUltima >= 1800; // > 30 min
+        }
+        
+        return true;
+      });
+    }
+    
     // Atualizar badges
     const badgeMinhas = document.getElementById('badge-minhas');
     const badgeAguardando = document.getElementById('badge-aguardando');
@@ -11223,6 +11416,56 @@ function renderizarListaConversas() {
       const atendenteClass = c.atendente_nome ? '' : 'sem-atendente';
       const atendenteTexto = c.atendente_nome || 'Sem atendente';
       
+      // ✅ CALCULAR SLA (tempo desde última mensagem)
+      const agora = Date.now();
+      const ultimaMensagemData = new Date(c.ultima_mensagem_em || c.criado_em);
+      const tempoDesdeUltima = Math.floor((agora - ultimaMensagemData.getTime()) / 1000); // em segundos
+      
+      let slaBadge = '';
+      let slaTexto = '';
+      let slaClass = '';
+      
+      // Se já foi respondida, mostrar tempo decorrido
+      if (c.primeira_resposta_em) {
+        // Conversa já respondida - mostrar apenas tempo
+        if (tempoDesdeUltima < 60) {
+          slaTexto = 'agora';
+          slaClass = 'sla-ok';
+        } else if (tempoDesdeUltima < 3600) {
+          slaTexto = `há ${Math.floor(tempoDesdeUltima / 60)} min`;
+          slaClass = 'sla-ok';
+        } else if (tempoDesdeUltima < 86400) {
+          slaTexto = `há ${Math.floor(tempoDesdeUltima / 3600)}h`;
+          slaClass = 'sla-ok';
+        } else {
+          slaTexto = `há ${Math.floor(tempoDesdeUltima / 86400)}d`;
+          slaClass = 'sla-ok';
+        }
+      } else {
+        // Conversa pendente (sem primeira resposta) - aplicar SLA
+        if (tempoDesdeUltima < 60) {
+          slaTexto = 'agora';
+          slaClass = 'sla-ok';
+        } else if (tempoDesdeUltima < 300) { // < 5 min
+          slaTexto = `há ${Math.floor(tempoDesdeUltima / 60)} min`;
+          slaClass = 'sla-ok';
+        } else if (tempoDesdeUltima < 1800) { // 5-30 min
+          slaTexto = `há ${Math.floor(tempoDesdeUltima / 60)} min`;
+          slaClass = 'sla-alerta';
+        } else if (tempoDesdeUltima < 3600) { // 30-60 min
+          slaTexto = `há ${Math.floor(tempoDesdeUltima / 60)} min`;
+          slaClass = 'sla-critico';
+        } else if (tempoDesdeUltima < 86400) { // 1-24h
+          slaTexto = `há ${Math.floor(tempoDesdeUltima / 3600)}h`;
+          slaClass = 'sla-critico';
+        } else { // > 24h
+          slaTexto = `há ${Math.floor(tempoDesdeUltima / 86400)}d`;
+          slaClass = 'sla-critico';
+        }
+      }
+      
+      slaBadge = `<span class="conversa-sla ${slaClass}">${slaTexto}</span>`;
+      
       // Botões de ação
       const isDiretor = usuarioLogado?.cargo === 'diretor';
       const btnFixar = `<button class="conversa-action-btn" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada})" title="${c.fixada ? 'Desfixar' : 'Fixar'}">${c.fixada ? '📍' : '📌'}</button>`;
@@ -11232,7 +11475,7 @@ function renderizarListaConversas() {
         <div class="conversa-item ${isActive} ${isFixada}" onclick="abrirConversa(${c.id})">
           ${avatar}
           <div class="conversa-content">
-            <p class="conversa-nome">${nomeExibicao}</p>
+            <p class="conversa-nome">${nomeExibicao} ${slaBadge}</p>
             <p class="conversa-ultima-mensagem">${c.ultima_mensagem || 'Sem mensagens'}</p>
             <div class="conversa-atendente ${atendenteClass}">
               <span>👤</span>
@@ -11344,9 +11587,73 @@ async function abrirConversa(conversaId) {
     }
     
     document.getElementById('chat-titulo').textContent = nomeExibicao;
-    document.getElementById('chat-subtitulo').textContent = `Última atividade: ${new Date(conversa?.ultima_mensagem_em).toLocaleString('pt-BR')}`;
+    
+    // ✅ Calcular e exibir tempo desde última mensagem com indicador SLA
+    const agora = Date.now();
+    const ultimaMensagemData = new Date(conversa?.ultima_mensagem_em || conversa?.criado_em);
+    const tempoDesdeUltima = Math.floor((agora - ultimaMensagemData.getTime()) / 1000);
+    
+    let tempoTexto = '';
+    let slaIcon = '🟢'; // Verde = OK
+    
+    if (tempoDesdeUltima < 60) {
+      tempoTexto = 'agora mesmo';
+      slaIcon = '🟢';
+    } else if (tempoDesdeUltima < 300) { // < 5 min
+      tempoTexto = `há ${Math.floor(tempoDesdeUltima / 60)} min`;
+      slaIcon = '🟢';
+    } else if (tempoDesdeUltima < 1800) { // 5-30 min
+      tempoTexto = `há ${Math.floor(tempoDesdeUltima / 60)} min`;
+      slaIcon = '🟡'; // Amarelo = Atenção
+    } else if (tempoDesdeUltima < 3600) { // 30-60 min
+      tempoTexto = `há ${Math.floor(tempoDesdeUltima / 60)} min`;
+      slaIcon = '🔴'; // Vermelho = Crítico
+    } else if (tempoDesdeUltima < 86400) { // 1-24h
+      tempoTexto = `há ${Math.floor(tempoDesdeUltima / 3600)}h`;
+      slaIcon = '🔴';
+    } else { // > 24h
+      tempoTexto = `há ${Math.floor(tempoDesdeUltima / 86400)} dia(s)`;
+      slaIcon = '🔴';
+    }
+    
+    document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}`;
     document.getElementById('btn-resolver').style.display = 'flex';
     document.getElementById('btn-transferir').style.display = 'flex';
+    
+    // ✅ Atualizar indicador a cada 30 segundos
+    if (window.slaUpdateInterval) {
+      clearInterval(window.slaUpdateInterval);
+    }
+    window.slaUpdateInterval = setInterval(() => {
+      if (conversaAtiva && conversaAtiva.id === conversaId) {
+        const agoraUpdate = Date.now();
+        const tempoAtual = Math.floor((agoraUpdate - ultimaMensagemData.getTime()) / 1000);
+        let textoAtualizado = '';
+        let iconAtualizado = '🟢';
+        
+        if (tempoAtual < 60) {
+          textoAtualizado = 'agora mesmo';
+          iconAtualizado = '🟢';
+        } else if (tempoAtual < 300) {
+          textoAtualizado = `há ${Math.floor(tempoAtual / 60)} min`;
+          iconAtualizado = '🟢';
+        } else if (tempoAtual < 1800) {
+          textoAtualizado = `há ${Math.floor(tempoAtual / 60)} min`;
+          iconAtualizado = '🟡';
+        } else if (tempoAtual < 3600) {
+          textoAtualizado = `há ${Math.floor(tempoAtual / 60)} min`;
+          iconAtualizado = '🔴';
+        } else if (tempoAtual < 86400) {
+          textoAtualizado = `há ${Math.floor(tempoAtual / 3600)}h`;
+          iconAtualizado = '🔴';
+        } else {
+          textoAtualizado = `há ${Math.floor(tempoAtual / 86400)} dia(s)`;
+          iconAtualizado = '🔴';
+        }
+        
+        document.getElementById('chat-subtitulo').textContent = `${iconAtualizado} Última mensagem: ${textoAtualizado}`;
+      }
+    }, 30000); // Atualizar a cada 30 segundos
     
     // Atualizar painel lateral clean
     document.getElementById('info-avatar').textContent = iniciais;

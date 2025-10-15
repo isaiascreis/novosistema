@@ -1344,4 +1344,132 @@ router.post('/registro/registrar-numero', requireAuth, async (req, res) => {
   }
 });
 
+// ✅ ROTA: Métricas de SLA e Tempo de Resposta
+router.get('/metricas/sla', requireAuth, async (req, res) => {
+  try {
+    console.log('📊 [SLA] Iniciando cálculo de métricas...');
+    console.log('📊 [SLA] req.usuario:', req.usuario);
+    const { cargo } = req.usuario;
+    const usuarioId = req.usuario.id;
+    console.log('📊 [SLA] Cargo:', cargo, '| Usuário ID:', usuarioId);
+
+    // Buscar conversas (com controle de acesso)
+    let queryConversas = `
+      SELECT 
+        c.*,
+        p.nome as pessoa_nome,
+        u.nome as atendente_nome,
+        EXTRACT(EPOCH FROM (NOW() - c.ultima_mensagem_em)) as tempo_desde_ultima,
+        CASE 
+          WHEN c.primeira_resposta_em IS NULL THEN 
+            EXTRACT(EPOCH FROM (NOW() - c.criado_em))
+          ELSE 
+            c.tempo_primeira_resposta
+        END as tempo_espera_atual
+      FROM conversas c
+      LEFT JOIN pessoas p ON p.id = c.pessoa_id
+      LEFT JOIN usuarios u ON u.id = c.atendente_id
+      WHERE c.status = 'ativa'
+    `;
+
+    const params = [];
+    
+    if (cargo !== 'Diretor') {
+      queryConversas += ` AND (c.atendente_id = $1 OR c.atendente_id IS NULL)`;
+      params.push(usuarioId);
+    }
+
+    queryConversas += ` ORDER BY c.ultima_mensagem_em DESC`;
+
+    const conversas = await db.query(queryConversas, params);
+
+    // Calcular métricas
+    const agora = Date.now();
+    const SLA_ALERTA = 5 * 60; // 5 minutos
+    const SLA_CRITICO = 30 * 60; // 30 minutos
+
+    let totalTempoResposta = 0;
+    let conversasRespondidas = 0;
+    let conversasPendentes = 0;
+    let conversasAtrasadas = [];
+    let conversasOk = 0;
+    let conversasAlerta = 0;
+    let conversasCriticas = 0;
+
+    conversas.rows.forEach(conversa => {
+      const tempoEspera = conversa.tempo_espera_atual || 0;
+
+      // Se já foi respondida
+      if (conversa.primeira_resposta_em && conversa.tempo_primeira_resposta) {
+        totalTempoResposta += parseInt(conversa.tempo_primeira_resposta);
+        conversasRespondidas++;
+      }
+
+      // Se está pendente (sem primeira resposta)
+      if (!conversa.primeira_resposta_em) {
+        conversasPendentes++;
+
+        // Classificar por SLA
+        if (tempoEspera >= SLA_CRITICO) {
+          conversasCriticas++;
+          conversasAtrasadas.push({
+            id: conversa.id,
+            cliente: conversa.pessoa_nome || conversa.numero_whatsapp,
+            tempoEspera: Math.floor(tempoEspera),
+            urgencia: 'critico'
+          });
+        } else if (tempoEspera >= SLA_ALERTA) {
+          conversasAlerta++;
+          conversasAtrasadas.push({
+            id: conversa.id,
+            cliente: conversa.pessoa_nome || conversa.numero_whatsapp,
+            tempoEspera: Math.floor(tempoEspera),
+            urgencia: 'alerta'
+          });
+        } else {
+          conversasOk++;
+        }
+      }
+    });
+
+    // Calcular tempo médio
+    const tempoMedioResposta = conversasRespondidas > 0 
+      ? Math.floor(totalTempoResposta / conversasRespondidas) 
+      : 0;
+
+    // Calcular taxa de SLA (% respondidas dentro do prazo de 30 min)
+    const conversasNoPrazo = conversas.rows.filter(c => 
+      c.tempo_primeira_resposta && c.tempo_primeira_resposta <= SLA_CRITICO
+    ).length;
+    
+    const taxaSLA = conversasRespondidas > 0 
+      ? Math.floor((conversasNoPrazo / conversasRespondidas) * 100) 
+      : 100;
+
+    // Ordenar atrasadas por tempo de espera (mais urgente primeiro)
+    conversasAtrasadas.sort((a, b) => b.tempoEspera - a.tempoEspera);
+
+    const resposta = {
+      tempoMedioResposta, // em segundos
+      conversasPendentes,
+      conversasRespondidas,
+      taxaSLA, // em %
+      slaDistribuicao: {
+        ok: conversasOk,
+        alerta: conversasAlerta,
+        critico: conversasCriticas
+      },
+      conversasAtrasadas: conversasAtrasadas.slice(0, 10), // Top 10 mais urgentes
+      totalConversas: conversas.rows.length
+    };
+    
+    console.log('📊 [SLA] Métricas calculadas:', resposta);
+    res.json(resposta);
+
+  } catch (error) {
+    console.error('❌ [SLA] Erro ao buscar métricas SLA:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

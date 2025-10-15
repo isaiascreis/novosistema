@@ -1992,6 +1992,199 @@
       margin: 0;
       font-size: 13px;
     }
+
+    /* ========== BADGES DE SLA (Tempo de Resposta) ========== */
+    .conversa-sla {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 600;
+      margin-left: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .sla-ok {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .sla-alerta {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .sla-critico {
+      background: #fee2e2;
+      color: #991b1b;
+      animation: pulse-sla 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-sla {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.7;
+      }
+    }
+
+    /* ========== DASHBOARD DE MÉTRICAS SLA ========== */
+    .dashboard-sla {
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+      flex-shrink: 0;
+    }
+
+    .dashboard-sla-toggle {
+      padding: 12px 16px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f9fafb;
+      border-bottom: 1px solid #e5e7eb;
+      transition: background 0.2s;
+    }
+
+    .dashboard-sla-toggle:hover {
+      background: #f3f4f6;
+    }
+
+    .dashboard-sla-toggle span:first-child {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1f2937;
+    }
+
+    .dashboard-sla-toggle span:last-child {
+      font-size: 12px;
+      color: #6b7280;
+      transition: transform 0.2s;
+    }
+
+    .dashboard-sla-content {
+      padding: 16px;
+      background: white;
+    }
+
+    .sla-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .sla-card {
+      background: linear-gradient(135deg, #f9fafb 0%, #ffffff 100%);
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sla-card-icon {
+      font-size: 24px;
+    }
+
+    .sla-card-content {
+      flex: 1;
+    }
+
+    .sla-card-label {
+      margin: 0;
+      font-size: 10px;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .sla-card-value {
+      margin: 4px 0 0 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+
+    .sla-distribuicao {
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .sla-dist-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      font-size: 12px;
+    }
+
+    .sla-dist-dot {
+      font-size: 16px;
+    }
+
+    .sla-dist-ok .sla-dist-dot {
+      color: #10b981;
+    }
+
+    .sla-dist-alerta .sla-dist-dot {
+      color: #f59e0b;
+    }
+
+    .sla-dist-critico .sla-dist-dot {
+      color: #ef4444;
+    }
+
+    .sla-dist-label {
+      flex: 1;
+      color: #6b7280;
+    }
+
+    .sla-dist-value {
+      font-weight: 700;
+      color: #1f2937;
+    }
+
+    /* ========== FILTROS DE CONVERSAS SLA ========== */
+    .filtros-conversas {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .filtro-btn {
+      padding: 6px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: white;
+      color: #6b7280;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .filtro-btn:hover {
+      background: #f3f4f6;
+      border-color: #9ca3af;
+    }
+
+    .filtro-btn.active {
+      background: #4a90e2;
+      color: white;
+      border-color: #4a90e2;
+    }
   </style>
 </head>
 <body>
@@ -4880,6 +5073,56 @@
           </button>
         </div>
         
+        <!-- Dashboard de Métricas SLA -->
+        <div class="dashboard-sla" id="dashboard-sla">
+          <div class="dashboard-sla-toggle" onclick="toggleDashboardSLA()">
+            <span>📊 Métricas de Atendimento</span>
+            <span id="dashboard-sla-arrow">▼</span>
+          </div>
+          <div class="dashboard-sla-content" id="dashboard-sla-content" style="display: none;">
+            <div class="sla-cards">
+              <div class="sla-card">
+                <div class="sla-card-icon">⏱️</div>
+                <div class="sla-card-content">
+                  <p class="sla-card-label">Tempo Médio</p>
+                  <p class="sla-card-value" id="sla-tempo-medio">--</p>
+                </div>
+              </div>
+              <div class="sla-card">
+                <div class="sla-card-icon">📋</div>
+                <div class="sla-card-content">
+                  <p class="sla-card-label">Pendentes</p>
+                  <p class="sla-card-value" id="sla-pendentes">--</p>
+                </div>
+              </div>
+              <div class="sla-card">
+                <div class="sla-card-icon">✅</div>
+                <div class="sla-card-content">
+                  <p class="sla-card-label">Taxa SLA</p>
+                  <p class="sla-card-value" id="sla-taxa">--</p>
+                </div>
+              </div>
+            </div>
+            <div class="sla-distribuicao">
+              <div class="sla-dist-item sla-dist-ok">
+                <span class="sla-dist-dot">●</span>
+                <span class="sla-dist-label">OK (<5 min)</span>
+                <span class="sla-dist-value" id="sla-dist-ok">0</span>
+              </div>
+              <div class="sla-dist-item sla-dist-alerta">
+                <span class="sla-dist-dot">●</span>
+                <span class="sla-dist-label">Atenção (5-30 min)</span>
+                <span class="sla-dist-value" id="sla-dist-alerta">0</span>
+              </div>
+              <div class="sla-dist-item sla-dist-critico">
+                <span class="sla-dist-dot">●</span>
+                <span class="sla-dist-label">Crítico (>30 min)</span>
+                <span class="sla-dist-value" id="sla-dist-critico">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <!-- Busca de Conversas -->
         <div class="busca-container">
           <input 
@@ -4889,6 +5132,22 @@
             oninput="filtrarConversasPorBusca(this.value)"
             class="input-busca-conversas"
           >
+        </div>
+        
+        <!-- Filtros de Status SLA -->
+        <div class="filtros-conversas">
+          <button class="filtro-btn active" data-filtro="todas" onclick="filtrarConversasPorSLA('todas')">
+            📋 Todas
+          </button>
+          <button class="filtro-btn" data-filtro="ok" onclick="filtrarConversasPorSLA('ok')">
+            🟢 OK
+          </button>
+          <button class="filtro-btn" data-filtro="alerta" onclick="filtrarConversasPorSLA('alerta')">
+            🟡 Atenção
+          </button>
+          <button class="filtro-btn" data-filtro="critico" onclick="filtrarConversasPorSLA('critico')">
+            🔴 Atrasadas
+          </button>
         </div>
         
         <div id="lista-conversas" class="lista-conversas-nova">

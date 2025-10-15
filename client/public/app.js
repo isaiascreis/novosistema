@@ -11737,6 +11737,26 @@ async function abrirConversa(conversaId) {
     }
     
     chatEl.innerHTML = mensagens.map(m => {
+      // Mensagens de sistema
+      if (m.tipo === 'sistema') {
+        const dataHora = new Date(m.enviado_em).toLocaleString('pt-BR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+        
+        return `
+          <div style="display: flex; justify-content: center; margin: 16px 0;">
+            <div style="background: #edf2f7; color: #4a5568; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-style: italic; text-align: center; max-width: 80%;">
+              ${m.conteudo}
+              <div style="font-size: 11px; color: #a0aec0; margin-top: 4px;">${dataHora}</div>
+            </div>
+          </div>
+        `;
+      }
+      
       const isRecebida = m.tipo === 'recebida';
       const align = isRecebida ? 'flex-start' : 'flex-end';
       const bg = isRecebida ? '#f7fafc' : '#4a90e2';
@@ -11793,6 +11813,10 @@ async function abrirConversa(conversaId) {
     }).join('');
     
     chatEl.scrollTop = chatEl.scrollHeight;
+    
+    // Carregar reservas vinculadas
+    await carregarReservasVinculadas();
+    
   } catch (error) {
     console.error('Erro ao abrir conversa:', error);
   }
@@ -14756,19 +14780,21 @@ document.addEventListener('click', (e) => {
 
 let indicadorDigitandoTimeout = null;
 
-socket.on('cliente_digitando', (data) => {
-  if (!conversaAtiva || conversaAtiva.id !== data.conversaId) return;
-  
-  mostrarIndicadorDigitando(data.numeroWhatsapp);
-  
-  if (indicadorDigitandoTimeout) {
-    clearTimeout(indicadorDigitandoTimeout);
-  }
-  
-  indicadorDigitandoTimeout = setTimeout(() => {
-    esconderIndicadorDigitando();
-  }, 3000);
-});
+if (socket) {
+  socket.on('cliente_digitando', (data) => {
+    if (!conversaAtiva || conversaAtiva.id !== data.conversaId) return;
+    
+    mostrarIndicadorDigitando(data.numeroWhatsapp);
+    
+    if (indicadorDigitandoTimeout) {
+      clearTimeout(indicadorDigitandoTimeout);
+    }
+    
+    indicadorDigitandoTimeout = setTimeout(() => {
+      esconderIndicadorDigitando();
+    }, 3000);
+  });
+}
 
 function mostrarIndicadorDigitando(numero) {
   const chatSubtitulo = document.getElementById('chat-subtitulo');

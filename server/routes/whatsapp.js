@@ -1263,6 +1263,30 @@ router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
          VALUES ($1, $2, $3, $4)`,
         [id, conversa.atendente_id, atendenteId || null, usuarioId]
       );
+      
+      // Criar mensagem de sistema para transferência
+      const atendenteAnterior = conversa.atendente_id ? await db.query('SELECT nome FROM usuarios WHERE id = $1', [conversa.atendente_id]) : null;
+      const atendenteNovo = atendenteId ? await db.query('SELECT nome FROM usuarios WHERE id = $1', [atendenteId]) : null;
+      const transferidoPor = await db.query('SELECT nome FROM usuarios WHERE id = $1', [usuarioId]);
+      
+      let mensagemSistema = '';
+      if (atendenteAnterior && atendenteAnterior.rows.length > 0 && atendenteNovo && atendenteNovo.rows.length > 0) {
+        mensagemSistema = `Conversa transferida por ${transferidoPor.rows[0].nome} de ${atendenteAnterior.rows[0].nome} para ${atendenteNovo.rows[0].nome}`;
+      } else if (atendenteNovo && atendenteNovo.rows.length > 0) {
+        mensagemSistema = `Conversa atribuída a ${atendenteNovo.rows[0].nome} por ${transferidoPor.rows[0].nome}`;
+      } else {
+        mensagemSistema = `Conversa desatribuída por ${transferidoPor.rows[0].nome}`;
+      }
+      
+      const msgSistema = await db.query(
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, enviado_em) 
+         VALUES ($1, $2, $3, NOW())
+         RETURNING *`,
+        [id, 'sistema', mensagemSistema]
+      );
+      
+      // Guardar mensagem de sistema para emitir depois
+      var mensagemSistemaParaEmitir = msgSistema.rows[0];
     }
     
     await db.query(
@@ -1283,7 +1307,20 @@ router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
     
     const io = req.app.get('io');
     if (io) {
-      io.emit('conversa_atualizada', conversaAtualizada.rows[0]);
+      // Emitir mensagem de sistema com payload completo
+      if (mensagemSistemaParaEmitir) {
+        io.emit('nova_mensagem', {
+          conversaId: id,
+          mensagem: mensagemSistemaParaEmitir,
+          conversa: conversaAtualizada.rows[0],
+          clienteNome: conversaAtualizada.rows[0].pessoa_nome || conversaAtualizada.rows[0].numero_whatsapp
+        });
+      }
+      
+      io.emit('conversa_atualizada', {
+        conversaId: id,
+        conversa: conversaAtualizada.rows[0]
+      });
       // Emitir evento de transferência para atualizar histórico em tempo real
       io.emit('transferencia_realizada', { conversaId: id });
     }
@@ -1781,6 +1818,34 @@ router.post('/conversas/:conversaId/notas', requireAuth, async (req, res) => {
       [result.rows[0].id]
     );
     
+    // Criar mensagem de sistema
+    const usuario = await db.query('SELECT nome FROM usuarios WHERE id = $1', [usuarioId]);
+    if (usuario.rows.length > 0) {
+      const previewNota = nota.trim().length > 50 ? nota.trim().substring(0, 50) + '...' : nota.trim();
+      const msgSistema = await db.query(
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, enviado_em) 
+         VALUES ($1, $2, $3, NOW())
+         RETURNING *`,
+        [conversaId, 'sistema', `Nota interna adicionada por ${usuario.rows[0].nome}: "${previewNota}"`]
+      );
+      
+      // Emitir via Socket.IO com payload completo
+      if (msgSistema.rows.length > 0) {
+        const conversa = await db.query(
+          `SELECT c.*, p.nome as pessoa_nome FROM conversas c
+           LEFT JOIN pessoas p ON c.pessoa_id = p.id WHERE c.id = $1`,
+          [conversaId]
+        );
+        
+        req.app.get('io').emit('nova_mensagem', {
+          conversaId: conversaId,
+          mensagem: msgSistema.rows[0],
+          conversa: conversa.rows[0],
+          clienteNome: conversa.rows[0]?.pessoa_nome || conversa.rows[0]?.numero_whatsapp
+        });
+      }
+    }
+    
     res.json(notaCompleta.rows[0]);
     
   } catch (error) {
@@ -1884,6 +1949,20 @@ router.post('/conversas/:id/resolver', requireAuth, async (req, res) => {
       [usuarioId, id]
     );
     
+    // Criar mensagem de sistema
+    const usuario = await db.query('SELECT nome FROM usuarios WHERE id = $1', [usuarioId]);
+    let mensagemSistemaResolvida = null;
+    if (usuario.rows.length > 0) {
+      const msgSistema = await db.query(
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, enviado_em) 
+         VALUES ($1, $2, $3, NOW())
+         RETURNING *`,
+        [id, 'sistema', `Conversa resolvida por ${usuario.rows[0].nome}`]
+      );
+      
+      mensagemSistemaResolvida = msgSistema.rows[0];
+    }
+    
     const conversaAtualizada = await db.query(
       `SELECT c.*, p.nome as pessoa_nome, u.nome as atendente_nome
        FROM conversas c
@@ -1895,7 +1974,20 @@ router.post('/conversas/:id/resolver', requireAuth, async (req, res) => {
     
     const io = req.app.get('io');
     if (io) {
-      io.emit('conversa_atualizada', conversaAtualizada.rows[0]);
+      // Emitir mensagem de sistema com payload completo
+      if (mensagemSistemaResolvida) {
+        io.emit('nova_mensagem', {
+          conversaId: id,
+          mensagem: mensagemSistemaResolvida,
+          conversa: conversaAtualizada.rows[0],
+          clienteNome: conversaAtualizada.rows[0].pessoa_nome || conversaAtualizada.rows[0].numero_whatsapp
+        });
+      }
+      
+      io.emit('conversa_atualizada', {
+        conversaId: id,
+        conversa: conversaAtualizada.rows[0]
+      });
     }
     
     res.json({ success: true, conversa: conversaAtualizada.rows[0] });
@@ -1909,6 +2001,7 @@ router.post('/conversas/:id/resolver', requireAuth, async (req, res) => {
 router.post('/conversas/:id/reabrir', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
+    const usuarioId = req.usuario.id;
     
     await db.query(
       `UPDATE conversas 
@@ -1916,6 +2009,20 @@ router.post('/conversas/:id/reabrir', requireAuth, async (req, res) => {
        WHERE id = $1`,
       [id]
     );
+    
+    // Criar mensagem de sistema
+    const usuario = await db.query('SELECT nome FROM usuarios WHERE id = $1', [usuarioId]);
+    let mensagemSistemaReaberta = null;
+    if (usuario.rows.length > 0) {
+      const msgSistema = await db.query(
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, enviado_em) 
+         VALUES ($1, $2, $3, NOW())
+         RETURNING *`,
+        [id, 'sistema', `Conversa reaberta por ${usuario.rows[0].nome}`]
+      );
+      
+      mensagemSistemaReaberta = msgSistema.rows[0];
+    }
     
     const conversaAtualizada = await db.query(
       `SELECT c.*, p.nome as pessoa_nome, u.nome as atendente_nome
@@ -1928,7 +2035,20 @@ router.post('/conversas/:id/reabrir', requireAuth, async (req, res) => {
     
     const io = req.app.get('io');
     if (io) {
-      io.emit('conversa_atualizada', conversaAtualizada.rows[0]);
+      // Emitir mensagem de sistema com payload completo
+      if (mensagemSistemaReaberta) {
+        io.emit('nova_mensagem', {
+          conversaId: id,
+          mensagem: mensagemSistemaReaberta,
+          conversa: conversaAtualizada.rows[0],
+          clienteNome: conversaAtualizada.rows[0].pessoa_nome || conversaAtualizada.rows[0].numero_whatsapp
+        });
+      }
+      
+      io.emit('conversa_atualizada', {
+        conversaId: id,
+        conversa: conversaAtualizada.rows[0]
+      });
     }
     
     res.json({ success: true, conversa: conversaAtualizada.rows[0] });
@@ -1958,14 +2078,171 @@ router.post('/conversas/:id/vincular-pessoa', requireAuth, async (req, res) => {
       [id]
     );
     
+    // Criar mensagem de sistema para o vínculo
+    const pessoa = await db.query('SELECT nome FROM pessoas WHERE id = $1', [pessoaId]);
+    let mensagemVinculoCliente = null;
+    if (pessoa.rows.length > 0) {
+      const msgSistema = await db.query(
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, enviado_em) 
+         VALUES ($1, $2, $3, NOW())
+         RETURNING *`,
+        [id, 'sistema', `Cliente vinculado: ${pessoa.rows[0].nome}`]
+      );
+      
+      mensagemVinculoCliente = msgSistema.rows[0];
+    }
+    
     const io = req.app.get('io');
     if (io) {
-      io.emit('conversa_atualizada', conversaAtualizada.rows[0]);
+      // Emitir mensagem de sistema com payload completo
+      if (mensagemVinculoCliente) {
+        io.emit('nova_mensagem', {
+          conversaId: id,
+          mensagem: mensagemVinculoCliente,
+          conversa: conversaAtualizada.rows[0],
+          clienteNome: conversaAtualizada.rows[0].pessoa_nome || conversaAtualizada.rows[0].numero_whatsapp
+        });
+      }
+      
+      io.emit('conversa_atualizada', {
+        conversaId: id,
+        conversa: conversaAtualizada.rows[0]
+      });
     }
     
     res.json({ success: true, conversa: conversaAtualizada.rows[0] });
   } catch (error) {
     console.error('Erro ao vincular pessoa à conversa:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST: Vincular venda à conversa
+router.post('/conversas/:id/vincular-venda', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { vendaId } = req.body;
+    const usuarioId = req.session.usuarioId;
+    
+    // Verificar se já existe vínculo
+    const vinculoExistente = await db.query(
+      'SELECT id FROM conversa_vendas WHERE conversa_id = $1 AND venda_id = $2',
+      [id, vendaId]
+    );
+    
+    if (vinculoExistente.rows.length > 0) {
+      return res.status(400).json({ error: 'Reserva já vinculada a esta conversa' });
+    }
+    
+    // Criar vínculo
+    await db.query(
+      'INSERT INTO conversa_vendas (conversa_id, venda_id, criado_por) VALUES ($1, $2, $3)',
+      [id, vendaId, usuarioId]
+    );
+    
+    // Buscar dados da venda para mensagem de sistema
+    const venda = await db.query(
+      'SELECT numero_venda, total_venda FROM vendas WHERE id = $1',
+      [vendaId]
+    );
+    
+    if (venda.rows.length > 0) {
+      const { numero_venda, total_venda } = venda.rows[0];
+      const msgSistema = await db.query(
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, enviado_em) 
+         VALUES ($1, $2, $3, NOW())
+         RETURNING *`,
+        [id, 'sistema', `Reserva vinculada: #${numero_venda} - R$ ${parseFloat(total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`]
+      );
+      
+      // Buscar conversa atualizada para emitir com payload completo
+      if (msgSistema.rows.length > 0) {
+        const conversa = await db.query(
+          `SELECT c.*, p.nome as pessoa_nome FROM conversas c
+           LEFT JOIN pessoas p ON c.pessoa_id = p.id WHERE c.id = $1`,
+          [id]
+        );
+        
+        req.app.get('io').emit('nova_mensagem', {
+          conversaId: id,
+          mensagem: msgSistema.rows[0],
+          conversa: conversa.rows[0],
+          clienteNome: conversa.rows[0]?.pessoa_nome || conversa.rows[0]?.numero_whatsapp
+        });
+      }
+    }
+    
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Erro ao vincular venda:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET: Listar vendas vinculadas à conversa
+router.get('/conversas/:id/vendas', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const vendas = await db.query(
+      `SELECT v.* FROM vendas v
+       INNER JOIN conversa_vendas cv ON cv.venda_id = v.id
+       WHERE cv.conversa_id = $1
+       ORDER BY cv.criado_em DESC`,
+      [id]
+    );
+    
+    res.json(vendas.rows);
+  } catch (error) {
+    console.error('Erro ao listar vendas vinculadas:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// DELETE: Desvincular venda da conversa
+router.delete('/conversas/:id/desvincular-venda/:vendaId', requireAuth, async (req, res) => {
+  try {
+    const { id, vendaId } = req.params;
+    
+    // Buscar dados da venda para mensagem de sistema
+    const venda = await db.query(
+      'SELECT numero_venda FROM vendas WHERE id = $1',
+      [vendaId]
+    );
+    
+    await db.query(
+      'DELETE FROM conversa_vendas WHERE conversa_id = $1 AND venda_id = $2',
+      [id, vendaId]
+    );
+    
+    if (venda.rows.length > 0) {
+      const msgSistema = await db.query(
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, enviado_em) 
+         VALUES ($1, $2, $3, NOW())
+         RETURNING *`,
+        [id, 'sistema', `Reserva desvinculada: #${venda.rows[0].numero_venda}`]
+      );
+      
+      // Buscar conversa atualizada para emitir com payload completo
+      if (msgSistema.rows.length > 0) {
+        const conversa = await db.query(
+          `SELECT c.*, p.nome as pessoa_nome FROM conversas c
+           LEFT JOIN pessoas p ON c.pessoa_id = p.id WHERE c.id = $1`,
+          [id]
+        );
+        
+        req.app.get('io').emit('nova_mensagem', {
+          conversaId: id,
+          mensagem: msgSistema.rows[0],
+          conversa: conversa.rows[0],
+          clienteNome: conversa.rows[0]?.pessoa_nome || conversa.rows[0]?.numero_whatsapp
+        });
+      }
+    }
+    
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Erro ao desvincular venda:', error);
     res.status(500).json({ error: error.message });
   }
 });

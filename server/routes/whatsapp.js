@@ -811,6 +811,109 @@ router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
   }
 });
 
+// ✅ ROTA: Fixar/desfixar conversa
+router.put('/conversas/:id/fixar', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { fixar } = req.body;
+    const usuarioId = req.session.usuarioId;
+
+    const usuarioResult = await db.query(
+      'SELECT cargo FROM usuarios WHERE id = $1',
+      [usuarioId]
+    );
+    const cargo = usuarioResult.rows[0]?.cargo;
+
+    const conversaResult = await db.query(
+      'SELECT * FROM conversas WHERE id = $1',
+      [id]
+    );
+
+    if (conversaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+
+    const conversa = conversaResult.rows[0];
+
+    if (cargo !== 'diretor' && conversa.atendente_id !== usuarioId) {
+      return res.status(403).json({ error: 'Acesso negado' });
+    }
+
+    const result = await db.query(
+      `UPDATE conversas 
+       SET fixada = $1, fixada_em = ${fixar ? 'NOW()' : 'NULL'}, atualizado_em = NOW()
+       WHERE id = $2
+       RETURNING *`,
+      [fixar, id]
+    );
+
+    // Emitir evento Socket.IO para atualização em tempo real
+    const io = req.app.get('io');
+    if (io) {
+      const usuariosNotificacao = await obterUsuariosParaNotificacao(result.rows[0]);
+      usuariosNotificacao.forEach(usuarioId => {
+        io.to(`usuario_${usuarioId}`).emit('conversa_atualizada', {
+          conversaId: id,
+          conversa: result.rows[0]
+        });
+      });
+    }
+
+    res.json({ success: true, conversa: result.rows[0] });
+  } catch (error) {
+    console.error('Erro ao fixar conversa:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ✅ ROTA: Excluir conversa (apenas diretores)
+router.delete('/conversas/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const usuarioId = req.session.usuarioId;
+
+    const usuarioResult = await db.query(
+      'SELECT cargo FROM usuarios WHERE id = $1',
+      [usuarioId]
+    );
+    const cargo = usuarioResult.rows[0]?.cargo;
+
+    if (cargo !== 'diretor') {
+      return res.status(403).json({ error: 'Apenas diretores podem excluir conversas' });
+    }
+
+    const conversaResult = await db.query(
+      'SELECT * FROM conversas WHERE id = $1',
+      [id]
+    );
+
+    if (conversaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+
+    const conversa = conversaResult.rows[0];
+
+    await db.query('DELETE FROM mensagens WHERE conversa_id = $1', [id]);
+    await db.query('DELETE FROM conversas WHERE id = $1', [id]);
+
+    // Emitir evento Socket.IO para remoção em tempo real
+    const io = req.app.get('io');
+    if (io) {
+      const usuariosNotificacao = await obterUsuariosParaNotificacao(conversa);
+      usuariosNotificacao.forEach(usuarioId => {
+        io.to(`usuario_${usuarioId}`).emit('conversa_excluida', {
+          conversaId: id
+        });
+      });
+    }
+
+    res.json({ success: true, message: 'Conversa excluída com sucesso' });
+  } catch (error) {
+    console.error('Erro ao excluir conversa:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/media/:mediaId', requireAuth, async (req, res) => {
   try {
     const { mediaId } = req.params;

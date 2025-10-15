@@ -1227,6 +1227,57 @@
       flex: 1;
     }
 
+    .conversas-header-new {
+      padding: 20px 16px;
+      background: #4a90e2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-nova-conversa {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .btn-nova-conversa:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .busca-container {
+      padding: 16px;
+      background: white;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .input-busca-conversas {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-busca-conversas:focus {
+      border-color: #4a90e2;
+    }
+
+    .lista-conversas-nova {
+      flex: 1;
+      overflow-y: auto;
+      background: white;
+    }
+
     #lista-conversas {
       flex: 1;
       overflow-y: auto;
@@ -1254,27 +1305,45 @@
     }
 
     .conversa-item {
-      padding: 16px;
+      padding: 14px 16px;
       border-bottom: 1px solid #f0f4f8;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: all 0.2s;
       display: flex;
       gap: 12px;
       align-items: center;
+      position: relative;
     }
 
     .conversa-item:hover {
-      background: #f7fafc;
+      background: #f8fafc;
+    }
+
+    .conversa-item:hover .conversa-actions {
+      opacity: 1;
+      visibility: visible;
     }
 
     .conversa-item.active {
-      background: #edf2f7;
+      background: #eff6ff;
       border-left: 3px solid #4a90e2;
     }
 
+    .conversa-item.fixada {
+      background: #fefce8;
+    }
+
+    .conversa-item.fixada::before {
+      content: '📌';
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 12px;
+    }
+
     .conversa-avatar {
-      width: 48px;
-      height: 48px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
       display: flex;
@@ -1284,6 +1353,14 @@
       color: white;
       font-weight: 600;
       flex-shrink: 0;
+      position: relative;
+    }
+
+    .conversa-avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
     }
 
     .conversa-content {
@@ -1292,9 +1369,9 @@
     }
 
     .conversa-nome {
-      color: #2d3748;
-      font-size: 15px;
-      font-weight: 500;
+      color: #1a202c;
+      font-size: 14px;
+      font-weight: 600;
       margin: 0 0 4px 0;
       white-space: nowrap;
       overflow: hidden;
@@ -1304,10 +1381,22 @@
     .conversa-ultima-mensagem {
       color: #718096;
       font-size: 13px;
-      margin: 0;
+      margin: 0 0 4px 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .conversa-atendente {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: #a0aec0;
+    }
+
+    .conversa-atendente.sem-atendente {
+      color: #f56565;
     }
 
     .conversa-badge {
@@ -1319,6 +1408,47 @@
       font-weight: 600;
       min-width: 20px;
       text-align: center;
+      align-self: flex-start;
+      margin-top: 4px;
+    }
+
+    .conversa-actions {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      gap: 4px;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.2s;
+      z-index: 10;
+    }
+
+    .conversa-action-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: white;
+      color: #4a5568;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: all 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .conversa-action-btn:hover {
+      background: #4a90e2;
+      color: white;
+      transform: scale(1.1);
+    }
+
+    .conversa-action-btn.danger:hover {
+      background: #f56565;
     }
 
     .chat-panel {
@@ -4413,29 +4543,26 @@
 
       <!-- Lista de Conversas -->
       <div class="conversas-panel">
-        <div class="conversas-header">
-          <h3>Conversas</h3>
-          <button onclick="abrirNovaConversa()" style="background: #4a90e2; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px;" title="Iniciar nova conversa">
-            <span style="font-size: 16px;">+</span>
-            <span>Nova</span>
+        <div class="conversas-header-new">
+          <h2 style="margin: 0; font-size: 22px; font-weight: 600; color: white;">Conversas</h2>
+          <button onclick="abrirNovaConversa()" class="btn-nova-conversa" title="Iniciar nova conversa">
+            + Nova
           </button>
         </div>
         
         <!-- Busca de Conversas -->
-        <div style="padding: 0 16px 12px 16px; border-bottom: 1px solid #e2e8f0;">
+        <div class="busca-container">
           <input 
             type="text" 
             id="busca-conversas" 
             placeholder="🔍 Buscar por nome ou telefone..." 
             oninput="filtrarConversasPorBusca(this.value)"
-            style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; outline: none; transition: border-color 0.2s;"
-            onfocus="this.style.borderColor='#4a90e2'"
-            onblur="this.style.borderColor='#e2e8f0'"
+            class="input-busca-conversas"
           >
         </div>
         
-        <div id="lista-conversas">
-          <p style="text-align: center; color: #888; padding: 40px 20px;">Nenhuma conversa ativa</p>
+        <div id="lista-conversas" class="lista-conversas-nova">
+          <p style="text-align: center; color: #a0aec0; padding: 40px 20px; font-size: 13px;">Nenhuma conversa ativa</p>
         </div>
       </div>
 

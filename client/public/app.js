@@ -83,6 +83,26 @@ function inicializarAtendimento() {
       console.log('📊 Status atualizado:', data);
       atualizarStatusMensagem(data.whatsappMessageId, data.status);
     });
+
+    socket.on('conversa_excluida', (data) => {
+      console.log('🗑️ Conversa excluída:', data);
+      // Remover da memória
+      todasConversas = todasConversas.filter(c => c.id !== data.conversaId);
+      
+      // Se era a conversa ativa, limpar
+      if (conversaAtiva && conversaAtiva.id === data.conversaId) {
+        conversaAtiva = null;
+        document.getElementById('chat-titulo').textContent = 'Selecione uma conversa';
+        document.getElementById('chat-subtitulo').textContent = '';
+        document.getElementById('btn-resolver').style.display = 'none';
+        document.getElementById('btn-transferir').style.display = 'none';
+        document.getElementById('painel-info').style.display = 'none';
+        document.getElementById('area-chat').innerHTML = '<p style="text-align: center; color: #888; padding: 40px 0;">Selecione uma conversa para iniciar</p>';
+      }
+      
+      // Re-renderizar
+      renderizarListaConversas();
+    });
     
     socket.on('disconnect', () => {
       console.log('Socket.IO desconectado');
@@ -11041,18 +11061,32 @@ async function carregarConversas() {
   }
 }
 
-// ✅ NOVA FUNÇÃO: Renderiza a lista usando dados em memória
+// ✅ RENDERIZAÇÃO COMPLETA - Nova versão com visual moderno
 function renderizarListaConversas() {
   try {
     const listaEl = document.getElementById('lista-conversas');
     if (!listaEl) return;
     
-    // Ordenar por última mensagem (mais recente primeiro)
-    let conversas = [...todasConversas].sort((a, b) => {
+    // Separar conversas fixadas e não fixadas
+    const fixadas = todasConversas.filter(c => c.fixada);
+    const naoFixadas = todasConversas.filter(c => !c.fixada);
+    
+    // Ordenar não fixadas por última mensagem (mais recente primeiro)
+    naoFixadas.sort((a, b) => {
       const dataA = new Date(a.ultima_mensagem_em || a.atualizado_em || 0);
       const dataB = new Date(b.ultima_mensagem_em || b.atualizado_em || 0);
       return dataB - dataA;
     });
+    
+    // Ordenar fixadas por data de fixação (mais recente primeiro)
+    fixadas.sort((a, b) => {
+      const dataA = new Date(a.fixada_em || 0);
+      const dataB = new Date(b.fixada_em || 0);
+      return dataB - dataA;
+    });
+    
+    // Combinar: fixadas primeiro, depois não fixadas
+    let conversas = [...fixadas, ...naoFixadas];
     
     // Aplicar busca
     const termoBusca = document.getElementById('busca-conversas')?.value?.toLowerCase() || '';
@@ -11082,12 +11116,12 @@ function renderizarListaConversas() {
     const badgeAguardando = document.getElementById('badge-aguardando');
     const badgeEmAtendimento = document.getElementById('badge-em-atendimento');
     
-    if (badgeMinhas) badgeMinhas.textContent = conversas.filter(c => c.atendente_id === usuarioLogado?.id).length;
-    if (badgeAguardando) badgeAguardando.textContent = conversas.filter(c => c.status === 'aguardando').length;
-    if (badgeEmAtendimento) badgeEmAtendimento.textContent = conversas.filter(c => c.status === 'em_atendimento').length;
+    if (badgeMinhas) badgeMinhas.textContent = todasConversas.filter(c => c.atendente_id === usuarioLogado?.id).length;
+    if (badgeAguardando) badgeAguardando.textContent = todasConversas.filter(c => c.status === 'aguardando').length;
+    if (badgeEmAtendimento) badgeEmAtendimento.textContent = todasConversas.filter(c => c.status === 'em_atendimento').length;
     
     if (conversasFiltradas.length === 0) {
-      listaEl.innerHTML = '<p style="text-align: center; color: #888; padding: 40px 20px;">Nenhuma conversa neste filtro</p>';
+      listaEl.innerHTML = '<p style="text-align: center; color: #a0aec0; padding: 40px 20px; font-size: 13px;">Nenhuma conversa neste filtro</p>';
       return;
     }
     
@@ -11095,24 +11129,38 @@ function renderizarListaConversas() {
       const nomeExibicao = c.pessoa_nome || c.numero_whatsapp;
       const iniciais = nomeExibicao.substring(0, 2).toUpperCase();
       const isActive = conversaAtiva && conversaAtiva.id === c.id ? 'active' : '';
+      const isFixada = c.fixada ? 'fixada' : '';
       
+      // Avatar
       const avatar = c.foto_perfil_url 
-        ? `<img src="${c.foto_perfil_url}" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover;">`
+        ? `<div class="conversa-avatar"><img src="${c.foto_perfil_url}"></div>`
         : `<div class="conversa-avatar">${iniciais}</div>`;
       
-      const atendenteInfo = c.atendente_nome 
-        ? `<p style="font-size: 11px; color: #718096; margin-top: 2px;">👤 ${c.atendente_nome}</p>`
-        : '<p style="font-size: 11px; color: #f56565; margin-top: 2px;">Sem atendente</p>';
+      // Informação do atendente
+      const atendenteClass = c.atendente_nome ? '' : 'sem-atendente';
+      const atendenteTexto = c.atendente_nome || 'Sem atendente';
+      
+      // Botões de ação
+      const isDiretor = usuarioLogado?.cargo === 'diretor';
+      const btnFixar = `<button class="conversa-action-btn" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada})" title="${c.fixada ? 'Desfixar' : 'Fixar'}">${c.fixada ? '📍' : '📌'}</button>`;
+      const btnExcluir = isDiretor ? `<button class="conversa-action-btn danger" onclick="event.stopPropagation(); excluirConversa(${c.id})" title="Excluir conversa">🗑️</button>` : '';
       
       return `
-        <div class="conversa-item ${isActive}" onclick="abrirConversa(${c.id})">
+        <div class="conversa-item ${isActive} ${isFixada}" onclick="abrirConversa(${c.id})">
           ${avatar}
           <div class="conversa-content">
             <p class="conversa-nome">${nomeExibicao}</p>
             <p class="conversa-ultima-mensagem">${c.ultima_mensagem || 'Sem mensagens'}</p>
-            ${atendenteInfo}
+            <div class="conversa-atendente ${atendenteClass}">
+              <span>👤</span>
+              <span>${atendenteTexto}</span>
+            </div>
           </div>
           ${c.mensagens_nao_lidas > 0 ? `<span class="conversa-badge">${c.mensagens_nao_lidas}</span>` : ''}
+          <div class="conversa-actions">
+            ${btnFixar}
+            ${btnExcluir}
+          </div>
         </div>
       `;
     }).join('');
@@ -12577,6 +12625,80 @@ async function resolverConversa() {
     document.getElementById('btn-transferir').style.display = 'none';
     document.getElementById('painel-info').style.display = 'none';
     document.getElementById('area-chat').innerHTML = '<p style="text-align: center; color: #888; padding: 40px 0;">Selecione uma conversa para iniciar</p>';
+  }
+}
+
+// ✅ FUNÇÃO: Fixar/desfixar conversa
+async function toggleFixarConversa(conversaId, fixar) {
+  try {
+    const response = await fetch(`/api/whatsapp/conversas/${conversaId}/fixar`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ fixar })
+    });
+    
+    if (!response.ok) throw new Error('Erro ao fixar conversa');
+    
+    const data = await response.json();
+    
+    // Atualizar em memória
+    const index = todasConversas.findIndex(c => c.id === conversaId);
+    if (index !== -1) {
+      todasConversas[index].fixada = fixar;
+      todasConversas[index].fixada_em = fixar ? new Date().toISOString() : null;
+    }
+    
+    // Re-renderizar
+    renderizarListaConversas();
+    
+  } catch (error) {
+    console.error('Erro ao fixar conversa:', error);
+    alert('Erro ao fixar conversa: ' + error.message);
+  }
+}
+
+// ✅ FUNÇÃO: Excluir conversa (apenas diretores)
+async function excluirConversa(conversaId) {
+  if (usuarioLogado?.cargo !== 'diretor') {
+    alert('Apenas diretores podem excluir conversas');
+    return;
+  }
+  
+  if (!confirm('Deseja realmente excluir esta conversa? Esta ação não pode ser desfeita.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`/api/whatsapp/conversas/${conversaId}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao excluir conversa');
+    
+    // Remover da memória
+    todasConversas = todasConversas.filter(c => c.id !== conversaId);
+    
+    // Se era a conversa ativa, limpar
+    if (conversaAtiva && conversaAtiva.id === conversaId) {
+      conversaAtiva = null;
+      document.getElementById('chat-titulo').textContent = 'Selecione uma conversa';
+      document.getElementById('chat-subtitulo').textContent = '';
+      document.getElementById('btn-resolver').style.display = 'none';
+      document.getElementById('btn-transferir').style.display = 'none';
+      document.getElementById('painel-info').style.display = 'none';
+      document.getElementById('area-chat').innerHTML = '<p style="text-align: center; color: #888; padding: 40px 0;">Selecione uma conversa para iniciar</p>';
+    }
+    
+    // Re-renderizar
+    renderizarListaConversas();
+    
+    alert('Conversa excluída com sucesso');
+    
+  } catch (error) {
+    console.error('Erro ao excluir conversa:', error);
+    alert('Erro ao excluir conversa: ' + error.message);
   }
 }
 

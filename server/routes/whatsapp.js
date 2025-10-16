@@ -52,17 +52,351 @@ function converterOggParaMp3(inputPath, outputPath) {
 function normalizarNumeroWhatsApp(numero) {
   if (!numero) return null;
   
+  // Verificar se tinha + no início (indica número internacional explícito)
+  const tinhaPlus = numero.toString().trim().startsWith('+');
+  
   const numeroLimpo = numero.toString().replace(/\D/g, '');
   
+  // Lista de DDIs internacionais conhecidos (não-Brasil)
+  const ddisInternacionais = [
+    '1',    // EUA/Canadá (11 dígitos: 1 + 10)
+    '7',    // Rússia
+    '20',   // Egito
+    '27',   // África do Sul
+    '30',   // Grécia
+    '31',   // Holanda
+    '32',   // Bélgica
+    '33',   // França
+    '34',   // Espanha (11 dígitos: 34 + 9)
+    '36',   // Hungria
+    '39',   // Itália
+    '40',   // Romênia
+    '41',   // Suíça
+    '43',   // Áustria
+    '44',   // Reino Unido (11-12 dígitos)
+    '45',   // Dinamarca
+    '46',   // Suécia
+    '47',   // Noruega
+    '48',   // Polônia
+    '49',   // Alemanha
+    '51',   // Peru
+    '52',   // México
+    '53',   // Cuba
+    '54',   // Argentina (12-13 dígitos: 54 + 11)
+    '56',   // Chile
+    '57',   // Colômbia
+    '58',   // Venezuela
+    '60',   // Malásia
+    '61',   // Austrália
+    '62',   // Indonésia
+    '63',   // Filipinas
+    '64',   // Nova Zelândia
+    '65',   // Singapura
+    '66',   // Tailândia
+    '81',   // Japão
+    '82',   // Coreia do Sul
+    '84',   // Vietnã
+    '86',   // China
+    '90',   // Turquia
+    '91',   // Índia
+    '92',   // Paquistão
+    '93',   // Afeganistão
+    '94',   // Sri Lanka
+    '95',   // Myanmar
+    '98',   // Irã
+    '212',  // Marrocos
+    '213',  // Argélia
+    '216',  // Tunísia
+    '218',  // Líbia
+    '220',  // Gâmbia
+    '221',  // Senegal
+    '222',  // Mauritânia
+    '223',  // Mali
+    '224',  // Guiné
+    '225',  // Costa do Marfim
+    '226',  // Burkina Faso
+    '227',  // Níger
+    '228',  // Togo
+    '229',  // Benin
+    '230',  // Maurício
+    '231',  // Libéria
+    '232',  // Serra Leoa
+    '233',  // Gana
+    '234',  // Nigéria
+    '235',  // Chade
+    '236',  // República Centro-Africana
+    '237',  // Camarões
+    '238',  // Cabo Verde
+    '239',  // São Tomé e Príncipe
+    '240',  // Guiné Equatorial
+    '241',  // Gabão
+    '242',  // Congo
+    '243',  // RD Congo
+    '244',  // Angola
+    '245',  // Guiné-Bissau
+    '246',  // Diego Garcia
+    '248',  // Seychelles
+    '249',  // Sudão
+    '250',  // Ruanda
+    '251',  // Etiópia
+    '252',  // Somália
+    '253',  // Djibuti
+    '254',  // Quênia
+    '255',  // Tanzânia
+    '256',  // Uganda
+    '257',  // Burundi
+    '258',  // Moçambique
+    '260',  // Zâmbia
+    '261',  // Madagascar
+    '262',  // Reunião/Mayotte
+    '263',  // Zimbábue
+    '264',  // Namíbia
+    '265',  // Malawi
+    '266',  // Lesoto
+    '267',  // Botsuana
+    '268',  // Suazilândia
+    '269',  // Comores
+    '290',  // Santa Helena
+    '291',  // Eritreia
+    '297',  // Aruba
+    '298',  // Ilhas Faroé
+    '299',  // Groenlândia
+    '350',  // Gibraltar
+    '351',  // Portugal (12 dígitos: 351 + 9)
+    '352',  // Luxemburgo
+    '353',  // Irlanda
+    '354',  // Islândia
+    '355',  // Albânia
+    '356',  // Malta
+    '357',  // Chipre
+    '358',  // Finlândia
+    '359',  // Bulgária
+    '370',  // Lituânia
+    '371',  // Letônia
+    '372',  // Estônia
+    '373',  // Moldávia
+    '374',  // Armênia
+    '375',  // Belarus
+    '376',  // Andorra
+    '377',  // Mônaco
+    '378',  // San Marino
+    '380',  // Ucrânia
+    '381',  // Sérvia
+    '382',  // Montenegro
+    '383',  // Kosovo
+    '385',  // Croácia
+    '386',  // Eslovênia
+    '387',  // Bósnia
+    '389',  // Macedônia do Norte
+    '420',  // República Tcheca
+    '421',  // Eslováquia
+    '423',  // Liechtenstein
+    '500',  // Ilhas Malvinas
+    '501',  // Belize
+    '502',  // Guatemala
+    '503',  // El Salvador
+    '504',  // Honduras
+    '505',  // Nicarágua
+    '506',  // Costa Rica
+    '507',  // Panamá
+    '508',  // São Pedro e Miquelão
+    '509',  // Haiti
+    '590',  // Guadalupe
+    '591',  // Bolívia
+    '592',  // Guiana
+    '593',  // Equador
+    '594',  // Guiana Francesa
+    '595',  // Paraguai
+    '596',  // Martinica
+    '597',  // Suriname
+    '598',  // Uruguai
+    '599',  // Antilhas Holandesas
+    '670',  // Timor Leste
+    '672',  // Ilha Norfolk
+    '673',  // Brunei
+    '674',  // Nauru
+    '675',  // Papua Nova Guiné
+    '676',  // Tonga
+    '677',  // Ilhas Salomão
+    '678',  // Vanuatu
+    '679',  // Fiji
+    '680',  // Palau
+    '681',  // Wallis e Futuna
+    '682',  // Ilhas Cook
+    '683',  // Niue
+    '685',  // Samoa
+    '686',  // Kiribati
+    '687',  // Nova Caledônia
+    '688',  // Tuvalu
+    '689',  // Polinésia Francesa
+    '690',  // Tokelau
+    '691',  // Micronésia
+    '692',  // Ilhas Marshall
+    '850',  // Coreia do Norte
+    '852',  // Hong Kong
+    '853',  // Macau
+    '855',  // Camboja
+    '856',  // Laos
+    '880',  // Bangladesh
+    '886',  // Taiwan
+    '960',  // Maldivas
+    '961',  // Líbano
+    '962',  // Jordânia
+    '963',  // Síria
+    '964',  // Iraque
+    '965',  // Kuwait
+    '966',  // Arábia Saudita
+    '967',  // Iêmen
+    '968',  // Omã
+    '970',  // Palestina
+    '971',  // Emirados Árabes
+    '972',  // Israel
+    '973',  // Bahrein
+    '974',  // Qatar
+    '975',  // Butão
+    '976',  // Mongólia
+    '977',  // Nepal
+    '992',  // Tajiquistão
+    '993',  // Turcomenistão
+    '994',  // Azerbaijão
+    '995',  // Geórgia
+    '996',  // Quirguistão
+    '998'   // Uzbequistão
+  ];
+  
+  // Verifica se começa com DDI internacional conhecido (não-Brasil)
+  for (const ddi of ddisInternacionais) {
+    if (numeroLimpo.startsWith(ddi)) {
+      // Casos especiais de conflito DDI vs DDD brasileiro:
+      
+      // DDI 1 (EUA/Canadá): conflita com DDD 11-19 brasileiro
+      if (ddi === '1') {
+        // Se tinha + no início, é definitivamente internacional
+        if (tinhaPlus) {
+          return numeroLimpo;
+        }
+        
+        // Se NÃO tinha +, verificar se pode ser brasileiro
+        if (numeroLimpo.length === 10 || numeroLimpo.length === 11) {
+          // Assumir que é brasileiro (DDD 1X) se não teve +
+          return '55' + numeroLimpo;
+        }
+      }
+      
+      // É número internacional, retornar como está
+      return numeroLimpo;
+    }
+  }
+  
+  // Se começa com 55 (Brasil), retornar como está
   if (numeroLimpo.startsWith('55')) {
     return numeroLimpo;
   }
   
+  // Se é número brasileiro sem DDI (10 ou 11 dígitos), adicionar DDI 55
   if (numeroLimpo.length === 11 || numeroLimpo.length === 10) {
     return '55' + numeroLimpo;
   }
   
+  // Qualquer outro formato, retornar como está
   return numeroLimpo;
+}
+
+function interpretarErroWhatsApp(errorCode, errorMessage) {
+  const erros = {
+    131026: {
+      titulo: 'Mensagem Não Entregue',
+      mensagem: 'A mensagem não pôde ser entregue ao destinatário.',
+      causas: [
+        'Número não tem WhatsApp',
+        'DDI (código do país) incorreto ou ausente',
+        'Cliente bloqueou sua empresa',
+        'WhatsApp desatualizado',
+        'Limite de mensagens atingido'
+      ],
+      sugestoes: [
+        'Verifique se o número está correto e ativo no WhatsApp',
+        'Para números internacionais: use DDI completo (ex: 1202555XXXX para EUA, 351912XXXXXX para Portugal)',
+        'Para números brasileiros: pode usar só DDD+número (ex: 62999XXXXXX)',
+        'Confirme que o cliente não bloqueou sua empresa',
+        'Considere marcar este número como inválido'
+      ],
+      acao: 'marcar_invalido'
+    },
+    132012: {
+      titulo: 'Parâmetros do Template Incorretos',
+      mensagem: 'Os parâmetros da mensagem template não correspondem ao formato aprovado.',
+      causas: [
+        'Número de variáveis incorreto',
+        'Tipo de mídia incorreto (esperava imagem, recebeu texto)',
+        'Parâmetros fora de ordem'
+      ],
+      sugestoes: [
+        'Verifique o template aprovado no WhatsApp Manager',
+        'Confirme que está enviando o número correto de variáveis',
+        'Use mensagem de texto simples dentro da janela de 24h'
+      ],
+      acao: 'usar_texto'
+    },
+    131030: {
+      titulo: 'Janela de 24 Horas Expirada',
+      mensagem: 'Não é possível enviar mensagens de texto livre. Use templates aprovados.',
+      causas: [
+        'Última mensagem do cliente foi há mais de 24 horas',
+        'Tentando enviar texto livre fora da janela'
+      ],
+      sugestoes: [
+        'Use o botão 📋 verde para enviar mensagens template',
+        'Peça ao cliente para iniciar uma conversa',
+        'Aguarde resposta do cliente para reabrir janela de 24h'
+      ],
+      acao: 'usar_template'
+    },
+    131047: {
+      titulo: 'Número Inválido',
+      mensagem: 'O número do WhatsApp fornecido é inválido.',
+      causas: [
+        'Formato de número incorreto',
+        'Número não existe',
+        'DDI (código do país) ou DDD incorreto'
+      ],
+      sugestoes: [
+        'Brasil: use DDD+número (ex: 62999XXXXXX) ou DDI completo (5562999XXXXXX)',
+        'Internacional: use DDI+número completo (ex: 1202555XXXX para EUA)',
+        'Exemplos válidos: 5511999999999 (BR), 351912345678 (PT), 12025551234 (EUA)',
+        'Confirme o número com o cliente',
+        'Marque este contato como inválido se correto'
+      ],
+      acao: 'marcar_invalido'
+    },
+    131049: {
+      titulo: 'Limite de Mensagens Marketing',
+      mensagem: 'Cliente atingiu limite de mensagens marketing.',
+      causas: [
+        'Cliente recebeu muitas mensagens marketing recentemente',
+        'Limite do WhatsApp para mensagens promocionais'
+      ],
+      sugestoes: [
+        'Aguarde algumas horas antes de tentar novamente',
+        'Use mensagens de serviço ao invés de marketing',
+        'Reduza frequência de envio para este contato'
+      ],
+      acao: 'aguardar'
+    }
+  };
+
+  const erro = erros[errorCode] || {
+    titulo: 'Erro ao Enviar Mensagem',
+    mensagem: errorMessage || `Erro desconhecido (código ${errorCode})`,
+    causas: ['Erro não catalogado'],
+    sugestoes: ['Tente novamente em alguns minutos', 'Entre em contato com o suporte técnico'],
+    acao: null
+  };
+
+  return {
+    codigo: errorCode,
+    ...erro
+  };
 }
 
 // Função auxiliar para distribuição automática round-robin
@@ -721,13 +1055,12 @@ async function enviarMensagem(numeroWhatsappOriginal, mensagem, usuarioId, io) {
         }
       }
       
-      // Mensagens mais amigáveis para o usuário
-      if (errorData?.code === 131030 || errorData?.code === 131047 || error.message.includes('24 hour')) {
-        throw new Error('A janela de 24 horas expirou. Use um template aprovado pelo WhatsApp para iniciar uma nova conversa.');
-      } else if (errorData?.code === 131026 || errorData?.code === 131000) {
-        throw new Error('Número inválido ou não registrado no WhatsApp. Verifique o formato: +5562999999999');
-      } else if (errorData?.code === 131009 || errorData?.code === 100) {
-        throw new Error('Credenciais do WhatsApp inválidas ou expiradas. Verifique as configurações.');
+      // Mensagens mais amigáveis para o usuário usando interpretador
+      if (errorData?.code) {
+        const erroInterpretado = interpretarErroWhatsApp(errorData.code, errorData.message);
+        const erro = new Error(erroInterpretado.mensagem);
+        erro.detalhes = erroInterpretado;
+        throw erro;
       } else if (errorData?.message) {
         throw new Error(`WhatsApp API: ${errorData.message}`);
       }
@@ -779,7 +1112,15 @@ router.post('/enviar', requireAuth, async (req, res) => {
       statusCode = 404;
     }
     
-    res.status(statusCode).json({ error: error.message });
+    // Retornar erro estruturado se disponível
+    if (error.detalhes) {
+      res.status(statusCode).json({ 
+        error: error.message,
+        detalhes: error.detalhes
+      });
+    } else {
+      res.status(statusCode).json({ error: error.message });
+    }
   }
 });
 

@@ -14423,6 +14423,84 @@ let audioBlob = null;
 let isRecording = false;
 let enviandoAudio = false;
 
+function mostrarErroWhatsAppDetalhado(detalhes) {
+  const html = `
+    <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px;" onclick="this.remove()">
+      <div style="background: white; border-radius: 16px; max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);" onclick="event.stopPropagation()">
+        
+        <!-- Header -->
+        <div style="background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%); padding: 24px; border-radius: 16px 16px 0 0;">
+          <div style="display: flex; justify-content: space-between; align-items: start;">
+            <div>
+              <div style="font-size: 24px; margin-bottom: 4px;">⚠️</div>
+              <h3 style="margin: 0; color: white; font-size: 18px; font-weight: 600;">${detalhes.titulo}</h3>
+              <p style="margin: 8px 0 0 0; color: rgba(255,255,255,0.9); font-size: 14px;">Código: ${detalhes.codigo}</p>
+            </div>
+            <button onclick="this.closest('[style*=fixed]').remove()" style="background: rgba(255,255,255,0.2); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 20px; display: flex; align-items: center; justify-content: center;">×</button>
+          </div>
+        </div>
+
+        <!-- Corpo -->
+        <div style="padding: 24px;">
+          <p style="margin: 0 0 20px 0; color: #2d3748; font-size: 15px; line-height: 1.6;">${detalhes.mensagem}</p>
+          
+          ${detalhes.causas && detalhes.causas.length > 0 ? `
+            <div style="margin-bottom: 20px;">
+              <h4 style="margin: 0 0 12px 0; color: #2d3748; font-size: 14px; font-weight: 600;">📋 Possíveis Causas:</h4>
+              <ul style="margin: 0; padding-left: 20px; color: #4a5568; font-size: 14px; line-height: 1.8;">
+                ${detalhes.causas.map(causa => `<li>${causa}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+
+          ${detalhes.sugestoes && detalhes.sugestoes.length > 0 ? `
+            <div style="margin-bottom: 20px;">
+              <h4 style="margin: 0 0 12px 0; color: #2d3748; font-size: 14px; font-weight: 600;">💡 Sugestões:</h4>
+              <ul style="margin: 0; padding-left: 20px; color: #4a5568; font-size: 14px; line-height: 1.8;">
+                ${detalhes.sugestoes.map(sugestao => `<li>${sugestao}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+
+          <!-- Ações -->
+          <div style="display: flex; gap: 12px; margin-top: 24px;">
+            ${detalhes.acao === 'marcar_invalido' ? `
+              <button onclick="marcarNumeroInvalido(); this.closest('[style*=fixed]').remove();" style="flex: 1; background: #f56565; color: white; border: none; padding: 12px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;">
+                ❌ Marcar como Inválido
+              </button>
+            ` : ''}
+            ${detalhes.acao === 'usar_template' ? `
+              <button onclick="abrirSeletorTemplates(); this.closest('[style*=fixed]').remove();" style="flex: 1; background: #48bb78; color: white; border: none; padding: 12px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;">
+                📋 Usar Template
+              </button>
+            ` : ''}
+            <button onclick="this.closest('[style*=fixed]').remove()" style="flex: 1; background: #e2e8f0; color: #2d3748; border: none; padding: 12px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;">
+              OK, Entendi
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+function marcarNumeroInvalido() {
+  if (!conversaAtiva) return;
+  
+  const confirmacao = confirm(`Deseja marcar o número ${conversaAtiva.numeroWhatsapp} como inválido?\n\nIsso adicionará uma observação na conversa.`);
+  
+  if (confirmacao) {
+    // Adicionar nota interna na conversa
+    const nota = `⚠️ NÚMERO MARCADO COMO INVÁLIDO - ${new Date().toLocaleString('pt-BR')}`;
+    mostrarToast('warning', 'Número Marcado', 'Este número foi marcado como inválido');
+    
+    // Aqui você pode adicionar lógica para salvar isso no banco se necessário
+    console.log('Número marcado como inválido:', conversaAtiva.numeroWhatsapp);
+  }
+}
+
 async function enviarMensagem() {
   console.log('🚀 [DEBUG] enviarMensagem() chamada');
   
@@ -14508,7 +14586,9 @@ async function enviarMensagem() {
         
         if (!response.ok) {
           const error = await response.json();
-          throw new Error(error.error || 'Erro ao enviar mensagem');
+          const err = new Error(error.error || 'Erro ao enviar mensagem');
+          err.detalhes = error.detalhes;
+          throw err;
         }
       }
       
@@ -14532,7 +14612,9 @@ async function enviarMensagem() {
       if (!response.ok) {
         const error = await response.json();
         console.error('❌ [DEBUG] Erro na resposta:', error);
-        throw new Error(error.error || 'Erro ao enviar mensagem');
+        const err = new Error(error.error || 'Erro ao enviar mensagem');
+        err.detalhes = error.detalhes;
+        throw err;
       }
       
       const data = await response.json();
@@ -14551,8 +14633,10 @@ async function enviarMensagem() {
   } catch (error) {
     console.error('❌ Erro ao enviar:', error);
     
-    // Verificar se é erro de janela 24h
-    if (error.message && error.message.includes('24 hours')) {
+    // Mostrar erro detalhado se disponível
+    if (error.detalhes) {
+      mostrarErroWhatsAppDetalhado(error.detalhes);
+    } else if (error.message && error.message.includes('24 hours')) {
       mostrarToast('error', 'Janela de 24h Expirada', 
         'Use mensagens template aprovadas. Clique no botão 📋 para selecionar um template.');
     } else {

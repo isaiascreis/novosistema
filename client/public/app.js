@@ -12662,6 +12662,45 @@ async function editarNomeContato() {
   }
 }
 
+// Função helper para gerar iniciais do nome
+function gerarIniciaisNome(nomeCompleto) {
+  if (!nomeCompleto) return '?';
+  
+  const palavras = nomeCompleto.trim().split(' ').filter(p => p.length > 0);
+  
+  if (palavras.length === 1) {
+    // Se só tem uma palavra, pega as duas primeiras letras
+    return palavras[0].substring(0, 2).toUpperCase();
+  }
+  
+  // Pega primeira letra do primeiro nome + primeira letra do último nome
+  const primeiraLetra = palavras[0][0];
+  const ultimaLetra = palavras[palavras.length - 1][0];
+  
+  return (primeiraLetra + ultimaLetra).toUpperCase();
+}
+
+// Função para gerar cor de fundo do avatar baseada no nome
+function gerarCorAvatar(nome) {
+  if (!nome) return '#a0aec0';
+  
+  const cores = [
+    '#f56565', // vermelho
+    '#ed8936', // laranja
+    '#ecc94b', // amarelo
+    '#48bb78', // verde
+    '#38b2ac', // teal
+    '#4299e1', // azul
+    '#667eea', // indigo
+    '#9f7aea', // roxo
+    '#ed64a6'  // rosa
+  ];
+  
+  // Usar primeiro caractere do nome para escolher cor de forma consistente
+  const indice = nome.charCodeAt(0) % cores.length;
+  return cores[indice];
+}
+
 function adicionarMensagemNoChat(mensagem) {
   const chatEl = document.getElementById('area-chat');
   
@@ -12791,16 +12830,61 @@ function adicionarMensagemNoChat(mensagem) {
     >🗑️</button>
   ` : '';
   
-  div.innerHTML = `
-    <div style="position: relative; max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
-      ${botaoApagarHtml}
-      ${conteudoHtml}
-      <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right; display: flex; align-items: center; justify-content: flex-end;">
-        ${new Date(mensagem.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-        ${statusIcon}
+  // Nome, avatar e layout para mensagens enviadas com usuário
+  if (!isRecebida && mensagem.usuario_nome) {
+    const iniciais = gerarIniciaisNome(mensagem.usuario_nome);
+    const corAvatar = gerarCorAvatar(mensagem.usuario_nome);
+    
+    div.innerHTML = `
+      <div style="display: flex; flex-direction: column; align-items: flex-end; max-width: 75%;">
+        <!-- Nome e horário acima -->
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+          <span style="font-size: 12px; font-weight: 500; color: #4a5568;">${mensagem.usuario_nome}</span>
+          <span style="font-size: 11px; color: #a0aec0;">
+            ${new Date(mensagem.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+          </span>
+          ${statusIcon}
+        </div>
+        
+        <!-- Mensagem + Avatar -->
+        <div style="display: flex; align-items: flex-end; gap: 8px;">
+          <div style="position: relative; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+            ${botaoApagarHtml}
+            ${conteudoHtml}
+          </div>
+          
+          <!-- Avatar -->
+          <div style="
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: ${corAvatar};
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            flex-shrink: 0;
+          ">
+            ${iniciais}
+          </div>
+        </div>
       </div>
-    </div>
-  `;
+    `;
+  } else {
+    // Mensagens recebidas ou sem usuario_nome (layout antigo)
+    div.innerHTML = `
+      <div style="position: relative; max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+        ${botaoApagarHtml}
+        ${conteudoHtml}
+        <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right; display: flex; align-items: center; justify-content: ${isRecebida ? 'flex-start' : 'flex-end'};">
+          ${new Date(mensagem.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+          ${statusIcon}
+        </div>
+      </div>
+    `;
+  }
   
   // Mostrar botão ao passar o mouse
   div.addEventListener('mouseenter', () => {

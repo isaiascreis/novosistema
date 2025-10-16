@@ -10855,7 +10855,7 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
     selectEntidade.innerHTML = '<option value="">Selecione um cliente...</option>' +
       pessoas.map(p => `<option value="${p.id}" data-nome="${p.nome}" data-cpf="${p.cpf_cnpj || ''}" ${lancamento.pessoa_id == p.id ? 'selected' : ''}>${p.nome}${p.cpf_cnpj ? ' - ' + p.cpf_cnpj : ''}</option>`).join('');
   } else {
-    labelEntidade.textContent = 'Fornecedor/Cliente/Vendedor/Supervisor';
+    labelEntidade.textContent = 'Fornecedor/Cliente/Funcionário';
     
     // Buscar todas as entidades em paralelo
     const [resFornecedores, resClientes, resUsuarios] = await Promise.all([
@@ -10871,10 +10871,6 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
     const fornecedores = await resFornecedores.json();
     const clientes = await resClientes.json();
     const usuarios = await resUsuarios.json();
-    
-    // Filtrar vendedores e supervisores
-    const vendedores = usuarios.filter(u => u.cargo === 'Vendedor');
-    const supervisores = usuarios.filter(u => u.cargo === 'Supervisor' || u.cargo === 'Diretor');
     
     // Criar lista combinada com prefixos
     const opcoes = [];
@@ -10899,23 +10895,27 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
       });
     });
     
-    vendedores.forEach(v => {
+    // Incluir TODOS os usuários do sistema (independente do cargo)
+    usuarios.forEach(u => {
+      let emoji = '👤';
+      let cargoLabel = u.cargo || 'Usuário';
+      
+      // Escolher emoji baseado no cargo
+      if (u.cargo === 'Vendedor') emoji = '💼';
+      else if (u.cargo === 'Supervisor') emoji = '👔';
+      else if (u.cargo === 'Diretor') emoji = '🎯';
+      
+      // Verificar se já foi selecionado
+      let selected = false;
+      if (u.cargo === 'Vendedor') selected = lancamento.vendedor_id == u.id;
+      else if (u.cargo === 'Supervisor' || u.cargo === 'Diretor') selected = lancamento.supervisor_id == u.id;
+      
       opcoes.push({
-        value: `V-${v.id}`,
-        nome: v.nome,
-        cpf: v.cpf || '',
-        label: `💼 ${v.nome}${v.cpf ? ' - ' + v.cpf : ''} (Vendedor)`,
-        selected: lancamento.vendedor_id == v.id
-      });
-    });
-    
-    supervisores.forEach(s => {
-      opcoes.push({
-        value: `S-${s.id}`,
-        nome: s.nome,
-        cpf: s.cpf || '',
-        label: `👔 ${s.nome}${s.cpf ? ' - ' + s.cpf : ''} (Supervisor)`,
-        selected: lancamento.supervisor_id == s.id
+        value: u.cargo === 'Vendedor' ? `V-${u.id}` : `S-${u.id}`,
+        nome: u.nome,
+        cpf: u.cpf || '',
+        label: `${emoji} ${u.nome}${u.cpf ? ' - ' + u.cpf : ''} (${cargoLabel})`,
+        selected: selected
       });
     });
     

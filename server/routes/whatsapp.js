@@ -302,6 +302,49 @@ function normalizarNumeroWhatsApp(numero) {
   return numeroLimpo;
 }
 
+function validarNumeroBrasileiro(numeroNormalizado) {
+  if (!numeroNormalizado) {
+    return { valido: false, erro: 'Número não fornecido' };
+  }
+  
+  // Verifica se é número brasileiro (começa com 55)
+  if (!numeroNormalizado.startsWith('55')) {
+    // Não é brasileiro, não aplica validação do 9
+    return { valido: true };
+  }
+  
+  // É brasileiro - validar formato
+  // Formato esperado: 55 + DDD (2 dígitos) + 9 + resto do número (8 dígitos) = 13 dígitos total
+  
+  if (numeroNormalizado.length !== 13) {
+    return { 
+      valido: false, 
+      erro: 'Número brasileiro inválido: deve ter 13 dígitos (55 + DDD + 9 + 8 dígitos).\n' +
+            'Exemplo: 5564992489263\n' +
+            'Formato: +55 64 9 9248-9263'
+    };
+  }
+  
+  // Extrair DDD (posições 2 e 3 após o 55)
+  const ddd = numeroNormalizado.substring(2, 4);
+  
+  // Extrair o terceiro dígito após o DDD (posição 4)
+  const terceiroDigito = numeroNormalizado.charAt(4);
+  
+  // Validar que o terceiro dígito é 9
+  if (terceiroDigito !== '9') {
+    return { 
+      valido: false, 
+      erro: `Número brasileiro inválido: para números brasileiros (+55), é obrigatório incluir o dígito 9 após o DDD.\n\n` +
+            `Número informado: +55 ${ddd} ${numeroNormalizado.substring(4)}\n` +
+            `Formato correto: +55 ${ddd} 9XXXXXXXX\n\n` +
+            `Exemplo: +55 64 992489263 (e não +55 64 92489263)`
+    };
+  }
+  
+  return { valido: true };
+}
+
 function interpretarErroWhatsApp(errorCode, errorMessage) {
   const erros = {
     131026: {
@@ -2233,6 +2276,19 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
     if (!numeroWhatsapp || !templateName) {
       return res.status(400).json({ error: 'Número e nome do template são obrigatórios' });
     }
+    
+    // 🔒 VALIDAÇÃO: Verificar se número brasileiro tem o dígito 9 obrigatório
+    const validacao = validarNumeroBrasileiro(numeroWhatsapp);
+    if (!validacao.valido) {
+      console.error(`❌ Validação falhou: ${validacao.erro}`);
+      return res.status(400).json({ 
+        error: validacao.erro,
+        numeroOriginal: numeroWhatsappOriginal,
+        numeroNormalizado: numeroWhatsapp
+      });
+    }
+    
+    console.log(`✅ Número validado com sucesso: ${numeroWhatsapp}`);
 
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
     const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;

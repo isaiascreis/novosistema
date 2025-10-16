@@ -678,6 +678,44 @@ router.get('/contas-pagar/:id', async (req, res) => {
   }
 });
 
+// Endpoint para calcular saldo em aberto de uma venda com um fornecedor específico
+router.get('/saldo-operadora/:venda_id/:fornecedor_id', async (req, res) => {
+  try {
+    const { venda_id, fornecedor_id } = req.params;
+    
+    const result = await db.pool.query(`
+      SELECT 
+        COALESCE(SUM(saldo_em_aberto), 0) as saldo_total_aberto,
+        COUNT(*) as total_contas,
+        json_agg(
+          json_build_object(
+            'id', id,
+            'descricao', descricao,
+            'valor', valor,
+            'saldo_em_aberto', saldo_em_aberto,
+            'status', status,
+            'data_vencimento', data_vencimento
+          ) ORDER BY data_vencimento ASC
+        ) as contas
+      FROM contas_pagar
+      WHERE venda_id = $1 
+        AND fornecedor_id = $2
+        AND status != 'cancelado'
+    `, [venda_id, fornecedor_id]);
+    
+    res.json({
+      venda_id: parseInt(venda_id),
+      fornecedor_id: parseInt(fornecedor_id),
+      saldo_aberto: parseFloat(result.rows[0].saldo_total_aberto) || 0,
+      total_contas: parseInt(result.rows[0].total_contas) || 0,
+      contas: result.rows[0].contas || []
+    });
+  } catch (error) {
+    console.error('Erro ao calcular saldo operadora:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.post('/contas-pagar', async (req, res) => {
   try {
     console.log('📥 Dados recebidos em POST /contas-pagar:', JSON.stringify(req.body, null, 2));

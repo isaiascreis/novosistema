@@ -1312,6 +1312,57 @@ router.post('/contas-pagar', async (req, res) => {
 
     console.log('✅ Conta a pagar criada com sucesso:', result.rows[0].id);
 
+    // ===== REGRA DE OVERPAYMENT (Pagamento a mais) =====
+    // Se tipo é REPASSE e valor pago > custo dos itens, criar receita automática
+    if (tipo_origem === 'repasse_cliente_fornecedor' && fornecedor_id && venda_id) {
+      console.log('🔍 Verificando overpayment para REPASSE...');
+      
+      // 1. Buscar custo total dos itens com este fornecedor
+      const custoResult = await client.query(`
+        SELECT COALESCE(SUM(custo_unitario * quantidade), 0) as custo_total
+        FROM venda_itens
+        WHERE venda_id = $1 AND fornecedor_id = $2
+      `, [venda_id, fornecedor_id]);
+      
+      const custoTotal = parseFloat(custoResult.rows[0].custo_total) || 0;
+      const valorPago = parseFloat(valor);
+      
+      console.log(`💰 Custo total itens: R$ ${custoTotal.toFixed(2)} | Valor pago: R$ ${valorPago.toFixed(2)}`);
+      
+      // 2. Se pagou a mais, criar conta a receber automática (Fornecedor → Agência)
+      if (valorPago > custoTotal) {
+        const diferenca = valorPago - custoTotal;
+        console.log(`✨ OVERPAYMENT DETECTADO! Criando receita de R$ ${diferenca.toFixed(2)}`);
+        
+        await client.query(`
+          INSERT INTO contas_receber 
+            (venda_id, fornecedor_id, tipo_origem, valor, saldo_em_aberto, data_vencimento, 
+             data_recebimento, data_competencia, descricao, observacao, status, categoria_id, 
+             conta_bancaria_id, metodo_pagamento)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        `, [
+          venda_id,
+          fornecedor_id,
+          'fornecedor_agencia',
+          diferenca,
+          0, // saldo_em_aberto = 0 (já está recebido)
+          data_vencimento,
+          data_pagamento || data_vencimento,
+          data_competencia,
+          `RECEITA: Overpayment Fornecedor - ${descricao?.replace('REPASSE: ', '') || ''}`,
+          `Cliente pagou R$ ${valorPago.toFixed(2)} ao fornecedor, mas custo era R$ ${custoTotal.toFixed(2)}. Diferença de R$ ${diferenca.toFixed(2)} é receita da agência.`,
+          'recebido',
+          categoria_id,
+          conta_bancaria_id,
+          metodo_pagamento
+        ]);
+        
+        console.log(`✅ Receita de overpayment criada: R$ ${diferenca.toFixed(2)}`);
+      } else {
+        console.log('ℹ️ Sem overpayment - valor pago igual ou menor que custo');
+      }
+    }
+
     await client.query('COMMIT');
     res.status(201).json(result.rows[0]);
   } catch (error) {

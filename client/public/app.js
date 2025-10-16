@@ -15031,22 +15031,23 @@ function formatarTelefoneNovaConversa(input) {
 }
 
 async function abrirNovaConversa() {
-  // Mensagens prontas já estão carregadas na variável global
-  let mensagensProntasLocal = mensagensProntas;
+  // Buscar templates aprovados do WhatsApp Business API (Facebook)
+  let templatesWhatsApp = [];
   
-  // Recarregar se necessário
-  if (mensagensProntasLocal.length === 0) {
-    try {
-      const response = await fetch('/api/whatsapp/mensagens-prontas', {
-        credentials: 'include'
-      });
-      
-      if (response.ok) {
-        mensagensProntasLocal = await response.json();
-      }
-    } catch (error) {
-      console.error('Erro ao carregar mensagens prontas:', error);
+  try {
+    const response = await fetch('/api/whatsapp/templates', {
+      credentials: 'include'
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      templatesWhatsApp = data.templates || [];
+      console.log('📋 Templates WhatsApp carregados:', templatesWhatsApp.length);
+    } else {
+      console.warn('⚠️ Não foi possível carregar templates do WhatsApp');
     }
+  } catch (error) {
+    console.error('❌ Erro ao carregar templates WhatsApp:', error);
   }
   
   const formHtml = `
@@ -15066,9 +15067,22 @@ async function abrirNovaConversa() {
           <div>
             <label style="display: block; margin-bottom: 6px; font-size: 13px; color: #2d3748; font-weight: 500;">Telefone (WhatsApp) *</label>
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-              <div style="background: #f7fafc; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; color: #4a5568; font-weight: 500; white-space: nowrap;">
-                +55
-              </div>
+              <select id="novo-cliente-ddi" style="padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; background: white; cursor: pointer; min-width: 90px;">
+                <option value="55">🇧🇷 +55</option>
+                <option value="1">🇺🇸 +1</option>
+                <option value="54">🇦🇷 +54</option>
+                <option value="56">🇨🇱 +56</option>
+                <option value="57">🇨🇴 +57</option>
+                <option value="34">🇪🇸 +34</option>
+                <option value="33">🇫🇷 +33</option>
+                <option value="39">🇮🇹 +39</option>
+                <option value="52">🇲🇽 +52</option>
+                <option value="595">🇵🇾 +595</option>
+                <option value="51">🇵🇪 +51</option>
+                <option value="351">🇵🇹 +351</option>
+                <option value="44">🇬🇧 +44</option>
+                <option value="598">🇺🇾 +598</option>
+              </select>
               <input type="tel" id="novo-cliente-telefone" required maxlength="15" style="flex: 1; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; box-sizing: border-box;" placeholder="(00) 00000-0000" oninput="formatarTelefoneNovaConversa(this)">
             </div>
             <div style="background: #edf2f7; padding: 8px 12px; border-radius: 6px; border-left: 3px solid #4a90e2;">
@@ -15101,19 +15115,21 @@ async function abrirNovaConversa() {
   
   document.body.insertAdjacentHTML('beforeend', formHtml);
   
-  window.mensagensProntasNovaConversa = mensagensProntasLocal;
+  window.templatesWhatsAppNovaConversa = templatesWhatsApp;
   
   const selectMensagens = document.getElementById('nova-mensagem-pronta-id');
   
   const optionVazia = document.createElement('option');
   optionVazia.value = '';
-  optionVazia.textContent = 'Selecione uma mensagem pronta...';
+  optionVazia.textContent = templatesWhatsApp.length > 0 ? 'Selecione um template do WhatsApp...' : 'Nenhum template disponível';
   selectMensagens.appendChild(optionVazia);
   
-  mensagensProntasLocal.forEach(msg => {
+  templatesWhatsApp.forEach(template => {
     const option = document.createElement('option');
-    option.value = msg.id;
-    option.textContent = msg.titulo;
+    option.value = template.name;
+    option.textContent = template.name;
+    option.dataset.language = template.language || 'pt_BR';
+    option.dataset.components = JSON.stringify(template.components || []);
     selectMensagens.appendChild(option);
   });
   
@@ -15126,32 +15142,38 @@ function visualizarMensagemProntaSelecionada() {
   
   if (!selectMensagem || !previewDiv) return;
   
-  const mensagemId = selectMensagem.value;
+  const templateName = selectMensagem.value;
   
-  if (!mensagemId) {
+  if (!templateName) {
     previewDiv.style.display = 'none';
     return;
   }
   
-  const mensagemSelecionada = window.mensagensProntasNovaConversa.find(m => m.id == mensagemId);
+  const templateSelecionado = window.templatesWhatsAppNovaConversa?.find(t => t.name === templateName);
   
-  if (mensagemSelecionada && mensagemSelecionada.conteudo) {
-    previewDiv.textContent = '';
+  if (templateSelecionado) {
+    previewDiv.innerHTML = '';
     
     const labelPreview = document.createElement('strong');
-    labelPreview.textContent = 'Preview:';
+    labelPreview.textContent = 'Template do WhatsApp:';
+    labelPreview.style.color = '#25D366';
     previewDiv.appendChild(labelPreview);
     
     previewDiv.appendChild(document.createElement('br'));
     
-    const linhas = mensagemSelecionada.conteudo.split('\n');
-    linhas.forEach((linha, index) => {
-      const textoLinha = document.createTextNode(linha);
-      previewDiv.appendChild(textoLinha);
-      if (index < linhas.length - 1) {
-        previewDiv.appendChild(document.createElement('br'));
-      }
-    });
+    // Mostrar categoria
+    const categoria = document.createElement('div');
+    categoria.textContent = `📁 Categoria: ${templateSelecionado.category || 'Não especificada'}`;
+    categoria.style.fontSize = '11px';
+    categoria.style.marginTop = '4px';
+    previewDiv.appendChild(categoria);
+    
+    // Mostrar status
+    const status = document.createElement('div');
+    status.textContent = `✅ Status: ${templateSelecionado.status || 'APPROVED'}`;
+    status.style.fontSize = '11px';
+    status.style.color = '#10b981';
+    previewDiv.appendChild(status);
     
     previewDiv.style.display = 'block';
   } else {
@@ -15164,7 +15186,7 @@ function fecharModalNovaConversa() {
   if (modal) {
     modal.remove();
   }
-  delete window.mensagensProntasNovaConversa;
+  delete window.templatesWhatsAppNovaConversa;
 }
 
 async function criarNovaConversa(event) {
@@ -15172,19 +15194,24 @@ async function criarNovaConversa(event) {
   event.preventDefault();
   
   const nome = document.getElementById('novo-cliente-nome').value.trim();
+  const ddi = document.getElementById('novo-cliente-ddi').value;
   const telefone = document.getElementById('novo-cliente-telefone').value.trim();
-  const mensagemProntaId = document.getElementById('nova-mensagem-pronta-id')?.value || '';
+  const templateName = document.getElementById('nova-mensagem-pronta-id')?.value || '';
+  
+  // Montar número completo com DDI (ex: +55 11 99999-9999)
+  const telefoneCompleto = `+${ddi} ${telefone}`;
   
   let mensagemInicial = '';
+  let templateSelecionado = null;
   
-  if (mensagemProntaId && window.mensagensProntasNovaConversa) {
-    const mensagemSelecionada = window.mensagensProntasNovaConversa.find(m => m.id == mensagemProntaId);
-    if (mensagemSelecionada) {
-      mensagemInicial = mensagemSelecionada.conteudo;
+  if (templateName && window.templatesWhatsAppNovaConversa) {
+    templateSelecionado = window.templatesWhatsAppNovaConversa.find(t => t.name === templateName);
+    if (templateSelecionado) {
+      console.log('📋 Template WhatsApp selecionado:', templateSelecionado.name);
     }
   }
   
-  console.log('📝 [DEBUG] Dados do formulário:', { nome, telefone, mensagemProntaId, mensagemInicial });
+  console.log('📝 [DEBUG] Dados do formulário:', { nome, ddi, telefone, telefoneCompleto, templateName, templateSelecionado });
   
   if (!nome || !telefone) {
     alert('Por favor, preencha todos os campos');
@@ -15198,13 +15225,13 @@ async function criarNovaConversa(event) {
     btnSubmit.disabled = true;
     btnSubmit.innerHTML = '⏳ Criando conversa...';
     
-    console.log('📞 Criando nova conversa:', { nome, telefone, mensagemInicial });
+    console.log('📞 Criando nova conversa:', { nome, telefone: telefoneCompleto, mensagemInicial });
     
     const response = await fetch('/api/whatsapp/nova-conversa', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ nome, telefone, mensagemInicial })
+      body: JSON.stringify({ nome, telefone: telefoneCompleto, mensagemInicial })
     });
     
     const data = await response.json();
@@ -15222,6 +15249,36 @@ async function criarNovaConversa(event) {
     }
     
     console.log('✅ Conversa criada com sucesso!', data.conversa);
+    
+    // Se template foi selecionado, enviar via WhatsApp
+    if (templateSelecionado) {
+      btnSubmit.innerHTML = '📤 Enviando template...';
+      console.log('📤 Enviando template WhatsApp:', templateSelecionado.name);
+      
+      try {
+        const templateResponse = await fetch('/api/whatsapp/enviar-template', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            numeroWhatsapp: telefoneCompleto,
+            templateName: templateSelecionado.name,
+            languageCode: templateSelecionado.language || 'pt_BR',
+            components: templateSelecionado.components || []
+          })
+        });
+        
+        if (templateResponse.ok) {
+          console.log('✅ Template enviado com sucesso!');
+        } else {
+          const errorData = await templateResponse.json();
+          console.warn('⚠️ Erro ao enviar template:', errorData);
+          alert('Conversa criada, mas houve erro ao enviar o template: ' + (errorData.error || 'Erro desconhecido'));
+        }
+      } catch (templateError) {
+        console.error('❌ Erro ao enviar template:', templateError);
+      }
+    }
     
     fecharModalNovaConversa();
     await carregarConversas();

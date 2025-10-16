@@ -12455,13 +12455,13 @@ async function abrirConversa(conversaId) {
       } 
       // Imagem
       else if (m.midia_tipo === 'image' && m.midia_url && m.midia_url.trim() !== '') {
-        const caption = m.conteudo ? `<div style="margin-top: 8px; font-size: 14px;">${m.conteudo}</div>` : '';
+        const caption = m.conteudo && m.conteudo !== '📷 Imagem' ? `<div style="margin-top: 8px; font-size: 14px;">${m.conteudo}</div>` : '';
         conteudoHtml = `
           <div style="display: flex; flex-direction: column; gap: 8px;">
             <img src="/api/whatsapp/media/${m.midia_url}" 
               alt="Imagem" 
               style="max-width: 280px; max-height: 280px; border-radius: 8px; cursor: pointer;"
-              onclick="window.open(this.src, '_blank')"
+              onclick="abrirGaleriaImagens('/api/whatsapp/media/${m.midia_url}')"
               onerror="this.parentElement.innerHTML='<span style=\\'color: #f56565;\\'>📷 Erro ao carregar imagem</span>'"
             />
             ${caption}
@@ -12635,6 +12635,28 @@ function adicionarMensagemNoChat(mensagem) {
     `;
   } else if (mensagem.midia_tipo === 'audio') {
     conteudoHtml = `<div style="font-size: 14px; color: #f56565;">🎤 Áudio indisponível</div>`;
+  } else if (mensagem.midia_tipo === 'image' && mensagem.midia_url && mensagem.midia_url.trim() !== '') {
+    const caption = mensagem.conteudo && mensagem.conteudo !== '📷 Imagem' ? `<div style="margin-top: 8px; font-size: 14px;">${mensagem.conteudo}</div>` : '';
+    conteudoHtml = `
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <img src="/api/whatsapp/media/${mensagem.midia_url}" 
+          alt="Imagem" 
+          style="max-width: 280px; max-height: 280px; border-radius: 8px; cursor: pointer;"
+          onclick="abrirGaleriaImagens('/api/whatsapp/media/${mensagem.midia_url}')"
+          onerror="this.parentElement.innerHTML='<span style=\\'color: #f56565;\\'>📷 Erro ao carregar imagem</span>'"
+        />
+        ${caption}
+      </div>
+    `;
+  } else if (mensagem.midia_tipo === 'document' && mensagem.midia_url && mensagem.midia_url.trim() !== '') {
+    const fileName = mensagem.conteudo && mensagem.conteudo.startsWith('📄') ? mensagem.conteudo.replace('📄 ', '') : 'arquivo';
+    conteudoHtml = `
+      <a href="/api/whatsapp/media/${mensagem.midia_url}" 
+         target="_blank" 
+         style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: inherit;">
+        📄 ${fileName}
+      </a>
+    `;
   } else {
     const textoMensagem = mensagem.conteudo && mensagem.conteudo.trim() !== '' 
       ? mensagem.conteudo 
@@ -16612,5 +16634,211 @@ async function salvarConfiguracoes(event) {
   } catch (error) {
     console.error('Erro ao salvar configurações:', error);
     alert('Erro ao salvar configurações. Verifique o console para mais detalhes.');
+  }
+}
+
+// ========================================
+// GALERIA DE IMAGENS LIGHTBOX
+// ========================================
+
+function abrirGaleriaImagens(imagemUrl) {
+  // Coletar todas as imagens da conversa atual
+  const todasImagens = [];
+  const mensagensComImagem = document.querySelectorAll('#area-chat img[src^="/api/whatsapp/media/"]');
+  
+  mensagensComImagem.forEach(img => {
+    // Usar getAttribute para pegar URL relativa (mesma que vem do onclick)
+    todasImagens.push(img.getAttribute('src'));
+  });
+  
+  const indiceAtual = todasImagens.indexOf(imagemUrl);
+  let indiceGaleria = indiceAtual >= 0 ? indiceAtual : 0;
+  
+  // Criar modal lightbox
+  const modal = document.createElement('div');
+  modal.id = 'lightbox-galeria';
+  modal.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.95);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.2s ease;
+  `;
+  
+  modal.innerHTML = `
+    <style>
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes slideIn {
+        from { transform: scale(0.9); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+      }
+    </style>
+    
+    <!-- Botão fechar -->
+    <button onclick="fecharGaleriaImagens()" style="
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      font-size: 32px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s;
+      z-index: 10001;
+    " onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+      ×
+    </button>
+    
+    <!-- Contador de imagens -->
+    <div id="contador-imagens" style="
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: white;
+      font-size: 16px;
+      background: rgba(0,0,0,0.5);
+      padding: 8px 16px;
+      border-radius: 20px;
+      z-index: 10001;
+    ">
+      ${indiceGaleria + 1} / ${todasImagens.length}
+    </div>
+    
+    <!-- Seta esquerda -->
+    ${todasImagens.length > 1 ? `
+      <button onclick="navegarGaleria(-1)" style="
+        position: absolute;
+        left: 20px;
+        background: rgba(255,255,255,0.2);
+        border: none;
+        color: white;
+        font-size: 40px;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s;
+        z-index: 10001;
+      " onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+        ‹
+      </button>
+    ` : ''}
+    
+    <!-- Seta direita -->
+    ${todasImagens.length > 1 ? `
+      <button onclick="navegarGaleria(1)" style="
+        position: absolute;
+        right: 20px;
+        background: rgba(255,255,255,0.2);
+        border: none;
+        color: white;
+        font-size: 40px;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s;
+        z-index: 10001;
+      " onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+        ›
+      </button>
+    ` : ''}
+    
+    <!-- Container da imagem -->
+    <div style="
+      max-width: 90vw;
+      max-height: 90vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: slideIn 0.3s ease;
+    ">
+      <img id="imagem-lightbox" src="${todasImagens[indiceGaleria]}" style="
+        max-width: 100%;
+        max-height: 90vh;
+        object-fit: contain;
+        border-radius: 8px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+      " />
+    </div>
+  `;
+  
+  // Adicionar ao DOM
+  document.body.appendChild(modal);
+  
+  // Armazenar dados da galeria globalmente
+  window.galeriaAtual = {
+    imagens: todasImagens,
+    indice: indiceGaleria
+  };
+  
+  // Fechar com ESC ou clique no fundo
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) fecharGaleriaImagens();
+  });
+  
+  document.addEventListener('keydown', handleGaleriaKeyboard);
+}
+
+function navegarGaleria(direcao) {
+  if (!window.galeriaAtual) return;
+  
+  const { imagens, indice } = window.galeriaAtual;
+  let novoIndice = indice + direcao;
+  
+  // Loop circular
+  if (novoIndice < 0) novoIndice = imagens.length - 1;
+  if (novoIndice >= imagens.length) novoIndice = 0;
+  
+  window.galeriaAtual.indice = novoIndice;
+  
+  // Atualizar imagem com animação
+  const imgEl = document.getElementById('imagem-lightbox');
+  imgEl.style.animation = 'slideIn 0.3s ease';
+  imgEl.src = imagens[novoIndice];
+  
+  // Atualizar contador
+  document.getElementById('contador-imagens').textContent = `${novoIndice + 1} / ${imagens.length}`;
+}
+
+function fecharGaleriaImagens() {
+  const modal = document.getElementById('lightbox-galeria');
+  if (modal) {
+    modal.remove();
+  }
+  document.removeEventListener('keydown', handleGaleriaKeyboard);
+  delete window.galeriaAtual;
+}
+
+function handleGaleriaKeyboard(e) {
+  if (e.key === 'Escape') {
+    fecharGaleriaImagens();
+  } else if (e.key === 'ArrowLeft') {
+    navegarGaleria(-1);
+  } else if (e.key === 'ArrowRight') {
+    navegarGaleria(1);
   }
 }

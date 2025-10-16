@@ -3802,7 +3802,8 @@ window.carregarDetalhesFornecedor = async function() {
   const infoCard = document.getElementById('novo-lanc-info-fornecedor');
   const custoCard = document.getElementById('novo-lanc-custo-referencia');
   const tipo = document.getElementById('novo-lanc-tipo').value;
-  const vendaId = document.getElementById('detalhes-venda-id')?.value;
+  // Priorizar campo de edição se existir, senão usar vendaAtualId (novo lançamento)
+  const vendaId = document.getElementById('detalhes-venda-id')?.value || vendaAtualId;
   
   if (!fornecedorId) {
     infoCard.style.display = 'none';

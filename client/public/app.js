@@ -15067,7 +15067,7 @@ async function abrirNovaConversa() {
           <div>
             <label style="display: block; margin-bottom: 6px; font-size: 13px; color: #2d3748; font-weight: 500;">Telefone (WhatsApp) *</label>
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-              <select id="novo-cliente-ddi" style="padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; background: white; cursor: pointer; min-width: 90px;">
+              <select id="novo-cliente-ddi" style="padding: 10px 8px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; background: white; cursor: pointer; width: 110px; flex-shrink: 0;">
                 <option value="55">🇧🇷 +55</option>
                 <option value="1">🇺🇸 +1</option>
                 <option value="54">🇦🇷 +54</option>

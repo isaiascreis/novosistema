@@ -10905,13 +10905,20 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
       else if (u.cargo === 'Supervisor') emoji = '👔';
       else if (u.cargo === 'Diretor') emoji = '🎯';
       
-      // Verificar se já foi selecionado
-      let selected = false;
-      if (u.cargo === 'Vendedor') selected = lancamento.vendedor_id == u.id;
-      else if (u.cargo === 'Supervisor' || u.cargo === 'Diretor') selected = lancamento.supervisor_id == u.id;
+      // Determinar prefixo e verificar seleção
+      // Vendedores usam prefixo V- e campo vendedor_id
+      // Todos os outros usam prefixo S- e campo supervisor_id
+      let prefixo, selected;
+      if (u.cargo === 'Vendedor') {
+        prefixo = 'V';
+        selected = lancamento.vendedor_id == u.id;
+      } else {
+        prefixo = 'S';
+        selected = lancamento.supervisor_id == u.id;
+      }
       
       opcoes.push({
-        value: u.cargo === 'Vendedor' ? `V-${u.id}` : `S-${u.id}`,
+        value: `${prefixo}-${u.id}`,
         nome: u.nome,
         cpf: u.cpf || '',
         label: `${emoji} ${u.nome}${u.cpf ? ' - ' + u.cpf : ''} (${cargoLabel})`,

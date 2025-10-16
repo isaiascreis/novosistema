@@ -3802,6 +3802,7 @@ window.carregarDetalhesFornecedor = async function() {
   const infoCard = document.getElementById('novo-lanc-info-fornecedor');
   const custoCard = document.getElementById('novo-lanc-custo-referencia');
   const tipo = document.getElementById('novo-lanc-tipo').value;
+  const vendaId = document.getElementById('detalhes-venda-id')?.value;
   
   if (!fornecedorId) {
     infoCard.style.display = 'none';
@@ -3823,6 +3824,48 @@ window.carregarDetalhesFornecedor = async function() {
     document.getElementById('fornecedor-tipo').textContent = fornecedor.tipo_servico || '-';
     
     infoCard.style.display = 'block';
+    
+    // Buscar saldo em aberto se venda e fornecedor estiverem selecionados
+    if (vendaId && fornecedorId) {
+      try {
+        const saldoResponse = await fetch(`${API_URL}/financeiro/saldo-operadora/${vendaId}/${fornecedorId}`);
+        if (saldoResponse.ok) {
+          const saldoData = await saldoResponse.json();
+          const saldoAberto = parseFloat(saldoData.saldo_aberto || 0);
+          
+          // Atualizar campo "Saldo em Aberto" com valor da operadora (só se existir)
+          const saldoField = document.getElementById('novo-lanc-saldo-aberto');
+          if (saldoField) {
+            saldoField.value = saldoAberto.toFixed(2);
+            
+            // Mostrar informação visual
+            if (saldoAberto > 0) {
+              saldoField.style.background = '#fef5e7';
+              saldoField.style.color = '#d35400';
+              saldoField.title = `Saldo em aberto com ${fornecedor.nome} nesta reserva: R$ ${saldoAberto.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+            } else {
+              // Limpar estilo se saldo for zero
+              saldoField.style.background = '';
+              saldoField.style.color = '';
+              saldoField.title = '';
+            }
+          }
+          
+          console.log(`💰 Saldo em aberto com ${fornecedor.nome} na venda ${vendaId}: R$ ${saldoAberto.toFixed(2)}`);
+        }
+      } catch (error) {
+        console.error('Erro ao buscar saldo operadora:', error);
+      }
+    } else {
+      // Limpar campo se não houver venda ou fornecedor
+      const saldoField = document.getElementById('novo-lanc-saldo-aberto');
+      if (saldoField) {
+        saldoField.value = '';
+        saldoField.style.background = '';
+        saldoField.style.color = '';
+        saldoField.title = '';
+      }
+    }
     
     if (tipo === 'pagar_agencia_fornecedor' && vendaAtualId) {
       try {

@@ -10365,6 +10365,32 @@ async function carregarProjecao() {
         mostrarAlerta('Selecione as datas de início e fim', 'error');
         return;
       }
+    } else if (periodo === 'mes-atual') {
+      const hoje = new Date();
+      const primeiroDia = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+      const ultimoDia = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
+      dataInicio = primeiroDia.toISOString().split('T')[0];
+      dataFim = ultimoDia.toISOString().split('T')[0];
+    } else if (periodo === 'mes-passado') {
+      const hoje = new Date();
+      const primeiroDia = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
+      const ultimoDia = new Date(hoje.getFullYear(), hoje.getMonth(), 0);
+      dataInicio = primeiroDia.toISOString().split('T')[0];
+      dataFim = ultimoDia.toISOString().split('T')[0];
+    } else if (periodo === 'trimestre-atual') {
+      const hoje = new Date();
+      const mesAtual = hoje.getMonth();
+      const trimestreInicio = Math.floor(mesAtual / 3) * 3;
+      const primeiroDia = new Date(hoje.getFullYear(), trimestreInicio, 1);
+      const ultimoDia = new Date(hoje.getFullYear(), trimestreInicio + 3, 0);
+      dataInicio = primeiroDia.toISOString().split('T')[0];
+      dataFim = ultimoDia.toISOString().split('T')[0];
+    } else if (periodo === 'ano-atual') {
+      const hoje = new Date();
+      const primeiroDia = new Date(hoje.getFullYear(), 0, 1);
+      const ultimoDia = new Date(hoje.getFullYear(), 11, 31);
+      dataInicio = primeiroDia.toISOString().split('T')[0];
+      dataFim = ultimoDia.toISOString().split('T')[0];
     } else {
       const hoje = new Date();
       dataInicio = hoje.toISOString().split('T')[0];

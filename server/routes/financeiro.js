@@ -683,32 +683,54 @@ router.get('/saldo-operadora/:venda_id/:fornecedor_id', async (req, res) => {
   try {
     const { venda_id, fornecedor_id } = req.params;
     
-    const result = await db.pool.query(`
+    // 1. Calcular custo total dos ITENS da venda com este fornecedor
+    const custoItens = await db.pool.query(`
+      SELECT COALESCE(SUM(custo_unitario * quantidade), 0) as custo_total
+      FROM venda_itens
+      WHERE venda_id = $1 
+        AND fornecedor_id = $2
+    `, [venda_id, fornecedor_id]);
+    
+    const custoTotal = parseFloat(custoItens.rows[0].custo_total) || 0;
+    
+    // 2. Calcular quanto já foi pago/liquidado em contas_pagar e buscar detalhes das contas
+    // valor_liquidado = valor - saldo_em_aberto (quanto já foi pago)
+    const contasResult = await db.pool.query(`
       SELECT 
-        COALESCE(SUM(saldo_em_aberto), 0) as saldo_total_aberto,
+        COALESCE(SUM(valor - saldo_em_aberto), 0) as total_pago,
         COUNT(*) as total_contas,
         json_agg(
           json_build_object(
             'id', id,
             'descricao', descricao,
             'valor', valor,
+            'valor_liquidado', (valor - saldo_em_aberto),
             'saldo_em_aberto', saldo_em_aberto,
             'status', status,
             'data_vencimento', data_vencimento
           ) ORDER BY data_vencimento ASC
-        ) as contas
+        ) FILTER (WHERE id IS NOT NULL) as contas
       FROM contas_pagar
       WHERE venda_id = $1 
         AND fornecedor_id = $2
         AND status != 'cancelado'
     `, [venda_id, fornecedor_id]);
     
+    const totalPago = parseFloat(contasResult.rows[0].total_pago) || 0;
+    const totalContas = parseInt(contasResult.rows[0].total_contas) || 0;
+    const contas = contasResult.rows[0].contas || [];
+    
+    // 3. Calcular saldo em aberto: CUSTO_TOTAL - TOTAL_PAGO
+    const saldoAberto = custoTotal - totalPago;
+    
     res.json({
       venda_id: parseInt(venda_id),
       fornecedor_id: parseInt(fornecedor_id),
-      saldo_aberto: parseFloat(result.rows[0].saldo_total_aberto) || 0,
-      total_contas: parseInt(result.rows[0].total_contas) || 0,
-      contas: result.rows[0].contas || []
+      custo_total_itens: custoTotal,
+      total_pago: totalPago,
+      saldo_aberto: saldoAberto >= 0 ? saldoAberto : 0,
+      total_contas: totalContas,
+      contas: contas
     });
   } catch (error) {
     console.error('Erro ao calcular saldo operadora:', error);

@@ -1483,6 +1483,18 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
         [conversa.rows[0].id, 'enviada', conteudoMensagem, mediaType, mediaId, sendResponse.data.messages[0].id, usuarioId]
       );
 
+      // Buscar nome do usuário para incluir na mensagem
+      const usuarioResult = await db.query(
+        'SELECT nome FROM usuarios WHERE id = $1',
+        [usuarioId]
+      );
+      
+      const mensagemComUsuario = {
+        ...mensagemResult.rows[0],
+        usuario_nome: usuarioResult.rows[0]?.nome || null,
+        usuario_id: usuarioId
+      };
+
       await db.query(
         `UPDATE conversas 
          SET ultima_mensagem = $1, ultima_mensagem_em = NOW(), atualizado_em = NOW()
@@ -1495,7 +1507,7 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
         
         const eventData = {
           conversaId: conversa.rows[0].id,
-          mensagem: mensagemResult.rows[0],
+          mensagem: mensagemComUsuario,
           conversa: conversa.rows[0]
         };
 

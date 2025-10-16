@@ -317,11 +317,16 @@ function validarNumeroBrasileiro(numeroNormalizado) {
   // Formato esperado: 55 + DDD (2 dígitos) + 9 + resto do número (8 dígitos) = 13 dígitos total
   
   if (numeroNormalizado.length !== 13) {
+    // Tentar extrair DDD mesmo se número estiver incorreto (para mensagem de erro mais útil)
+    const dddParcial = numeroNormalizado.length >= 4 ? numeroNormalizado.substring(2, 4) : '??';
+    const restante = numeroNormalizado.length >= 5 ? numeroNormalizado.substring(4) : numeroNormalizado.substring(2);
+    
     return { 
       valido: false, 
-      erro: 'Número brasileiro inválido: deve ter 13 dígitos (55 + DDD + 9 + 8 dígitos).\n' +
-            'Exemplo: 5564992489263\n' +
-            'Formato: +55 64 9 9248-9263'
+      erro: `Número brasileiro inválido: deve ter 13 dígitos (55 + DDD + 9 + 8 dígitos).\n\n` +
+            `Número informado: +55 ${dddParcial} ${restante} (${numeroNormalizado.length} dígitos)\n` +
+            `Formato correto: +55 ${dddParcial} 9XXXXXXXX (13 dígitos)\n\n` +
+            `Exemplo: +55 64 992489263`
     };
   }
   

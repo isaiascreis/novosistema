@@ -12219,6 +12219,12 @@ async function abrirConversa(conversaId) {
       conversa: conversa || conversaAtiva?.conversa
     };
     
+    // Armazenar conversa para acesso global (usado nas mensagens)
+    window.conversaSelecionadaAtual = {
+      nome_cliente: conversa?.pessoa_nome || conversa?.numero_whatsapp || 'Cliente',
+      numero_whatsapp: conversa?.numero_whatsapp
+    };
+    
     console.log('✅ [DEBUG] conversaAtiva configurada:', conversaAtiva);
     
     // ✅ CORREÇÃO: Zerar mensagens não lidas em memória e re-renderizar
@@ -12879,13 +12885,55 @@ function adicionarMensagemNoChat(mensagem) {
         </div>
       </div>
     `;
+  } else if (isRecebida) {
+    // Mensagens recebidas - com cabeçalho do cliente
+    const conversaSelecionada = window.conversaSelecionadaAtual || {};
+    const nomeCliente = conversaSelecionada.nome_cliente || mensagem.nome_cliente || 'Cliente';
+    const iniciais = gerarIniciaisNome(nomeCliente);
+    const corAvatar = gerarCorAvatar(nomeCliente);
+    
+    div.innerHTML = `
+      <div style="display: flex; flex-direction: column; align-items: flex-start; max-width: 75%;">
+        <!-- Nome e horário acima -->
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+          <span style="font-size: 12px; font-weight: 500; color: #4a5568;">${nomeCliente}</span>
+          <span style="font-size: 11px; color: #a0aec0;">
+            ${new Date(mensagem.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+          </span>
+        </div>
+        
+        <!-- Avatar + Mensagem -->
+        <div style="display: flex; align-items: flex-end; gap: 8px;">
+          <!-- Avatar -->
+          <div style="
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: ${corAvatar};
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            flex-shrink: 0;
+          ">
+            ${iniciais}
+          </div>
+          
+          <div style="position: relative; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+            ${conteudoHtml}
+          </div>
+        </div>
+      </div>
+    `;
   } else {
-    // Mensagens recebidas ou sem usuario_nome (layout antigo)
+    // Mensagens sem usuario_nome (fallback - layout antigo)
     div.innerHTML = `
       <div style="position: relative; max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
         ${botaoApagarHtml}
         ${conteudoHtml}
-        <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right; display: flex; align-items: center; justify-content: ${isRecebida ? 'flex-start' : 'flex-end'};">
+        <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right; display: flex; align-items: center; justify-content: flex-end;">
           ${new Date(mensagem.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
           ${statusIcon}
         </div>

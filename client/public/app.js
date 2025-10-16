@@ -17076,3 +17076,59 @@ window.confirmarOverpayment = async function() {
     mostrarAlerta(`❌ Erro ao criar receita de overpayment: ${error.message}`, 'error');
   }
 };
+
+// ==================== CONFIGURAÇÕES WHATSAPP ====================
+
+async function abrirConfiguracoesWhatsApp() {
+  try {
+    // Carregar configurações atuais
+    const response = await fetch(`${API_URL}/configuracoes/config-whatsapp`, {
+      credentials: 'include'
+    });
+    
+    if (response.ok) {
+      const config = await response.json();
+      document.getElementById('toggle-atribuicao-automatica').checked = config.atribuicao_automatica || false;
+    }
+    
+    // Abrir modal
+    document.getElementById('modal-config-whatsapp').style.display = 'flex';
+  } catch (error) {
+    console.error('Erro ao carregar configurações WhatsApp:', error);
+    mostrarAlerta('❌ Erro ao carregar configurações', 'error');
+  }
+}
+
+function fecharConfiguracoesWhatsApp() {
+  document.getElementById('modal-config-whatsapp').style.display = 'none';
+}
+
+async function salvarConfiguracoesWhatsApp() {
+  try {
+    const atribuicaoAutomatica = document.getElementById('toggle-atribuicao-automatica').checked;
+    
+    const response = await fetch(`${API_URL}/configuracoes/config-whatsapp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        atribuicao_automatica: atribuicaoAutomatica
+      })
+    });
+    
+    if (response.ok) {
+      mostrarAlerta('✅ Configurações salvas com sucesso!', 'success');
+      fecharConfiguracoesWhatsApp();
+    } else {
+      const error = await response.json();
+      mostrarAlerta(`❌ Erro ao salvar configurações: ${error.error}`, 'error');
+    }
+  } catch (error) {
+    console.error('Erro ao salvar configurações WhatsApp:', error);
+    mostrarAlerta('❌ Erro ao salvar configurações', 'error');
+  }
+}
+
+window.abrirConfiguracoesWhatsApp = abrirConfiguracoesWhatsApp;
+window.fecharConfiguracoesWhatsApp = fecharConfiguracoesWhatsApp;
+window.salvarConfiguracoesWhatsApp = salvarConfiguracoesWhatsApp;

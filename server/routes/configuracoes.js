@@ -4,6 +4,7 @@ const db = require('../db');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const { requireAuth } = require('../middleware/auth');
 
 // Configurar multer para upload de imagens
 const storage = multer.diskStorage({
@@ -57,6 +58,48 @@ router.get('/', async (req, res) => {
     }
     res.json(result.rows[0]);
   } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Salvar configurações WhatsApp
+router.post('/config-whatsapp', requireAuth, async (req, res) => {
+  try {
+    const { atribuicao_automatica } = req.body;
+    
+    await db.query(
+      `INSERT INTO config_sistema (chave, valor, descricao, updated_at) 
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (chave) 
+       DO UPDATE SET valor = $2, updated_at = NOW()`,
+      [
+        'whatsapp_atribuicao_automatica', 
+        atribuicao_automatica ? 'true' : 'false',
+        'Atribuir automaticamente conversas ao atendente que envia a primeira mensagem'
+      ]
+    );
+    
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Erro ao salvar configuração WhatsApp:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Buscar configurações WhatsApp
+router.get('/config-whatsapp', requireAuth, async (req, res) => {
+  try {
+    const result = await db.query(
+      "SELECT valor FROM config_sistema WHERE chave = 'whatsapp_atribuicao_automatica'"
+    );
+    
+    const atribuicaoAutomatica = result.rows.length > 0 && result.rows[0].valor === 'true';
+    
+    res.json({ 
+      atribuicao_automatica: atribuicaoAutomatica
+    });
+  } catch (error) {
+    console.error('Erro ao buscar configuração WhatsApp:', error);
     res.status(500).json({ error: error.message });
   }
 });

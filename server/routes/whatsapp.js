@@ -1148,6 +1148,49 @@ async function enviarMensagem(numeroWhatsappOriginal, mensagem, usuarioId, io) {
   }
 }
 
+// Função auxiliar para aplicar atribuição automática
+async function aplicarAtribuicaoAutomatica(conversaId, usuarioId) {
+  try {
+    // Buscar configuração de atribuição automática
+    const config = await db.query(
+      "SELECT valor FROM config_sistema WHERE chave = 'whatsapp_atribuicao_automatica'",
+      []
+    );
+    
+    // Se configuração não existe ou está desativada, não fazer nada
+    if (config.rows.length === 0 || config.rows[0].valor !== 'true') {
+      return false;
+    }
+    
+    // Buscar conversa para verificar se já tem atendente
+    const conversa = await db.query(
+      'SELECT atendente_id FROM conversas WHERE id = $1',
+      [conversaId]
+    );
+    
+    if (conversa.rows.length === 0) {
+      return false;
+    }
+    
+    // Se conversa já tem atendente, não atribuir
+    if (conversa.rows[0].atendente_id) {
+      return false;
+    }
+    
+    // Atribuir conversa ao usuário que enviou a mensagem
+    await db.query(
+      'UPDATE conversas SET atendente_id = $1, status = $2 WHERE id = $3',
+      [usuarioId, 'em_atendimento', conversaId]
+    );
+    
+    console.log(`✅ Conversa ${conversaId} atribuída automaticamente ao usuário ${usuarioId}`);
+    return true;
+  } catch (error) {
+    console.error('❌ Erro ao aplicar atribuição automática:', error);
+    return false;
+  }
+}
+
 router.post('/enviar', requireAuth, async (req, res) => {
   try {
     const { numeroWhatsapp: numeroWhatsappOriginal, mensagem } = req.body;
@@ -1170,6 +1213,9 @@ router.post('/enviar', requireAuth, async (req, res) => {
         error: 'Conversa não encontrada. Crie uma nova conversa antes de enviar mensagens.' 
       });
     }
+
+    // Aplicar atribuição automática se configurado
+    await aplicarAtribuicaoAutomatica(conversa.rows[0].id, usuarioId);
 
     const resultado = await enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io);
     res.json({ success: true, data: resultado });
@@ -2158,12 +2204,16 @@ router.post('/nova-conversa', requireAuth, async (req, res) => {
       pessoaId = novaPessoa.rows[0].id;
     }
 
+    // Criar conversa sem atendente (será atribuída apenas se configurado)
     const novaConversa = await db.query(
-      `INSERT INTO conversas (pessoa_id, numero_whatsapp, atendente_id, status, ultima_mensagem) 
-       VALUES ($1, $2, $3, 'em_atendimento', $4) 
+      `INSERT INTO conversas (pessoa_id, numero_whatsapp, status, ultima_mensagem) 
+       VALUES ($1, $2, 'aguardando', $3) 
        RETURNING *`,
-      [pessoaId, numeroFormatado, usuarioId, mensagemInicial || 'Nova conversa iniciada']
+      [pessoaId, numeroFormatado, mensagemInicial || 'Nova conversa iniciada']
     );
+
+    // Aplicar atribuição automática se configurado
+    await aplicarAtribuicaoAutomatica(novaConversa.rows[0].id, usuarioId);
 
     if (mensagemInicial) {
       const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
@@ -2336,14 +2386,20 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
     );
 
     if (conversa.rows.length === 0) {
-      // Criar conversa se não existir
+      // Criar conversa sem atendente (será atribuída apenas se configurado)
       const novaConversa = await db.query(
-        `INSERT INTO conversas (numero_whatsapp, atendente_id, status, ultima_mensagem) 
-         VALUES ($1, $2, 'em_atendimento', $3) 
+        `INSERT INTO conversas (numero_whatsapp, status, ultima_mensagem) 
+         VALUES ($1, 'aguardando', $2) 
          RETURNING *`,
-        [numeroWhatsapp, usuarioId, templateBody || `Template: ${templateName}`]
+        [numeroWhatsapp, templateBody || `Template: ${templateName}`]
       );
       conversa = novaConversa;
+      
+      // Aplicar atribuição automática se configurado
+      await aplicarAtribuicaoAutomatica(conversa.rows[0].id, usuarioId);
+    } else {
+      // Se conversa já existe, aplicar atribuição automática se configurado
+      await aplicarAtribuicaoAutomatica(conversa.rows[0].id, usuarioId);
     }
 
     const conversaId = conversa.rows[0].id;

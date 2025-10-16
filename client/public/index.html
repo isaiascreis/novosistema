@@ -2362,6 +2362,58 @@
       background: #e5e7eb;
       color: #374151;
     }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 26px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #cbd5e0;
+      transition: 0.3s;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.3s;
+    }
+
+    input:checked + .slider {
+      background-color: #4a90e2;
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(24px);
+    }
+
+    .slider.round {
+      border-radius: 26px;
+    }
+
+    .slider.round:before {
+      border-radius: 50%;
+    }
   </style>
 </head>
 <body>
@@ -5388,15 +5440,26 @@
           </div>
         </div>
         
-        <!-- Busca de Conversas -->
-        <div class="busca-container">
-          <input 
-            type="text" 
-            id="busca-conversas" 
-            placeholder="🔍 Buscar por nome ou telefone..." 
-            oninput="filtrarConversasPorBusca(this.value)"
-            class="input-busca-conversas"
+        <!-- Cabeçalho com Busca e Configurações -->
+        <div style="display: flex; align-items: center; gap: 8px; padding: 0 12px;">
+          <div class="busca-container" style="flex: 1; padding: 0;">
+            <input 
+              type="text" 
+              id="busca-conversas" 
+              placeholder="🔍 Buscar por nome ou telefone..." 
+              oninput="filtrarConversasPorBusca(this.value)"
+              class="input-busca-conversas"
+            >
+          </div>
+          <button 
+            onclick="abrirConfiguracoesWhatsApp()" 
+            style="padding: 8px 12px; background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 6px; cursor: pointer; font-size: 16px; transition: all 0.2s;"
+            onmouseover="this.style.background='#edf2f7'"
+            onmouseout="this.style.background='#f7fafc'"
+            title="Configurações do WhatsApp"
           >
+            ⚙️
+          </button>
         </div>
         
         <!-- Filtros de Status SLA -->
@@ -5932,6 +5995,40 @@
             ✅ Confirmar e Criar Receita
           </button>
           <button onclick="fecharModalOverpayment()" class="btn btn-secondary" style="flex: 1; padding: 12px; font-size: 13px;">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Configurações WhatsApp -->
+  <div id="modal-config-whatsapp" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 500px;">
+      <div class="modal-header">
+        <h2 class="modal-title">⚙️ Configurações WhatsApp</h2>
+        <span class="close" onclick="fecharConfiguracoesWhatsApp()">&times;</span>
+      </div>
+      
+      <div style="padding: 24px;">
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px; background: #f7fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <div style="flex: 1;">
+              <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px; font-size: 12px;">Atribuição Automática</div>
+              <div style="font-size: 11px; color: #718096; line-height: 1.4;">Atribui automaticamente conversas ao atendente que envia a primeira mensagem</div>
+            </div>
+            <label class="switch" style="margin-left: 16px;">
+              <input type="checkbox" id="toggle-atribuicao-automatica">
+              <span class="slider round"></span>
+            </label>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 24px;">
+          <button onclick="salvarConfiguracoesWhatsApp()" class="btn btn-primary" style="flex: 1; padding: 12px; font-size: 13px; font-weight: 600;">
+            💾 Salvar Configurações
+          </button>
+          <button onclick="fecharConfiguracoesWhatsApp()" class="btn btn-secondary" style="flex: 1; padding: 12px; font-size: 13px;">
             Cancelar
           </button>
         </div>

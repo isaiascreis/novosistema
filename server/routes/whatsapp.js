@@ -1829,8 +1829,16 @@ router.get('/media/:mediaId', requireAuth, async (req, res) => {
     if (error.response) {
       console.error('❌ [MÍDIA] Status:', error.response.status);
       console.error('❌ [MÍDIA] Dados:', error.response.data);
+      
+      // Link expirado ou mídia não encontrada
+      if (error.response.status === 404 || error.response.status === 410) {
+        return res.status(410).json({ 
+          error: 'Áudio expirado',
+          message: 'Este áudio não está mais disponível no WhatsApp. Arquivos de mídia expiram após 30 dias.'
+        });
+      }
     }
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Erro ao carregar áudio' });
   }
 });
 

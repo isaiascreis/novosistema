@@ -12725,22 +12725,29 @@ function adicionarMensagemNoChat(mensagem) {
   
   let conteudoHtml = '';
   if (mensagem.midia_tipo === 'audio' && mensagem.midia_url && mensagem.midia_url.trim() !== '') {
+    // Calcular idade da mensagem para detectar áudios antigos
+    const idadeMensagem = mensagem.enviado_em ? Math.floor((Date.now() - new Date(mensagem.enviado_em).getTime()) / (1000 * 60 * 60 * 24)) : 0;
+    const avisoExpiracao = idadeMensagem > 25 ? '<div style="font-size: 10px; color: #f6ad55; margin-top: 2px;">⚠️ Áudio pode expirar em breve (30 dias)</div>' : '';
+    
     conteudoHtml = `
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <span>🎤</span>
-        <audio controls preload="metadata" style="max-width: 250px;" 
-          onloadstart="console.log('🔄 Carregando áudio...')"
-          oncanplay="console.log('✅ Áudio pronto')"
-          onerror="console.error('❌ Erro ao carregar áudio'); this.parentElement.innerHTML='<span style=\\'color: #f56565;\\'>⚠️ Erro ao carregar áudio</span>'">
-          <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/ogg; codecs=opus">
-          <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/mpeg">
-          <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/mp4">
-          Seu navegador não suporta áudio.
-        </audio>
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span>🎤</span>
+          <audio controls preload="metadata" style="max-width: 250px;" 
+            onloadstart="console.log('🔄 Carregando áudio...')"
+            oncanplay="console.log('✅ Áudio pronto')"
+            onerror="console.error('❌ Erro ao carregar áudio'); this.parentElement.parentElement.innerHTML='<div style=\\'display: flex; flex-direction: column; gap: 4px;\\'><span style=\\'color: #f56565;\\'>⏱️ Áudio expirado</span><span style=\\'font-size: 11px; color: #a0aec0;\\'>Áudios do WhatsApp expiram após 30 dias</span></div>'">
+            <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/ogg; codecs=opus">
+            <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/mpeg">
+            <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/mp4">
+            Seu navegador não suporta áudio.
+          </audio>
+        </div>
+        ${avisoExpiracao}
       </div>
     `;
   } else if (mensagem.midia_tipo === 'audio') {
-    conteudoHtml = `<div style="font-size: 14px; color: #f56565;">🎤 Áudio indisponível</div>`;
+    conteudoHtml = `<div style="font-size: 13px; color: #f56565;">🎤 Áudio indisponível</div>`;
   } else if (mensagem.midia_tipo === 'image' && mensagem.midia_url && mensagem.midia_url.trim() !== '') {
     const caption = mensagem.conteudo && mensagem.conteudo !== '📷 Imagem' ? `<div style="margin-top: 8px; font-size: 14px;">${mensagem.conteudo}</div>` : '';
     conteudoHtml = `

@@ -12636,7 +12636,7 @@ function adicionarMensagemNoChat(mensagem) {
   } else if (mensagem.midia_tipo === 'audio') {
     conteudoHtml = `<div style="font-size: 14px; color: #f56565;">🎤 Áudio indisponível</div>`;
   } else {
-    conteudoHtml = `<div style="font-size: 14px; word-wrap: break-word;">${mensagem.conteudo || ''}</div>`;
+    conteudoHtml = `<div style="font-size: 14px; word-wrap: break-word; white-space: pre-wrap;">${mensagem.conteudo || ''}</div>`;
   }
   
   // Indicador de status (checks) para mensagens enviadas

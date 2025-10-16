@@ -3514,12 +3514,12 @@
         </div>
 
         <div id="contas-receber-content" class="tab-content">
-          <div class="content-card" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);">
+          <div class="content-card" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15); overflow: hidden;">
             <div class="card-header" style="padding: 24px; border-bottom: 2px solid #f1f5f9;">
               <h2 class="card-title" style="font-size: 22px; color: #1e293b; font-weight: 700;">Contas a Receber</h2>
               <button class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('receber')" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 12px 24px; font-size: 15px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: transform 0.2s;">+ Novo Lançamento</button>
             </div>
-            <div style="background: linear-gradient(135deg, #f8f9ff 0%, #faf5ff 100%); padding: 20px; margin: 20px; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+            <div style="background: linear-gradient(135deg, #f8f9ff 0%, #faf5ff 100%); padding: 20px; margin: 20px; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; max-width: 100%; box-sizing: border-box;">
               <div class="form-group" style="margin: 0;">
                 <label style="font-size: 12px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Período</label>
                 <select id="filtro-receber-periodo" onchange="atualizarFiltroPeriodo('receber')" style="padding: 12px; font-size: 15px; border: 2px solid #e2e8f0; border-radius: 8px; width: 100%; background: white;">
@@ -3572,12 +3572,12 @@
         </div>
 
         <div id="contas-pagar-content" class="tab-content" style="display: none;">
-          <div class="content-card" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);">
+          <div class="content-card" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15); overflow: hidden;">
             <div class="card-header" style="padding: 24px; border-bottom: 2px solid #f1f5f9;">
               <h2 class="card-title" style="font-size: 22px; color: #1e293b; font-weight: 700;">Contas a Pagar</h2>
               <button class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('pagar')" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 12px 24px; font-size: 15px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: transform 0.2s;">+ Novo Lançamento</button>
             </div>
-            <div style="background: linear-gradient(135deg, #f8f9ff 0%, #faf5ff 100%); padding: 20px; margin: 20px; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+            <div style="background: linear-gradient(135deg, #f8f9ff 0%, #faf5ff 100%); padding: 20px; margin: 20px; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; max-width: 100%; box-sizing: border-box;">
               <div class="form-group" style="margin: 0;">
                 <label style="font-size: 12px; font-weight: 600; margin-bottom: 8px; color: #475569; display: block;">Período</label>
                 <select id="filtro-pagar-periodo" onchange="atualizarFiltroPeriodo('pagar')" style="padding: 12px; font-size: 15px; border: 2px solid #e2e8f0; border-radius: 8px; width: 100%; background: white;">

@@ -5899,6 +5899,46 @@
     </div>
   </div>
 
+  <!-- Modal Overpayment - Data de Recebimento -->
+  <div id="modal-overpayment" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 500px;">
+      <div class="modal-header">
+        <h2 class="modal-title">💰 Receita Detectada</h2>
+        <span class="close" onclick="fecharModalOverpayment()">&times;</span>
+      </div>
+      
+      <div style="padding: 24px;">
+        <div style="background: linear-gradient(135deg, #fff5e6 0%, #ffe6cc 100%); padding: 16px; border-radius: 8px; border-left: 4px solid #ff9800; margin-bottom: 20px;">
+          <div style="font-size: 12px; color: #e65100; font-weight: 600; margin-bottom: 8px;">✨ OVERPAYMENT IDENTIFICADO</div>
+          <div style="font-size: 11px; color: #bf360c; line-height: 1.6;">
+            Cliente pagou <strong id="overpayment-valor-pago">R$ 0,00</strong> ao fornecedor,<br>
+            mas o custo era <strong id="overpayment-custo-total">R$ 0,00</strong>.
+          </div>
+        </div>
+
+        <div style="background: #e8f5e9; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 24px;">
+          <div style="font-size: 12px; color: #2e7d32; margin-bottom: 8px;">Receita da Agência</div>
+          <div style="font-size: 32px; font-weight: 700; color: #1b5e20;" id="overpayment-diferenca">R$ 0,00</div>
+        </div>
+
+        <div class="form-group">
+          <label style="font-weight: 600; color: #2d3748; margin-bottom: 8px; display: block;">Data Prevista de Recebimento *</label>
+          <input type="date" id="overpayment-data-recebimento" class="form-control" style="width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 13px;" required>
+          <small style="color: #718096; font-size: 11px; margin-top: 4px; display: block;">Quando você espera receber esse valor da operadora?</small>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 24px;">
+          <button onclick="confirmarOverpayment()" class="btn btn-primary" style="flex: 1; padding: 12px; font-size: 13px; font-weight: 600;">
+            ✅ Confirmar e Criar Receita
+          </button>
+          <button onclick="fecharModalOverpayment()" class="btn btn-secondary" style="flex: 1; padding: 12px; font-size: 13px;">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Tela Dashboard Atendimento -->
   <div id="tela-dashboard-atendimento" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #f7fafc; z-index: 1000; overflow-y: auto;">
     <div style="max-width: 1400px; margin: 0 auto; padding: 24px;">

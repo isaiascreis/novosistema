@@ -4293,8 +4293,31 @@ window.salvarNovoLancamento = async function() {
     });
     
     if (response.ok) {
-      mostrarAlerta('✅ Lançamento criado com sucesso!', 'success');
-      voltarParaVenda();
+      const result = await response.json();
+      
+      // Verificar se há overpayment no response
+      if (result.overpayment) {
+        // Armazenar dados do overpayment globalmente
+        window.dadosOverpayment = {
+          vendaId: vendaAtualId,
+          fornecedorId: fornecedorId,
+          valorPago: result.overpayment.valor_pago,
+          custoTotal: result.overpayment.custo_total,
+          diferenca: result.overpayment.diferenca,
+          descricaoBase: result.overpayment.descricao_base,
+          categoriaId: categoriaId || null,
+          contaBancariaId: contaBancariaId || null,
+          metodoPagamento: metodoPagamento || null,
+          dataVencimento: vencimento,
+          dataCompetencia: competencia || null
+        };
+        
+        // Abrir modal de overpayment
+        abrirModalOverpayment();
+      } else {
+        mostrarAlerta('✅ Lançamento criado com sucesso!', 'success');
+        voltarParaVenda();
+      }
     } else {
       let errorMessage = 'Erro ao criar lançamento';
       try {
@@ -16886,3 +16909,86 @@ function handleGaleriaKeyboard(e) {
     navegarGaleria(1);
   }
 }
+
+// ==================== OVERPAYMENT MODAL ====================
+window.abrirModalOverpayment = function() {
+  if (!window.dadosOverpayment) {
+    console.error('Dados de overpayment não encontrados');
+    return;
+  }
+  
+  const dados = window.dadosOverpayment;
+  
+  // Preencher valores no modal
+  document.getElementById('overpayment-valor-pago').textContent = `R$ ${dados.valorPago.toFixed(2)}`;
+  document.getElementById('overpayment-custo-total').textContent = `R$ ${dados.custoTotal.toFixed(2)}`;
+  document.getElementById('overpayment-diferenca').textContent = `R$ ${dados.diferenca.toFixed(2)}`;
+  
+  // Definir data padrão (hoje)
+  const hoje = new Date().toISOString().split('T')[0];
+  document.getElementById('overpayment-data-recebimento').value = hoje;
+  
+  // Mostrar modal
+  document.getElementById('modal-overpayment').style.display = 'flex';
+};
+
+window.fecharModalOverpayment = function() {
+  if (confirm('Tem certeza? O overpayment não será registrado como receita.')) {
+    document.getElementById('modal-overpayment').style.display = 'none';
+    delete window.dadosOverpayment;
+    mostrarAlerta('✅ Lançamento REPASSE criado (receita de overpayment não registrada)', 'success');
+    voltarParaVenda();
+  }
+};
+
+window.confirmarOverpayment = async function() {
+  if (!window.dadosOverpayment) {
+    mostrarAlerta('❌ Dados de overpayment não encontrados', 'error');
+    return;
+  }
+  
+  const dataRecebimento = document.getElementById('overpayment-data-recebimento').value;
+  
+  if (!dataRecebimento) {
+    mostrarAlerta('❌ Por favor, informe a data prevista de recebimento', 'error');
+    return;
+  }
+  
+  try {
+    const dados = window.dadosOverpayment;
+    
+    const body = {
+      venda_id: dados.vendaId,
+      fornecedor_id: dados.fornecedorId,
+      diferenca: dados.diferenca,
+      custo_total: dados.custoTotal,
+      valor_pago: dados.valorPago,
+      descricao_base: dados.descricaoBase,
+      categoria_id: dados.categoriaId,
+      conta_bancaria_id: dados.contaBancariaId,
+      metodo_pagamento: dados.metodoPagamento,
+      data_vencimento: dados.dataVencimento,
+      data_competencia: dados.dataCompetencia,
+      data_recebimento_prevista: dataRecebimento
+    };
+    
+    const response = await fetch(`${API_URL}/vendas/overpayment-receita`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    
+    if (response.ok) {
+      document.getElementById('modal-overpayment').style.display = 'none';
+      delete window.dadosOverpayment;
+      mostrarAlerta('✅ REPASSE criado + Receita de Overpayment registrada com sucesso!', 'success');
+      voltarParaVenda();
+    } else {
+      const error = await response.json();
+      mostrarAlerta(`❌ Erro ao criar receita de overpayment: ${error.error}`, 'error');
+    }
+  } catch (error) {
+    console.error('Erro ao criar receita de overpayment:', error);
+    mostrarAlerta(`❌ Erro ao criar receita de overpayment: ${error.message}`, 'error');
+  }
+};

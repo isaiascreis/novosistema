@@ -1313,7 +1313,9 @@ router.post('/contas-pagar', async (req, res) => {
     console.log('✅ Conta a pagar criada com sucesso:', result.rows[0].id);
 
     // ===== REGRA DE OVERPAYMENT (Pagamento a mais) =====
-    // Se tipo é REPASSE e valor pago > custo dos itens, criar receita automática
+    // Se tipo é REPASSE e valor pago > custo dos itens, retornar info para frontend
+    let overpaymentInfo = null;
+    
     if (tipo_origem === 'repasse_cliente_fornecedor' && fornecedor_id && venda_id) {
       console.log('🔍 Verificando overpayment para REPASSE...');
       
@@ -1329,48 +1331,108 @@ router.post('/contas-pagar', async (req, res) => {
       
       console.log(`💰 Custo total itens: R$ ${custoTotal.toFixed(2)} | Valor pago: R$ ${valorPago.toFixed(2)}`);
       
-      // 2. Se pagou a mais, criar conta a receber automática (Fornecedor → Agência)
+      // 2. Se pagou a mais, retornar info de overpayment
       if (valorPago > custoTotal) {
         const diferenca = valorPago - custoTotal;
-        console.log(`✨ OVERPAYMENT DETECTADO! Criando receita de R$ ${diferenca.toFixed(2)}`);
+        console.log(`✨ OVERPAYMENT DETECTADO! R$ ${diferenca.toFixed(2)} - Aguardando data de recebimento do frontend`);
         
-        await client.query(`
-          INSERT INTO contas_receber 
-            (venda_id, fornecedor_id, tipo_origem, valor, saldo_em_aberto, data_vencimento, 
-             data_recebimento, data_competencia, descricao, observacao, status, categoria_id, 
-             conta_bancaria_id, metodo_pagamento)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-        `, [
-          venda_id,
-          fornecedor_id,
-          'fornecedor_agencia',
-          diferenca,
-          0, // saldo_em_aberto = 0 (já está recebido)
-          data_vencimento,
-          data_pagamento || data_vencimento,
-          data_competencia,
-          `RECEITA: Overpayment Fornecedor - ${descricao?.replace('REPASSE: ', '') || ''}`,
-          `Cliente pagou R$ ${valorPago.toFixed(2)} ao fornecedor, mas custo era R$ ${custoTotal.toFixed(2)}. Diferença de R$ ${diferenca.toFixed(2)} é receita da agência.`,
-          'recebido',
-          categoria_id,
-          conta_bancaria_id,
-          metodo_pagamento
-        ]);
-        
-        console.log(`✅ Receita de overpayment criada: R$ ${diferenca.toFixed(2)}`);
+        overpaymentInfo = {
+          detectado: true,
+          custo_total: custoTotal,
+          valor_pago: valorPago,
+          diferenca: diferenca,
+          fornecedor_id: fornecedor_id,
+          venda_id: venda_id,
+          descricao_base: descricao?.replace('REPASSE: ', '') || '',
+          categoria_id: categoria_id,
+          conta_bancaria_id: conta_bancaria_id,
+          metodo_pagamento: metodo_pagamento,
+          data_vencimento: data_vencimento,
+          data_competencia: data_competencia
+        };
       } else {
         console.log('ℹ️ Sem overpayment - valor pago igual ou menor que custo');
       }
     }
 
     await client.query('COMMIT');
-    res.status(201).json(result.rows[0]);
+    
+    // Retornar conta criada + info de overpayment (se houver)
+    res.status(201).json({
+      conta: result.rows[0],
+      overpayment: overpaymentInfo
+    });
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('❌ ERRO ao criar conta a pagar:');
     console.error('   Mensagem:', error.message);
     console.error('   Stack:', error.stack);
     console.error('   Body:', req.body);
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
+// Endpoint para criar conta a receber de overpayment com data informada pelo usuário
+router.post('/overpayment-receita', async (req, res) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    
+    console.log('📥 POST /overpayment-receita - Body:', JSON.stringify(req.body, null, 2));
+    
+    const {
+      venda_id,
+      fornecedor_id,
+      diferenca,
+      custo_total,
+      valor_pago,
+      descricao_base,
+      categoria_id,
+      conta_bancaria_id,
+      metodo_pagamento,
+      data_vencimento,
+      data_competencia,
+      data_recebimento_prevista // Data informada pelo usuário
+    } = req.body;
+    
+    if (!venda_id || !fornecedor_id || !diferenca || !data_recebimento_prevista) {
+      return res.status(400).json({ error: 'Campos obrigatórios faltando' });
+    }
+    
+    console.log(`💰 Criando receita de overpayment: R$ ${diferenca.toFixed(2)}`);
+    
+    const result = await client.query(`
+      INSERT INTO contas_receber 
+        (venda_id, fornecedor_id, tipo_origem, valor, saldo_em_aberto, data_vencimento, 
+         data_competencia, descricao, observacao, status, categoria_id, 
+         conta_bancaria_id, metodo_pagamento)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+      RETURNING *
+    `, [
+      venda_id,
+      fornecedor_id,
+      'fornecedor_agencia',
+      diferenca,
+      diferenca, // saldo_em_aberto = diferenca (ainda não foi recebido)
+      data_recebimento_prevista,
+      data_competencia,
+      `RECEITA: Overpayment Fornecedor - ${descricao_base}`,
+      `Cliente pagou R$ ${valor_pago.toFixed(2)} ao fornecedor, mas custo era R$ ${custo_total.toFixed(2)}. Diferença de R$ ${diferenca.toFixed(2)} é receita da agência.`,
+      'pendente', // Status pendente (válido: pendente, vencido, parcial, liquidado, cancelado)
+      categoria_id,
+      conta_bancaria_id,
+      metodo_pagamento
+    ]);
+    
+    await client.query('COMMIT');
+    console.log(`✅ Receita de overpayment criada com ID: ${result.rows[0].id}`);
+    
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('❌ Erro ao criar receita de overpayment:', error);
     res.status(500).json({ error: error.message });
   } finally {
     client.release();

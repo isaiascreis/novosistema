@@ -587,6 +587,32 @@ async function processarMensagemRecebida(message, value, io) {
       }
     } else if (message.type === 'button') {
       conteudo = message.button?.text || message.button?.payload || '';
+    } else if (message.type === 'image') {
+      conteudo = message.image?.caption || '📷 Imagem';
+    } else if (message.type === 'video') {
+      conteudo = message.video?.caption || '🎥 Vídeo';
+    } else if (message.type === 'audio') {
+      conteudo = '🎤 Áudio';
+    } else if (message.type === 'voice') {
+      conteudo = '🎙️ Mensagem de voz';
+    } else if (message.type === 'document') {
+      const fileName = message.document?.filename || 'arquivo';
+      conteudo = `📄 ${fileName}`;
+    } else if (message.type === 'sticker') {
+      conteudo = '🎨 Sticker';
+    } else if (message.type === 'location') {
+      const lat = message.location?.latitude || '';
+      const lon = message.location?.longitude || '';
+      const name = message.location?.name || '';
+      conteudo = name ? `📍 ${name}` : `📍 Localização (${lat}, ${lon})`;
+    } else if (message.type === 'contacts') {
+      const numContacts = message.contacts?.length || 1;
+      conteudo = `👤 ${numContacts} contato(s)`;
+    } else if (message.type === 'reaction') {
+      conteudo = `${message.reaction?.emoji || '❤️'} (reação)`;
+    } else {
+      // Fallback para tipos desconhecidos
+      conteudo = `📱 Mensagem (${message.type})`;
     }
     
     const whatsappMessageId = message.id;

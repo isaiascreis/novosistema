@@ -18,7 +18,7 @@ router.get('/contas-receber', async (req, res) => {
         cat.codigo as categoria_codigo
       FROM contas_receber cr
       LEFT JOIN pessoas p ON cr.pessoa_id = p.id
-      LEFT JOIN pessoas f ON cr.fornecedor_id = f.id
+      LEFT JOIN fornecedores f ON cr.fornecedor_id = f.id
       LEFT JOIN vendas v ON cr.venda_id = v.id
       LEFT JOIN venda_itens vi ON cr.venda_item_id = vi.id
       LEFT JOIN contas_bancarias cb ON cr.conta_bancaria_id = cb.id
@@ -81,7 +81,7 @@ router.get('/contas-receber/:id', async (req, res) => {
         cat.codigo as categoria_codigo
       FROM contas_receber cr
       LEFT JOIN pessoas p ON cr.pessoa_id = p.id
-      LEFT JOIN pessoas f ON cr.fornecedor_id = f.id
+      LEFT JOIN fornecedores f ON cr.fornecedor_id = f.id
       LEFT JOIN vendas v ON cr.venda_id = v.id
       LEFT JOIN venda_itens vi ON cr.venda_item_id = vi.id
       LEFT JOIN contas_bancarias cb ON cr.conta_bancaria_id = cb.id
@@ -584,14 +584,18 @@ router.get('/contas-pagar', async (req, res) => {
       SELECT cp.*,
         f.nome as fornecedor_nome,
         p.nome as pessoa_nome,
+        vend.nome as vendedor_nome,
+        sup.nome as supervisor_nome,
         v.numero_venda as venda_codigo,
         vi.descricao as item_descricao,
         cb.nome as conta_bancaria_nome,
         cat.descricao as categoria_descricao,
         cat.codigo as categoria_codigo
       FROM contas_pagar cp
-      LEFT JOIN pessoas f ON cp.fornecedor_id = f.id
+      LEFT JOIN fornecedores f ON cp.fornecedor_id = f.id
       LEFT JOIN pessoas p ON cp.pessoa_id = p.id
+      LEFT JOIN usuarios vend ON cp.vendedor_id = vend.id
+      LEFT JOIN usuarios sup ON cp.supervisor_id = sup.id
       LEFT JOIN vendas v ON cp.venda_id = v.id
       LEFT JOIN venda_itens vi ON cp.venda_item_id = vi.id
       LEFT JOIN contas_bancarias cb ON cp.conta_bancaria_id = cb.id
@@ -657,7 +661,7 @@ router.get('/contas-pagar/:id', async (req, res) => {
         cat.descricao as categoria_descricao,
         cat.codigo as categoria_codigo
       FROM contas_pagar cp
-      LEFT JOIN pessoas f ON cp.fornecedor_id = f.id
+      LEFT JOIN fornecedores f ON cp.fornecedor_id = f.id
       LEFT JOIN pessoas p ON cp.pessoa_id = p.id
       LEFT JOIN usuarios vend ON cp.vendedor_id = vend.id
       LEFT JOIN usuarios sup ON cp.supervisor_id = sup.id

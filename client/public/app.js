@@ -14797,6 +14797,42 @@ function handleAnexoSelecionado(event) {
   event.target.value = '';
 }
 
+async function handlePasteImagem(event) {
+  const items = event.clipboardData?.items;
+  if (!items) return;
+  
+  const imageFiles = [];
+  
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    
+    if (item.type.startsWith('image/')) {
+      const blob = item.getAsFile();
+      if (blob) {
+        const timestamp = Date.now();
+        const extension = blob.type.split('/')[1] || 'png';
+        const fileName = `imagem-colada-${timestamp}-${i}.${extension}`;
+        const file = new File([blob], fileName, { type: blob.type });
+        imageFiles.push(file);
+      }
+    }
+  }
+  
+  if (imageFiles.length > 0) {
+    event.preventDefault();
+    anexosSelecionados = [...anexosSelecionados, ...imageFiles];
+    mostrarPreviewAnexos();
+    mostrarToast('success', 'Imagens Coladas', `${imageFiles.length} imagem(ns) adicionada(s)`);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const mensagemTexto = document.getElementById('mensagem-texto');
+  if (mensagemTexto) {
+    mensagemTexto.addEventListener('paste', handlePasteImagem);
+  }
+});
+
 function mostrarPreviewAnexos() {
   const previewContainer = document.getElementById('preview-anexos');
   

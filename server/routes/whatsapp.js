@@ -4143,4 +4143,176 @@ router.post('/corrigir-conversas-sem-numero', requireAuth, async (req, res) => {
   }
 });
 
+// ========== CONSOLIDAÇÃO DE CONVERSAS DUPLICADAS ==========
+
+/**
+ * GET /api/whatsapp/duplicatas
+ * Lista conversas duplicadas (números com/sem 9º dígito)
+ */
+router.get('/duplicatas', requireAuth, async (req, res) => {
+  try {
+    console.log('🔍 [DUPLICATAS] Buscando conversas duplicadas...');
+    
+    // Buscar todas as conversas brasileiras (começam com 55)
+    const todasConversas = await db.query(
+      `SELECT id, numero_whatsapp, pessoa_id, criado_em, 
+              (SELECT COUNT(*) FROM mensagens WHERE conversa_id = conversas.id) as total_mensagens
+       FROM conversas 
+       WHERE numero_whatsapp LIKE '55%'
+       ORDER BY criado_em DESC`
+    );
+    
+    const conversas = todasConversas.rows;
+    const duplicatas = [];
+    const processados = new Set();
+    
+    // Para cada conversa, verificar se há outra com variante do número
+    for (const conversa of conversas) {
+      if (processados.has(conversa.id)) continue;
+      
+      const variantes = gerarVariantesNumero(conversa.numero_whatsapp);
+      
+      // Buscar outras conversas com as variantes (excluindo a atual)
+      const outrasConversas = conversas.filter(c => 
+        c.id !== conversa.id && 
+        variantes.includes(c.numero_whatsapp) &&
+        !processados.has(c.id)
+      );
+      
+      if (outrasConversas.length > 0) {
+        // Encontrou duplicata!
+        const grupo = [conversa, ...outrasConversas];
+        
+        // Marcar todas como processadas
+        grupo.forEach(c => processados.add(c.id));
+        
+        // Ordenar por data de criação (mais antiga primeiro)
+        grupo.sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em));
+        
+        duplicatas.push({
+          principal: grupo[0], // Mais antiga
+          duplicadas: grupo.slice(1),
+          variantes: variantes,
+          totalMensagens: grupo.reduce((sum, c) => sum + parseInt(c.total_mensagens || 0), 0)
+        });
+      }
+    }
+    
+    console.log(`✅ [DUPLICATAS] Encontrados ${duplicatas.length} grupo(s) de duplicatas`);
+    
+    res.json({
+      success: true,
+      totalGrupos: duplicatas.length,
+      duplicatas: duplicatas
+    });
+    
+  } catch (error) {
+    console.error('❌ [DUPLICATAS] Erro:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * POST /api/whatsapp/consolidar-duplicatas
+ * Consolida conversas duplicadas automaticamente
+ */
+router.post('/consolidar-duplicatas', requireAuth, async (req, res) => {
+  const client = await db.pool.connect();
+  
+  try {
+    await client.query('BEGIN');
+    
+    console.log('🔄 [CONSOLIDAR] Iniciando consolidação de conversas duplicadas...');
+    
+    // Buscar todas as conversas brasileiras
+    const todasConversas = await client.query(
+      `SELECT id, numero_whatsapp, pessoa_id, criado_em, atendente_id, status
+       FROM conversas 
+       WHERE numero_whatsapp LIKE '55%'
+       ORDER BY criado_em DESC`
+    );
+    
+    const conversas = todasConversas.rows;
+    const consolidacoes = [];
+    const processados = new Set();
+    
+    // Para cada conversa, verificar se há outra com variante do número
+    for (const conversa of conversas) {
+      if (processados.has(conversa.id)) continue;
+      
+      const variantes = gerarVariantesNumero(conversa.numero_whatsapp);
+      
+      // Buscar outras conversas com as variantes (excluindo a atual)
+      const outrasConversas = conversas.filter(c => 
+        c.id !== conversa.id && 
+        variantes.includes(c.numero_whatsapp) &&
+        !processados.has(c.id)
+      );
+      
+      if (outrasConversas.length > 0) {
+        const grupo = [conversa, ...outrasConversas];
+        grupo.forEach(c => processados.add(c.id));
+        
+        // Ordenar por data de criação (mais antiga primeiro = principal)
+        grupo.sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em));
+        
+        const principal = grupo[0];
+        const duplicadas = grupo.slice(1);
+        
+        console.log(`📌 [CONSOLIDAR] Consolidando grupo: Principal=${principal.id}, Duplicadas=[${duplicadas.map(d => d.id).join(', ')}]`);
+        
+        for (const duplicada of duplicadas) {
+          // 1. Transferir todas as mensagens da duplicada para a principal
+          const resultadoMensagens = await client.query(
+            'UPDATE mensagens SET conversa_id = $1 WHERE conversa_id = $2 RETURNING id',
+            [principal.id, duplicada.id]
+          );
+          
+          const mensagensMovidas = resultadoMensagens.rowCount || 0;
+          console.log(`  ✅ ${mensagensMovidas} mensagem(ns) movidas de ${duplicada.id} → ${principal.id}`);
+          
+          // 2. Deletar a conversa duplicada
+          await client.query(
+            'DELETE FROM conversas WHERE id = $1',
+            [duplicada.id]
+          );
+          
+          console.log(`  🗑️ Conversa ${duplicada.id} deletada`);
+          
+          consolidacoes.push({
+            principal: principal.id,
+            numeroPrincipal: principal.numero_whatsapp,
+            duplicada: duplicada.id,
+            numeroDuplicada: duplicada.numero_whatsapp,
+            mensagensMovidas: mensagensMovidas
+          });
+        }
+        
+        // 3. Atualizar timestamp da principal
+        await client.query(
+          'UPDATE conversas SET atualizado_em = NOW() WHERE id = $1',
+          [principal.id]
+        );
+      }
+    }
+    
+    await client.query('COMMIT');
+    
+    console.log(`✅ [CONSOLIDAR] Consolidação concluída! ${consolidacoes.length} conversa(s) consolidada(s)`);
+    
+    res.json({
+      success: true,
+      message: `${consolidacoes.length} conversa(s) duplicada(s) consolidada(s) com sucesso`,
+      consolidacoes: consolidacoes
+    });
+    
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('❌ [CONSOLIDAR] Erro:', error);
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = router;

@@ -294,8 +294,18 @@ function normalizarNumeroWhatsApp(numero) {
   }
   
   // Se é número brasileiro sem DDI (10 ou 11 dígitos), adicionar DDI 55
-  if (numeroLimpo.length === 11 || numeroLimpo.length === 10) {
+  if (numeroLimpo.length === 11) {
+    // 11 dígitos: DDD (2) + 9 + número (8) - já está correto
     return '55' + numeroLimpo;
+  }
+  
+  if (numeroLimpo.length === 10) {
+    // 10 dígitos: DDD (2) + número antigo sem 9 (8) - precisa adicionar o 9
+    const ddd = numeroLimpo.substring(0, 2);
+    const numero = numeroLimpo.substring(2);
+    const numeroComNove = ddd + '9' + numero; // Adiciona o 9 do celular
+    console.log(`📱 [NORMALIZAÇÃO] Número antigo detectado: ${numeroLimpo} -> ${numeroComNove} (adicionado o 9)`);
+    return '55' + numeroComNove;
   }
   
   // Qualquer outro formato, retornar como está

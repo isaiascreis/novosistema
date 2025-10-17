@@ -1636,6 +1636,83 @@ router.get('/conversas', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/conversas-criticas', requireAuth, async (req, res) => {
+  try {
+    const usuarioId = req.session.usuarioId;
+    
+    const usuarioResult = await db.query(
+      'SELECT cargo FROM usuarios WHERE id = $1',
+      [usuarioId]
+    );
+    const cargo = usuarioResult.rows[0]?.cargo;
+    const cargoLower = cargo ? cargo.toLowerCase() : '';
+    
+    let query = `
+      SELECT 
+        c.*,
+        p.nome as pessoa_nome,
+        p.telefone,
+        u.nome as atendente_nome,
+        u.cargo as atendente_cargo,
+        (
+          SELECT EXTRACT(EPOCH FROM (NOW() AT TIME ZONE 'UTC' - m.enviado_em)) / 3600
+          FROM mensagens m 
+          WHERE m.conversa_id = c.id 
+          AND m.tipo = 'recebida'
+          ORDER BY m.enviado_em DESC
+          LIMIT 1
+        ) as horas_decorridas,
+        (
+          SELECT 24 - EXTRACT(EPOCH FROM (NOW() AT TIME ZONE 'UTC' - m.enviado_em)) / 3600
+          FROM mensagens m 
+          WHERE m.conversa_id = c.id 
+          AND m.tipo = 'recebida'
+          ORDER BY m.enviado_em DESC
+          LIMIT 1
+        ) as horas_restantes
+       FROM conversas c
+       LEFT JOIN pessoas p ON c.pessoa_id = p.id
+       LEFT JOIN usuarios u ON c.atendente_id = u.id
+       WHERE c.status = 'ativa'
+       AND EXISTS (
+         SELECT 1 FROM mensagens m 
+         WHERE m.conversa_id = c.id 
+         AND m.tipo = 'recebida'
+         AND EXTRACT(EPOCH FROM (NOW() AT TIME ZONE 'UTC' - m.enviado_em)) / 3600 < 24
+         AND EXTRACT(EPOCH FROM (NOW() AT TIME ZONE 'UTC' - m.enviado_em)) / 3600 >= 20
+       )
+    `;
+    
+    const params = [];
+    
+    // Regras de visualização hierárquica
+    if (cargoLower === 'diretor') {
+      // Diretor vê todas as conversas
+    } else if (cargoLower === 'supervisor') {
+      query += ` AND (
+        c.atendente_id = $1 
+        OR c.atendente_id IN (
+          SELECT id FROM usuarios WHERE supervisor_id = $1 AND LOWER(cargo) = 'vendedor'
+        )
+        OR c.atendente_id IS NULL
+      )`;
+      params.push(usuarioId);
+    } else {
+      query += ` AND (c.atendente_id = $1 OR c.atendente_id IS NULL)`;
+      params.push(usuarioId);
+    }
+    
+    query += ` ORDER BY horas_restantes ASC`;
+    
+    const conversas = await db.query(query, params);
+
+    res.json(conversas.rows);
+  } catch (error) {
+    console.error('Erro ao buscar conversas críticas:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;

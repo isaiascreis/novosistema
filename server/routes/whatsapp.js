@@ -678,8 +678,10 @@ async function processarMensagemRecebida(message, value, io) {
     
     const whatsappMessageId = message.id;
     const tipo = message.type;
+    const timestampWhatsApp = message.timestamp; // Epoch seconds do WhatsApp
     
     console.log(`📝 Conteúdo: "${conteudo}"`);
+    console.log(`⏰ Timestamp WhatsApp (epoch): ${timestampWhatsApp}`);
 
     // 🔴 Buscar conversa pelo WhatsApp ID exato (sem normalização)
     let conversa = await db.query(
@@ -708,9 +710,9 @@ async function processarMensagemRecebida(message, value, io) {
       
       const novaConversa = await db.query(
         `INSERT INTO conversas (numero_whatsapp, pessoa_id, status, ultima_mensagem, ultima_mensagem_em, mensagens_nao_lidas, foto_perfil_url, atendente_id) 
-         VALUES ($1, $2, $3, $4, NOW(), 1, $5, $6) 
+         VALUES ($1, $2, $3, $4, to_timestamp($7), 1, $5, $6) 
          RETURNING *`,
-        [numeroWhatsapp, pessoa?.id || null, 'ativa', conteudo.substring(0, 100), fotoPerfil, atendenteId]
+        [numeroWhatsapp, pessoa?.id || null, 'ativa', conteudo.substring(0, 100), fotoPerfil, atendenteId, timestampWhatsApp]
       );
       conversa = novaConversa;
       
@@ -740,23 +742,23 @@ async function processarMensagemRecebida(message, value, io) {
                resolvida_em = NULL, 
                resolvida_por = NULL,
                ultima_mensagem = $1, 
-               ultima_mensagem_em = NOW(), 
+               ultima_mensagem_em = to_timestamp($4), 
                mensagens_nao_lidas = mensagens_nao_lidas + 1,
-               atualizado_em = NOW(),
+               atualizado_em = to_timestamp($4),
                foto_perfil_url = COALESCE($3, foto_perfil_url)
            WHERE id = $2`,
-          [conteudo.substring(0, 100), conversaAtual.id, fotoPerfil]
+          [conteudo.substring(0, 100), conversaAtual.id, fotoPerfil, timestampWhatsApp]
         );
       } else {
         await db.query(
           `UPDATE conversas 
            SET ultima_mensagem = $1, 
-               ultima_mensagem_em = NOW(), 
+               ultima_mensagem_em = to_timestamp($4), 
                mensagens_nao_lidas = mensagens_nao_lidas + 1,
-               atualizado_em = NOW(),
+               atualizado_em = to_timestamp($4),
                foto_perfil_url = COALESCE($3, foto_perfil_url)
            WHERE id = $2`,
-          [conteudo.substring(0, 100), conversaAtual.id, fotoPerfil]
+          [conteudo.substring(0, 100), conversaAtual.id, fotoPerfil, timestampWhatsApp]
         );
       }
       
@@ -787,9 +789,9 @@ async function processarMensagemRecebida(message, value, io) {
 
     const mensagemResult = await db.query(
       `INSERT INTO mensagens (conversa_id, tipo, conteudo, midia_url, midia_tipo, whatsapp_message_id, enviado_em) 
-       VALUES ($1, $2, $3, $4, $5, $6, NOW())
+       VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7))
        RETURNING *`,
-      [conversaId, 'recebida', conteudo, midiaUrl, midiaTipo, whatsappMessageId]
+      [conversaId, 'recebida', conteudo, midiaUrl, midiaTipo, whatsappMessageId, timestampWhatsApp]
     );
 
     console.log(`Mensagem salva: Conversa ${conversaId}, De: ${numeroWhatsapp}`);
@@ -1587,7 +1589,15 @@ router.get('/conversas', requireAuth, async (req, res) => {
         p.telefone,
         u.nome as atendente_nome,
         u.cargo as atendente_cargo,
-        (SELECT COUNT(*) FROM mensagens m WHERE m.conversa_id = c.id) as total_mensagens
+        (SELECT COUNT(*) FROM mensagens m WHERE m.conversa_id = c.id) as total_mensagens,
+        (
+          SELECT EXTRACT(EPOCH FROM (NOW() AT TIME ZONE 'UTC' - m.enviado_em)) / 3600 < 24
+          FROM mensagens m 
+          WHERE m.conversa_id = c.id 
+          AND m.tipo = 'recebida'
+          ORDER BY m.enviado_em DESC
+          LIMIT 1
+        ) as janela24h_ativa
        FROM conversas c
        LEFT JOIN pessoas p ON c.pessoa_id = p.id
        LEFT JOIN usuarios u ON c.atendente_id = u.id
@@ -1643,7 +1653,15 @@ router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
         p.nome as pessoa_nome,
         p.telefone,
         u.nome as atendente_nome,
-        u.cargo as atendente_cargo
+        u.cargo as atendente_cargo,
+        (
+          SELECT EXTRACT(EPOCH FROM (NOW() AT TIME ZONE 'UTC' - m.enviado_em)) / 3600 < 24
+          FROM mensagens m 
+          WHERE m.conversa_id = c.id 
+          AND m.tipo = 'recebida'
+          ORDER BY m.enviado_em DESC
+          LIMIT 1
+        ) as janela24h_ativa
        FROM conversas c
        LEFT JOIN pessoas p ON c.pessoa_id = p.id
        LEFT JOIN usuarios u ON c.atendente_id = u.id

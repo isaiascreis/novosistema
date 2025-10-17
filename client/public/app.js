@@ -131,6 +131,7 @@ function inicializarAtendimento() {
   
   carregarConversas();
   carregarAtendentesNoFiltro(); // Carregar lista de atendentes no filtro
+  carregarConversasCriticasJanela24h(); // Carregar alertas urgentes (janela 24h)
   iniciarPolling(); // Iniciar polling de 5 em 5 segundos
   carregarMetricasSLA(); // Carregar métricas SLA
   
@@ -302,6 +303,137 @@ function emitirAlertaSonoro() {
   }
 }
 
+// ========== SISTEMA DE ALERTAS JANELA 24H (< 4h RESTANTES) ==========
+
+let conversasCriticasJanela24h = [];
+let barraAlertasAberta = false;
+
+async function carregarConversasCriticasJanela24h() {
+  try {
+    const response = await fetch('/api/whatsapp/conversas-criticas', {
+      credentials: 'include'
+    });
+    if (!response.ok) throw new Error('Erro ao carregar conversas críticas');
+    
+    conversasCriticasJanela24h = await response.json();
+    renderizarBarraAlertasUrgentes();
+  } catch (error) {
+    console.error('Erro ao carregar conversas críticas (janela 24h):', error);
+  }
+}
+
+function renderizarBarraAlertasUrgentes() {
+  const barra = document.getElementById('barra-alertas-urgentes');
+  const content = document.getElementById('alertas-urgentes-content');
+  const count = document.getElementById('alertas-urgentes-count');
+  const header = document.getElementById('alertas-urgentes-header');
+  
+  if (!barra || !content || !count) return;
+  
+  const total = conversasCriticasJanela24h.length;
+  
+  if (total === 0) {
+    barra.style.display = 'none';
+    return;
+  }
+  
+  barra.style.display = 'block';
+  count.textContent = total;
+  
+  // Determinar cor do header baseado na conversa mais urgente
+  const maisUrgente = conversasCriticasJanela24h[0]; // já vem ordenado por urgência
+  const cor = getCor24hPorUrgencia(maisUrgente?.horas_restantes || 4);
+  header.style.background = cor;
+  
+  // Renderizar lista de conversas críticas
+  let html = '';
+  conversasCriticasJanela24h.forEach(conversa => {
+    const nome = conversa.pessoa_nome || conversa.numero_whatsapp || 'Sem nome';
+    const tempoRestante = formatarTempoRestante(conversa.horas_restantes);
+    const corBorda = getCor24hPorUrgencia(conversa.horas_restantes);
+    
+    html += `
+      <div 
+        onclick="abrirConversaCritica(${conversa.id})" 
+        style="
+          padding: 10px 12px; 
+          border-bottom: 1px solid #f0f0f0; 
+          cursor: pointer; 
+          transition: background 0.2s;
+          border-left: 4px solid ${corBorda};
+        "
+        onmouseover="this.style.background='#f7fafc'"
+        onmouseout="this.style.background='white'"
+      >
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="flex: 1;">
+            <div style="font-weight: 600; font-size: 11px; color: #2d3748; margin-bottom: 2px;">${nome}</div>
+            <div style="font-size: 10px; color: #718096;">
+              ${conversa.atendente_nome ? `👤 ${conversa.atendente_nome}` : '⚪ Não atribuída'}
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-weight: 600; font-size: 11px; color: ${corBorda};">⏰ ${tempoRestante}</div>
+            <div style="font-size: 9px; color: #a0aec0;">restantes</div>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  
+  content.innerHTML = html;
+}
+
+function toggleBarraAlertasUrgentes() {
+  const content = document.getElementById('alertas-urgentes-content');
+  const arrow = document.getElementById('alertas-urgentes-arrow');
+  
+  if (!content || !arrow) return;
+  
+  barraAlertasAberta = !barraAlertasAberta;
+  
+  if (barraAlertasAberta) {
+    content.style.display = 'block';
+    arrow.style.transform = 'rotate(180deg)';
+  } else {
+    content.style.display = 'none';
+    arrow.style.transform = 'rotate(0deg)';
+  }
+}
+
+function formatarTempoRestante(horas) {
+  if (!horas || horas <= 0) return '0min';
+  
+  const horasInteiras = Math.floor(horas);
+  const minutos = Math.round((horas - horasInteiras) * 60);
+  
+  if (horasInteiras === 0) {
+    return `${minutos}min`;
+  }
+  
+  return `${horasInteiras}h${minutos > 0 ? minutos + 'min' : ''}`;
+}
+
+function getCor24hPorUrgencia(horasRestantes) {
+  if (horasRestantes < 1) {
+    return '#ef4444'; // Vermelho crítico
+  } else if (horasRestantes < 2) {
+    return '#f97316'; // Laranja urgente
+  } else {
+    return '#eab308'; // Amarelo atenção
+  }
+}
+
+async function abrirConversaCritica(conversaId) {
+  // Fechar barra se estiver aberta
+  if (barraAlertasAberta) {
+    toggleBarraAlertasUrgentes();
+  }
+  
+  // Abrir a conversa
+  await abrirConversa(conversaId);
+}
+
 // ========== SISTEMA DE POLLING (Auto-refresh de 5 em 5 segundos) ==========
 
 function iniciarPolling() {
@@ -329,6 +461,9 @@ function iniciarPolling() {
       
       // ✅ Verificar conversas críticas para alertas sonoros/visuais
       verificarConversasCriticas();
+      
+      // ✅ Atualizar barra de alertas urgentes (janela 24h)
+      await carregarConversasCriticasJanela24h();
     } catch (error) {
       console.error('Erro no polling:', error);
     }

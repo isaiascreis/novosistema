@@ -630,8 +630,11 @@ router.post('/webhook', async (req, res) => {
 
 async function processarMensagemRecebida(message, value, io) {
   try {
-    const numeroWhatsappOriginal = message.from;
-    const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
+    // 🔴 IMPORTANTE: Usar EXATAMENTE o número que o WhatsApp enviou (wa_id)
+    // NÃO normalizar! O WhatsApp já envia o ID correto da conta
+    const numeroWhatsapp = message.from;
+    console.log(`📱 WhatsApp ID (wa_id): ${numeroWhatsapp}`);
+    console.log(`📋 Tipo de mensagem: ${message.type}`);
     
     let conteudo = '';
     
@@ -675,72 +678,14 @@ async function processarMensagemRecebida(message, value, io) {
     
     const whatsappMessageId = message.id;
     const tipo = message.type;
-
-    console.log(`📞 Número original: ${numeroWhatsappOriginal} -> Normalizado: ${numeroWhatsapp}`);
-    console.log(`📋 Tipo de mensagem: ${tipo}, Conteúdo: "${conteudo}"`);
-
-    // Busca inteligente: procurar tanto número novo (com 9) quanto antigo (sem 9)
-    const variacoesNumero = [numeroWhatsapp, numeroWhatsappOriginal];
     
-    // Se o número normalizado tem 13 dígitos (formato novo BR), adicionar versão antiga (sem o 9 do celular)
-    if (numeroWhatsapp.startsWith('55') && numeroWhatsapp.length === 13) {
-      // Formato atual: 55 + DDD (2) + 9 + número (8) = 13 dígitos
-      // Formato antigo: 55 + DDD (2) + número (8) = 12 dígitos
-      // Remove o 9º dígito (posição 4): 5564[9]92946066 → 556492946066
-      const ddi = numeroWhatsapp.substring(0, 2);  // '55'
-      const ddd = numeroWhatsapp.substring(2, 4);  // '64'
-      const numeroSem9 = numeroWhatsapp.substring(5); // '92946066' (8 dígitos)
-      const numeroAntigo = ddi + ddd + numeroSem9; // '556492946066' (12 dígitos)
-      
-      variacoesNumero.push(numeroAntigo);
-      console.log(`🔍 Buscando também número antigo (12 dígitos): ${numeroAntigo}`);
-    }
+    console.log(`📝 Conteúdo: "${conteudo}"`);
 
+    // 🔴 Buscar conversa pelo WhatsApp ID exato (sem normalização)
     let conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = ANY($1) ORDER BY criado_em DESC',
-      [variacoesNumero]
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
+      [numeroWhatsapp]
     );
-
-    // Se encontrou múltiplas conversas (duplicadas), unificar automaticamente
-    if (conversa.rows.length > 1) {
-      console.log(`⚠️ Encontradas ${conversa.rows.length} conversas duplicadas para ${numeroWhatsapp}`);
-      
-      // Manter a conversa mais antiga (primeiro criado_em)
-      const conversaPrincipal = conversa.rows.sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em))[0];
-      const conversasDuplicadas = conversa.rows.filter(c => c.id !== conversaPrincipal.id);
-      
-      console.log(`✅ Mantendo conversa principal: ID ${conversaPrincipal.id} (${conversaPrincipal.numero_whatsapp})`);
-      
-      for (const dup of conversasDuplicadas) {
-        console.log(`🔗 Unificando conversa duplicada: ID ${dup.id} (${dup.numero_whatsapp})`);
-        
-        // Migrar mensagens
-        await db.query(
-          'UPDATE mensagens SET conversa_id = $1 WHERE conversa_id = $2',
-          [conversaPrincipal.id, dup.id]
-        );
-        
-        // Deletar conversa duplicada
-        await db.query('DELETE FROM conversas WHERE id = $1', [dup.id]);
-        
-        console.log(`   ✅ Conversa ${dup.id} unificada e deletada`);
-      }
-      
-      // Atualizar número da conversa principal para o formato correto
-      if (conversaPrincipal.numero_whatsapp !== numeroWhatsapp) {
-        await db.query(
-          'UPDATE conversas SET numero_whatsapp = $1 WHERE id = $2',
-          [numeroWhatsapp, conversaPrincipal.id]
-        );
-        console.log(`   📱 Número atualizado: ${conversaPrincipal.numero_whatsapp} → ${numeroWhatsapp}`);
-      }
-      
-      // Recarregar conversa atualizada
-      conversa = await db.query(
-        'SELECT * FROM conversas WHERE id = $1',
-        [conversaPrincipal.id]
-      );
-    }
 
     const fotoPerfil = value.contacts?.[0]?.profile?.photo_url || null;
     
@@ -1273,8 +1218,8 @@ async function aplicarAtribuicaoAutomatica(conversaId, usuarioId) {
 
 router.post('/enviar', requireAuth, async (req, res) => {
   try {
-    const { numeroWhatsapp: numeroWhatsappOriginal, mensagem } = req.body;
-    const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
+    const { numeroWhatsapp, mensagem } = req.body;
+    // 🔴 IMPORTANTE: Usar número exato do banco (wa_id), sem normalizar!
     const usuarioId = req.usuario?.id;
     const io = req.app.get('io');
 
@@ -1328,12 +1273,12 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
   const mp3Path = req.file ? req.file.path + '.mp3' : null;
   
   try {
-    const { numeroWhatsapp: numeroWhatsappOriginal } = req.body;
-    const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
+    const { numeroWhatsapp } = req.body;
+    // 🔴 IMPORTANTE: Usar número exato do banco (wa_id), sem normalizar!
     const usuarioId = req.usuario?.id;
     const io = req.app.get('io');
 
-    console.log(`📞 Áudio - Número original: ${numeroWhatsappOriginal} -> Normalizado: ${numeroWhatsapp}`);
+    console.log(`📞 Áudio - Número WhatsApp ID: ${numeroWhatsapp}`);
 
     if (!numeroWhatsapp || !req.file) {
       return res.status(400).json({ error: 'Número e áudio são obrigatórios' });
@@ -1463,12 +1408,12 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
 
 router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, res) => {
   try {
-    const { numeroWhatsapp: numeroWhatsappOriginal } = req.body;
-    const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
+    const { numeroWhatsapp } = req.body;
+    // 🔴 IMPORTANTE: Usar número exato do banco (wa_id), sem normalizar!
     const usuarioId = req.usuario?.id;
     const io = req.app.get('io');
 
-    console.log(`📞 Anexo - Número original: ${numeroWhatsappOriginal} -> Normalizado: ${numeroWhatsapp}`);
+    console.log(`📞 Anexo - Número WhatsApp ID: ${numeroWhatsapp}`);
 
     if (!numeroWhatsapp || !req.file) {
       return res.status(400).json({ error: 'Número e arquivo são obrigatórios' });
@@ -2434,11 +2379,11 @@ router.get('/templates', requireAuth, async (req, res) => {
 // Enviar mensagem template
 router.post('/enviar-template', requireAuth, async (req, res) => {
   try {
-    const { numeroWhatsapp: numeroWhatsappOriginal, templateName, languageCode = 'pt_BR', components = [], templateBody = '' } = req.body;
+    const { numeroWhatsapp, templateName, languageCode = 'pt_BR', components = [], templateBody = '' } = req.body;
     const usuarioId = req.session.usuarioId;
     
-    const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
-    console.log(`📞 Template - Número original: ${numeroWhatsappOriginal} -> Normalizado: ${numeroWhatsapp}`);
+    // 🔴 IMPORTANTE: Usar número exato do banco (wa_id), sem normalizar!
+    console.log(`📞 Template - Número WhatsApp ID: ${numeroWhatsapp}`);
 
     if (!numeroWhatsapp || !templateName) {
       return res.status(400).json({ error: 'Número e nome do template são obrigatórios' });

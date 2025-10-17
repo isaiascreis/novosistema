@@ -17148,11 +17148,18 @@ async function abrirConfiguracoesWhatsApp() {
     
     // Verificar se usuário é Diretor para mostrar ferramentas admin
     const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+    console.log('👤 [CONFIG WHATSAPP] Usuário:', usuario);
+    console.log('👤 [CONFIG WHATSAPP] Cargo:', usuario.cargo);
+    
     const isDiretor = usuario.cargo === 'Diretor' || usuario.cargo === 'diretor';
+    console.log('👤 [CONFIG WHATSAPP] É Diretor?', isDiretor);
+    
     const ferramentasAdmin = document.getElementById('ferramentas-admin-whatsapp');
+    console.log('🔧 [CONFIG WHATSAPP] Elemento ferramentas admin:', ferramentasAdmin);
     
     if (ferramentasAdmin) {
       ferramentasAdmin.style.display = isDiretor ? 'block' : 'none';
+      console.log('🔧 [CONFIG WHATSAPP] Display definido para:', ferramentasAdmin.style.display);
     }
     
     // Abrir modal

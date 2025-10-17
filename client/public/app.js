@@ -12599,7 +12599,21 @@ async function abrirConversa(conversaId) {
       return;
     }
     
-    chatEl.innerHTML = mensagens.map(m => {
+    // Agrupar mensagens por data
+    const mensagensAgrupadas = agruparMensagensPorData(mensagens);
+    
+    chatEl.innerHTML = mensagensAgrupadas.map(m => {
+      // Separador de data
+      if (m.tipo === 'separador_data') {
+        return `
+          <div style="display: flex; justify-content: center; margin: 24px 0 16px 0;">
+            <div style="background: #e2e8f0; color: #4a5568; padding: 6px 16px; border-radius: 16px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+              ${m.texto}
+            </div>
+          </div>
+        `;
+      }
+      
       // Mensagens de sistema
       if (m.tipo === 'sistema') {
         const dataHora = new Date(m.enviado_em).toLocaleString('pt-BR', {
@@ -12833,6 +12847,69 @@ function gerarCorAvatar(nome) {
   return cores[indice];
 }
 
+// ========== FUNÇÕES DE AGRUPAMENTO POR DATA ==========
+
+function formatarDataSeparador(data) {
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  
+  const ontem = new Date(hoje);
+  ontem.setDate(ontem.getDate() - 1);
+  
+  const msgData = new Date(data);
+  msgData.setHours(0, 0, 0, 0);
+  
+  // Hoje
+  if (msgData.getTime() === hoje.getTime()) {
+    return 'Hoje';
+  }
+  
+  // Ontem
+  if (msgData.getTime() === ontem.getTime()) {
+    return 'Ontem';
+  }
+  
+  // Últimos 7 dias - mostrar dia da semana
+  const diffDias = Math.floor((hoje - msgData) / (1000 * 60 * 60 * 24));
+  if (diffDias < 7) {
+    const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+    return diasSemana[new Date(data).getDay()];
+  }
+  
+  // Mais antigo - mostrar data completa
+  return new Date(data).toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'long',
+    year: new Date(data).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined
+  });
+}
+
+function agruparMensagensPorData(mensagens) {
+  if (!mensagens || mensagens.length === 0) return [];
+  
+  const grupos = [];
+  let dataAtual = null;
+  
+  mensagens.forEach(msg => {
+    const msgData = new Date(msg.enviado_em);
+    msgData.setHours(0, 0, 0, 0);
+    const msgDataStr = msgData.toISOString();
+    
+    if (msgDataStr !== dataAtual) {
+      dataAtual = msgDataStr;
+      grupos.push({
+        tipo: 'separador_data',
+        data: msg.enviado_em,
+        texto: formatarDataSeparador(msg.enviado_em)
+      });
+    }
+    
+    grupos.push(msg);
+  });
+  
+  return grupos;
+}
+
 function adicionarMensagemNoChat(mensagem) {
   const chatEl = document.getElementById('area-chat');
   
@@ -12848,6 +12925,24 @@ function adicionarMensagemNoChat(mensagem) {
       console.log('⚠️ Mensagem duplicada ignorada:', messageId);
       return;
     }
+  }
+  
+  // Verificar se precisa adicionar separador de data
+  const ultimoSeparador = chatEl.querySelector('[data-separador-data]:last-of-type');
+  const msgData = new Date(mensagem.enviado_em);
+  msgData.setHours(0, 0, 0, 0);
+  const msgDataStr = msgData.toISOString();
+  
+  if (!ultimoSeparador || ultimoSeparador.dataset.separadorData !== msgDataStr) {
+    const separador = document.createElement('div');
+    separador.style.cssText = 'display: flex; justify-content: center; margin: 24px 0 16px 0;';
+    separador.setAttribute('data-separador-data', msgDataStr);
+    separador.innerHTML = `
+      <div style="background: #e2e8f0; color: #4a5568; padding: 6px 16px; border-radius: 16px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+        ${formatarDataSeparador(mensagem.enviado_em)}
+      </div>
+    `;
+    chatEl.appendChild(separador);
   }
   
   const isRecebida = mensagem.tipo === 'recebida';

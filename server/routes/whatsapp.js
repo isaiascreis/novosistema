@@ -679,10 +679,68 @@ async function processarMensagemRecebida(message, value, io) {
     console.log(`📞 Número original: ${numeroWhatsappOriginal} -> Normalizado: ${numeroWhatsapp}`);
     console.log(`📋 Tipo de mensagem: ${tipo}, Conteúdo: "${conteudo}"`);
 
+    // Busca inteligente: procurar tanto número novo (com 9) quanto antigo (sem 9)
+    const variacoesNumero = [numeroWhatsapp, numeroWhatsappOriginal];
+    
+    // Se o número normalizado tem 13 dígitos (formato novo BR), adicionar versão antiga (sem o 9 do celular)
+    if (numeroWhatsapp.startsWith('55') && numeroWhatsapp.length === 13) {
+      // Formato atual: 55 + DDD (2) + 9 + número (8) = 13 dígitos
+      // Formato antigo: 55 + DDD (2) + número (8) = 12 dígitos
+      // Remove o 9º dígito (posição 4): 5564[9]92946066 → 556492946066
+      const ddi = numeroWhatsapp.substring(0, 2);  // '55'
+      const ddd = numeroWhatsapp.substring(2, 4);  // '64'
+      const numeroSem9 = numeroWhatsapp.substring(5); // '92946066' (8 dígitos)
+      const numeroAntigo = ddi + ddd + numeroSem9; // '556492946066' (12 dígitos)
+      
+      variacoesNumero.push(numeroAntigo);
+      console.log(`🔍 Buscando também número antigo (12 dígitos): ${numeroAntigo}`);
+    }
+
     let conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1 OR numero_whatsapp = $2',
-      [numeroWhatsapp, numeroWhatsappOriginal]
+      'SELECT * FROM conversas WHERE numero_whatsapp = ANY($1) ORDER BY criado_em DESC',
+      [variacoesNumero]
     );
+
+    // Se encontrou múltiplas conversas (duplicadas), unificar automaticamente
+    if (conversa.rows.length > 1) {
+      console.log(`⚠️ Encontradas ${conversa.rows.length} conversas duplicadas para ${numeroWhatsapp}`);
+      
+      // Manter a conversa mais antiga (primeiro criado_em)
+      const conversaPrincipal = conversa.rows.sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em))[0];
+      const conversasDuplicadas = conversa.rows.filter(c => c.id !== conversaPrincipal.id);
+      
+      console.log(`✅ Mantendo conversa principal: ID ${conversaPrincipal.id} (${conversaPrincipal.numero_whatsapp})`);
+      
+      for (const dup of conversasDuplicadas) {
+        console.log(`🔗 Unificando conversa duplicada: ID ${dup.id} (${dup.numero_whatsapp})`);
+        
+        // Migrar mensagens
+        await db.query(
+          'UPDATE mensagens SET conversa_id = $1 WHERE conversa_id = $2',
+          [conversaPrincipal.id, dup.id]
+        );
+        
+        // Deletar conversa duplicada
+        await db.query('DELETE FROM conversas WHERE id = $1', [dup.id]);
+        
+        console.log(`   ✅ Conversa ${dup.id} unificada e deletada`);
+      }
+      
+      // Atualizar número da conversa principal para o formato correto
+      if (conversaPrincipal.numero_whatsapp !== numeroWhatsapp) {
+        await db.query(
+          'UPDATE conversas SET numero_whatsapp = $1 WHERE id = $2',
+          [numeroWhatsapp, conversaPrincipal.id]
+        );
+        console.log(`   📱 Número atualizado: ${conversaPrincipal.numero_whatsapp} → ${numeroWhatsapp}`);
+      }
+      
+      // Recarregar conversa atualizada
+      conversa = await db.query(
+        'SELECT * FROM conversas WHERE id = $1',
+        [conversaPrincipal.id]
+      );
+    }
 
     const fotoPerfil = value.contacts?.[0]?.profile?.photo_url || null;
     
@@ -3753,6 +3811,105 @@ router.post('/atualizar-numeros', requireAuth, async (req, res) => {
 
   } catch (error) {
     console.error('❌ [ATUALIZAR NÚMEROS] Erro:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/unificar-duplicadas', requireAuth, async (req, res) => {
+  try {
+    const usuarioCargo = req.usuario?.cargo;
+    
+    if (usuarioCargo !== 'Diretor' && usuarioCargo !== 'diretor') {
+      return res.status(403).json({ error: 'Acesso negado. Apenas diretores podem unificar conversas.' });
+    }
+
+    console.log('🔗 [UNIFICAR] Iniciando busca por conversas duplicadas...');
+
+    // Buscar conversas duplicadas agrupadas por número (versão com e sem o 9)
+    const duplicatas = await db.query(`
+      SELECT 
+        CASE 
+          WHEN length(numero_whatsapp) = 12 AND numero_whatsapp LIKE '55%' 
+          THEN '55' || substring(numero_whatsapp, 3, 2) || '9' || substring(numero_whatsapp, 5)
+          ELSE numero_whatsapp
+        END as numero_normalizado,
+        json_agg(
+          json_build_object(
+            'id', id, 
+            'numero_whatsapp', numero_whatsapp, 
+            'criado_em', criado_em,
+            'pessoa_id', pessoa_id,
+            'atendente_id', atendente_id
+          ) ORDER BY criado_em ASC
+        ) as conversas
+      FROM conversas
+      WHERE numero_whatsapp IS NOT NULL
+      GROUP BY numero_normalizado
+      HAVING COUNT(*) > 1
+    `);
+
+    console.log(`📊 Encontrados ${duplicatas.rows.length} grupos de conversas duplicadas`);
+
+    let gruposUnificados = 0;
+    let conversasDeletadas = 0;
+    let mensagensMigradas = 0;
+
+    for (const grupo of duplicatas.rows) {
+      const conversas = grupo.conversas;
+      const conversaPrincipal = conversas[0]; // Mais antiga
+      const duplicadas = conversas.slice(1);
+
+      console.log(`🔗 Unificando grupo: ${grupo.numero_normalizado}`);
+      console.log(`   ✅ Principal: ID ${conversaPrincipal.id} (${conversaPrincipal.numero_whatsapp})`);
+
+      for (const dup of duplicadas) {
+        console.log(`   🔄 Duplicada: ID ${dup.id} (${dup.numero_whatsapp})`);
+
+        // Migrar mensagens
+        const msgMigradas = await db.query(
+          'UPDATE mensagens SET conversa_id = $1 WHERE conversa_id = $2 RETURNING id',
+          [conversaPrincipal.id, dup.id]
+        );
+
+        mensagensMigradas += msgMigradas.rows.length;
+        console.log(`      📨 ${msgMigradas.rows.length} mensagens migradas`);
+
+        // Deletar conversa duplicada
+        await db.query('DELETE FROM conversas WHERE id = $1', [dup.id]);
+        conversasDeletadas++;
+        
+        console.log(`      ✅ Conversa ${dup.id} deletada`);
+      }
+
+      // Atualizar número da conversa principal para formato normalizado
+      if (conversaPrincipal.numero_whatsapp !== grupo.numero_normalizado) {
+        await db.query(
+          'UPDATE conversas SET numero_whatsapp = $1 WHERE id = $2',
+          [grupo.numero_normalizado, conversaPrincipal.id]
+        );
+        console.log(`   📱 Número atualizado: ${conversaPrincipal.numero_whatsapp} → ${grupo.numero_normalizado}`);
+      }
+
+      gruposUnificados++;
+    }
+
+    console.log(`✅ [UNIFICAR] Processo concluído!`);
+    console.log(`   - Grupos unificados: ${gruposUnificados}`);
+    console.log(`   - Conversas deletadas: ${conversasDeletadas}`);
+    console.log(`   - Mensagens migradas: ${mensagensMigradas}`);
+
+    res.json({
+      success: true,
+      message: `${gruposUnificados} grupo(s) de conversas unificado(s)`,
+      detalhes: {
+        gruposUnificados,
+        conversasDeletadas,
+        mensagensMigradas
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ [UNIFICAR] Erro:', error);
     res.status(500).json({ error: error.message });
   }
 });

@@ -17330,8 +17330,60 @@ async function corrigirConversasSemNumero() {
   }
 }
 
+async function unificarConversasDuplicadas() {
+  try {
+    const confirmacao = confirm(
+      '🔗 Esta ação irá:\n\n' +
+      '1. Identificar conversas duplicadas (mesmo número com/sem o 9º dígito)\n' +
+      '2. Manter a conversa mais antiga como principal\n' +
+      '3. Migrar todas as mensagens para a conversa principal\n' +
+      '4. Deletar conversas duplicadas\n\n' +
+      'Deseja continuar?'
+    );
+    
+    if (!confirmacao) return;
+    
+    mostrarAlerta('🔄 Unificando conversas duplicadas... Por favor, aguarde.', 'info');
+    
+    const response = await fetch(`${API_URL}/whatsapp/unificar-duplicadas`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+    
+    if (response.ok) {
+      const resultado = await response.json();
+      const { detalhes } = resultado;
+      
+      let mensagem = `✅ Unificação concluída!\n\n`;
+      mensagem += `📊 Estatísticas:\n`;
+      mensagem += `   • Grupos unificados: ${detalhes.gruposUnificados}\n`;
+      mensagem += `   • Conversas deletadas: ${detalhes.conversasDeletadas}\n`;
+      mensagem += `   • Mensagens migradas: ${detalhes.mensagensMigradas}\n`;
+      
+      if (detalhes.gruposUnificados === 0) {
+        mensagem += `\n✨ Nenhuma conversa duplicada encontrada!`;
+      }
+      
+      alert(mensagem);
+      mostrarAlerta(resultado.message, 'success');
+      
+      // Recarregar conversas se estiver na aba WhatsApp
+      if (document.getElementById('tela-whatsapp').style.display !== 'none') {
+        carregarConversas();
+      }
+    } else {
+      const error = await response.json();
+      mostrarAlerta(`❌ Erro ao unificar conversas: ${error.error}`, 'error');
+    }
+  } catch (error) {
+    console.error('Erro ao unificar conversas duplicadas:', error);
+    mostrarAlerta('❌ Erro ao unificar conversas', 'error');
+  }
+}
+
 window.abrirConfiguracoesWhatsApp = abrirConfiguracoesWhatsApp;
 window.fecharConfiguracoesWhatsApp = fecharConfiguracoesWhatsApp;
 window.salvarConfiguracoesWhatsApp = salvarConfiguracoesWhatsApp;
 window.atualizarNumerosWhatsApp = atualizarNumerosWhatsApp;
 window.corrigirConversasSemNumero = corrigirConversasSemNumero;
+window.unificarConversasDuplicadas = unificarConversasDuplicadas;

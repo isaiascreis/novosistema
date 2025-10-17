@@ -17225,14 +17225,15 @@ async function atualizarNumerosWhatsApp() {
     
     if (response.ok) {
       const resultado = await response.json();
-      const { detalhes, registros } = resultado;
+      const { detalhes } = resultado;
       
       let mensagem = `✅ Atualização concluída!\n\n`;
       mensagem += `📞 Números corrigidos:\n`;
       mensagem += `   • Conversas: ${detalhes.numerosCorrigidos.conversas}\n`;
       mensagem += `   • Pessoas: ${detalhes.numerosCorrigidos.pessoas}\n`;
       mensagem += `   • Total: ${detalhes.numerosCorrigidos.total}\n\n`;
-      mensagem += `🔗 Conversas unificadas: ${detalhes.conversasUnificadas}`;
+      mensagem += `🔗 Conversas unificadas: ${detalhes.conversasUnificadas}\n`;
+      mensagem += `🗑️ Conversas deletadas (duplicadas): ${detalhes.conversasDeletadas}`;
       
       alert(mensagem);
       mostrarAlerta(resultado.message, 'success');

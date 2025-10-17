@@ -12605,8 +12605,12 @@ async function abrirConversa(conversaId) {
     chatEl.innerHTML = mensagensAgrupadas.map(m => {
       // Separador de data
       if (m.tipo === 'separador_data') {
+        const msgData = new Date(m.data);
+        msgData.setHours(0, 0, 0, 0);
+        const msgDataStr = msgData.toISOString();
+        
         return `
-          <div style="display: flex; justify-content: center; margin: 24px 0 16px 0;">
+          <div style="display: flex; justify-content: center; margin: 24px 0 16px 0;" data-separador-data="${msgDataStr}">
             <div style="background: #e2e8f0; color: #4a5568; padding: 6px 16px; border-radius: 16px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
               ${m.texto}
             </div>

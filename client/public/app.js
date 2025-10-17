@@ -603,6 +603,10 @@ async function verificarAutenticacao() {
     }
 
     usuarioLogado = await response.json();
+    
+    // Salvar no localStorage para acesso em outras funções
+    localStorage.setItem('usuario', JSON.stringify(usuarioLogado));
+    
     atualizarInfoUsuario();
     return true;
   } catch (error) {

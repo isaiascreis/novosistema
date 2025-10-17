@@ -1638,9 +1638,9 @@ router.get('/conversas', requireAuth, async (req, res) => {
 
 router.get('/conversas-criticas', requireAuth, async (req, res) => {
   try {
-    const usuarioId = req.session.usuarioId;
+    const usuarioId = req.usuarioId;
     
-    const usuarioResult = await db.query(
+    const usuarioResult = await db.pool.query(
       'SELECT cargo FROM usuarios WHERE id = $1',
       [usuarioId]
     );

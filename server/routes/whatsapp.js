@@ -367,9 +367,10 @@ async function buscarConversaPorVariantes(numeroWhatsapp) {
   const variantes = gerarVariantesNumero(numeroWhatsapp);
   console.log(`📋 [BUSCA INTELIGENTE] Variantes geradas:`, variantes);
   
-  // Buscar por qualquer uma das variantes
+  // Buscar por qualquer uma das variantes, priorizando a mais ANTIGA (ASC)
+  // Isso garante que sempre reutilizamos a conversa original, não a duplicada
   const resultado = await db.query(
-    'SELECT * FROM conversas WHERE numero_whatsapp = ANY($1::varchar[]) ORDER BY criado_em DESC LIMIT 1',
+    'SELECT * FROM conversas WHERE numero_whatsapp = ANY($1::varchar[]) ORDER BY criado_em ASC LIMIT 1',
     [variantes]
   );
   

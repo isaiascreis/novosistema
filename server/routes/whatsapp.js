@@ -353,6 +353,41 @@ function gerarVariantesNumero(numero) {
   return [numeroNormalizado];
 }
 
+/**
+ * Busca conversa de forma inteligente por qualquer variante do número
+ * Detecta automaticamente conversas duplicadas com números com/sem o 9º dígito
+ * 
+ * @param {string} numeroWhatsapp - Número WhatsApp recebido do webhook
+ * @returns {Object} Resultado da query com a conversa encontrada ou vazio
+ */
+async function buscarConversaPorVariantes(numeroWhatsapp) {
+  console.log(`🔍 [BUSCA INTELIGENTE] Procurando conversa para: ${numeroWhatsapp}`);
+  
+  // Gerar variantes do número (com/sem o 9)
+  const variantes = gerarVariantesNumero(numeroWhatsapp);
+  console.log(`📋 [BUSCA INTELIGENTE] Variantes geradas:`, variantes);
+  
+  // Buscar por qualquer uma das variantes
+  const resultado = await db.query(
+    'SELECT * FROM conversas WHERE numero_whatsapp = ANY($1::varchar[]) ORDER BY criado_em DESC LIMIT 1',
+    [variantes]
+  );
+  
+  if (resultado.rows.length > 0) {
+    const conversa = resultado.rows[0];
+    console.log(`✅ [BUSCA INTELIGENTE] Conversa encontrada! ID: ${conversa.id}, Número salvo: ${conversa.numero_whatsapp}`);
+    
+    // Se o número salvo for diferente do recebido, logar para informação
+    if (conversa.numero_whatsapp !== numeroWhatsapp) {
+      console.log(`📌 [BUSCA INTELIGENTE] Variante detectada! Salvo: ${conversa.numero_whatsapp}, Recebido: ${numeroWhatsapp}`);
+    }
+  } else {
+    console.log(`❌ [BUSCA INTELIGENTE] Nenhuma conversa encontrada para as variantes`);
+  }
+  
+  return resultado;
+}
+
 function validarNumeroBrasileiro(numeroNormalizado) {
   if (!numeroNormalizado) {
     return { valido: false, erro: 'Número não fornecido' };
@@ -724,11 +759,8 @@ async function processarMensagemRecebida(message, value, io) {
     console.log(`📝 Conteúdo: "${conteudo}"`);
     console.log(`⏰ Timestamp WhatsApp (epoch): ${timestampWhatsApp}`);
 
-    // 🔴 Buscar conversa pelo WhatsApp ID exato (sem normalização)
-    let conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
-      [numeroWhatsapp]
-    );
+    // 🔍 Buscar conversa de forma inteligente (detecta variantes com/sem 9º dígito)
+    let conversa = await buscarConversaPorVariantes(numeroWhatsapp);
 
     const fotoPerfil = value.contacts?.[0]?.profile?.photo_url || null;
     

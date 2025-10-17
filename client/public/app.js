@@ -17146,6 +17146,15 @@ async function abrirConfiguracoesWhatsApp() {
       document.getElementById('toggle-atribuicao-automatica').checked = config.atribuicao_automatica || false;
     }
     
+    // Verificar se usuário é Diretor para mostrar ferramentas admin
+    const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+    const isDiretor = usuario.cargo === 'Diretor' || usuario.cargo === 'diretor';
+    const ferramentasAdmin = document.getElementById('ferramentas-admin-whatsapp');
+    
+    if (ferramentasAdmin) {
+      ferramentasAdmin.style.display = isDiretor ? 'block' : 'none';
+    }
+    
     // Abrir modal
     document.getElementById('modal-config-whatsapp').style.display = 'flex';
   } catch (error) {
@@ -17184,6 +17193,54 @@ async function salvarConfiguracoesWhatsApp() {
   }
 }
 
+async function atualizarNumerosWhatsApp() {
+  try {
+    const confirmacao = confirm(
+      '⚠️ Esta ação irá:\n\n' +
+      '1. Corrigir números brasileiros antigos (sem o 9)\n' +
+      '2. Unificar conversas duplicadas do mesmo número\n' +
+      '3. Migrar mensagens para a conversa principal\n\n' +
+      'Deseja continuar?'
+    );
+    
+    if (!confirmacao) return;
+    
+    mostrarAlerta('🔄 Atualizando números... Por favor, aguarde.', 'info');
+    
+    const response = await fetch(`${API_URL}/whatsapp/atualizar-numeros`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+    
+    if (response.ok) {
+      const resultado = await response.json();
+      const { detalhes, registros } = resultado;
+      
+      let mensagem = `✅ Atualização concluída!\n\n`;
+      mensagem += `📞 Números corrigidos:\n`;
+      mensagem += `   • Conversas: ${detalhes.numerosCorrigidos.conversas}\n`;
+      mensagem += `   • Pessoas: ${detalhes.numerosCorrigidos.pessoas}\n`;
+      mensagem += `   • Total: ${detalhes.numerosCorrigidos.total}\n\n`;
+      mensagem += `🔗 Conversas unificadas: ${detalhes.conversasUnificadas}`;
+      
+      alert(mensagem);
+      mostrarAlerta(resultado.message, 'success');
+      
+      // Recarregar conversas se estiver na aba WhatsApp
+      if (document.getElementById('tela-whatsapp').style.display !== 'none') {
+        carregarConversas();
+      }
+    } else {
+      const error = await response.json();
+      mostrarAlerta(`❌ Erro ao atualizar números: ${error.error}`, 'error');
+    }
+  } catch (error) {
+    console.error('Erro ao atualizar números WhatsApp:', error);
+    mostrarAlerta('❌ Erro ao atualizar números', 'error');
+  }
+}
+
 window.abrirConfiguracoesWhatsApp = abrirConfiguracoesWhatsApp;
 window.fecharConfiguracoesWhatsApp = fecharConfiguracoesWhatsApp;
 window.salvarConfiguracoesWhatsApp = salvarConfiguracoesWhatsApp;
+window.atualizarNumerosWhatsApp = atualizarNumerosWhatsApp;

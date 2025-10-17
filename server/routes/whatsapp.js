@@ -3583,4 +3583,151 @@ router.delete('/mensagens/:messageId', requireAuth, async (req, res) => {
   }
 });
 
+router.post('/atualizar-numeros', requireAuth, async (req, res) => {
+  try {
+    const usuarioCargo = req.usuario?.cargo;
+    
+    if (usuarioCargo !== 'Diretor' && usuarioCargo !== 'diretor') {
+      return res.status(403).json({ error: 'Acesso negado. Apenas diretores podem atualizar números.' });
+    }
+
+    console.log('🔄 [ATUALIZAR NÚMEROS] Iniciando correção de números brasileiros...');
+
+    // PASSO 1: Corrigir números antigos (12 dígitos sem o 9)
+    const conversasAntigas = await db.query(`
+      SELECT id, numero_whatsapp, pessoa_id,
+             substring(numero_whatsapp, 3, 2) as ddd,
+             substring(numero_whatsapp, 5) as numero_sem_ddd
+      FROM conversas 
+      WHERE numero_whatsapp LIKE '55%' 
+        AND length(numero_whatsapp) = 12
+    `);
+
+    const conversasCorrigidas = [];
+    
+    for (const conversa of conversasAntigas.rows) {
+      const numeroAntigo = conversa.numero_whatsapp;
+      const numeroNovo = '55' + conversa.ddd + '9' + conversa.numero_sem_ddd;
+      
+      await db.query(
+        'UPDATE conversas SET numero_whatsapp = $1 WHERE id = $2',
+        [numeroNovo, conversa.id]
+      );
+      
+      conversasCorrigidas.push({
+        id: conversa.id,
+        antigo: numeroAntigo,
+        novo: numeroNovo
+      });
+      
+      console.log(`✅ Conversa ${conversa.id}: ${numeroAntigo} → ${numeroNovo}`);
+    }
+
+    // PASSO 2: Corrigir números de pessoas
+    const pessoasAntigas = await db.query(`
+      SELECT id, telefone,
+             substring(telefone, 3, 2) as ddd,
+             substring(telefone, 5) as numero_sem_ddd
+      FROM pessoas 
+      WHERE telefone LIKE '55%' 
+        AND length(telefone) = 12
+    `);
+
+    const pessoasCorrigidas = [];
+    
+    for (const pessoa of pessoasAntigas.rows) {
+      const numeroAntigo = pessoa.telefone;
+      const numeroNovo = '55' + pessoa.ddd + '9' + pessoa.numero_sem_ddd;
+      
+      await db.query(
+        'UPDATE pessoas SET telefone = $1 WHERE id = $2',
+        [numeroNovo, pessoa.id]
+      );
+      
+      pessoasCorrigidas.push({
+        id: pessoa.id,
+        antigo: numeroAntigo,
+        novo: numeroNovo
+      });
+      
+      console.log(`✅ Pessoa ${pessoa.id}: ${numeroAntigo} → ${numeroNovo}`);
+    }
+
+    // PASSO 3: Identificar e unificar conversas duplicadas
+    console.log('🔍 [UNIFICAR] Buscando conversas duplicadas...');
+    
+    const duplicatas = await db.query(`
+      SELECT numero_whatsapp, array_agg(id ORDER BY criado_em DESC) as conversa_ids, count(*) as total
+      FROM conversas
+      GROUP BY numero_whatsapp
+      HAVING count(*) > 1
+    `);
+
+    const conversasUnificadas = [];
+    
+    for (const dup of duplicatas.rows) {
+      const conversaIds = dup.conversa_ids;
+      const conversaManter = conversaIds[0]; // Mais recente
+      const conversasRemover = conversaIds.slice(1);
+      
+      console.log(`🔗 Unificando ${dup.total} conversas para número ${dup.numero_whatsapp}`);
+      console.log(`   Manter: ${conversaManter}, Remover: ${conversasRemover.join(', ')}`);
+      
+      // Migrar mensagens das conversas antigas para a conversa principal
+      for (const conversaId of conversasRemover) {
+        await db.query(
+          'UPDATE mensagens SET conversa_id = $1 WHERE conversa_id = $2',
+          [conversaManter, conversaId]
+        );
+        console.log(`   ✅ Mensagens migradas da conversa ${conversaId} → ${conversaManter}`);
+      }
+      
+      // Deletar conversas duplicadas
+      await db.query(
+        'DELETE FROM conversas WHERE id = ANY($1)',
+        [conversasRemover]
+      );
+      
+      conversasUnificadas.push({
+        numero: dup.numero_whatsapp,
+        conversaMantida: conversaManter,
+        conversasRemovidas: conversasRemover,
+        totalMescladas: dup.total
+      });
+      
+      console.log(`   ✅ Conversas duplicadas removidas: ${conversasRemover.join(', ')}`);
+    }
+
+    const totalCorrigido = conversasCorrigidas.length + pessoasCorrigidas.length;
+    const totalUnificadas = conversasUnificadas.length;
+
+    console.log(`✅ [ATUALIZAR NÚMEROS] Processo concluído!`);
+    console.log(`   - Conversas corrigidas: ${conversasCorrigidas.length}`);
+    console.log(`   - Pessoas corrigidas: ${pessoasCorrigidas.length}`);
+    console.log(`   - Conversas unificadas: ${totalUnificadas}`);
+
+    res.json({
+      success: true,
+      message: `${totalCorrigido} número(s) corrigido(s) e ${totalUnificadas} conversa(s) unificada(s)`,
+      detalhes: {
+        numerosCorrigidos: {
+          conversas: conversasCorrigidas.length,
+          pessoas: pessoasCorrigidas.length,
+          total: totalCorrigido
+        },
+        conversasUnificadas: totalUnificadas
+      },
+      registros: {
+        conversasCorrigidas,
+        pessoasCorrigidas,
+        conversasUnificadas
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ [ATUALIZAR NÚMEROS] Erro:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

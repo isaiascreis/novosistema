@@ -971,18 +971,17 @@ async function buscarOuCriarPessoa(numeroWhatsapp, value) {
   }
 }
 
-async function enviarMensagem(numeroWhatsappOriginal, mensagem, usuarioId, io) {
+async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
   const timestampInicio = new Date().toISOString();
   
   try {
-    const numeroWhatsapp = normalizarNumeroWhatsApp(numeroWhatsappOriginal);
+    // 🔴 IMPORTANTE: Usar número exato do banco (wa_id), sem normalizar!
     
     // 📋 LOG DETALHADO - INÍCIO
     console.log('\n🚀 ========== TENTATIVA DE ENVIO ==========');
     console.log('📅 Timestamp:', timestampInicio);
     console.log('👤 Usuário ID:', usuarioId);
-    console.log('📞 Número Original:', numeroWhatsappOriginal);
-    console.log('📞 Número Normalizado:', numeroWhatsapp);
+    console.log('📞 WhatsApp ID (wa_id):', numeroWhatsapp);
     console.log('💬 Mensagem:', mensagem);
     console.log('📏 Tamanho mensagem:', mensagem.length, 'caracteres');
     
@@ -1120,7 +1119,7 @@ async function enviarMensagem(numeroWhatsappOriginal, mensagem, usuarioId, io) {
     console.error('\n❌ ========== FALHA NO ENVIO ==========');
     console.error('📅 Timestamp erro:', timestampErro);
     console.error('📅 Tempo decorrido:', ((new Date(timestampErro) - new Date(timestampInicio)) / 1000).toFixed(2), 'segundos');
-    console.error('📞 Número tentado:', numeroWhatsappOriginal, '→', normalizarNumeroWhatsApp(numeroWhatsappOriginal));
+    console.error('📞 WhatsApp ID (wa_id) tentado:', numeroWhatsapp);
     console.error('💬 Mensagem tentada:', mensagem);
     console.error('🔴 Erro principal:', error.message);
     
@@ -1229,8 +1228,8 @@ router.post('/enviar', requireAuth, async (req, res) => {
 
     // Verificar se a conversa existe
     const conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1 OR numero_whatsapp = $2',
-      [numeroWhatsapp, numeroWhatsappOriginal]
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
+      [numeroWhatsapp]
     );
 
     if (conversa.rows.length === 0) {
@@ -1345,8 +1344,8 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
     console.log('✅ [ÁUDIO] Nota de voz enviada com sucesso!', sendResponse.data);
 
     const conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1 OR numero_whatsapp = $2',
-      [numeroWhatsapp, numeroWhatsappOriginal]
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
+      [numeroWhatsapp]
     );
 
     if (conversa.rows.length > 0) {
@@ -1481,8 +1480,8 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
     console.log(`✅ [ANEXO] Mensagem enviada com sucesso!`);
 
     const conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1 OR numero_whatsapp = $2',
-      [numeroWhatsapp, numeroWhatsappOriginal]
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
+      [numeroWhatsapp]
     );
 
     if (conversa.rows.length > 0) {
@@ -2395,8 +2394,7 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
       console.error(`❌ Validação falhou: ${validacao.erro}`);
       return res.status(400).json({ 
         error: validacao.erro,
-        numeroOriginal: numeroWhatsappOriginal,
-        numeroNormalizado: numeroWhatsapp
+        numeroWhatsapp: numeroWhatsapp
       });
     }
     

@@ -312,6 +312,47 @@ function normalizarNumeroWhatsApp(numero) {
   return numeroLimpo;
 }
 
+/**
+ * Gera variantes do número WhatsApp (com/sem 9º dígito) para detectar duplicatas
+ * Números brasileiros antigos podem estar salvos com ou sem o 9, precisamos detectar ambos
+ * 
+ * Exemplo:
+ * - Input: 5562991767571 → Output: ['5562991767571', '556291767571']
+ * - Input: 556291767571 → Output: ['556291767571', '5562991767571']
+ */
+function gerarVariantesNumero(numero) {
+  if (!numero) return [null];
+  
+  const numeroNormalizado = normalizarNumeroWhatsApp(numero);
+  
+  // Se não é brasileiro, retornar apenas o número normalizado
+  if (!numeroNormalizado || !numeroNormalizado.startsWith('55')) {
+    return [numeroNormalizado];
+  }
+  
+  // Verificar o tamanho para detectar se tem o 9
+  const ddi = numeroNormalizado.substring(0, 2); // '55'
+  const ddd = numeroNormalizado.substring(2, 4); // Ex: '62'
+  const resto = numeroNormalizado.substring(4); // Ex: '991767571' ou '91767571'
+  
+  // Se tem 13 dígitos (55 + 2 DDD + 1 nove + 8 resto = 13)
+  if (numeroNormalizado.length === 13 && resto.startsWith('9')) {
+    const comNove = numeroNormalizado; // 5562991767571
+    const semNove = ddi + ddd + resto.substring(1); // 556291767571 (remove o 9)
+    return [comNove, semNove];
+  }
+  
+  // Se tem 12 dígitos (55 + 2 DDD + 8 resto = 12) - número antigo sem o 9
+  if (numeroNormalizado.length === 12) {
+    const semNove = numeroNormalizado; // 556291767571
+    const comNove = ddi + ddd + '9' + resto; // 5562991767571 (adiciona o 9)
+    return [semNove, comNove];
+  }
+  
+  // Caso não se encaixe nos padrões, retornar apenas o normalizado
+  return [numeroNormalizado];
+}
+
 function validarNumeroBrasileiro(numeroNormalizado) {
   if (!numeroNormalizado) {
     return { valido: false, erro: 'Número não fornecido' };

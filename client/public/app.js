@@ -12217,10 +12217,17 @@ async function abrirConversa(conversaId) {
     
     console.log('🔍 [DEBUG] abrirConversa - Dados recebidos:', { conversaId, conversa, numeroWhatsapp: conversa?.numero_whatsapp });
     
+    // Validar que temos o número do WhatsApp
+    if (!conversa?.numero_whatsapp) {
+      console.error('❌ [ERRO CRÍTICO] Conversa sem numero_whatsapp:', conversa);
+      mostrarAlerta('❌ Erro: Conversa sem número WhatsApp. Contate o suporte.', 'error');
+      return;
+    }
+    
     conversaAtiva = { 
       id: conversaId, 
-      numeroWhatsapp: conversa?.numero_whatsapp || conversaAtiva?.numeroWhatsapp,
-      conversa: conversa || conversaAtiva?.conversa
+      numeroWhatsapp: conversa.numero_whatsapp,
+      conversa: conversa
     };
     
     // Armazenar conversa para acesso global (usado nas mensagens)

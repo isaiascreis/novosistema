@@ -327,18 +327,26 @@ function renderizarBarraAlertasUrgentes() {
   const content = document.getElementById('alertas-urgentes-content');
   const count = document.getElementById('alertas-urgentes-count');
   const header = document.getElementById('alertas-urgentes-header');
+  const titulo = document.getElementById('alertas-urgentes-titulo');
   
-  if (!barra || !content || !count) return;
+  if (!barra || !content || !count || !header || !titulo) return;
   
   const total = conversasCriticasJanela24h.length;
   
+  // Sempre mostrar a barra
+  barra.style.display = 'block';
+  
   if (total === 0) {
-    barra.style.display = 'none';
+    // Sem conversas críticas - tudo OK
+    header.style.background = '#10b981'; // Verde
+    titulo.textContent = '✅ Janela 24h - Tudo OK';
+    count.textContent = '0';
+    content.innerHTML = '<div style="padding: 16px; text-align: center; color: #10b981; font-size: 11px;">🎉 Nenhuma conversa expirando nas próximas 4 horas</div>';
     return;
   }
   
-  barra.style.display = 'block';
   count.textContent = total;
+  titulo.textContent = 'ATENÇÃO: Conversas expirando';
   
   // Determinar cor do header baseado na conversa mais urgente
   const maisUrgente = conversasCriticasJanela24h[0]; // já vem ordenado por urgência

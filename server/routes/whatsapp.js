@@ -3757,4 +3757,122 @@ router.post('/atualizar-numeros', requireAuth, async (req, res) => {
   }
 });
 
+router.post('/corrigir-conversas-sem-numero', requireAuth, async (req, res) => {
+  try {
+    const usuarioCargo = req.usuario?.cargo;
+    
+    if (usuarioCargo !== 'Diretor' && usuarioCargo !== 'diretor') {
+      return res.status(403).json({ error: 'Acesso negado. Apenas diretores podem corrigir conversas.' });
+    }
+
+    console.log('🔧 [CORRIGIR CONVERSAS] Iniciando correção de conversas sem número...');
+
+    // Buscar conversas com numero_whatsapp NULL ou vazio
+    const conversasSemNumero = await db.query(`
+      SELECT 
+        c.id,
+        c.pessoa_id,
+        c.numero_whatsapp,
+        c.criado_em,
+        p.telefone as pessoa_telefone,
+        (SELECT whatsapp_message_id 
+         FROM mensagens 
+         WHERE conversa_id = c.id 
+         AND tipo = 'recebida' 
+         ORDER BY enviado_em DESC 
+         LIMIT 1
+        ) as ultimo_message_id
+      FROM conversas c
+      LEFT JOIN pessoas p ON p.id = c.pessoa_id
+      WHERE c.numero_whatsapp IS NULL OR c.numero_whatsapp = ''
+      ORDER BY c.criado_em DESC
+    `);
+
+    console.log(`📊 Encontradas ${conversasSemNumero.rows.length} conversas sem número`);
+
+    let conversasCorrigidas = [];
+    let errosCorreção = [];
+
+    for (const conversa of conversasSemNumero.rows) {
+      try {
+        let numeroRecuperado = null;
+        let fonte = null;
+
+        // TENTATIVA 1: Pegar número da pessoa associada (telefone)
+        if (conversa.pessoa_telefone) {
+          numeroRecuperado = conversa.pessoa_telefone;
+          fonte = 'pessoa_telefone';
+          console.log(`✅ [${conversa.id}] Número recuperado do telefone da pessoa: ${numeroRecuperado}`);
+        }
+
+        // TENTATIVA 2: Se a pessoa existe mas não tem telefone, deixar para correção manual
+        if (!numeroRecuperado && conversa.pessoa_id) {
+          errosCorreção.push({
+            id: conversa.id,
+            pessoa_id: conversa.pessoa_id,
+            motivo: 'Pessoa vinculada não tem telefone cadastrado - necessário cadastrar manualmente'
+          });
+          console.log(`❌ Conversa ${conversa.id}: pessoa ${conversa.pessoa_id} sem telefone`);
+          continue;
+        }
+
+        // TENTATIVA 3: Se não tem pessoa vinculada, não podemos recuperar
+        if (!numeroRecuperado && !conversa.pessoa_id) {
+          errosCorreção.push({
+            id: conversa.id,
+            motivo: 'Conversa sem pessoa vinculada - impossível recuperar número'
+          });
+          console.log(`❌ Conversa ${conversa.id}: sem pessoa vinculada`);
+          continue;
+        }
+
+        // Se conseguiu recuperar o número, atualizar conversa
+        if (numeroRecuperado) {
+          const numeroNormalizado = normalizarNumeroWhatsApp(numeroRecuperado);
+          
+          await db.query(
+            'UPDATE conversas SET numero_whatsapp = $1, atualizado_em = NOW() WHERE id = $2',
+            [numeroNormalizado, conversa.id]
+          );
+
+          conversasCorrigidas.push({
+            id: conversa.id,
+            pessoa_id: conversa.pessoa_id,
+            numero: numeroNormalizado,
+            fonte: fonte
+          });
+
+          console.log(`✅ Conversa ${conversa.id} corrigida: ${numeroNormalizado} (fonte: ${fonte})`);
+        }
+      } catch (error) {
+        errosCorreção.push({
+          id: conversa.id,
+          motivo: error.message
+        });
+        console.error(`❌ Erro ao corrigir conversa ${conversa.id}:`, error.message);
+      }
+    }
+
+    console.log(`✅ [CORRIGIR CONVERSAS] Processo concluído!`);
+    console.log(`   - Conversas corrigidas: ${conversasCorrigidas.length}`);
+    console.log(`   - Conversas com erro: ${errosCorreção.length}`);
+
+    res.json({
+      success: true,
+      message: `${conversasCorrigidas.length} conversa(s) corrigida(s)`,
+      detalhes: {
+        totalEncontradas: conversasSemNumero.rows.length,
+        corrigidas: conversasCorrigidas.length,
+        erros: errosCorreção.length
+      },
+      conversasCorrigidas,
+      errosCorreção
+    });
+
+  } catch (error) {
+    console.error('❌ [CORRIGIR CONVERSAS] Erro:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

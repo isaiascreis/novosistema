@@ -17259,7 +17259,79 @@ async function atualizarNumerosWhatsApp() {
   }
 }
 
+async function corrigirConversasSemNumero() {
+  try {
+    const confirmacao = confirm(
+      '🔧 Esta ação irá:\n\n' +
+      '1. Buscar conversas com número WhatsApp ausente (NULL)\n' +
+      '2. Tentar recuperar o número da pessoa vinculada\n' +
+      '3. Atualizar as conversas corrigidas\n\n' +
+      'Deseja continuar?'
+    );
+    
+    if (!confirmacao) return;
+    
+    mostrarAlerta('🔄 Corrigindo conversas... Por favor, aguarde.', 'info');
+    
+    const response = await fetch(`${API_URL}/whatsapp/corrigir-conversas-sem-numero`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+    
+    if (response.ok) {
+      const resultado = await response.json();
+      const { detalhes, conversasCorrigidas, errosCorreção } = resultado;
+      
+      let mensagem = `✅ Correção concluída!\n\n`;
+      mensagem += `📊 Estatísticas:\n`;
+      mensagem += `   • Conversas encontradas: ${detalhes.totalEncontradas}\n`;
+      mensagem += `   • Conversas corrigidas: ${detalhes.corrigidas}\n`;
+      mensagem += `   • Conversas com erro: ${detalhes.erros}\n`;
+      
+      if (conversasCorrigidas.length > 0) {
+        mensagem += `\n✅ Conversas corrigidas:\n`;
+        conversasCorrigidas.slice(0, 5).forEach(c => {
+          mensagem += `   • ID ${c.id}: ${c.numero} (${c.fonte})\n`;
+        });
+        if (conversasCorrigidas.length > 5) {
+          mensagem += `   ... e mais ${conversasCorrigidas.length - 5}\n`;
+        }
+      }
+      
+      if (errosCorreção.length > 0) {
+        mensagem += `\n⚠️ Conversas que precisam correção manual:\n`;
+        errosCorreção.slice(0, 5).forEach(e => {
+          mensagem += `   • Conversa ID ${e.id}`;
+          if (e.pessoa_id) {
+            mensagem += ` (Pessoa ${e.pessoa_id})`;
+          }
+          mensagem += `:\n     ${e.motivo}\n`;
+        });
+        if (errosCorreção.length > 5) {
+          mensagem += `   ... e mais ${errosCorreção.length - 5} conversas\n`;
+        }
+        mensagem += `\n💡 Dica: Cadastre o telefone nas pessoas vinculadas e execute novamente.`;
+      }
+      
+      alert(mensagem);
+      mostrarAlerta(resultado.message, 'success');
+      
+      // Recarregar conversas se estiver na aba WhatsApp
+      if (document.getElementById('tela-whatsapp').style.display !== 'none') {
+        carregarConversas();
+      }
+    } else {
+      const error = await response.json();
+      mostrarAlerta(`❌ Erro ao corrigir conversas: ${error.error}`, 'error');
+    }
+  } catch (error) {
+    console.error('Erro ao corrigir conversas sem número:', error);
+    mostrarAlerta('❌ Erro ao corrigir conversas', 'error');
+  }
+}
+
 window.abrirConfiguracoesWhatsApp = abrirConfiguracoesWhatsApp;
 window.fecharConfiguracoesWhatsApp = fecharConfiguracoesWhatsApp;
 window.salvarConfiguracoesWhatsApp = salvarConfiguracoesWhatsApp;
 window.atualizarNumerosWhatsApp = atualizarNumerosWhatsApp;
+window.corrigirConversasSemNumero = corrigirConversasSemNumero;

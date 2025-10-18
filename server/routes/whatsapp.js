@@ -783,8 +783,8 @@ async function processarMensagemRecebida(message, value, io) {
       }
       
       const novaConversa = await db.query(
-        `INSERT INTO conversas (numero_whatsapp, pessoa_id, status, ultima_mensagem, ultima_mensagem_em, mensagens_nao_lidas, foto_perfil_url, atendente_id) 
-         VALUES ($1, $2, $3, $4, to_timestamp($7), 1, $5, $6) 
+        `INSERT INTO conversas (numero_whatsapp, pessoa_id, status, ultima_mensagem, ultima_mensagem_em, mensagens_nao_lidas, foto_perfil_url, atendente_id, pendente_resposta, pendente_resposta_em) 
+         VALUES ($1, $2, $3, $4, to_timestamp($7), 1, $5, $6, true, to_timestamp($7)) 
          RETURNING *`,
         [numeroWhatsapp, pessoa?.id || null, 'ativa', conteudo.substring(0, 100), fotoPerfil, atendenteId, timestampWhatsApp]
       );
@@ -819,7 +819,9 @@ async function processarMensagemRecebida(message, value, io) {
                ultima_mensagem_em = to_timestamp($4), 
                mensagens_nao_lidas = mensagens_nao_lidas + 1,
                atualizado_em = to_timestamp($4),
-               foto_perfil_url = COALESCE($3, foto_perfil_url)
+               foto_perfil_url = COALESCE($3, foto_perfil_url),
+               pendente_resposta = true,
+               pendente_resposta_em = to_timestamp($4)
            WHERE id = $2`,
           [conteudo.substring(0, 100), conversaAtual.id, fotoPerfil, timestampWhatsApp]
         );
@@ -830,7 +832,9 @@ async function processarMensagemRecebida(message, value, io) {
                ultima_mensagem_em = to_timestamp($4), 
                mensagens_nao_lidas = mensagens_nao_lidas + 1,
                atualizado_em = to_timestamp($4),
-               foto_perfil_url = COALESCE($3, foto_perfil_url)
+               foto_perfil_url = COALESCE($3, foto_perfil_url),
+               pendente_resposta = true,
+               pendente_resposta_em = to_timestamp($4)
            WHERE id = $2`,
           [conteudo.substring(0, 100), conversaAtual.id, fotoPerfil, timestampWhatsApp]
         );
@@ -1163,7 +1167,11 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
 
       await db.query(
         `UPDATE conversas 
-         SET ultima_mensagem = $1, ultima_mensagem_em = NOW(), atualizado_em = NOW()
+         SET ultima_mensagem = $1, 
+             ultima_mensagem_em = NOW(), 
+             atualizado_em = NOW(),
+             pendente_resposta = false,
+             pendente_resposta_em = NULL
          WHERE id = $2`,
         [conteudoMensagem.substring(0, 100), conversa.rows[0].id]
       );
@@ -1444,6 +1452,17 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
         usuario_id: usuarioId
       };
 
+      await db.query(
+        `UPDATE conversas 
+         SET ultima_mensagem = $1, 
+             ultima_mensagem_em = NOW(), 
+             atualizado_em = NOW(),
+             pendente_resposta = false,
+             pendente_resposta_em = NULL
+         WHERE id = $2`,
+        ['🎤 Áudio', conversa.rows[0].id]
+      );
+
       if (io) {
         const usuariosNotificacao = await obterUsuariosParaNotificacao(conversa.rows[0]);
         
@@ -1585,7 +1604,11 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
 
       await db.query(
         `UPDATE conversas 
-         SET ultima_mensagem = $1, ultima_mensagem_em = NOW(), atualizado_em = NOW()
+         SET ultima_mensagem = $1, 
+             ultima_mensagem_em = NOW(), 
+             atualizado_em = NOW(),
+             pendente_resposta = false,
+             pendente_resposta_em = NULL
          WHERE id = $2`,
         [conteudoMensagem.substring(0, 100), conversa.rows[0].id]
       );
@@ -3201,6 +3224,43 @@ router.post('/conversas/:id/resolver', requireAuth, async (req, res) => {
     res.json({ success: true, conversa: conversaAtualizada.rows[0] });
   } catch (error) {
     console.error('Erro ao resolver conversa:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST: Desmarcar pendência de resposta
+router.post('/conversas/:id/desmarcar-pendencia', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    await db.query(
+      `UPDATE conversas 
+       SET pendente_resposta = false,
+           pendente_resposta_em = NULL
+       WHERE id = $1`,
+      [id]
+    );
+    
+    const conversaAtualizada = await db.query(
+      `SELECT c.*, p.nome as pessoa_nome, u.nome as atendente_nome
+       FROM conversas c
+       LEFT JOIN pessoas p ON c.pessoa_id = p.id
+       LEFT JOIN usuarios u ON c.atendente_id = u.id
+       WHERE c.id = $1`,
+      [id]
+    );
+    
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('conversa_atualizada', {
+        conversaId: id,
+        conversa: conversaAtualizada.rows[0]
+      });
+    }
+    
+    res.json({ success: true, conversa: conversaAtualizada.rows[0] });
+  } catch (error) {
+    console.error('Erro ao desmarcar pendência:', error);
     res.status(500).json({ error: error.message });
   }
 });

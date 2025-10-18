@@ -606,34 +606,23 @@ async function atualizarMensagensConversaAtiva() {
       !idsAtuais.includes(m.whatsapp_message_id || String(m.id))
     );
     
-    // Se houver mensagens novas, RECARREGAR TODO O CHAT para garantir ordem correta
+    // Se houver mensagens novas, adicionar incrementalmente
     if (mensagensNovas.length > 0) {
-      console.log(`📨 ${mensagensNovas.length} nova(s) mensagem(ns) detectada(s) - Recarregando chat completo`);
+      console.log(`📨 ${mensagensNovas.length} nova(s) mensagem(ns) detectada(s)`);
       
-      // 🎯 Capturar posição do scroll ANTES de recarregar
+      // 🎯 NOVA LÓGICA: Capturar posição do scroll ANTES de adicionar mensagens
       const scrollAntesDaAtualizacao = chatEl.scrollTop;
       const scrollHeightAntes = chatEl.scrollHeight;
       const clientHeight = chatEl.clientHeight;
       const estaNoFundo = scrollAntesDaAtualizacao >= (scrollHeightAntes - clientHeight - 150); // 150px de margem
       
-      // 🔄 RECARREGAR CHAT COMPLETO com todas as mensagens ordenadas
-      const mensagensAgrupadas = agruparMensagensPorData(novasMensagens);
+      console.log(`📏 [SCROLL] Antes: scrollTop=${scrollAntesDaAtualizacao}, scrollHeight=${scrollHeightAntes}, estaNoFundo=${estaNoFundo}`);
       
-      chatEl.innerHTML = mensagensAgrupadas.map(m => {
-        // (Reutilizar o mesmo código de renderização da função abrirConversa)
-        // Por enquanto, vou reabrir a conversa para garantir consistência
-      }).join('');
-      
-      // 🎵 Re-adicionar event listeners de áudio
-      const todosAudios = chatEl.querySelectorAll('audio');
-      todosAudios.forEach(audio => {
-        audio.addEventListener('play', () => { audioTocando = true; });
-        audio.addEventListener('ended', () => { audioTocando = false; });
-        audio.addEventListener('pause', () => { audioTocando = false; });
-      });
-      
-      // Tocar som e notificação apenas para mensagens recebidas novas
+      // Processar todas as mensagens novas incrementalmente
       mensagensNovas.forEach(mensagem => {
+        adicionarMensagemNoChat(mensagem);
+        
+        // Tocar som e mostrar notificação se for mensagem recebida
         if (mensagem.tipo === 'recebida') {
           const nomeContato = conversaAtiva.conversa?.pessoa_nome || conversaAtiva.numeroWhatsapp || 'Cliente';
           mostrarNotificacaoMensagem(conversaAtiva.id, nomeContato, mensagem.conteudo || mensagem.texto);
@@ -642,16 +631,19 @@ async function atualizarMensagensConversaAtiva() {
       });
       
       // 🎯 PRESERVAÇÃO INTELIGENTE DE SCROLL
+      // Se o usuário estava no fundo, rolar para o final
+      // Se estava lendo mensagens antigas, manter a posição relativa
       if (estaNoFundo) {
         console.log('📍 [SCROLL] Usuário estava no fundo - rolando para o final');
         chatEl.scrollTop = chatEl.scrollHeight;
       } else {
-        // Manter proporção de scroll
-        const scrollMaxNovo = chatEl.scrollHeight - clientHeight;
-        const proporcao = scrollAntesDaAtualizacao / Math.max(scrollHeightAntes - clientHeight, 1);
-        chatEl.scrollTop = proporcao * scrollMaxNovo;
+        // Ajustar scroll para compensar o crescimento do conteúdo
+        const scrollHeightDepois = chatEl.scrollHeight;
+        const diferencaAltura = scrollHeightDepois - scrollHeightAntes;
+        const novoScrollTop = scrollAntesDaAtualizacao + diferencaAltura;
         
-        console.log(`📍 [SCROLL] Mantendo proporção: ${proporcao.toFixed(2)}`);
+        console.log(`📍 [SCROLL] Usuário estava lendo - ajustando posição: ${scrollAntesDaAtualizacao} + ${diferencaAltura} = ${novoScrollTop}`);
+        chatEl.scrollTop = novoScrollTop;
       }
     }
   } catch (error) {
@@ -12429,15 +12421,6 @@ async function abrirConversa(conversaId) {
     const mensagens = data.mensagens || data;
     const conversa = data.conversa;
     
-    // 🔍 DEBUG: Verificar ordem das mensagens do backend
-    console.log('🔍 [DEBUG] Mensagens do backend (primeiras 5):', mensagens.slice(0, 5).map(m => ({
-      hora: new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      conteudo: m.conteudo?.substring(0, 30),
-      enviado_em: m.enviado_em
-    })));
-    
-    console.log('🔍 [DEBUG] abrirConversa - Dados recebidos:', { conversaId, conversa, numeroWhatsapp: conversa?.numero_whatsapp });
-    
     // Validar que temos o número do WhatsApp
     if (!conversa?.numero_whatsapp) {
       console.error('❌ [ERRO CRÍTICO] Conversa sem numero_whatsapp:', conversa);
@@ -12711,11 +12694,6 @@ async function abrirConversa(conversaId) {
       const dataB = new Date(b.enviado_em);
       return dataA - dataB; // ASC: mais antigas PRIMEIRO (10:16 antes de 12:00)
     });
-    
-    console.log('🔍 [DEBUG] Mensagens após ordenação (primeiras 5):', mensagens.slice(0, 5).map(m => ({
-      hora: new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      conteudo: m.conteudo?.substring(0, 30)
-    })));
     
     // Agrupar mensagens por data
     const mensagensAgrupadas = agruparMensagensPorData(mensagens);
@@ -13292,19 +13270,6 @@ function adicionarMensagemNoChat(mensagem) {
   const isDiretor = usuarioAtual.cargo === 'Diretor' || usuarioAtual.cargo === 'diretor';
   const isAutor = mensagem.usuario_id === usuarioAtual.id;
   const podeApagar = !isRecebida && (isDiretor || isAutor);
-  
-  // 🔍 DEBUG: Log de permissões de apagar
-  if (!isRecebida) {
-    console.log('🔍 [PERMISSÃO APAGAR]', {
-      mensagemId: mensagem.id,
-      usuarioAtual: { id: usuarioAtual.id, cargo: usuarioAtual.cargo },
-      mensagemUsuarioId: mensagem.usuario_id,
-      mensagemUsuarioNome: mensagem.usuario_nome,
-      isDiretor,
-      isAutor,
-      podeApagar
-    });
-  }
   
   const botaoApagarHtml = podeApagar ? `
     <button 

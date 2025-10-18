@@ -12414,6 +12414,13 @@ async function abrirConversa(conversaId) {
     const mensagens = data.mensagens || data;
     const conversa = data.conversa;
     
+    // 🔍 DEBUG: Verificar ordem das mensagens do backend
+    console.log('🔍 [DEBUG] Mensagens do backend (primeiras 5):', mensagens.slice(0, 5).map(m => ({
+      hora: new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      conteudo: m.conteudo?.substring(0, 30),
+      enviado_em: m.enviado_em
+    })));
+    
     console.log('🔍 [DEBUG] abrirConversa - Dados recebidos:', { conversaId, conversa, numeroWhatsapp: conversa?.numero_whatsapp });
     
     // Validar que temos o número do WhatsApp
@@ -12682,6 +12689,18 @@ async function abrirConversa(conversaId) {
     const scrollAnterior = chatEl.scrollTop;
     const scrollMaxAnterior = chatEl.scrollHeight - chatEl.clientHeight;
     const estaNoFinal = scrollAnterior >= scrollMaxAnterior - 50; // Margem de 50px
+    
+    // 🔧 GARANTIR ordenação cronológica CORRETA (mensagens antigas PRIMEIRO)
+    mensagens.sort((a, b) => {
+      const dataA = new Date(a.enviado_em);
+      const dataB = new Date(b.enviado_em);
+      return dataA - dataB; // ASC: mais antigas PRIMEIRO (10:16 antes de 12:00)
+    });
+    
+    console.log('🔍 [DEBUG] Mensagens após ordenação (primeiras 5):', mensagens.slice(0, 5).map(m => ({
+      hora: new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      conteudo: m.conteudo?.substring(0, 30)
+    })));
     
     // Agrupar mensagens por data
     const mensagensAgrupadas = agruparMensagensPorData(mensagens);

@@ -5,10 +5,18 @@ const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const multer = require('multer');
 const fs = require('fs');
+const path = require('path');
 const FormData = require('form-data');
 const { spawn } = require('child_process');
 
 const upload = multer({ dest: '/tmp/uploads/' });
+
+// 🗂️ Diretório para cache de mídias do WhatsApp
+const MEDIA_CACHE_DIR = '/tmp/whatsapp_media';
+if (!fs.existsSync(MEDIA_CACHE_DIR)) {
+  fs.mkdirSync(MEDIA_CACHE_DIR, { recursive: true });
+  console.log('📁 [CACHE] Diretório de cache de mídias criado:', MEDIA_CACHE_DIR);
+}
 
 function converterOggParaMp3(inputPath, outputPath) {
   return new Promise((resolve, reject) => {
@@ -1990,13 +1998,45 @@ router.get('/media/:mediaId', requireAuth, async (req, res) => {
     const { mediaId } = req.params;
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 
-    console.log(`📥 [MÍDIA] Requisição de mídia - ID: ${mediaId}`);
-
     if (!WHATSAPP_TOKEN) {
       throw new Error('Token do WhatsApp não configurado');
     }
 
+    // 🔍 VERIFICAR SE A MÍDIA JÁ ESTÁ EM CACHE
+    const cachedFiles = fs.readdirSync(MEDIA_CACHE_DIR).filter(f => f.startsWith(mediaId));
+    
+    if (cachedFiles.length > 0) {
+      const cachedFilePath = path.join(MEDIA_CACHE_DIR, cachedFiles[0]);
+      const extension = path.extname(cachedFiles[0]);
+      
+      // Mapear extensão para mime-type
+      const mimeTypes = {
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.png': 'image/png',
+        '.webp': 'image/webp',
+        '.mp4': 'video/mp4',
+        '.ogg': 'audio/ogg',
+        '.mp3': 'audio/mpeg',
+        '.pdf': 'application/pdf',
+        '.doc': 'application/msword',
+        '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      };
+      const mimeType = mimeTypes[extension] || 'application/octet-stream';
+      
+      console.log(`✅ [CACHE] Mídia encontrada em cache: ${cachedFiles[0]}`);
+      
+      const fileData = fs.readFileSync(cachedFilePath);
+      res.set('Content-Type', mimeType);
+      res.set('Content-Length', fileData.length);
+      res.set('Cache-Control', 'public, max-age=31536000'); // Cache por 1 ano
+      return res.send(fileData);
+    }
+
+    // 📥 MÍDIA NÃO ESTÁ EM CACHE - BAIXAR DO WHATSAPP
+    console.log(`📥 [MÍDIA] Requisição de mídia - ID: ${mediaId} (não encontrada em cache)`);
     console.log(`🔍 [MÍDIA] Buscando URL da mídia no WhatsApp API...`);
+    
     const mediaResponse = await axios.get(
       `https://graph.facebook.com/v18.0/${mediaId}`,
       {
@@ -2008,11 +2048,11 @@ router.get('/media/:mediaId', requireAuth, async (req, res) => {
     );
 
     const mediaUrl = mediaResponse.data.url;
-    const mimeType = mediaResponse.data.mime_type || 'audio/ogg';
+    const mimeType = mediaResponse.data.mime_type || 'application/octet-stream';
     const fileSize = mediaResponse.data.file_size || 'desconhecido';
     
     console.log(`📦 [MÍDIA] Mídia encontrada - Tipo: ${mimeType}, Tamanho: ${fileSize} bytes`);
-    console.log(`⬇️ [MÍDIA] Baixando arquivo de áudio...`);
+    console.log(`⬇️ [MÍDIA] Baixando arquivo...`);
 
     const fileResponse = await axios.get(mediaUrl, {
       headers: {
@@ -2025,9 +2065,30 @@ router.get('/media/:mediaId', requireAuth, async (req, res) => {
 
     console.log(`✅ [MÍDIA] Arquivo baixado com sucesso - ${fileResponse.data.length} bytes`);
 
+    // 💾 SALVAR NO CACHE
+    const extensionMap = {
+      'image/jpeg': '.jpg',
+      'image/png': '.png',
+      'image/webp': '.webp',
+      'video/mp4': '.mp4',
+      'audio/ogg': '.ogg',
+      'audio/mpeg': '.mp3',
+      'audio/mp4': '.mp3',
+      'application/pdf': '.pdf',
+      'application/msword': '.doc',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx'
+    };
+    const extension = extensionMap[mimeType] || '.bin';
+    const cachedFileName = `${mediaId}${extension}`;
+    const cachedFilePath = path.join(MEDIA_CACHE_DIR, cachedFileName);
+    
+    fs.writeFileSync(cachedFilePath, fileResponse.data);
+    console.log(`💾 [CACHE] Mídia salva em cache: ${cachedFileName}`);
+
     res.set('Content-Type', mimeType);
     res.set('Content-Length', fileResponse.data.length);
     res.set('Accept-Ranges', 'bytes');
+    res.set('Cache-Control', 'public, max-age=31536000'); // Cache por 1 ano
     res.send(fileResponse.data);
   } catch (error) {
     console.error('❌ [MÍDIA] Erro ao buscar mídia:', error.message);
@@ -2038,12 +2099,12 @@ router.get('/media/:mediaId', requireAuth, async (req, res) => {
       // Link expirado ou mídia não encontrada
       if (error.response.status === 404 || error.response.status === 410) {
         return res.status(410).json({ 
-          error: 'Áudio expirado',
-          message: 'Este áudio não está mais disponível no WhatsApp. Arquivos de mídia expiram após 30 dias.'
+          error: 'Mídia expirada',
+          message: 'Esta mídia não está mais disponível no WhatsApp. Arquivos de mídia expiram após 30 dias.'
         });
       }
     }
-    res.status(500).json({ error: 'Erro ao carregar áudio' });
+    res.status(500).json({ error: 'Erro ao carregar mídia' });
   }
 });
 

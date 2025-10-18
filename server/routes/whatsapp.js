@@ -1856,7 +1856,8 @@ router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
     const mensagens = await db.query(
       `SELECT 
         m.*,
-        u.nome as usuario_nome
+        u.nome as usuario_nome,
+        m.enviado_por_usuario_id as usuario_id
        FROM mensagens m
        LEFT JOIN usuarios u ON m.enviado_por_usuario_id = u.id
        WHERE m.conversa_id = $1

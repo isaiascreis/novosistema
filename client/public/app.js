@@ -13278,6 +13278,19 @@ function adicionarMensagemNoChat(mensagem) {
   const isAutor = mensagem.usuario_id === usuarioAtual.id;
   const podeApagar = !isRecebida && (isDiretor || isAutor);
   
+  // 🔍 DEBUG: Log de permissões de apagar
+  if (!isRecebida) {
+    console.log('🔍 [PERMISSÃO APAGAR]', {
+      mensagemId: mensagem.id,
+      usuarioAtual: { id: usuarioAtual.id, cargo: usuarioAtual.cargo },
+      mensagemUsuarioId: mensagem.usuario_id,
+      mensagemUsuarioNome: mensagem.usuario_nome,
+      isDiretor,
+      isAutor,
+      podeApagar
+    });
+  }
+  
   const botaoApagarHtml = podeApagar ? `
     <button 
       onclick="apagarMensagem(${mensagem.id})"

@@ -12642,6 +12642,18 @@ async function abrirConversa(conversaId) {
       atendenteNomeEl.textContent = conversa?.atendente_nome || 'Sem atribuição';
     }
     
+    // Atualizar badge do atendente no header
+    const chatAtendenteBadge = document.getElementById('chat-atendente-badge');
+    const chatAtendenteNome = document.getElementById('chat-atendente-nome');
+    if (chatAtendenteBadge && chatAtendenteNome) {
+      if (conversa?.atendente_nome) {
+        chatAtendenteBadge.style.display = 'inline-flex';
+        chatAtendenteNome.textContent = conversa.atendente_nome;
+      } else {
+        chatAtendenteBadge.style.display = 'none';
+      }
+    }
+    
     // Mostrar/ocultar botão de cadastro de cliente
     const btnCadastrar = document.getElementById('btn-cadastrar-cliente-chat');
     if (btnCadastrar) {

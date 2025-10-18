@@ -1672,72 +1672,154 @@
     
     /* Header do Chat Clean */
     .chat-header-clean {
-      padding: 16px 20px;
+      padding: 20px 24px;
       background: white;
       border-bottom: 1px solid #e5e7eb;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-shrink: 0;
+      gap: 20px;
     }
 
     .chat-header-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
+      flex: 1;
+      min-width: 0;
     }
 
     .chat-avatar-header {
-      width: 42px;
-      height: 42px;
+      width: 50px;
+      height: 50px;
       border-radius: 50%;
       background: linear-gradient(135deg, #4a90e2, #357abd);
       display: flex;
       align-items: center;
       justify-content: center;
       color: white;
-      font-weight: 600;
-      font-size: 13px;
+      font-weight: 700;
+      font-size: 16px;
       flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(74, 144, 226, 0.25);
+    }
+
+    .chat-header-info-clean {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
     }
 
     .chat-header-info-clean h3 {
       margin: 0;
-      font-size: 13px;
+      font-size: 16px;
       font-weight: 600;
-      color: #1f2937;
+      color: #111827;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .chat-header-info-clean p {
-      margin: 4px 0 0 0;
-      font-size: 12px;
+    .chat-header-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .chat-status-indicator {
       color: #6b7280;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chat-typing-indicator {
+      color: #10b981;
+      font-weight: 500;
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chat-typing-indicator.active {
+      display: flex;
+    }
+
+    .typing-dots {
+      display: flex;
+      gap: 3px;
+    }
+
+    .typing-dot {
+      width: 4px;
+      height: 4px;
+      background: #10b981;
+      border-radius: 50%;
+      animation: typing 1.4s infinite;
+    }
+
+    .typing-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .typing-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typing {
+      0%, 60%, 100% {
+        opacity: 0.3;
+        transform: translateY(0);
+      }
+      30% {
+        opacity: 1;
+        transform: translateY(-4px);
+      }
+    }
+
+    .chat-atendente-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      background: #f3f4f6;
+      border-radius: 12px;
+      font-size: 11px;
+      color: #4b5563;
+      font-weight: 500;
     }
 
     .chat-header-right {
       display: flex;
-      gap: 8px;
+      gap: 10px;
+      flex-shrink: 0;
     }
 
     .chat-btn-clean {
-      padding: 8px 16px;
+      padding: 10px 18px;
       background: white;
-      border: 1px solid #e5e7eb;
+      border: 1px solid #d1d5db;
       border-radius: 8px;
-      color: #4b5563;
-      font-size: 11px;
+      color: #374151;
+      font-size: 13px;
       font-weight: 500;
       cursor: pointer;
       transition: all 0.2s;
       display: flex;
       align-items: center;
       gap: 6px;
+      white-space: nowrap;
     }
 
     .chat-btn-clean:hover {
       background: #f9fafb;
-      border-color: #4a90e2;
-      color: #4a90e2;
+      border-color: #9ca3af;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
     }
 
     .chat-btn-clean.success {
@@ -1747,6 +1829,29 @@
     }
 
     .chat-btn-clean.success:hover {
+      background: #059669;
+      border-color: #059669;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+    }
+
+    .chat-btn-clean.warning {
+      background: #f59e0b;
+      border-color: #f59e0b;
+      color: white;
+    }
+
+    .chat-btn-clean.warning:hover {
+      background: #d97706;
+      border-color: #d97706;
+    }
+
+    .chat-btn-clean.pending {
+      background: #10b981;
+      border-color: #10b981;
+      color: white;
+    }
+
+    .chat-btn-clean.pending:hover {
       background: #059669;
       border-color: #059669;
     }
@@ -5524,18 +5629,37 @@
             <div id="chat-avatar-header" class="chat-avatar-header"></div>
             <div class="chat-header-info-clean">
               <h3 id="chat-titulo">Selecione uma conversa</h3>
-              <p id="chat-subtitulo"></p>
+              <div class="chat-header-status">
+                <!-- Indicador de digitando -->
+                <div id="chat-typing-indicator" class="chat-typing-indicator">
+                  <span>digitando</span>
+                  <div class="typing-dots">
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                  </div>
+                </div>
+                <!-- Status padrão -->
+                <div id="chat-status-indicator" class="chat-status-indicator">
+                  <span id="chat-subtitulo"></span>
+                </div>
+                <!-- Nome do atendente -->
+                <span id="chat-atendente-badge" class="chat-atendente-badge" style="display: none;">
+                  <span>👤</span>
+                  <span id="chat-atendente-nome">Sem atribuição</span>
+                </span>
+              </div>
             </div>
           </div>
           <div class="chat-header-right">
+            <button id="btn-desmarcar-pendencia" class="chat-btn-clean pending" onclick="desmarcarPendencia()" style="display: none;" title="Marcar como resolvido">
+              ✅ OK, Resolvido
+            </button>
             <button id="btn-resolver" class="chat-btn-clean success" onclick="resolverConversa()" style="display: none;" title="Resolver conversa">
               ✓ Resolver
             </button>
             <button id="btn-reabrir" class="chat-btn-clean warning" onclick="reabrirConversa()" style="display: none;" title="Reabrir conversa">
               🔄 Reabrir
-            </button>
-            <button id="btn-desmarcar-pendencia" class="chat-btn-clean" onclick="desmarcarPendencia()" style="display: none; background: #10b981; color: white; border-color: #10b981;" title="Marcar como 'Não Precisa Resposta'">
-              ✅ OK, Resolvido
             </button>
             <button id="btn-transferir" class="chat-btn-clean" onclick="abrirTransferirConversa()" style="display: none;" title="Transferir conversa">
               👤 Transferir

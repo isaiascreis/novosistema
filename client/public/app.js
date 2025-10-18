@@ -13257,13 +13257,8 @@ function adicionarMensagemNoChat(mensagem) {
   
   const div = document.createElement('div');
   div.style.cssText = `display: flex; justify-content: ${align}; margin-bottom: 12px; position: relative; group`;
-  if (messageId) {
-    div.setAttribute('data-message-id', messageId);
-  }
-  // Sempre adicionar o ID do banco para facilitar localização
-  if (mensagem.id) {
-    div.setAttribute('data-db-id', mensagem.id);
-  }
+  
+  // 🔑 CRÍTICO: Atributos serão setados DEPOIS do innerHTML para não serem sobrescritos
   
   // Botão de apagar (apenas para mensagens enviadas pelo próprio usuário ou se for diretor)
   const usuarioAtual = JSON.parse(localStorage.getItem('usuario') || '{}');
@@ -13408,6 +13403,15 @@ function adicionarMensagemNoChat(mensagem) {
     const btn = div.querySelector('.btn-apagar-msg');
     if (btn) btn.style.display = 'none';
   });
+  
+  // 🔑 SETAR ATRIBUTOS DEPOIS DO innerHTML (crítico para detecção de duplicatas no auto-refresh)
+  if (messageId) {
+    div.setAttribute('data-message-id', messageId);
+  }
+  // Sempre adicionar o ID do banco para facilitar localização
+  if (mensagem.id) {
+    div.setAttribute('data-db-id', mensagem.id);
+  }
   
   chatEl.appendChild(div);
   chatEl.scrollTop = chatEl.scrollHeight;

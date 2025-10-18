@@ -48,26 +48,36 @@ function inicializarAtendimento() {
       }
     });
     
-    socket.on('nova_mensagem', (data) => {
+    socket.on('nova_mensagem', async (data) => {
       console.log('Nova mensagem recebida:', data);
       console.log('Conversa ativa:', conversaAtiva ? conversaAtiva.id : 'nenhuma');
       console.log('Data conversaId:', data.conversaId);
       
       if (conversaAtiva && String(conversaAtiva.id) === String(data.conversaId)) {
-        console.log('✅ Adicionando mensagem ao chat');
-        adicionarMensagemNoChat(data.mensagem);
+        console.log('✅ Adicionando mensagem ao chat da conversa ATIVA');
+        
+        // 🖼️ Se for imagem, forçar re-render completo para manter agrupamento
+        if (data.mensagem && data.mensagem.midia_tipo === 'image') {
+          console.log('🎨 Imagem detectada via Socket.IO - re-carregando conversa para agrupamento em grid');
+          
+          // Recarregar conversa completa para manter agrupamento
+          await abrirConversa(conversaAtiva.id);
+        } else {
+          // Comportamento normal para mensagens não-imagem
+          adicionarMensagemNoChat(data.mensagem);
+        }
       } else {
-        console.log('⚠️ Mensagem não adicionada - conversa diferente');
+        console.log('⚠️ Mensagem de conversa diferente - não adicionando ao chat');
       }
       
-      // ✅ CORREÇÃO: Atualizar dados em memória ANTES de renderizar
-      atualizarConversaEmMemoria(data);
-      
-      // Mostrar notificação e tocar som se for mensagem RECEBIDA
+      // ✅ SEMPRE notificar se for mensagem recebida (conversa ativa OU inativa)
       if (data.mensagem && !data.mensagem.enviada_por_usuario) {
         mostrarNotificacaoMensagem(data.conversaId, data.clienteNome, data.mensagem.conteudo || data.mensagem.texto);
         tocarSomNotificacao();
       }
+      
+      // ✅ CORREÇÃO: Atualizar dados em memória ANTES de renderizar
+      atualizarConversaEmMemoria(data);
     });
     
     socket.on('conversa_atualizada', (data) => {
@@ -574,23 +584,46 @@ async function atualizarMensagensConversaAtiva() {
       !idsAtuais.includes(m.whatsapp_message_id || String(m.id))
     );
     
-    // Se houver mensagens novas, adicionar ao chat
+    // Se houver mensagens novas, processar
     if (mensagensNovas.length > 0) {
       console.log(`📨 ${mensagensNovas.length} nova(s) mensagem(ns) detectada(s)`);
       
-      mensagensNovas.forEach(mensagem => {
-        adicionarMensagemNoChat(mensagem);
-        
-        // Tocar som e mostrar notificação se for mensagem recebida
-        if (mensagem.tipo === 'recebida') {
-          const nomeContato = conversaAtiva.conversa?.pessoa_nome || conversaAtiva.numeroWhatsapp || 'Cliente';
-          mostrarNotificacaoMensagem(conversaAtiva.id, nomeContato, mensagem.conteudo || mensagem.texto);
-          tocarSomNotificacao();
-        }
-      });
+      // 🖼️ NOVA LÓGICA: Se alguma mensagem nova for imagem, forçar re-render completo do chat
+      const temImagemNova = mensagensNovas.some(m => m.midia_tipo === 'image');
       
-      // Scroll para o final
-      chatEl.scrollTop = chatEl.scrollHeight;
+      if (temImagemNova) {
+        console.log('🎨 Imagem detectada - re-carregando conversa para agrupamento em grid');
+        
+        // Guardar scroll atual e ID das conversas para sons/notificações
+        const conversaId = conversaAtiva.id;
+        const nomeContato = conversaAtiva.conversa?.pessoa_nome || conversaAtiva.numeroWhatsapp || 'Cliente';
+        
+        // Tocar som e notificar ANTES de recarregar
+        mensagensNovas.forEach(mensagem => {
+          if (mensagem.tipo === 'recebida') {
+            mostrarNotificacaoMensagem(conversaId, nomeContato, mensagem.conteudo || mensagem.texto);
+            tocarSomNotificacao();
+          }
+        });
+        
+        // Recarregar conversa completa para manter agrupamento
+        await abrirConversa(conversaId);
+      } else {
+        // Comportamento antigo para mensagens não-imagem
+        mensagensNovas.forEach(mensagem => {
+          adicionarMensagemNoChat(mensagem);
+          
+          // Tocar som e mostrar notificação se for mensagem recebida
+          if (mensagem.tipo === 'recebida') {
+            const nomeContato = conversaAtiva.conversa?.pessoa_nome || conversaAtiva.numeroWhatsapp || 'Cliente';
+            mostrarNotificacaoMensagem(conversaAtiva.id, nomeContato, mensagem.conteudo || mensagem.texto);
+            tocarSomNotificacao();
+          }
+        });
+        
+        // Scroll para o final
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
     }
   } catch (error) {
     console.error('Erro ao atualizar mensagens:', error);
@@ -12618,6 +12651,59 @@ async function abrirConversa(conversaId) {
         `;
       }
       
+      // Grupo de imagens (múltiplas imagens consecutivas)
+      if (m.tipo === 'grupo_imagens') {
+        const isRecebida = m.tipo_mensagem === 'recebida';
+        const align = isRecebida ? 'flex-start' : 'flex-end';
+        
+        const totalImagens = m.imagens.length;
+        const imagensVisiveis = m.imagens.slice(0, 4);
+        const restantes = totalImagens - 4;
+        
+        // Determinar layout do grid
+        let gridCols = '1fr 1fr';
+        if (totalImagens === 2) {
+          gridCols = '1fr 1fr';
+        } else if (totalImagens === 3) {
+          gridCols = '1fr 1fr';
+        } else {
+          gridCols = '1fr 1fr';
+        }
+        
+        const hora = new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        
+        const imagensHtml = imagensVisiveis.map((img, index) => {
+          const isUltima = index === 3 && restantes > 0;
+          return `
+            <div style="position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 8px; cursor: pointer;"
+                 onclick="abrirGaleriaImagens('/api/whatsapp/media/${img.midia_url}')">
+              <img src="/api/whatsapp/media/${img.midia_url}" 
+                   alt="Imagem ${index + 1}"
+                   style="width: 100%; height: 100%; object-fit: cover;"
+                   onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22%3E%3Crect fill=%22%23f56565%22 width=%22100%22 height=%22100%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22white%22%3E❌%3C/text%3E%3C/svg%3E'" />
+              ${isUltima ? `
+                <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; color: white; font-size: 32px; font-weight: 700;">
+                  +${restantes}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+        
+        return `
+          <div style="display: flex; justify-content: ${align}; margin: 8px 0;">
+            <div style="max-width: 320px;">
+              <div style="display: grid; grid-template-columns: ${gridCols}; gap: 4px; border-radius: 12px; overflow: hidden;">
+                ${imagensHtml}
+              </div>
+              <div style="font-size: 11px; color: #718096; margin-top: 4px; text-align: ${isRecebida ? 'left' : 'right'};">
+                ${hora}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      
       // Mensagens de sistema
       if (m.tipo === 'sistema') {
         const dataHora = new Date(m.enviado_em).toLocaleString('pt-BR', {
@@ -12672,7 +12758,9 @@ async function abrirConversa(conversaId) {
       } 
       // Imagem
       else if (m.midia_tipo === 'image' && m.midia_url && m.midia_url.trim() !== '') {
-        const caption = m.conteudo && m.conteudo !== '📷 Imagem' ? `<div style="margin-top: 8px; font-size: 14px;">${m.conteudo}</div>` : '';
+        // Filtrar captions que são apenas nomes de arquivo (ex: "1.jpg", "foto.png", etc)
+        const isNomeArquivo = m.conteudo && /^[^\/]+\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(m.conteudo.trim());
+        const caption = m.conteudo && m.conteudo !== '📷 Imagem' && !isNomeArquivo ? `<div style="margin-top: 8px; font-size: 14px;">${m.conteudo}</div>` : '';
         conteudoHtml = `
           <div style="display: flex; flex-direction: column; gap: 8px;">
             <img src="/api/whatsapp/media/${m.midia_url}" 
@@ -12893,23 +12981,71 @@ function agruparMensagensPorData(mensagens) {
   
   const grupos = [];
   let dataAtual = null;
+  let imagensConsecutivas = [];
+  let ultimoTipo = null;
+  let ultimoEnviador = null;
   
-  mensagens.forEach(msg => {
+  const finalizarGrupoImagens = () => {
+    if (imagensConsecutivas.length > 0) {
+      if (imagensConsecutivas.length >= 2) {
+        // Agrupar múltiplas imagens
+        grupos.push({
+          tipo: 'grupo_imagens',
+          imagens: imagensConsecutivas,
+          enviado_em: imagensConsecutivas[0].enviado_em,
+          tipo_mensagem: imagensConsecutivas[0].tipo
+        });
+      } else {
+        // Imagem única, adicionar normalmente
+        grupos.push(imagensConsecutivas[0]);
+      }
+      imagensConsecutivas = [];
+    }
+  };
+  
+  mensagens.forEach((msg, index) => {
     const msgData = new Date(msg.enviado_em);
     msgData.setHours(0, 0, 0, 0);
     const msgDataStr = msgData.toISOString();
     
+    // Separador de data
     if (msgDataStr !== dataAtual) {
+      finalizarGrupoImagens();
       dataAtual = msgDataStr;
       grupos.push({
         tipo: 'separador_data',
         data: msg.enviado_em,
         texto: formatarDataSeparador(msg.enviado_em)
       });
+      ultimoTipo = null;
+      ultimoEnviador = null;
     }
     
-    grupos.push(msg);
+    // Verificar se é imagem
+    const isImagem = msg.midia_tipo === 'image' && msg.midia_url && msg.midia_url.trim() !== '';
+    const mesmoDirecao = msg.tipo === ultimoTipo;
+    
+    if (isImagem && mesmoDirecao) {
+      // Adicionar ao grupo de imagens
+      imagensConsecutivas.push(msg);
+      ultimoEnviador = msg.tipo;
+    } else {
+      // Finalizar grupo anterior e adicionar mensagem atual
+      finalizarGrupoImagens();
+      grupos.push(msg);
+      ultimoTipo = msg.tipo;
+      ultimoEnviador = msg.tipo;
+      
+      // Se for imagem, iniciar novo grupo
+      if (isImagem) {
+        imagensConsecutivas = [msg];
+        grupos.pop(); // Remover a mensagem que acabamos de adicionar
+      }
+    }
   });
+  
+  // Finalizar último grupo se existir
+  finalizarGrupoImagens();
   
   return grupos;
 }
@@ -12980,7 +13116,9 @@ function adicionarMensagemNoChat(mensagem) {
   } else if (mensagem.midia_tipo === 'audio') {
     conteudoHtml = `<div style="font-size: 13px; color: #f56565;">🎤 Áudio indisponível</div>`;
   } else if (mensagem.midia_tipo === 'image' && mensagem.midia_url && mensagem.midia_url.trim() !== '') {
-    const caption = mensagem.conteudo && mensagem.conteudo !== '📷 Imagem' ? `<div style="margin-top: 8px; font-size: 14px;">${mensagem.conteudo}</div>` : '';
+    // Filtrar captions que são apenas nomes de arquivo (ex: "1.jpg", "foto.png", etc)
+    const isNomeArquivo = mensagem.conteudo && /^[^\/]+\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(mensagem.conteudo.trim());
+    const caption = mensagem.conteudo && mensagem.conteudo !== '📷 Imagem' && !isNomeArquivo ? `<div style="margin-top: 8px; font-size: 14px;">${mensagem.conteudo}</div>` : '';
     conteudoHtml = `
       <div style="display: flex; flex-direction: column; gap: 8px;">
         <img src="/api/whatsapp/media/${mensagem.midia_url}" 

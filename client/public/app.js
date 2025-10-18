@@ -12401,6 +12401,10 @@ function filtrarConversasPorBusca(termo) {
 
 async function abrirConversa(conversaId) {
   try {
+    // 🔥 CRITICAL FIX: Limpar COMPLETAMENTE o chat antes de carregar nova conversa
+    const chatEl = document.getElementById('area-chat');
+    chatEl.innerHTML = '<div style="text-align: center; padding: 40px; color: #a0aec0;">Carregando mensagens...</div>';
+    
     const response = await fetch(`/api/whatsapp/conversas/${conversaId}/mensagens`, {
       credentials: 'include'
     });
@@ -12416,6 +12420,7 @@ async function abrirConversa(conversaId) {
     if (!conversa?.numero_whatsapp) {
       console.error('❌ [ERRO CRÍTICO] Conversa sem numero_whatsapp:', conversa);
       mostrarAlerta('❌ Erro: Conversa sem número WhatsApp. Contate o suporte.', 'error');
+      chatEl.innerHTML = '<div style="text-align: center; padding: 40px; color: #ef4444;">Erro ao carregar conversa</div>';
       return;
     }
     
@@ -12666,7 +12671,7 @@ async function abrirConversa(conversaId) {
     
     document.getElementById('painel-info').style.display = 'block';
     
-    const chatEl = document.getElementById('area-chat');
+    // chatEl já foi declarado no início da função (linha 12408)
     
     if (mensagens.length === 0) {
       chatEl.innerHTML = '<p style="text-align: center; color: #888; padding: 40px 0;">Nenhuma mensagem ainda</p>';

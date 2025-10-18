@@ -12187,6 +12187,11 @@ function renderizarListaConversas() {
     // ✅ APLICAR FILTRO DE SLA
     if (filtroSLAAtivo !== 'todas') {
       conversasFiltradas = conversasFiltradas.filter(c => {
+        // 🔔 Filtro de Não Respondidas (Pendentes)
+        if (filtroSLAAtivo === 'pendentes') {
+          return c.pendente_resposta === true;
+        }
+        
         const agora = Date.now();
         const ultimaMensagemData = new Date(c.ultima_mensagem_em || c.criado_em);
         const tempoDesdeUltima = Math.floor((agora - ultimaMensagemData.getTime()) / 1000);
@@ -12565,6 +12570,16 @@ async function abrirConversa(conversaId) {
       document.getElementById('btn-reabrir').style.display = 'none';
     }
     document.getElementById('btn-transferir').style.display = 'flex';
+    
+    // Mostrar botão de desmarcar pendência se conversa estiver pendente
+    const btnDesmarcarPendencia = document.getElementById('btn-desmarcar-pendencia');
+    if (btnDesmarcarPendencia) {
+      if (conversa?.pendente_resposta === true) {
+        btnDesmarcarPendencia.style.display = 'flex';
+      } else {
+        btnDesmarcarPendencia.style.display = 'none';
+      }
+    }
     
     // ✅ Atualizar indicador a cada 30 segundos
     if (window.slaUpdateInterval) {
@@ -14588,6 +14603,40 @@ async function reabrirConversa() {
   } catch (error) {
     console.error('Erro ao reabrir conversa:', error);
     alert('❌ Erro ao reabrir conversa: ' + error.message);
+  }
+}
+
+async function desmarcarPendencia() {
+  if (!conversaAtiva) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/desmarcar-pendencia`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao desmarcar pendência');
+    }
+
+    const data = await response.json();
+    
+    mostrarToast('success', 'Pendência Desmarcada', 'Conversa marcada como "não precisa resposta"');
+    
+    // Atualizar estado da conversa
+    conversaAtiva.pendente_resposta = false;
+    conversaAtiva.pendente_resposta_em = null;
+    
+    // Ocultar botão
+    document.getElementById('btn-desmarcar-pendencia').style.display = 'none';
+    
+    await carregarConversas();
+    
+  } catch (error) {
+    console.error('Erro ao desmarcar pendência:', error);
+    mostrarToast('error', 'Erro', error.message);
   }
 }
 

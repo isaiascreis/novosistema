@@ -5467,6 +5467,9 @@
           <button class="filtro-btn active" data-filtro="todas" onclick="filtrarConversasPorSLA('todas')">
             📋 Todas
           </button>
+          <button class="filtro-btn filtro-pendentes" data-filtro="pendentes" onclick="filtrarConversasPorSLA('pendentes')" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white; border-color: #ff6b6b; font-weight: 600; box-shadow: 0 2px 8px rgba(255,107,107,0.3);">
+            ⏳ Não Respondidas
+          </button>
           <button class="filtro-btn" data-filtro="ok" onclick="filtrarConversasPorSLA('ok')">
             🟢 OK
           </button>
@@ -5526,6 +5529,9 @@
             </button>
             <button id="btn-reabrir" class="chat-btn-clean warning" onclick="reabrirConversa()" style="display: none;" title="Reabrir conversa">
               🔄 Reabrir
+            </button>
+            <button id="btn-desmarcar-pendencia" class="chat-btn-clean" onclick="desmarcarPendencia()" style="display: none; background: #10b981; color: white; border-color: #10b981;" title="Marcar como 'Não Precisa Resposta'">
+              ✅ OK, Resolvido
             </button>
             <button id="btn-transferir" class="chat-btn-clean" onclick="abrirTransferirConversa()" style="display: none;" title="Transferir conversa">
               👤 Transferir

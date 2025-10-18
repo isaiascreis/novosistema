@@ -7,6 +7,7 @@ let conversaAtiva = null;
 let pollingInterval = null; // Intervalo de polling para novas mensagens
 let mensagensProntas = []; // Mensagens prontas para autocomplete
 let enviandoMensagem = false; // Flag para bloquear polling durante envio
+let audioTocando = false; // Flag para pausar polling quando áudio está tocando
 
 function toggleMode360() {
   const body = document.body;
@@ -466,6 +467,12 @@ function iniciarPolling() {
       // 🛡️ NÃO atualizar se estiver enviando mensagem (evita race condition)
       if (enviandoMensagem) {
         console.log('⏸️ Polling pausado - Enviando mensagem...');
+        return;
+      }
+      
+      // 🎵 NÃO atualizar se um áudio estiver tocando (evita interrupção)
+      if (audioTocando) {
+        console.log('⏸️ Polling pausado - Áudio tocando...');
         return;
       }
       
@@ -12647,6 +12654,11 @@ async function abrirConversa(conversaId) {
       return;
     }
     
+    // 💾 Salvar posição atual do scroll antes de atualizar
+    const scrollAnterior = chatEl.scrollTop;
+    const scrollMaxAnterior = chatEl.scrollHeight - chatEl.clientHeight;
+    const estaNoFinal = scrollAnterior >= scrollMaxAnterior - 50; // Margem de 50px
+    
     // Agrupar mensagens por data
     const mensagensAgrupadas = agruparMensagensPorData(mensagens);
     
@@ -12840,7 +12852,38 @@ async function abrirConversa(conversaId) {
       `;
     }).join('');
     
-    chatEl.scrollTop = chatEl.scrollHeight;
+    // 🎵 Adicionar event listeners para controlar reprodução de áudio
+    const todosAudios = chatEl.querySelectorAll('audio');
+    todosAudios.forEach(audio => {
+      // Quando áudio começar a tocar
+      audio.addEventListener('play', () => {
+        console.log('🎵 Áudio iniciado - pausando polling');
+        audioTocando = true;
+      });
+      
+      // Quando áudio terminar
+      audio.addEventListener('ended', () => {
+        console.log('✅ Áudio finalizado - retomando polling');
+        audioTocando = false;
+      });
+      
+      // Quando áudio for pausado
+      audio.addEventListener('pause', () => {
+        console.log('⏸️ Áudio pausado - retomando polling');
+        audioTocando = false;
+      });
+    });
+    
+    // 📜 Restaurar posição do scroll ou ir para o final
+    if (estaNoFinal || scrollAnterior === 0) {
+      // Se estava no final ou é primeira abertura, ir para o final
+      chatEl.scrollTop = chatEl.scrollHeight;
+    } else {
+      // Senão, manter na mesma posição proporcional
+      const scrollMaxNovo = chatEl.scrollHeight - chatEl.clientHeight;
+      const proporcao = scrollMaxAnterior > 0 ? scrollAnterior / scrollMaxAnterior : 0;
+      chatEl.scrollTop = proporcao * scrollMaxNovo;
+    }
     
     // Carregar reservas vinculadas
     await carregarReservasVinculadas();

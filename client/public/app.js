@@ -57,15 +57,23 @@ function inicializarAtendimento() {
       if (conversaAtiva && String(conversaAtiva.id) === String(data.conversaId)) {
         console.log('✅ Adicionando mensagem ao chat da conversa ATIVA');
         
-        // 🖼️ Se for imagem, forçar re-render completo para manter agrupamento
-        if (data.mensagem && data.mensagem.midia_tipo === 'image') {
-          console.log('🎨 Imagem detectada via Socket.IO - re-carregando conversa para agrupamento em grid');
-          
-          // Recarregar conversa completa para manter agrupamento
-          await abrirConversa(conversaAtiva.id);
+        // 🎯 NOVA LÓGICA: Adicionar mensagem incrementalmente SEMPRE (incluindo imagens)
+        // Preservar scroll durante adição
+        const chatEl = document.getElementById('area-chat');
+        const scrollAntes = chatEl.scrollTop;
+        const scrollHeightAntes = chatEl.scrollHeight;
+        const clientHeight = chatEl.clientHeight;
+        const estaNoFundo = scrollAntes >= (scrollHeightAntes - clientHeight - 150);
+        
+        adicionarMensagemNoChat(data.mensagem);
+        
+        // Preservar scroll intelligent
+        if (estaNoFundo) {
+          chatEl.scrollTop = chatEl.scrollHeight;
         } else {
-          // Comportamento normal para mensagens não-imagem
-          adicionarMensagemNoChat(data.mensagem);
+          const scrollHeightDepois = chatEl.scrollHeight;
+          const diferencaAltura = scrollHeightDepois - scrollHeightAntes;
+          chatEl.scrollTop = scrollAntes + diferencaAltura;
         }
       } else {
         console.log('⚠️ Mensagem de conversa diferente - não adicionando ao chat');
@@ -595,41 +603,40 @@ async function atualizarMensagensConversaAtiva() {
     if (mensagensNovas.length > 0) {
       console.log(`📨 ${mensagensNovas.length} nova(s) mensagem(ns) detectada(s)`);
       
-      // 🖼️ NOVA LÓGICA: Se alguma mensagem nova for imagem, forçar re-render completo do chat
-      const temImagemNova = mensagensNovas.some(m => m.midia_tipo === 'image');
+      // 🎯 NOVA LÓGICA: Capturar posição do scroll ANTES de adicionar mensagens
+      const scrollAntesDaAtualizacao = chatEl.scrollTop;
+      const scrollHeightAntes = chatEl.scrollHeight;
+      const clientHeight = chatEl.clientHeight;
+      const estaNoFundo = scrollAntesDaAtualizacao >= (scrollHeightAntes - clientHeight - 150); // 150px de margem
       
-      if (temImagemNova) {
-        console.log('🎨 Imagem detectada - re-carregando conversa para agrupamento em grid');
+      console.log(`📏 [SCROLL] Antes: scrollTop=${scrollAntesDaAtualizacao}, scrollHeight=${scrollHeightAntes}, estaNoFundo=${estaNoFundo}`);
+      
+      // Processar todas as mensagens novas incrementalmente
+      mensagensNovas.forEach(mensagem => {
+        adicionarMensagemNoChat(mensagem);
         
-        // Guardar scroll atual e ID das conversas para sons/notificações
-        const conversaId = conversaAtiva.id;
-        const nomeContato = conversaAtiva.conversa?.pessoa_nome || conversaAtiva.numeroWhatsapp || 'Cliente';
-        
-        // Tocar som e notificar ANTES de recarregar
-        mensagensNovas.forEach(mensagem => {
-          if (mensagem.tipo === 'recebida') {
-            mostrarNotificacaoMensagem(conversaId, nomeContato, mensagem.conteudo || mensagem.texto);
-            tocarSomNotificacao();
-          }
-        });
-        
-        // Recarregar conversa completa para manter agrupamento
-        await abrirConversa(conversaId);
-      } else {
-        // Comportamento antigo para mensagens não-imagem
-        mensagensNovas.forEach(mensagem => {
-          adicionarMensagemNoChat(mensagem);
-          
-          // Tocar som e mostrar notificação se for mensagem recebida
-          if (mensagem.tipo === 'recebida') {
-            const nomeContato = conversaAtiva.conversa?.pessoa_nome || conversaAtiva.numeroWhatsapp || 'Cliente';
-            mostrarNotificacaoMensagem(conversaAtiva.id, nomeContato, mensagem.conteudo || mensagem.texto);
-            tocarSomNotificacao();
-          }
-        });
-        
-        // Scroll para o final
+        // Tocar som e mostrar notificação se for mensagem recebida
+        if (mensagem.tipo === 'recebida') {
+          const nomeContato = conversaAtiva.conversa?.pessoa_nome || conversaAtiva.numeroWhatsapp || 'Cliente';
+          mostrarNotificacaoMensagem(conversaAtiva.id, nomeContato, mensagem.conteudo || mensagem.texto);
+          tocarSomNotificacao();
+        }
+      });
+      
+      // 🎯 PRESERVAÇÃO INTELIGENTE DE SCROLL
+      // Se o usuário estava no fundo, rolar para o final
+      // Se estava lendo mensagens antigas, manter a posição relativa
+      if (estaNoFundo) {
+        console.log('📍 [SCROLL] Usuário estava no fundo - rolando para o final');
         chatEl.scrollTop = chatEl.scrollHeight;
+      } else {
+        // Ajustar scroll para compensar o crescimento do conteúdo
+        const scrollHeightDepois = chatEl.scrollHeight;
+        const diferencaAltura = scrollHeightDepois - scrollHeightAntes;
+        const novoScrollTop = scrollAntesDaAtualizacao + diferencaAltura;
+        
+        console.log(`📍 [SCROLL] Usuário estava lendo - ajustando posição: ${scrollAntesDaAtualizacao} + ${diferencaAltura} = ${novoScrollTop}`);
+        chatEl.scrollTop = novoScrollTop;
       }
     }
   } catch (error) {

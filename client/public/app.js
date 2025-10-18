@@ -15267,7 +15267,6 @@ async function enviarMensagem() {
       }
       
       console.log(`🎉 Todos os ${anexosSelecionados.length} anexos foram enviados!`);
-    }
       
       if (mensagem) {
         const response = await fetch('/api/whatsapp/enviar', {
@@ -15291,7 +15290,6 @@ async function enviarMensagem() {
       textarea.value = '';
       anexosSelecionados = [];
       mostrarPreviewAnexos();
-      
     } else {
       console.log('💬 Enviando mensagem de texto...');
       

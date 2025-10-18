@@ -15148,9 +15148,13 @@ async function enviarMensagem() {
   
   try {
     if (anexosSelecionados.length > 0) {
-      console.log('📎 Enviando mensagem com anexos...');
+      console.log(`📎 Enviando ${anexosSelecionados.length} anexo(s)...`);
       
+      let contador = 0;
       for (const file of anexosSelecionados) {
+        contador++;
+        console.log(`📤 [${contador}/${anexosSelecionados.length}] Enviando: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`);
+        
         const formData = new FormData();
         formData.append('arquivo', file);
         formData.append('numeroWhatsapp', conversaAtiva.numeroWhatsapp);
@@ -15163,9 +15167,15 @@ async function enviarMensagem() {
         
         if (!response.ok) {
           const error = await response.json();
+          console.error(`❌ Erro ao enviar ${file.name}:`, error);
           throw new Error(error.error || 'Erro ao enviar anexo');
         }
+        
+        console.log(`✅ [${contador}/${anexosSelecionados.length}] ${file.name} enviado com sucesso!`);
       }
+      
+      console.log(`🎉 Todos os ${anexosSelecionados.length} anexos foram enviados!`);
+    }
       
       if (mensagem) {
         const response = await fetch('/api/whatsapp/enviar', {

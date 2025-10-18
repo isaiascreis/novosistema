@@ -12714,59 +12714,6 @@ async function abrirConversa(conversaId) {
         `;
       }
       
-      // Grupo de imagens (múltiplas imagens consecutivas)
-      if (m.tipo === 'grupo_imagens') {
-        const isRecebida = m.tipo_mensagem === 'recebida';
-        const align = isRecebida ? 'flex-start' : 'flex-end';
-        
-        const totalImagens = m.imagens.length;
-        const imagensVisiveis = m.imagens.slice(0, 4);
-        const restantes = totalImagens - 4;
-        
-        // Determinar layout do grid
-        let gridCols = '1fr 1fr';
-        if (totalImagens === 2) {
-          gridCols = '1fr 1fr';
-        } else if (totalImagens === 3) {
-          gridCols = '1fr 1fr';
-        } else {
-          gridCols = '1fr 1fr';
-        }
-        
-        const hora = new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-        
-        const imagensHtml = imagensVisiveis.map((img, index) => {
-          const isUltima = index === 3 && restantes > 0;
-          return `
-            <div style="position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 8px; cursor: pointer;"
-                 onclick="abrirGaleriaImagens('/api/whatsapp/media/${img.midia_url}')">
-              <img src="/api/whatsapp/media/${img.midia_url}" 
-                   alt="Imagem ${index + 1}"
-                   style="width: 100%; height: 100%; object-fit: cover;"
-                   onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22%3E%3Crect fill=%22%23f56565%22 width=%22100%22 height=%22100%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22white%22%3E❌%3C/text%3E%3C/svg%3E'" />
-              ${isUltima ? `
-                <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; color: white; font-size: 32px; font-weight: 700;">
-                  +${restantes}
-                </div>
-              ` : ''}
-            </div>
-          `;
-        }).join('');
-        
-        return `
-          <div style="display: flex; justify-content: ${align}; margin: 8px 0;">
-            <div style="max-width: 320px;">
-              <div style="display: grid; grid-template-columns: ${gridCols}; gap: 4px; border-radius: 12px; overflow: hidden;">
-                ${imagensHtml}
-              </div>
-              <div style="font-size: 11px; color: #718096; margin-top: 4px; text-align: ${isRecebida ? 'left' : 'right'};">
-                ${hora}
-              </div>
-            </div>
-          </div>
-        `;
-      }
-      
       // Mensagens de sistema
       if (m.tipo === 'sistema') {
         const dataHora = new Date(m.enviado_em).toLocaleString('pt-BR', {
@@ -13073,73 +13020,29 @@ function formatarDataSeparador(data) {
 function agruparMensagensPorData(mensagens) {
   if (!mensagens || mensagens.length === 0) return [];
   
+  // 🔥 NOVA LÓGICA SIMPLIFICADA: SEM AGRUPAMENTO DE IMAGENS
+  // Cada mensagem é renderizada INDIVIDUALMENTE com seu próprio data-message-id
   const grupos = [];
   let dataAtual = null;
-  let imagensConsecutivas = [];
-  let ultimoTipo = null;
-  let ultimoEnviador = null;
   
-  const finalizarGrupoImagens = () => {
-    if (imagensConsecutivas.length > 0) {
-      if (imagensConsecutivas.length >= 2) {
-        // Agrupar múltiplas imagens
-        grupos.push({
-          tipo: 'grupo_imagens',
-          imagens: imagensConsecutivas,
-          enviado_em: imagensConsecutivas[0].enviado_em,
-          tipo_mensagem: imagensConsecutivas[0].tipo
-        });
-      } else {
-        // Imagem única, adicionar normalmente
-        grupos.push(imagensConsecutivas[0]);
-      }
-      imagensConsecutivas = [];
-    }
-  };
-  
-  mensagens.forEach((msg, index) => {
+  mensagens.forEach((msg) => {
     const msgData = new Date(msg.enviado_em);
     msgData.setHours(0, 0, 0, 0);
     const msgDataStr = msgData.toISOString();
     
-    // Separador de data
+    // Adicionar separador de data quando mudar o dia
     if (msgDataStr !== dataAtual) {
-      finalizarGrupoImagens();
       dataAtual = msgDataStr;
       grupos.push({
         tipo: 'separador_data',
         data: msg.enviado_em,
         texto: formatarDataSeparador(msg.enviado_em)
       });
-      ultimoTipo = null;
-      ultimoEnviador = null;
     }
     
-    // Verificar se é imagem
-    const isImagem = msg.midia_tipo === 'image' && msg.midia_url && msg.midia_url.trim() !== '';
-    const mesmoDirecao = msg.tipo === ultimoTipo;
-    
-    if (isImagem && mesmoDirecao) {
-      // Adicionar ao grupo de imagens
-      imagensConsecutivas.push(msg);
-      ultimoEnviador = msg.tipo;
-    } else {
-      // Finalizar grupo anterior e adicionar mensagem atual
-      finalizarGrupoImagens();
-      grupos.push(msg);
-      ultimoTipo = msg.tipo;
-      ultimoEnviador = msg.tipo;
-      
-      // Se for imagem, iniciar novo grupo
-      if (isImagem) {
-        imagensConsecutivas = [msg];
-        grupos.pop(); // Remover a mensagem que acabamos de adicionar
-      }
-    }
+    // Adicionar mensagem individual (incluindo imagens)
+    grupos.push(msg);
   });
-  
-  // Finalizar último grupo se existir
-  finalizarGrupoImagens();
   
   return grupos;
 }

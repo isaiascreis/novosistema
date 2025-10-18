@@ -14445,25 +14445,35 @@ async function abrirTransferirConversa() {
     const usuarios = await response.json();
 
     const dialogHtml = `
-      <div id="transferir-conversa-dialog" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 9999;">
-        <div style="background: white; border-radius: 8px; padding: 24px; max-width: 500px; width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
-          <h3 style="margin: 0 0 16px 0; color: #2d3748;">Transferir Atendimento</h3>
-          <p style="margin: 0 0 20px 0; color: #718096;">Selecione o atendente para transferir esta conversa:</p>
+      <div id="transferir-conversa-dialog" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 9999; backdrop-filter: blur(2px);">
+        <div style="background: white; border-radius: 12px; padding: 28px; max-width: 480px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.15);">
+          <h3 style="margin: 0 0 8px 0; color: #1f2937; font-size: 18px; font-weight: 600;">Transferir Atendimento</h3>
+          <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 13px;">Selecione o atendente para transferir esta conversa:</p>
           
-          <select id="atendente-destino-select" style="width: 100%; padding: 10px; background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 6px; color: #2d3748; margin-bottom: 20px; font-size: 14px;">
-            <option value="">Selecione um atendente...</option>
+          <select id="atendente-destino-select" style="width: 100%; padding: 12px 14px; background: white; border: 1.5px solid #d1d5db; border-radius: 8px; color: #1f2937; margin-bottom: 24px; font-size: 14px; cursor: pointer; transition: all 0.2s;">
+            <option value="" style="color: #9ca3af;">✓ Selecione um atendente...</option>
             ${usuarios.map(u => `<option value="${u.id}">${u.nome} - ${u.cargo}</option>`).join('')}
           </select>
 
-          <div style="display: flex; gap: 10px; justify-content: flex-end;">
-            <button onclick="fecharTransferirConversaDialog()" style="background: white; border: 1px solid #e2e8f0; color: #4a5568; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Cancelar</button>
-            <button onclick="confirmarTransferenciaConversa()" style="background: #4a90e2; border: none; color: white; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Confirmar</button>
+          <div style="display: flex; gap: 12px; justify-content: flex-end;">
+            <button onclick="fecharTransferirConversaDialog()" style="background: white; border: 1px solid #e2e8f0; color: #6b7280; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s;" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='white'">Cancelar</button>
+            <button onclick="confirmarTransferenciaConversa()" style="background: #4a90e2; border: none; color: white; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.2s; box-shadow: 0 2px 8px rgba(74, 144, 226, 0.25);" onmouseover="this.style.background='#357abd'" onmouseout="this.style.background='#4a90e2'">Transferir</button>
           </div>
         </div>
       </div>
     `;
 
     document.body.insertAdjacentHTML('beforeend', dialogHtml);
+    
+    const select = document.getElementById('atendente-destino-select');
+    select.addEventListener('focus', function() {
+      this.style.borderColor = '#4a90e2';
+      this.style.boxShadow = '0 0 0 3px rgba(74, 144, 226, 0.1)';
+    });
+    select.addEventListener('blur', function() {
+      this.style.borderColor = '#d1d5db';
+      this.style.boxShadow = 'none';
+    });
   } catch (error) {
     console.error('Erro ao abrir diálogo de transferência:', error);
     mostrarToast('error', 'Erro', 'Não foi possível carregar a lista de atendentes');

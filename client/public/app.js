@@ -13494,11 +13494,14 @@ async function mostrarFormMeta() {
 
 async function editarMeta(id) {
   try {
-    const response = await fetch(`/api/metas/${id}`, {
+    const response = await fetch(`${API_URL}/metas/${id}`, {
       credentials: 'include'
     });
     
-    if (!response.ok) throw new Error('Erro ao carregar meta');
+    if (!response.ok) {
+      console.error('Erro ao buscar meta:', response.status, response.statusText);
+      throw new Error('Erro ao carregar meta');
+    }
     
     const meta = await response.json();
     

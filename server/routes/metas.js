@@ -2,8 +2,9 @@ const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const db = require('../db');
+const { requireAuth } = require('../middleware/auth');
 
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   try {
     const { ativas } = req.query;
     
@@ -33,7 +34,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.get('/ativas-com-progresso', async (req, res) => {
+router.get('/ativas-com-progresso', requireAuth, async (req, res) => {
   try {
     const metasResult = await db.pool.query(`
       SELECT m.*, 
@@ -173,7 +174,7 @@ router.get('/ativas-com-progresso', async (req, res) => {
   }
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const result = await db.pool.query(`
@@ -202,7 +203,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Endpoint para buscar progresso individual ou conjunto
-router.get('/:id/progresso', async (req, res) => {
+router.get('/:id/progresso', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -337,7 +338,7 @@ router.get('/:id/progresso', async (req, res) => {
   }
 });
 
-router.post('/', [
+router.post('/', requireAuth, [
   body('titulo').notEmpty().withMessage('Título é obrigatório'),
   body('tipo').isIn(['vendas', 'lucro', 'reservas']).withMessage('Tipo inválido'),
   body('periodo').isIn(['semanal', 'mensal', 'personalizado']).withMessage('Período inválido'),
@@ -433,7 +434,7 @@ router.post('/', [
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const {
@@ -535,7 +536,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     

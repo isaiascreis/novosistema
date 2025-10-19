@@ -13438,6 +13438,9 @@ async function carregarMetas() {
             ` : ''}
           </div>
           <div style="display: flex; gap: 8px;">
+            <button class="btn btn-sm" onclick="window.open('/ranking-meta.html?meta_id=${meta.id}', '_blank')" style="background: linear-gradient(135deg, #10b981, #059669); color: white; border: none;">
+              🏆 Ver Ranking
+            </button>
             <button class="btn btn-sm" onclick="editarMeta(${meta.id})" style="background: white; border: 1px solid #e2e8f0;">
               ✏️ Editar
             </button>
@@ -13456,7 +13459,7 @@ async function carregarMetas() {
   }
 }
 
-function mostrarFormMeta() {
+async function mostrarFormMeta() {
   const metaId = document.getElementById('meta-id');
   const metaForm = document.getElementById('meta-form');
   const modalTitulo = document.getElementById('modal-meta-titulo');
@@ -13476,6 +13479,8 @@ function mostrarFormMeta() {
   if (campoPremiacaoFolga) campoPremiacaoFolga.style.display = 'none';
   
   abrirModal('modal-meta');
+  
+  await carregarUsuariosParticipantes();
 }
 
 async function editarMeta(id) {
@@ -13518,6 +13523,18 @@ async function editarMeta(id) {
     }
     
     abrirModal('modal-meta');
+    
+    await carregarUsuariosParticipantes();
+    
+    document.getElementById('meta-modalidade').value = meta.modalidade || 'individual';
+    toggleExplicacaoModalidade();
+    
+    if (meta.participantes && meta.participantes.length > 0) {
+      meta.participantes.forEach(p => {
+        const checkbox = document.querySelector(`input[name="participante"][value="${p.id}"]`);
+        if (checkbox) checkbox.checked = true;
+      });
+    }
   } catch (error) {
     console.error('Erro ao carregar meta:', error);
     alert('Erro ao carregar meta');
@@ -13528,6 +13545,14 @@ async function salvarMeta(event) {
   event.preventDefault();
   
   const id = document.getElementById('meta-id').value;
+  
+  const participantesSelecionados = Array.from(document.querySelectorAll('input[name="participante"]:checked')).map(cb => parseInt(cb.value));
+  
+  if (participantesSelecionados.length === 0) {
+    alert('Por favor, selecione pelo menos 1 participante para a meta');
+    return;
+  }
+  
   const metaData = {
     titulo: document.getElementById('meta-titulo').value,
     tipo: document.getElementById('meta-tipo').value,
@@ -13536,6 +13561,8 @@ async function salvarMeta(event) {
     data_inicio: document.getElementById('meta-data-inicio').value,
     data_fim: document.getElementById('meta-data-fim').value,
     ativa: document.getElementById('meta-ativa').checked,
+    modalidade: document.getElementById('meta-modalidade').value,
+    participantes: participantesSelecionados,
     dobra_comissao: document.getElementById('meta-dobra-comissao').checked,
     dobra_valor_minimo: document.getElementById('meta-dobra-comissao').checked ? parseFloat(document.getElementById('meta-dobra-valor-minimo').value || 0) : null,
     bonus_fixo: document.getElementById('meta-bonus-fixo').checked,
@@ -13617,6 +13644,36 @@ function togglePremiacaoFolga() {
   const checkbox = document.getElementById('meta-premiacao-folga');
   const campo = document.getElementById('campo-premiacao-folga');
   campo.style.display = checkbox.checked ? 'block' : 'none';
+}
+
+async function carregarUsuariosParticipantes() {
+  try {
+    const response = await fetch('/api/usuarios', { credentials: 'include' });
+    const usuarios = await response.json();
+    
+    const vendedores = usuarios.filter(u => u.ativo && (u.cargo === 'vendedor' || u.cargo === 'Vendedor' || u.cargo === 'supervisor' || u.cargo === 'Supervisor'));
+    
+    const container = document.getElementById('lista-participantes');
+    container.innerHTML = vendedores.map(v => `
+      <label style="display: flex; align-items: center; gap: 8px; padding: 6px; cursor: pointer; border-radius: 4px; transition: background 0.2s;" onmouseover="this.style.background='#edf2f7'" onmouseout="this.style.background='transparent'">
+        <input type="checkbox" name="participante" value="${v.id}" style="cursor: pointer;">
+        <span style="font-size: 14px; color: #2d3748;">${v.nome} <span style="color: #718096; font-size: 12px;">(${v.cargo})</span></span>
+      </label>
+    `).join('');
+  } catch (error) {
+    console.error('Erro ao carregar usuários:', error);
+  }
+}
+
+function toggleExplicacaoModalidade() {
+  const select = document.getElementById('meta-modalidade');
+  const explicacao = document.getElementById('explicacao-modalidade');
+  
+  if (select.value === 'individual') {
+    explicacao.innerHTML = '<strong>Individual:</strong> Cada vendedor tem sua própria meta. O sistema calcula progresso individual e cria ranking.';
+  } else {
+    explicacao.innerHTML = '<strong>Conjunta:</strong> O time trabalha junto para atingir uma meta compartilhada. Soma-se o resultado de todos.';
+  }
 }
 
 function ajustarPeriodoMeta() {

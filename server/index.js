@@ -80,8 +80,10 @@ const comissoesRoutes = require('./routes/comissoes');
 const migrationTempRoutes = require('./routes/migration-temp');
 const taxasCartaoRoutes = require('./routes/taxas-cartao');
 const publicRoutes = require('./routes/public');
+const leadsRoutes = require('./routes/leads');
 
 app.use('/api/public', publicRoutes);
+app.use('/api/leads', leadsRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/pessoas', pessoasRoutes);
 app.use('/api/vendas', vendasRoutes);

@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mondial Turismo - Sistema ERP Completo para Agências de Viagens</title>
+  <meta name="description" content="Sistema ERP completo para agências de viagens com CRM WhatsApp, gestão financeira, metas, comissões e muito mais. Transforme sua agência!">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --ocean-blue: #0ea5e9;
+      --ocean-cyan: #06b6d4;
+      --ocean-green: #10b981;
+      --purple: #667eea;
+      --dark: #1e293b;
+      --gray: #64748b;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      color: var(--dark);
+      overflow-x: hidden;
+    }
+
+    /* Hero Section */
+    .hero {
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--ocean-blue) 0%, var(--ocean-cyan) 40%, var(--ocean-green) 100%);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 20px;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: url('/tropical_beach_resor_abdac2ec.jpg') center/cover no-repeat;
+      opacity: 0.15;
+      animation: slowZoom 40s ease-in-out infinite alternate;
+    }
+
+    @keyframes slowZoom {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.08); }
+    }
+
+    .floating-icons {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .floating-icon {
+      position: absolute;
+      font-size: 60px;
+      opacity: 0.12;
+      animation: float 25s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-40px) rotate(8deg); }
+      50% { transform: translateY(-80px) rotate(-8deg); }
+      75% { transform: translateY(-40px) rotate(5deg); }
+    }
+
+    .icon-1 { top: 10%; left: 8%; animation-delay: 0s; }
+    .icon-2 { top: 15%; right: 12%; animation-delay: 3s; font-size: 80px; }
+    .icon-3 { bottom: 20%; left: 10%; animation-delay: 6s; font-size: 70px; }
+    .icon-4 { bottom: 15%; right: 15%; animation-delay: 9s; }
+    .icon-5 { top: 50%; left: 5%; animation-delay: 12s; font-size: 55px; }
+    .icon-6 { top: 40%; right: 8%; animation-delay: 15s; font-size: 65px; }
+
+    .hero-content {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      max-width: 900px;
+      animation: fadeInUp 1s ease;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero-badge {
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(10px);
+      color: white;
+      padding: 8px 24px;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-block;
+      margin-bottom: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .hero h1 {
+      font-size: 64px;
+      font-weight: 900;
+      color: white;
+      margin-bottom: 24px;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+      line-height: 1.1;
+    }
+
+    .hero-subtitle {
+      font-size: 24px;
+      color: rgba(255, 255, 255, 0.95);
+      margin-bottom: 40px;
+      font-weight: 400;
+      text-shadow: 0 2px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .cta-buttons {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 18px 40px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 12px;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      border: none;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .btn-primary {
+      background: white;
+      color: var(--ocean-blue);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      color: white;
+      border: 2px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.3);
+      border-color: white;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Section */
+    section {
+      padding: 100px 20px;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
+    .section-badge {
+      background: linear-gradient(135deg, var(--ocean-blue), var(--ocean-cyan));
+      color: white;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-block;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 48px;
+      font-weight: 800;
+      margin-bottom: 16px;
+      color: var(--dark);
+    }
+
+    .section-subtitle {
+      font-size: 20px;
+      color: var(--gray);
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    /* Features Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 30px;
+      margin-top: 60px;
+    }
+
+    .feature-card {
+      background: white;
+      border-radius: 20px;
+      padding: 40px 30px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      transition: all 0.3s ease;
+      border: 2px solid transparent;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+      border-color: var(--ocean-cyan);
+    }
+
+    .feature-icon {
+      font-size: 48px;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    .feature-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--dark);
+    }
+
+    .feature-description {
+      font-size: 15px;
+      color: var(--gray);
+      line-height: 1.6;
+    }
+
+    .feature-list {
+      list-style: none;
+      margin-top: 16px;
+    }
+
+    .feature-list li {
+      font-size: 14px;
+      color: var(--gray);
+      padding: 6px 0;
+      padding-left: 24px;
+      position: relative;
+    }
+
+    .feature-list li::before {
+      content: '✓';
+      position: absolute;
+      left: 0;
+      color: var(--ocean-green);
+      font-weight: 700;
+    }
+
+    /* Benefits Section */
+    .benefits {
+      background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 100%);
+    }
+
+    .benefits-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 40px;
+      margin-top: 60px;
+    }
+
+    .benefit-item {
+      text-align: center;
+    }
+
+    .benefit-icon {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, var(--ocean-blue), var(--ocean-cyan));
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      margin: 0 auto 20px;
+      color: white;
+    }
+
+    .benefit-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .benefit-text {
+      font-size: 15px;
+      color: var(--gray);
+    }
+
+    /* Pricing Section */
+    .pricing {
+      background: white;
+    }
+
+    .pricing-card {
+      max-width: 600px;
+      margin: 60px auto 0;
+      background: linear-gradient(135deg, var(--purple) 0%, #764ba2 100%);
+      border-radius: 30px;
+      padding: 60px 50px;
+      color: white;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(102, 126, 234, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pricing-card::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+      animation: rotate 20s linear infinite;
+    }
+
+    @keyframes rotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .pricing-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .pricing-badge {
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(10px);
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-block;
+      margin-bottom: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .pricing-title {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .price {
+      font-size: 72px;
+      font-weight: 900;
+      margin: 20px 0;
+      line-height: 1;
+    }
+
+    .price-currency {
+      font-size: 36px;
+      vertical-align: super;
+    }
+
+    .price-period {
+      font-size: 24px;
+      font-weight: 400;
+      opacity: 0.9;
+    }
+
+    .pricing-features {
+      list-style: none;
+      margin: 40px 0;
+      text-align: left;
+    }
+
+    .pricing-features li {
+      padding: 12px 0;
+      padding-left: 32px;
+      position: relative;
+      font-size: 16px;
+    }
+
+    .pricing-features li::before {
+      content: '✓';
+      position: absolute;
+      left: 0;
+      font-weight: 700;
+      font-size: 20px;
+    }
+
+    .pricing-cta {
+      background: white;
+      color: var(--purple);
+      padding: 20px 50px;
+      font-size: 18px;
+      font-weight: 700;
+      border-radius: 12px;
+      text-decoration: none;
+      display: inline-block;
+      margin-top: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .pricing-cta:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Contact Section */
+    .contact {
+      background: linear-gradient(135deg, var(--dark) 0%, #334155 100%);
+      color: white;
+    }
+
+    .contact-content {
+      max-width: 600px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .contact-form {
+      margin-top: 40px;
+    }
+
+    .form-group {
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      padding: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      font-size: 16px;
+      font-family: 'Poppins', sans-serif;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      color: white;
+      transition: all 0.3s ease;
+    }
+
+    .form-input::placeholder, .form-textarea::placeholder {
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--ocean-cyan);
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 120px;
+    }
+
+    .submit-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--ocean-blue), var(--ocean-cyan));
+      color: white;
+      padding: 18px;
+      font-size: 18px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(6, 182, 212, 0.4);
+    }
+
+    /* Footer */
+    footer {
+      background: #0f172a;
+      color: rgba(255, 255, 255, 0.7);
+      text-align: center;
+      padding: 40px 20px;
+      font-size: 14px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .hero h1 {
+        font-size: 42px;
+      }
+
+      .hero-subtitle {
+        font-size: 18px;
+      }
+
+      .section-title {
+        font-size: 36px;
+      }
+
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .price {
+        font-size: 56px;
+      }
+
+      .pricing-card {
+        padding: 40px 30px;
+      }
+    }
+
+    /* Success Message */
+    .success-message {
+      background: var(--ocean-green);
+      color: white;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      display: none;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .success-message.show {
+      display: block;
+      animation: slideDown 0.3s ease;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="floating-icons">
+      <div class="floating-icon icon-1">✈️</div>
+      <div class="floating-icon icon-2">🌴</div>
+      <div class="floating-icon icon-3">🏖️</div>
+      <div class="floating-icon icon-4">🧳</div>
+      <div class="floating-icon icon-5">🌊</div>
+      <div class="floating-icon icon-6">🗺️</div>
+    </div>
+
+    <div class="hero-content">
+      <div class="hero-badge">🌍 Sistema completo para agências de viagens</div>
+      <h1>Transforme sua<br>Agência de Viagens</h1>
+      <p class="hero-subtitle">
+        ERP completo com CRM WhatsApp, gestão financeira inteligente,<br>
+        metas, comissões e muito mais. Tudo em um só lugar.
+      </p>
+      <div class="cta-buttons">
+        <a href="#contact" class="btn btn-primary">🚀 Solicitar Demonstração</a>
+        <a href="#features" class="btn btn-secondary">📋 Ver Funcionalidades</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section id="features">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-badge">⚡ Funcionalidades</span>
+        <h2 class="section-title">Tudo que sua agência precisa</h2>
+        <p class="section-subtitle">
+          Sistema completo desenvolvido especialmente para agências de viagens,
+          com todas as ferramentas para escalar seu negócio
+        </p>
+      </div>
+
+      <div class="features-grid">
+        <!-- CRM WhatsApp -->
+        <div class="feature-card">
+          <span class="feature-icon">💬</span>
+          <h3 class="feature-title">CRM 360° WhatsApp</h3>
+          <p class="feature-description">
+            Atendimento integrado com WhatsApp Business API
+          </p>
+          <ul class="feature-list">
+            <li>Conversas em tempo real</li>
+            <li>Áudio, imagens e documentos</li>
+            <li>Sistema de SLA e distribuição</li>
+            <li>Mensagens prontas e notas internas</li>
+            <li>Auto-refresh inteligente</li>
+          </ul>
+        </div>
+
+        <!-- Gestão de Vendas -->
+        <div class="feature-card">
+          <span class="feature-icon">💼</span>
+          <h3 class="feature-title">Gestão de Vendas</h3>
+          <p class="feature-description">
+            Controle completo do ciclo de vendas
+          </p>
+          <ul class="feature-list">
+            <li>Vendas multi-item (pacotes, aéreo, hotel)</li>
+            <li>Numeração sequencial automática</li>
+            <li>Gestão de passageiros e clientes</li>
+            <li>3 cenários de liquidação por item</li>
+            <li>Sistema de auditoria completo</li>
+          </ul>
+        </div>
+
+        <!-- Financeiro -->
+        <div class="feature-card">
+          <span class="feature-icon">💰</span>
+          <h3 class="feature-title">Financeiro Inteligente</h3>
+          <p class="feature-description">
+            Controle total das finanças da agência
+          </p>
+          <ul class="feature-list">
+            <li>Contas a pagar e receber</li>
+            <li>DRE (Demonstrativo de Resultados)</li>
+            <li>Fluxo de caixa projetado</li>
+            <li>Conciliação bancária</li>
+            <li>Sistema REPASSE automático</li>
+          </ul>
+        </div>
+
+        <!-- Metas e Comissões -->
+        <div class="feature-card">
+          <span class="feature-icon">🎯</span>
+          <h3 class="feature-title">Metas e Comissões</h3>
+          <p class="feature-description">
+            Incentive sua equipe com metas inteligentes
+          </p>
+          <ul class="feature-list">
+            <li>Metas individuais e conjuntas</li>
+            <li>Dobra de comissão automática</li>
+            <li>Bônus fixo por atingimento</li>
+            <li>Ranking em tempo real</li>
+            <li>Relatório de comissões completo</li>
+          </ul>
+        </div>
+
+        <!-- Documentos -->
+        <div class="feature-card">
+          <span class="feature-icon">📄</span>
+          <h3 class="feature-title">Geração de Documentos</h3>
+          <p class="feature-description">
+            Contratos e documentos automáticos
+          </p>
+          <ul class="feature-list">
+            <li>Geração de PDF automática</li>
+            <li>Templates personalizáveis</li>
+            <li>Cláusulas configuráveis</li>
+            <li>Campos dinâmicos</li>
+            <li>Impressão otimizada</li>
+          </ul>
+        </div>
+
+        <!-- Relatórios -->
+        <div class="feature-card">
+          <span class="feature-icon">📊</span>
+          <h3 class="feature-title">Dashboards e Relatórios</h3>
+          <p class="feature-description">
+            Visualize seus dados em tempo real
+          </p>
+          <ul class="feature-list">
+            <li>Dashboard de vendas</li>
+            <li>Ranking de vendedores</li>
+            <li>Análise de despesas</li>
+            <li>Gráficos interativos</li>
+            <li>Filtros avançados</li>
+          </ul>
+        </div>
+
+        <!-- Fornecedores -->
+        <div class="feature-card">
+          <span class="feature-icon">🏢</span>
+          <h3 class="feature-title">Gestão de Fornecedores</h3>
+          <p class="feature-description">
+            Controle completo de parceiros
+          </p>
+          <ul class="feature-list">
+            <li>Cadastro completo com contatos</li>
+            <li>Tipos de serviço unificados</li>
+            <li>Comissões por fornecedor</li>
+            <li>Histórico de transações</li>
+            <li>Notas e observações</li>
+          </ul>
+        </div>
+
+        <!-- Clientes -->
+        <div class="feature-card">
+          <span class="feature-icon">👥</span>
+          <h3 class="feature-title">Gestão de Clientes</h3>
+          <p class="feature-description">
+            Relacionamento completo com clientes
+          </p>
+          <ul class="feature-list">
+            <li>Perfil 360° do cliente</li>
+            <li>Histórico de vendas</li>
+            <li>Sistema de atribuição hierárquico</li>
+            <li>Passageiros vinculados</li>
+            <li>Documentos e anexos</li>
+          </ul>
+        </div>
+
+        <!-- Segurança -->
+        <div class="feature-card">
+          <span class="feature-icon">🔒</span>
+          <h3 class="feature-title">Controle de Acesso</h3>
+          <p class="feature-description">
+            Segurança e permissões por nível
+          </p>
+          <ul class="feature-list">
+            <li>3 níveis hierárquicos (Vendedor, Supervisor, Diretor)</li>
+            <li>Autenticação CPF + senha</li>
+            <li>Bloqueio por tentativas</li>
+            <li>Sessões seguras</li>
+            <li>Auditoria de ações</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Benefits Section -->
+  <section class="benefits">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-badge">✨ Benefícios</span>
+        <h2 class="section-title">Por que escolher o Mondial Turismo?</h2>
+        <p class="section-subtitle">
+          Desenvolvido por especialistas para transformar a gestão da sua agência
+        </p>
+      </div>
+
+      <div class="benefits-grid">
+        <div class="benefit-item">
+          <div class="benefit-icon">⚡</div>
+          <h3 class="benefit-title">Rápido e Eficiente</h3>
+          <p class="benefit-text">
+            Interface intuitiva que sua equipe aprende em minutos
+          </p>
+        </div>
+
+        <div class="benefit-item">
+          <div class="benefit-icon">☁️</div>
+          <h3 class="benefit-title">100% na Nuvem</h3>
+          <p class="benefit-text">
+            Acesse de qualquer lugar, a qualquer hora, com segurança
+          </p>
+        </div>
+
+        <div class="benefit-item">
+          <div class="benefit-icon">🔄</div>
+          <h3 class="benefit-title">Atualizações Contínuas</h3>
+          <p class="benefit-text">
+            Novas funcionalidades sem custo adicional
+          </p>
+        </div>
+
+        <div class="benefit-item">
+          <div class="benefit-icon">💡</div>
+          <h3 class="benefit-title">Suporte Especializado</h3>
+          <p class="benefit-text">
+            Equipe dedicada para ajudar sua agência
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Section -->
+  <section class="pricing">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-badge">💎 Investimento</span>
+        <h2 class="section-title">Plano único, sem surpresas</h2>
+        <p class="section-subtitle">
+          Preço justo e transparente para agências de todos os tamanhos
+        </p>
+      </div>
+
+      <div class="pricing-card">
+        <div class="pricing-content">
+          <div class="pricing-badge">🚀 Mais Popular</div>
+          <h3 class="pricing-title">Plano Completo</h3>
+          <div class="price">
+            <span class="price-currency">R$</span>
+            <span id="price-value">299</span>
+            <span class="price-period">/mês</span>
+          </div>
+          <p style="opacity: 0.9; margin-bottom: 20px;">Por usuário ativo</p>
+          
+          <ul class="pricing-features">
+            <li>Todas as funcionalidades incluídas</li>
+            <li>CRM WhatsApp Business integrado</li>
+            <li>Usuários ilimitados</li>
+            <li>Vendas e financeiro completo</li>
+            <li>Metas e comissões</li>
+            <li>Dashboards e relatórios</li>
+            <li>Geração de contratos em PDF</li>
+            <li>Atualizações automáticas</li>
+            <li>Suporte técnico incluído</li>
+            <li>Backup diário automático</li>
+          </ul>
+
+          <a href="#contact" class="pricing-cta">🎯 Solicitar Demonstração</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section id="contact" class="contact">
+    <div class="container">
+      <div class="contact-content">
+        <div class="section-header">
+          <span class="section-badge" style="background: rgba(255,255,255,0.2);">📞 Fale Conosco</span>
+          <h2 class="section-title" style="color: white;">Solicite uma demonstração</h2>
+          <p class="section-subtitle" style="color: rgba(255,255,255,0.8);">
+            Preencha o formulário e nossa equipe entrará em contato para agendar<br>
+            uma demonstração personalizada do sistema
+          </p>
+        </div>
+
+        <div class="success-message" id="success-message">
+          ✅ Mensagem enviada com sucesso! Entraremos em contato em breve.
+        </div>
+
+        <form class="contact-form" id="contact-form">
+          <div class="form-group">
+            <label class="form-label">Nome Completo *</label>
+            <input type="text" class="form-input" name="nome" placeholder="Seu nome" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Email *</label>
+            <input type="email" class="form-input" name="email" placeholder="seu@email.com" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Telefone/WhatsApp *</label>
+            <input type="tel" class="form-input" name="telefone" placeholder="(00) 00000-0000" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Nome da Agência</label>
+            <input type="text" class="form-input" name="agencia" placeholder="Nome da sua agência">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Mensagem</label>
+            <textarea class="form-textarea" name="mensagem" placeholder="Conte um pouco sobre sua agência e suas necessidades..."></textarea>
+          </div>
+
+          <button type="submit" class="submit-btn">📨 Enviar Mensagem</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>© 2025 Mondial Turismo - Sistema ERP para Agências de Viagens</p>
+    <p style="margin-top: 8px; opacity: 0.7;">Desenvolvido com ❤️ para transformar agências de viagens</p>
+  </footer>
+
+  <script>
+    // Form submission
+    document.getElementById('contact-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const submitBtn = this.querySelector('.submit-btn');
+      const originalText = submitBtn.textContent;
+      const successMessage = document.getElementById('success-message');
+      
+      // Disable button and show loading
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ Enviando...';
+      
+      try {
+        // Get form data
+        const formData = new FormData(this);
+        const data = {
+          nome: formData.get('nome'),
+          email: formData.get('email'),
+          telefone: formData.get('telefone'),
+          agencia: formData.get('agencia'),
+          mensagem: formData.get('mensagem')
+        };
+        
+        // Send to backend
+        const response = await fetch('/api/leads', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(data)
+        });
+        
+        if (!response.ok) {
+          throw new Error('Erro ao enviar formulário');
+        }
+        
+        // Show success message
+        successMessage.textContent = '✅ Mensagem enviada com sucesso! Entraremos em contato em breve.';
+        successMessage.classList.add('show');
+        
+        // Reset form
+        this.reset();
+        
+        // Hide success message after 8 seconds
+        setTimeout(() => {
+          successMessage.classList.remove('show');
+        }, 8000);
+        
+        // Scroll to top of contact section
+        document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
+        
+      } catch (error) {
+        console.error('Erro ao enviar formulário:', error);
+        successMessage.textContent = '❌ Erro ao enviar mensagem. Por favor, tente novamente.';
+        successMessage.style.background = '#ef4444';
+        successMessage.classList.add('show');
+        
+        setTimeout(() => {
+          successMessage.classList.remove('show');
+          successMessage.style.background = '#10b981';
+        }, 5000);
+      } finally {
+        // Re-enable button
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+      }
+    });
+
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          target.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+          });
+        }
+      });
+    });
+  </script>
+</body>
+</html>

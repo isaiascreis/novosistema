@@ -35,6 +35,8 @@ Preferred communication style: Simple, everyday language.
 - **Client Assignment System:** Hierarchical client assignment with `usuario_atribuido_id` field. Access control ensures `vendedores` see their assigned clients, `supervisores` see their team's, and `diretores` see all. Includes client search in sales forms.
 - **Supplier Management:** Comprehensive supplier system with service type selection, commission tracking, and contact management. Unified service type mapping ensures correct item modal display.
 - **Data Validation & Normalization:** Payment methods are automatically normalized to lowercase with type validation and trimming in backend routes (contas_pagar and contas_receber) to ensure database constraint compliance. Widget API calls include credentials for proper session authentication.
+- **Landing Page SaaS:** Professional landing page (`landing.html`) for selling the system as SaaS. Features hero section with tropical imagery, complete feature showcase (9 cards), benefits section, pricing (R$ 299/mês), contact form with lead capture to PostgreSQL (`leads` table), and smooth scroll navigation. Ocean gradient theme consistent with login page.
+- **AI Chatbot Widget:** Intelligent chatbot on landing page powered by OpenAI GPT-4o-mini. Floating widget with glassmorphism design, comprehensive knowledge base about all system features, conversation history support, typing indicators, smart CTAs that suggest demo when relevant, and responsive mobile layout. Accepts `OPENAI_API_KEY` environment variable for AI integration.
 
 ## Data Storage
 

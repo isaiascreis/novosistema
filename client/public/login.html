@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login - Mondial Turismo ERP</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     * {
       margin: 0;
@@ -13,165 +13,245 @@
     }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       min-height: 100vh;
-      display: flex;
-      color: #2d3748;
-      overflow: hidden;
-    }
-
-    .login-split-container {
-      display: flex;
-      width: 100%;
-      height: 100vh;
-    }
-
-    .login-left {
-      flex: 1;
-      background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
-      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 60px;
+      background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 50%, #10b981 100%);
+      position: relative;
       overflow: hidden;
     }
 
-    .login-left::before {
+    body::before {
       content: '';
       position: absolute;
-      top: -50%;
-      left: -50%;
-      width: 200%;
-      height: 200%;
-      background: url('/login-background.png') center/cover no-repeat;
-      opacity: 0.15;
-      animation: slowMove 20s ease-in-out infinite;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: url('/tropical_beach_resor_abdac2ec.jpg') center/cover no-repeat;
+      opacity: 0.25;
+      z-index: 0;
+      animation: slowZoom 30s ease-in-out infinite alternate;
     }
 
-    @keyframes slowMove {
-      0%, 100% { transform: translate(0, 0); }
-      50% { transform: translate(-5%, -5%); }
+    @keyframes slowZoom {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.1); }
     }
 
-    .login-left-content {
-      position: relative;
+    body::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.8) 0%, rgba(6, 182, 212, 0.7) 50%, rgba(16, 185, 129, 0.8) 100%);
+      z-index: 0;
+    }
+
+    .floating-icons {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
       z-index: 1;
-      color: white;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .floating-icon {
+      position: absolute;
+      font-size: 60px;
+      opacity: 0.15;
+      animation: float 20s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-30px) rotate(5deg); }
+      50% { transform: translateY(-60px) rotate(-5deg); }
+      75% { transform: translateY(-30px) rotate(3deg); }
+    }
+
+    .icon-1 { top: 10%; left: 10%; animation-delay: 0s; }
+    .icon-2 { top: 15%; right: 15%; animation-delay: 2s; font-size: 80px; }
+    .icon-3 { bottom: 20%; left: 15%; animation-delay: 4s; font-size: 70px; }
+    .icon-4 { bottom: 15%; right: 20%; animation-delay: 6s; }
+    .icon-5 { top: 50%; left: 5%; animation-delay: 8s; font-size: 50px; }
+    .icon-6 { top: 40%; right: 8%; animation-delay: 10s; font-size: 55px; }
+
+    .login-container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 460px;
+      padding: 20px;
+    }
+
+    .login-card {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(20px);
+      border-radius: 30px;
+      padding: 50px 40px;
+      box-shadow: 
+        0 20px 60px rgba(0, 0, 0, 0.3),
+        inset 0 1px 1px rgba(255, 255, 255, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      animation: fadeInUp 0.8s ease;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .logo-container {
       text-align: center;
-      max-width: 500px;
+      margin-bottom: 35px;
     }
 
-    .company-logo {
-      width: 180px;
-      height: auto;
-      margin-bottom: 40px;
-      filter: brightness(0) invert(1);
-    }
-
-    .welcome-title {
-      font-size: 48px;
+    .logo-text {
+      font-size: 42px;
       font-weight: 700;
-      margin-bottom: 16px;
-      line-height: 1.2;
+      color: white;
+      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
     }
 
-    .welcome-subtitle {
-      font-size: 18px;
-      opacity: 0.95;
-      margin-bottom: 20px;
+    .logo-icon {
+      font-size: 50px;
+      animation: rotate 4s ease-in-out infinite;
+    }
+
+    @keyframes rotate {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(15deg); }
     }
 
     .welcome-text {
-      font-size: 14px;
-      opacity: 0.85;
-      line-height: 1.6;
-    }
-
-    .login-right {
-      flex: 1;
-      background: white;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 60px;
-    }
-
-    .login-form-container {
-      width: 100%;
-      max-width: 420px;
-    }
-
-    .form-header {
+      text-align: center;
+      color: white;
       margin-bottom: 40px;
     }
 
-    .form-title {
-      font-size: 32px;
-      font-weight: 700;
-      color: #1a202c;
+    .welcome-title {
+      font-size: 28px;
+      font-weight: 600;
       margin-bottom: 8px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
     }
 
-    .form-subtitle {
-      color: #718096;
-      font-size: 14px;
+    .welcome-subtitle {
+      font-size: 15px;
+      font-weight: 300;
+      opacity: 0.95;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
     }
 
     .form-group {
-      margin-bottom: 24px;
+      margin-bottom: 25px;
     }
 
     .form-label {
       display: block;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 500;
-      color: #4a5568;
-      margin-bottom: 8px;
+      color: white;
+      margin-bottom: 10px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-container {
+      position: relative;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 20px;
+      color: rgba(6, 182, 212, 0.8);
+      pointer-events: none;
     }
 
     .form-input {
       width: 100%;
-      padding: 14px 16px;
-      border: 1.5px solid #e2e8f0;
-      border-radius: 10px;
+      padding: 16px 20px 16px 52px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 15px;
       font-size: 15px;
-      transition: all 0.2s;
-      background: #f7fafc;
+      font-family: 'Poppins', sans-serif;
+      transition: all 0.3s;
+      background: rgba(255, 255, 255, 0.9);
+      color: #1e293b;
+      font-weight: 500;
     }
 
     .form-input:focus {
       outline: none;
-      border-color: #4a90e2;
+      border-color: rgba(255, 255, 255, 0.8);
       background: white;
-      box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+      transform: translateY(-2px);
     }
 
     .form-input::placeholder {
-      color: #a0aec0;
+      color: #94a3b8;
+      font-weight: 400;
+    }
+
+    .cpf-hint {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.8);
+      margin-top: 6px;
+      margin-left: 4px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
     }
 
     .btn-login {
       width: 100%;
-      padding: 16px;
-      background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+      padding: 18px;
+      background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
       color: white;
       border: none;
-      border-radius: 10px;
+      border-radius: 15px;
       font-size: 16px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.3s;
-      margin-top: 8px;
+      margin-top: 15px;
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.4);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-family: 'Poppins', sans-serif;
     }
 
     .btn-login:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 24px rgba(74, 144, 226, 0.3);
+      transform: translateY(-3px);
+      box-shadow: 0 15px 40px rgba(245, 158, 11, 0.5);
+      background: linear-gradient(135deg, #fbbf24 0%, #fb923c 100%);
     }
 
     .btn-login:active {
-      transform: translateY(0);
+      transform: translateY(-1px);
     }
 
     .btn-login:disabled {
@@ -181,11 +261,13 @@
     }
 
     .alert {
-      padding: 12px 16px;
-      border-radius: 10px;
-      margin-bottom: 20px;
-      font-size: 14px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      margin-bottom: 25px;
+      font-size: 13px;
       animation: slideIn 0.3s ease;
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid;
     }
 
     @keyframes slideIn {
@@ -200,29 +282,23 @@
     }
 
     .alert-error {
-      background: #fed7d7;
-      color: #c53030;
-      border: 1px solid #fc8181;
+      color: #dc2626;
+      border-color: #fca5a5;
+      background: rgba(254, 226, 226, 0.95);
     }
 
     .alert-info {
-      background: #bee3f8;
-      color: #2c5282;
-      border: 1px solid #90cdf4;
-    }
-
-    .cpf-hint {
-      font-size: 12px;
-      color: #a0aec0;
-      margin-top: 6px;
+      color: #0284c7;
+      border-color: #7dd3fc;
+      background: rgba(224, 242, 254, 0.95);
     }
 
     .loading-spinner {
       display: none;
-      width: 24px;
-      height: 24px;
-      border: 3px solid #f3f4f6;
-      border-top-color: #4a90e2;
+      width: 28px;
+      height: 28px;
+      border: 4px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
       margin: 0 auto;
@@ -232,86 +308,78 @@
       to { transform: rotate(360deg); }
     }
 
-    @media (max-width: 968px) {
-      .login-left {
-        display: none;
+    .footer-text {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 13px;
+      margin-top: 30px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      font-weight: 300;
+    }
+
+    @media (max-width: 600px) {
+      .login-card {
+        padding: 40px 30px;
       }
-      
-      .login-right {
-        flex: 1;
+
+      .logo-text {
+        font-size: 36px;
+      }
+
+      .welcome-title {
+        font-size: 24px;
+      }
+
+      .floating-icon {
+        font-size: 40px;
+      }
+
+      .icon-2, .icon-3 {
+        font-size: 50px;
       }
     }
 
-    .decorative-circles {
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      top: 0;
-      left: 0;
-      overflow: hidden;
-      opacity: 0.1;
-    }
-
-    .circle {
-      position: absolute;
-      border-radius: 50%;
-      background: white;
-    }
-
-    .circle-1 {
-      width: 400px;
-      height: 400px;
-      top: -100px;
-      left: -100px;
-    }
-
-    .circle-2 {
-      width: 300px;
-      height: 300px;
-      bottom: -80px;
-      right: -80px;
-    }
-
-    .circle-3 {
-      width: 200px;
-      height: 200px;
-      top: 50%;
-      right: 10%;
+    @media (max-width: 400px) {
+      .login-card {
+        padding: 35px 25px;
+        border-radius: 25px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="login-split-container">
-    <div class="login-left">
-      <div class="decorative-circles">
-        <div class="circle circle-1"></div>
-        <div class="circle circle-2"></div>
-        <div class="circle circle-3"></div>
-      </div>
-      
-      <div class="login-left-content">
-        <img src="/logo-mondial.png" alt="Mondial Turismo" class="company-logo" id="company-logo">
-        <h1 class="welcome-title">WELCOME BACK</h1>
-        <p class="welcome-subtitle">Bom te ver novamente</p>
-        <p class="welcome-text">
-          Acesse o sistema completo de gestão da Mondial Turismo.
-          Gerencie vendas, clientes, finanças e muito mais em um só lugar.
-        </p>
-      </div>
-    </div>
+  <div class="floating-icons">
+    <div class="floating-icon icon-1">✈️</div>
+    <div class="floating-icon icon-2">🌴</div>
+    <div class="floating-icon icon-3">🏖️</div>
+    <div class="floating-icon icon-4">🧳</div>
+    <div class="floating-icon icon-5">🌊</div>
+    <div class="floating-icon icon-6">🗺️</div>
+  </div>
 
-    <div class="login-right">
-      <div class="login-form-container">
-        <div class="form-header">
-          <h2 class="form-title">Login Account</h2>
-          <p class="form-subtitle">Entre com suas credenciais para acessar o sistema</p>
+  <div class="login-container">
+    <div class="login-card">
+      <div class="logo-container">
+        <div class="logo-text">
+          <span class="logo-icon">🌍</span>
+          MONDIAL
         </div>
+      </div>
 
-        <div id="alertContainer"></div>
+      <div class="welcome-text">
+        <div class="welcome-title">Bem-vindo de volta!</div>
+        <div class="welcome-subtitle">Pronto para explorar novos horizontes?</div>
+      </div>
 
-        <form id="loginForm">
-          <div class="form-group">
-            <label class="form-label" for="cpf">CPF</label>
+      <div id="alertContainer"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label" for="cpf">
+            👤 CPF
+          </label>
+          <div class="input-container">
+            <span class="input-icon">👤</span>
             <input 
               type="text" 
               id="cpf" 
@@ -320,11 +388,16 @@
               maxlength="14"
               required
             >
-            <div class="cpf-hint">Digite apenas números ou com formatação</div>
           </div>
+          <div class="cpf-hint">Digite apenas números ou com formatação</div>
+        </div>
 
-          <div class="form-group">
-            <label class="form-label" for="senha">Password</label>
+        <div class="form-group">
+          <label class="form-label" for="senha">
+            🔒 Senha
+          </label>
+          <div class="input-container">
+            <span class="input-icon">🔒</span>
             <input 
               type="password" 
               id="senha" 
@@ -333,12 +406,16 @@
               required
             >
           </div>
+        </div>
 
-          <button type="submit" class="btn-login" id="btnLogin">
-            ENTRAR
-          </button>
-          <div class="loading-spinner" id="loadingSpinner"></div>
-        </form>
+        <button type="submit" class="btn-login" id="btnLogin">
+          Entrar no Sistema
+        </button>
+        <div class="loading-spinner" id="loadingSpinner"></div>
+      </form>
+
+      <div class="footer-text">
+        Gestão completa para sua agência de viagens
       </div>
     </div>
   </div>
@@ -350,36 +427,6 @@
     const btnLogin = document.getElementById('btnLogin');
     const loadingSpinner = document.getElementById('loadingSpinner');
     const alertContainer = document.getElementById('alertContainer');
-
-    // Carregar imagem personalizada de fundo (se configurada)
-    async function carregarImagensFundo() {
-      try {
-        const response = await fetch('/api/config/login-background');
-        if (response.ok) {
-          const config = await response.json();
-          if (config.valor) {
-            document.querySelector('.login-left').style.backgroundImage = `url(${config.valor})`;
-          }
-        }
-      } catch (error) {
-        console.log('Usando imagem de fundo padrão');
-      }
-
-      // Carregar logomarca personalizada
-      try {
-        const response = await fetch('/api/config/company-logo');
-        if (response.ok) {
-          const config = await response.json();
-          if (config.valor) {
-            document.getElementById('company-logo').src = config.valor;
-          }
-        }
-      } catch (error) {
-        console.log('Usando logomarca padrão');
-      }
-    }
-
-    carregarImagensFundo();
 
     cpfInput.addEventListener('input', (e) => {
       let value = e.target.value.replace(/\D/g, '');

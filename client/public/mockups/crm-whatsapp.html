@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRM WhatsApp - Mondial Turismo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+      padding: 40px;
+    }
+
+    .crm-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+      height: 800px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+    }
+
+    .conversations-list {
+      background: #f8fafc;
+      border-right: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .crm-header {
+      background: linear-gradient(135deg, #06b6d4, #0891b2);
+      color: white;
+      padding: 24px;
+    }
+
+    .crm-header h1 {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .crm-header p {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .search-box {
+      padding: 16px;
+      background: white;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      font-size: 14px;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .conversation-item {
+      padding: 16px;
+      border-bottom: 1px solid #e2e8f0;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      gap: 12px;
+    }
+
+    .conversation-item:hover {
+      background: #e0f2fe;
+    }
+
+    .conversation-item.active {
+      background: #e0f2fe;
+      border-left: 4px solid #06b6d4;
+    }
+
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #06b6d4, #0891b2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .conversation-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .conversation-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .conversation-preview {
+      font-size: 13px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .conversation-meta {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .conversation-time {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .unread-badge {
+      background: #06b6d4;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .chat-area {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chat-header .avatar {
+      width: 40px;
+      height: 40px;
+    }
+
+    .chat-contact-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .chat-contact-phone {
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    .messages-container {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .message {
+      max-width: 70%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .message.received {
+      background: white;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .message.sent {
+      background: linear-gradient(135deg, #06b6d4, #0891b2);
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message-time {
+      font-size: 11px;
+      opacity: 0.7;
+      margin-top: 4px;
+    }
+
+    .chat-input {
+      padding: 20px 24px;
+      border-top: 1px solid #e2e8f0;
+      background: white;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .chat-input input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 24px;
+      font-size: 14px;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .send-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #06b6d4, #0891b2);
+      border: none;
+      color: white;
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="crm-container">
+    <div class="conversations-list">
+      <div class="crm-header">
+        <h1>💬 CRM WhatsApp 360°</h1>
+        <p>Central de atendimento ao cliente</p>
+      </div>
+
+      <div class="search-box">
+        <input type="text" placeholder="🔍 Buscar conversas...">
+      </div>
+
+      <div class="conversation-item active">
+        <div class="avatar">MS</div>
+        <div class="conversation-info">
+          <div class="conversation-name">Maria Silva</div>
+          <div class="conversation-preview">Oi! Queria saber sobre pacotes para...</div>
+        </div>
+        <div class="conversation-meta">
+          <div class="conversation-time">10:45</div>
+          <span class="unread-badge">3</span>
+        </div>
+      </div>
+
+      <div class="conversation-item">
+        <div class="avatar">JC</div>
+        <div class="conversation-info">
+          <div class="conversation-name">João Costa</div>
+          <div class="conversation-preview">Obrigado pelo atendimento!</div>
+        </div>
+        <div class="conversation-meta">
+          <div class="conversation-time">Ontem</div>
+        </div>
+      </div>
+
+      <div class="conversation-item">
+        <div class="avatar">AL</div>
+        <div class="conversation-info">
+          <div class="conversation-name">Ana Lima</div>
+          <div class="conversation-preview">Preciso remarcar minha viagem</div>
+        </div>
+        <div class="conversation-meta">
+          <div class="conversation-time">10/10</div>
+        </div>
+      </div>
+
+      <div class="conversation-item">
+        <div class="avatar">PS</div>
+        <div class="conversation-info">
+          <div class="conversation-name">Pedro Santos</div>
+          <div class="conversation-preview">Quanto custa para Dubai?</div>
+        </div>
+        <div class="conversation-meta">
+          <div class="conversation-time">09/10</div>
+          <span class="unread-badge">1</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-area">
+      <div class="chat-header">
+        <div class="avatar">MS</div>
+        <div>
+          <div class="chat-contact-name">Maria Silva</div>
+          <div class="chat-contact-phone">+55 62 99999-9999</div>
+        </div>
+      </div>
+
+      <div class="messages-container">
+        <div class="message received">
+          Olá! Boa tarde! 😊
+          <div class="message-time">10:30</div>
+        </div>
+
+        <div class="message received">
+          Queria saber sobre pacotes para Paris em dezembro. Podem me ajudar?
+          <div class="message-time">10:31</div>
+        </div>
+
+        <div class="message sent">
+          Olá Maria! Tudo bem?<br>Claro! Temos ótimos pacotes para Paris!
+          <div class="message-time">10:32</div>
+        </div>
+
+        <div class="message sent">
+          Para dezembro temos pacotes de 7 dias com passagem + hotel a partir de R$ 8.900 por pessoa. Interesse em conhecer os detalhes?
+          <div class="message-time">10:33</div>
+        </div>
+
+        <div class="message received">
+          Sim! Gostaria de ver as opções de hotéis disponíveis
+          <div class="message-time">10:45</div>
+        </div>
+
+        <div class="message received">
+          E também saber sobre passeios incluídos
+          <div class="message-time">10:45</div>
+        </div>
+
+        <div class="message received">
+          Vocês fazem o visto também?
+          <div class="message-time">10:46</div>
+        </div>
+      </div>
+
+      <div class="chat-input">
+        <input type="text" placeholder="Digite sua mensagem...">
+        <button class="send-btn">➤</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

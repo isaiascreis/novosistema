@@ -23,7 +23,7 @@ Preferred communication style: Simple, everyday language.
 - **Authentication & Authorization:** CPF-based login with Argon2id hashing, session management, account lockout, and hierarchical role-based access control.
 - **Document Generation:** Server-side PDF generation for contracts using PDFKit, with dynamic content and print-optimized CSS.
 - **Data Management:** Transactional item deletion and reordering, consolidated passenger logic, and robust deletion safety.
-- **User Interface & Experience:** Standardized typography, age display with icons for passengers, comprehensive client/passenger profile views, advanced filtering, and a dedicated full-screen financial launch page.
+- **User Interface & Experience:** Standardized typography, age display with icons for passengers, comprehensive client/passenger profile views, advanced filtering, and a dedicated full-screen financial launch page. **Modern Login Page:** Travel agency-themed login with glassmorphism card design, tropical beach background, floating travel icons (✈️🌴🏖️🧳🌊🗺️), ocean gradient colors (turquoise/blue/green), smooth animations, and fully responsive mobile layout. Features Poppins font, emoji-based field icons, and vibrant orange CTA button.
 - **System Robustness:** Defensive null checks, safe form reset functions, clear separation of concerns, and robust error handling.
 - **Financial Projection (Cash Flow):** Visualizes daily bank balance evolution with customizable filters, multi-account selection, and a Chart.js line graph. Includes Lucro Necessário/Lucro Ideal Analysis.
 - **Recurring Transactions:** Supports automated recurrence for receivables and payables.

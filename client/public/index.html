@@ -1058,7 +1058,7 @@
       height: 100vh !important;
       margin: 0 !important;
       padding: 0 !important;
-      overflow: hidden !important;
+      overflow: auto !important;
     }
 
     .mode-atendimento {
@@ -1069,10 +1069,12 @@
     .whatsapp-container {
       display: grid;
       grid-template-columns: 250px 320px 1fr 280px;
+      min-height: 100vh;
       height: 100vh;
       background: #f5f7fa;
       color: #2d3748;
       gap: 0;
+      min-width: fit-content;
     }
 
     .whatsapp-container.menu-collapsed {
@@ -1082,6 +1084,7 @@
     .contato-info-panel {
       overflow-y: auto;
       overflow-x: hidden;
+      min-width: 280px;
     }
     
     .chat-messages {
@@ -1089,39 +1092,47 @@
       overflow-x: hidden;
     }
     
-    @media (max-width: 1600px) {
+    .conversas-panel {
+      min-width: 280px;
+    }
+    
+    .chat-area {
+      min-width: 400px;
+    }
+    
+    @media (min-width: 1601px) {
       .whatsapp-container {
-        grid-template-columns: 220px 300px 1fr 260px;
+        grid-template-columns: 250px 320px 1fr 280px;
       }
       .whatsapp-container.menu-collapsed {
-        grid-template-columns: 60px 300px 1fr 260px;
+        grid-template-columns: 60px 320px 1fr 280px;
+      }
+    }
+    
+    @media (max-width: 1600px) {
+      .whatsapp-container {
+        grid-template-columns: 220px 300px 1fr 280px;
+      }
+      .whatsapp-container.menu-collapsed {
+        grid-template-columns: 60px 300px 1fr 280px;
       }
     }
     
     @media (max-width: 1400px) {
       .whatsapp-container {
-        grid-template-columns: 200px 280px 1fr 240px;
+        grid-template-columns: 200px 280px 1fr 280px;
       }
       .whatsapp-container.menu-collapsed {
-        grid-template-columns: 60px 280px 1fr 240px;
+        grid-template-columns: 60px 280px 1fr 280px;
       }
     }
     
     @media (max-width: 1280px) {
       .whatsapp-container {
-        grid-template-columns: 180px 260px 1fr 220px;
+        grid-template-columns: 60px 260px 1fr 280px;
       }
       .whatsapp-container.menu-collapsed {
-        grid-template-columns: 60px 260px 1fr 220px;
-      }
-    }
-    
-    @media (max-width: 1200px) {
-      .whatsapp-container {
-        grid-template-columns: 60px 240px 1fr 200px;
-      }
-      .whatsapp-container.menu-collapsed {
-        grid-template-columns: 60px 240px 1fr 200px;
+        grid-template-columns: 60px 260px 1fr 280px;
       }
       
       .atendimento-sidebar {
@@ -1146,19 +1157,6 @@
         position: absolute;
         right: 8px;
         margin-left: 0;
-      }
-      
-      .contato-info-panel {
-        font-size: 13px;
-      }
-      
-      .contato-info-panel h3 {
-        font-size: 14px !important;
-      }
-      
-      .contato-info-panel button {
-        font-size: 12px !important;
-        padding: 8px 12px !important;
       }
     }
 

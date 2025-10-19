@@ -1068,15 +1068,98 @@
 
     .whatsapp-container {
       display: grid;
-      grid-template-columns: 250px 320px minmax(400px, 1fr) 280px;
+      grid-template-columns: 250px 320px 1fr 280px;
       height: 100vh;
       background: #f5f7fa;
       color: #2d3748;
-      overflow-x: auto;
+      gap: 0;
     }
 
     .whatsapp-container.menu-collapsed {
-      grid-template-columns: 60px 320px minmax(400px, 1fr) 280px;
+      grid-template-columns: 60px 320px 1fr 280px;
+    }
+    
+    .contato-info-panel {
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    
+    .chat-messages {
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    
+    @media (max-width: 1600px) {
+      .whatsapp-container {
+        grid-template-columns: 220px 300px 1fr 260px;
+      }
+      .whatsapp-container.menu-collapsed {
+        grid-template-columns: 60px 300px 1fr 260px;
+      }
+    }
+    
+    @media (max-width: 1400px) {
+      .whatsapp-container {
+        grid-template-columns: 200px 280px 1fr 240px;
+      }
+      .whatsapp-container.menu-collapsed {
+        grid-template-columns: 60px 280px 1fr 240px;
+      }
+    }
+    
+    @media (max-width: 1280px) {
+      .whatsapp-container {
+        grid-template-columns: 180px 260px 1fr 220px;
+      }
+      .whatsapp-container.menu-collapsed {
+        grid-template-columns: 60px 260px 1fr 220px;
+      }
+    }
+    
+    @media (max-width: 1200px) {
+      .whatsapp-container {
+        grid-template-columns: 60px 240px 1fr 200px;
+      }
+      .whatsapp-container.menu-collapsed {
+        grid-template-columns: 60px 240px 1fr 200px;
+      }
+      
+      .atendimento-sidebar {
+        padding: 8px 0;
+      }
+      
+      .atendimento-menu-title,
+      .atendimento-sidebar-logo img {
+        display: none !important;
+      }
+      
+      .atendimento-menu-item {
+        justify-content: center !important;
+        padding: 10px !important;
+      }
+      
+      .atendimento-menu-item span:not(.atendimento-menu-icon) {
+        display: none !important;
+      }
+      
+      .atendimento-menu-badge {
+        position: absolute;
+        right: 8px;
+        margin-left: 0;
+      }
+      
+      .contato-info-panel {
+        font-size: 13px;
+      }
+      
+      .contato-info-panel h3 {
+        font-size: 14px !important;
+      }
+      
+      .contato-info-panel button {
+        font-size: 12px !important;
+        padding: 8px 12px !important;
+      }
     }
 
     .atendimento-sidebar {

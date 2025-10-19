@@ -328,6 +328,158 @@
       color: var(--gray);
     }
 
+    /* Screenshots Section */
+    .screenshots {
+      background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+      padding: 100px 0;
+    }
+
+    .screenshots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 40px;
+      margin-top: 60px;
+    }
+
+    .screenshot-item {
+      animation: fadeInUp 0.6s ease backwards;
+    }
+
+    .screenshot-item:nth-child(1) { animation-delay: 0.1s; }
+    .screenshot-item:nth-child(2) { animation-delay: 0.2s; }
+    .screenshot-item:nth-child(3) { animation-delay: 0.3s; }
+    .screenshot-item:nth-child(4) { animation-delay: 0.4s; }
+    .screenshot-item:nth-child(5) { animation-delay: 0.5s; }
+    .screenshot-item:nth-child(6) { animation-delay: 0.6s; }
+
+    .screenshot-wrapper {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      background: linear-gradient(135deg, #e0f2fe, #bae6fd);
+      padding: 8px;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+
+    .screenshot-wrapper:hover {
+      transform: translateY(-12px) scale(1.02);
+      box-shadow: 0 20px 60px rgba(6, 182, 212, 0.25);
+    }
+
+    .screenshot-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 16px;
+      transition: all 0.4s ease;
+    }
+
+    .screenshot-wrapper:hover .screenshot-img {
+      transform: scale(1.05);
+    }
+
+    .screenshot-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(
+        135deg,
+        rgba(6, 182, 212, 0.9) 0%,
+        rgba(8, 145, 178, 0.9) 100%
+      );
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: all 0.4s ease;
+      border-radius: 16px;
+      margin: 8px;
+    }
+
+    .screenshot-wrapper:hover .screenshot-overlay {
+      opacity: 1;
+    }
+
+    .screenshot-label {
+      color: white;
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-direction: column;
+      transform: translateY(20px);
+      transition: all 0.4s ease;
+    }
+
+    .screenshot-wrapper:hover .screenshot-label {
+      transform: translateY(0);
+    }
+
+    .screenshot-icon {
+      font-size: 48px;
+      display: block;
+    }
+
+    .screenshot-caption {
+      margin-top: 24px;
+      text-align: center;
+    }
+
+    .screenshot-caption h4 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--dark);
+    }
+
+    .screenshot-caption p {
+      font-size: 14px;
+      color: var(--gray);
+      line-height: 1.6;
+    }
+
+    .screenshots-cta {
+      text-align: center;
+      margin-top: 80px;
+      padding: 40px;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(8, 145, 178, 0.1));
+      border-radius: 24px;
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(6, 182, 212, 0.2);
+    }
+
+    .screenshots-cta p {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--dark);
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 768px) {
+      .screenshots-grid {
+        grid-template-columns: 1fr;
+        gap: 30px;
+      }
+
+      .screenshot-wrapper {
+        padding: 6px;
+      }
+
+      .screenshot-caption h4 {
+        font-size: 18px;
+      }
+
+      .screenshot-caption p {
+        font-size: 13px;
+      }
+    }
+
     /* Pricing Section */
     .pricing {
       background: white;
@@ -763,6 +915,128 @@
             <li>Auditoria de ações</li>
           </ul>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screenshots Section -->
+  <section class="screenshots">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-badge">🖼️ Veja o Sistema em Ação</span>
+        <h2 class="section-title">Interface Moderna e Intuitiva</h2>
+        <p class="section-subtitle">
+          Design profissional desenvolvido para agilizar o dia a dia da sua agência
+        </p>
+      </div>
+
+      <div class="screenshots-grid">
+        <!-- Screenshot 1: Dashboard -->
+        <div class="screenshot-item">
+          <div class="screenshot-wrapper">
+            <img src="/attached_assets/stock_images/modern_business_dash_4cbe7846.jpg" alt="Dashboard de Vendas" class="screenshot-img">
+            <div class="screenshot-overlay">
+              <div class="screenshot-label">
+                <span class="screenshot-icon">📊</span>
+                <span>Dashboard Inteligente</span>
+              </div>
+            </div>
+          </div>
+          <div class="screenshot-caption">
+            <h4>Visão Geral do Negócio</h4>
+            <p>Acompanhe vendas, metas e finanças em tempo real com gráficos e indicadores</p>
+          </div>
+        </div>
+
+        <!-- Screenshot 2: CRM WhatsApp -->
+        <div class="screenshot-item">
+          <div class="screenshot-wrapper">
+            <img src="/attached_assets/stock_images/customer_service_cha_eb440d4c.jpg" alt="CRM WhatsApp" class="screenshot-img">
+            <div class="screenshot-overlay">
+              <div class="screenshot-label">
+                <span class="screenshot-icon">💬</span>
+                <span>CRM WhatsApp 360°</span>
+              </div>
+            </div>
+          </div>
+          <div class="screenshot-caption">
+            <h4>Atendimento Integrado</h4>
+            <p>Converse com clientes diretamente no WhatsApp sem sair do sistema</p>
+          </div>
+        </div>
+
+        <!-- Screenshot 3: Financeiro -->
+        <div class="screenshot-item">
+          <div class="screenshot-wrapper">
+            <img src="/attached_assets/stock_images/financial_report_spr_41649eef.jpg" alt="Relatórios Financeiros" class="screenshot-img">
+            <div class="screenshot-overlay">
+              <div class="screenshot-label">
+                <span class="screenshot-icon">💰</span>
+                <span>Financeiro Completo</span>
+              </div>
+            </div>
+          </div>
+          <div class="screenshot-caption">
+            <h4>Controle Financeiro</h4>
+            <p>DRE, fluxo de caixa, contas a pagar e receber em uma única tela</p>
+          </div>
+        </div>
+
+        <!-- Screenshot 4: Analytics -->
+        <div class="screenshot-item">
+          <div class="screenshot-wrapper">
+            <img src="/attached_assets/stock_images/modern_business_dash_58a1d9d2.jpg" alt="Análises e Relatórios" class="screenshot-img">
+            <div class="screenshot-overlay">
+              <div class="screenshot-label">
+                <span class="screenshot-icon">📈</span>
+                <span>Análises Avançadas</span>
+              </div>
+            </div>
+          </div>
+          <div class="screenshot-caption">
+            <h4>Relatórios Inteligentes</h4>
+            <p>Análise de despesas, comissões e performance da equipe</p>
+          </div>
+        </div>
+
+        <!-- Screenshot 5: Chat Interface -->
+        <div class="screenshot-item">
+          <div class="screenshot-wrapper">
+            <img src="/attached_assets/stock_images/customer_service_cha_80b1f6e5.jpg" alt="Sistema de Mensagens" class="screenshot-img">
+            <div class="screenshot-overlay">
+              <div class="screenshot-label">
+                <span class="screenshot-icon">✉️</span>
+                <span>Comunicação Eficiente</span>
+              </div>
+            </div>
+          </div>
+          <div class="screenshot-caption">
+            <h4>Mensagens Organizadas</h4>
+            <p>SLA, distribuição de conversas e mensagens prontas para agilizar</p>
+          </div>
+        </div>
+
+        <!-- Screenshot 6: Data Visualization -->
+        <div class="screenshot-item">
+          <div class="screenshot-wrapper">
+            <img src="/attached_assets/stock_images/modern_business_dash_e3299c32.jpg" alt="Visualização de Dados" class="screenshot-img">
+            <div class="screenshot-overlay">
+              <div class="screenshot-label">
+                <span class="screenshot-icon">🎯</span>
+                <span>Metas e Ranking</span>
+              </div>
+            </div>
+          </div>
+          <div class="screenshot-caption">
+            <h4>Acompanhamento de Metas</h4>
+            <p>Ranking da equipe, progresso individual e recompensas automáticas</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="screenshots-cta">
+        <p>Quer ver o sistema funcionando com seus próprios dados?</p>
+        <a href="#contact" class="btn btn-primary">🎬 Solicitar Demonstração Personalizada</a>
       </div>
     </div>
   </section>

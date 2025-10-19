@@ -4,10 +4,28 @@ const OpenAI = require('openai');
 
 // This is using Replit's AI Integrations service, which provides OpenAI-compatible API access without requiring your own OpenAI API key.
 // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
-const openai = new OpenAI({
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY
-});
+
+let openai = null;
+
+function getOpenAI() {
+  if (!openai) {
+    // Tenta usar Replit AI Integrations primeiro, depois OpenAI diretamente
+    const baseURL = process.env.AI_INTEGRATIONS_OPENAI_BASE_URL;
+    const apiKey = process.env.AI_INTEGRATIONS_OPENAI_API_KEY || process.env.OPENAI_API_KEY;
+    
+    if (!apiKey) {
+      throw new Error('OpenAI API key not configured. Please setup OPENAI_API_KEY environment variable.');
+    }
+    
+    const config = { apiKey };
+    if (baseURL) {
+      config.baseURL = baseURL;
+    }
+    
+    openai = new OpenAI(config);
+  }
+  return openai;
+}
 
 // Base de conhecimento completa do sistema ERP Mondial Turismo
 const SYSTEM_KNOWLEDGE = `Você é um assistente virtual especializado do Sistema ERP Mondial Turismo para Agências de Viagens.
@@ -198,10 +216,11 @@ router.post('/', async (req, res) => {
     ];
 
     // Chama OpenAI via Replit AI Integrations
-    const completion = await openai.chat.completions.create({
+    const client = getOpenAI();
+    const completion = await client.chat.completions.create({
       model: 'gpt-4o-mini', // Modelo rápido e econômico
       messages: messages,
-      max_completion_tokens: 500, // Respostas concisas
+      max_tokens: 500, // Respostas concisas
       temperature: 0.7 // Criatividade moderada
     });
 

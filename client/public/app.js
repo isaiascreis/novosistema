@@ -1218,6 +1218,15 @@ async function carregarMetasAtivas() {
             ${incentivos.slice(1).map(inc => `<div style="font-size: 13px; margin-top: 4px;">• ${inc}</div>`).join('')}
           </div>
         ` : ''}
+        
+        <div style="margin-top: 16px; text-align: center;">
+          <button onclick="window.location.href='ranking-meta.html?meta_id=${meta.id}'" 
+                  style="background: rgba(255,255,255,0.95); color: #667eea; padding: 12px 32px; border: none; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.1);"
+                  onmouseover="this.style.background='white'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(0,0,0,0.15)'"
+                  onmouseout="this.style.background='rgba(255,255,255,0.95)'; this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'">
+            🏆 Ver Ranking Completo
+          </button>
+        </div>
       </div>
     `;
     

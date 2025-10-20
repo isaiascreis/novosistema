@@ -12416,6 +12416,7 @@ function filtrarConversasPorBusca(termo) {
 }
 
 async function abrirConversa(conversaId) {
+  console.log('🔵 [DEBUG] abrirConversa CHAMADA com ID:', conversaId);
   try {
     // 🔥 CRITICAL FIX: Limpar COMPLETAMENTE o chat antes de carregar nova conversa
     const chatEl = document.getElementById('area-chat');
@@ -12881,7 +12882,21 @@ async function abrirConversa(conversaId) {
     await carregarReservasVinculadas();
     
   } catch (error) {
-    console.error('Erro ao abrir conversa:', error);
+    console.error('❌ [ERRO CRÍTICO] Erro ao abrir conversa:', error);
+    console.error('Stack trace:', error.stack);
+    mostrarAlerta(`❌ Erro ao abrir conversa: ${error.message}`, 'error');
+    
+    // Mostrar erro também no chat
+    const chatEl = document.getElementById('area-chat');
+    if (chatEl) {
+      chatEl.innerHTML = `
+        <div style="text-align: center; padding: 40px; color: #ef4444;">
+          <h3>❌ Erro ao carregar conversa</h3>
+          <p style="margin-top: 10px; font-size: 14px; color: #6b7280;">${error.message}</p>
+          <p style="margin-top: 10px; font-size: 12px; color: #9ca3af;">Verifique o console para mais detalhes</p>
+        </div>
+      `;
+    }
   }
 }
 

@@ -137,6 +137,7 @@ async function abrirConversaNovo(conversaId) {
         mensagensAgrupadas.push({
           tipo: 'separador_data',
           data: msgDataStr,
+          id: `date-sep-${msgDataStr}`,
           texto: textoData
         });
       }
@@ -150,7 +151,7 @@ async function abrirConversaNovo(conversaId) {
       // Separador de data
       if (m.tipo === 'separador_data') {
         return `
-          <div style="display: flex; justify-content: center; margin: 24px 0 16px 0;" data-separador-data="${m.data}">
+          <div id="${m.id}" style="display: flex; justify-content: center; margin: 24px 0 16px 0;" data-separador-data="${m.data}">
             <div style="background: #e2e8f0; color: #4a5568; padding: 6px 16px; border-radius: 16px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
               ${m.texto}
             </div>

@@ -13089,14 +13089,18 @@ function adicionarMensagemNoChat(mensagem) {
     }
   }
   
-  // Verificar se precisa adicionar separador de data
-  const ultimoSeparador = chatEl.querySelector('[data-separador-data]:last-of-type');
+  // 🔥 IDEMPOTÊNCIA GARANTIDA: Verificar se já existe separador para esta data
   const msgData = new Date(mensagem.enviado_em);
   msgData.setHours(0, 0, 0, 0);
   const msgDataStr = msgData.toISOString();
+  const separadorId = `date-sep-${msgDataStr}`;
   
-  if (!ultimoSeparador || ultimoSeparador.dataset.separadorData !== msgDataStr) {
+  // Buscar separador existente por ID único (não apenas o último)
+  const separadorExistente = chatEl.querySelector(`#${CSS.escape(separadorId)}`);
+  
+  if (!separadorExistente) {
     const separador = document.createElement('div');
+    separador.id = separadorId;
     separador.style.cssText = 'display: flex; justify-content: center; margin: 24px 0 16px 0;';
     separador.setAttribute('data-separador-data', msgDataStr);
     separador.innerHTML = `

@@ -6564,13 +6564,10 @@
   </script>
 
   <script>
-    // Sistema de Notificações - Clientes Não Atribuídos
+    // Sistema de Notificações - Conversas Não Atribuídas
     let notificationInterval = null;
-    let notificationDismissed = false;
 
     async function verificarConversasNaoAtribuidas() {
-      if (notificationDismissed) return;
-      
       try {
         const response = await fetch('/api/whatsapp/conversas-nao-atribuidas/count', {
           credentials: 'include'
@@ -6581,14 +6578,15 @@
         const data = await response.json();
         const total = data.total || 0;
         
-        const notificationsBar = document.getElementById('notifications-bar');
         const notificationCount = document.getElementById('notification-count');
+        const notificationMetric = document.getElementById('notification-metric-nao-atribuidas');
+        
+        notificationCount.textContent = total;
         
         if (total > 0) {
-          notificationCount.textContent = total;
-          notificationsBar.classList.remove('hidden');
+          notificationMetric.classList.add('has-alerts');
         } else {
-          notificationsBar.classList.add('hidden');
+          notificationMetric.classList.remove('has-alerts');
         }
       } catch (error) {
         console.error('Erro ao verificar conversas não atribuídas:', error);
@@ -6661,7 +6659,6 @@
         clearInterval(notificationInterval);
       }
       
-      notificationDismissed = false;
       verificarConversasNaoAtribuidas();
       
       // Atualizar a cada 30 segundos

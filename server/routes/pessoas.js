@@ -75,47 +75,6 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
-router.get('/nao-atribuidos/count', requireAuth, async (req, res) => {
-  try {
-    const result = await db.query(`
-      SELECT COUNT(DISTINCT p.id) as total
-      FROM pessoas p
-      WHERE p.usuario_atribuido_id IS NULL
-    `);
-    
-    res.json({ total: parseInt(result.rows[0].total) });
-  } catch (error) {
-    console.error('Erro ao buscar contagem de clientes não atribuídos:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-router.get('/nao-atribuidos', requireAuth, async (req, res) => {
-  try {
-    const result = await db.query(`
-      SELECT DISTINCT 
-        p.id,
-        p.nome,
-        p.telefone,
-        p.email,
-        p.cpf_cnpj,
-        p.created_at,
-        ARRAY_AGG(DISTINCT vp.papel) FILTER (WHERE vp.papel IS NOT NULL) as papeis
-      FROM pessoas p
-      LEFT JOIN venda_pessoas vp ON p.id = vp.pessoa_id
-      WHERE p.usuario_atribuido_id IS NULL
-      GROUP BY p.id, p.nome, p.telefone, p.email, p.cpf_cnpj, p.created_at
-      ORDER BY p.created_at DESC
-      LIMIT 50
-    `);
-    
-    res.json(result.rows);
-  } catch (error) {
-    console.error('Erro ao buscar clientes não atribuídos:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
 router.get('/:id', requireAuth, async (req, res) => {
   try {
     const result = await db.query(`

@@ -16524,6 +16524,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Iniciar monitoramento de inatividade após autenticação bem-sucedida
   iniciarMonitoramentoInatividade();
   
+  // Listener para evento customizado de abrir conversa (vindo da barra de notificações)
+  window.addEventListener('abrirConversaPorId', (e) => {
+    if (e.detail && e.detail.conversaId) {
+      abrirConversaPorId(e.detail.conversaId);
+    }
+  });
+  
   if (document.getElementById('analise-periodo')) {
     atualizarDatasAnalise();
     await carregarCategoriasAnalise();

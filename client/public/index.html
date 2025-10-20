@@ -1162,108 +1162,73 @@
     }
 
     .notifications-bar {
-      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-      border-bottom: 2px solid #f59e0b;
-      padding: 12px 24px;
+      background: white;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 10px 24px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
+      gap: 24px;
       grid-column: 1 / -1;
-      min-height: 50px;
-      animation: slideDown 0.3s ease;
-    }
-    
-    @keyframes slideDown {
-      from {
-        transform: translateY(-100%);
-        opacity: 0;
-      }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
+      min-height: 48px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
     
     .notifications-bar.hidden {
       display: none;
     }
     
-    .notifications-bar.warning {
-      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-      border-bottom-color: #f59e0b;
-    }
-    
-    .notifications-bar.error {
-      background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
-      border-bottom-color: #ef4444;
-    }
-    
-    .notifications-bar.info {
-      background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
-      border-bottom-color: #3b82f6;
-    }
-    
-    .notification-content {
+    .notification-metric {
       display: flex;
       align-items: center;
-      gap: 12px;
-      flex: 1;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      background: #f8f9fa;
       cursor: pointer;
-    }
-    
-    .notification-icon {
-      font-size: 20px;
-      animation: pulse 2s ease-in-out infinite;
-    }
-    
-    @keyframes pulse {
-      0%, 100% {
-        transform: scale(1);
-      }
-      50% {
-        transform: scale(1.1);
-      }
-    }
-    
-    .notification-text {
-      flex: 1;
-    }
-    
-    .notification-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: #78350f;
-      margin-bottom: 2px;
-    }
-    
-    .notification-description {
-      font-size: 13px;
-      color: #92400e;
-    }
-    
-    .notification-badge {
-      background: #f59e0b;
-      color: white;
-      padding: 4px 12px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: 700;
-      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
-    }
-    
-    .notification-close {
-      background: transparent;
-      border: none;
-      color: #92400e;
-      cursor: pointer;
-      font-size: 18px;
-      padding: 4px 8px;
-      border-radius: 4px;
       transition: all 0.2s;
+      border: 1px solid transparent;
     }
     
-    .notification-close:hover {
-      background: rgba(0,0,0,0.1);
+    .notification-metric:hover {
+      background: #f1f3f5;
+      border-color: #667eea;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(102, 126, 234, 0.15);
+    }
+    
+    .notification-metric.warning {
+      background: #fff4e6;
+      border-color: #ffa94d;
+    }
+    
+    .notification-metric.warning:hover {
+      background: #ffe8cc;
+    }
+    
+    .notification-metric-icon {
+      font-size: 14px;
+      opacity: 0.8;
+    }
+    
+    .notification-metric-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: #2d3748;
+    }
+    
+    .notification-metric.warning .notification-metric-value {
+      color: #d9480f;
+    }
+    
+    .notification-metric-label {
+      font-size: 13px;
+      color: #718096;
+      font-weight: 500;
+    }
+    
+    .notification-metric.warning .notification-metric-label {
+      color: #862e00;
     }
 
     .atendimento-sidebar {
@@ -5630,16 +5595,12 @@
     <div id="whatsapp-container-main" class="whatsapp-container">
       
       <!-- Barra de Notificações -->
-      <div id="notifications-bar" class="notifications-bar hidden warning">
-        <div class="notification-content" onclick="abrirModalClientesNaoAtribuidos()">
-          <span class="notification-icon">⚠️</span>
-          <div class="notification-text">
-            <div class="notification-title">Clientes Não Atribuídos</div>
-            <div class="notification-description">Existem <span id="notification-count">0</span> cliente(s) aguardando distribuição</div>
-          </div>
-          <span id="notification-badge" class="notification-badge">0</span>
+      <div id="notifications-bar" class="notifications-bar hidden">
+        <div class="notification-metric warning" onclick="abrirModalConversasNaoAtribuidas()">
+          <span class="notification-metric-icon">⚠️</span>
+          <span class="notification-metric-value" id="notification-count">0</span>
+          <span class="notification-metric-label">Não Atribuídas</span>
         </div>
-        <button class="notification-close" onclick="event.stopPropagation(); esconderNotificacao()" title="Dispensar">✕</button>
       </div>
       
       <!-- Menu Lateral Atendimento -->

@@ -1741,6 +1741,55 @@ router.get('/conversas', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/conversas-nao-atribuidas/count', requireAuth, async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT COUNT(*) as total
+      FROM conversas c
+      WHERE c.atendente_id IS NULL
+      AND c.status = 'ativa'
+    `);
+    
+    res.json({ total: parseInt(result.rows[0].total) });
+  } catch (error) {
+    console.error('Erro ao buscar contagem de conversas não atribuídas:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/conversas-nao-atribuidas', requireAuth, async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT 
+        c.id,
+        c.numero_whatsapp,
+        c.criado_em,
+        c.ultima_mensagem_em,
+        p.nome as pessoa_nome,
+        p.telefone,
+        (SELECT COUNT(*) FROM mensagens m WHERE m.conversa_id = c.id) as total_mensagens,
+        (
+          SELECT m.conteudo 
+          FROM mensagens m 
+          WHERE m.conversa_id = c.id 
+          ORDER BY m.enviado_em DESC 
+          LIMIT 1
+        ) as ultima_mensagem
+      FROM conversas c
+      LEFT JOIN pessoas p ON c.pessoa_id = p.id
+      WHERE c.atendente_id IS NULL
+      AND c.status = 'ativa'
+      ORDER BY c.ultima_mensagem_em DESC NULLS LAST, c.criado_em DESC
+      LIMIT 50
+    `);
+    
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Erro ao buscar conversas não atribuídas:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/conversas-criticas', requireAuth, async (req, res) => {
   try {
     const usuarioId = req.usuarioId;

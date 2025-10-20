@@ -1069,6 +1069,7 @@
     .whatsapp-container {
       display: grid;
       grid-template-columns: 250px 320px 1fr 280px;
+      grid-template-rows: auto 1fr;
       min-height: 100vh;
       height: 100vh;
       background: #f5f7fa;
@@ -1158,6 +1159,111 @@
         right: 8px;
         margin-left: 0;
       }
+    }
+
+    .notifications-bar {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border-bottom: 2px solid #f59e0b;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      grid-column: 1 / -1;
+      min-height: 50px;
+      animation: slideDown 0.3s ease;
+    }
+    
+    @keyframes slideDown {
+      from {
+        transform: translateY(-100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+    
+    .notifications-bar.hidden {
+      display: none;
+    }
+    
+    .notifications-bar.warning {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border-bottom-color: #f59e0b;
+    }
+    
+    .notifications-bar.error {
+      background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+      border-bottom-color: #ef4444;
+    }
+    
+    .notifications-bar.info {
+      background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+      border-bottom-color: #3b82f6;
+    }
+    
+    .notification-content {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      cursor: pointer;
+    }
+    
+    .notification-icon {
+      font-size: 20px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.1);
+      }
+    }
+    
+    .notification-text {
+      flex: 1;
+    }
+    
+    .notification-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #78350f;
+      margin-bottom: 2px;
+    }
+    
+    .notification-description {
+      font-size: 13px;
+      color: #92400e;
+    }
+    
+    .notification-badge {
+      background: #f59e0b;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+    }
+    
+    .notification-close {
+      background: transparent;
+      border: none;
+      color: #92400e;
+      cursor: pointer;
+      font-size: 18px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+    
+    .notification-close:hover {
+      background: rgba(0,0,0,0.1);
     }
 
     .atendimento-sidebar {
@@ -5523,6 +5629,19 @@
   <div id="container-atendimento">
     <div id="whatsapp-container-main" class="whatsapp-container">
       
+      <!-- Barra de Notificações -->
+      <div id="notifications-bar" class="notifications-bar hidden warning">
+        <div class="notification-content" onclick="abrirModalClientesNaoAtribuidos()">
+          <span class="notification-icon">⚠️</span>
+          <div class="notification-text">
+            <div class="notification-title">Clientes Não Atribuídos</div>
+            <div class="notification-description">Existem <span id="notification-count">0</span> cliente(s) aguardando distribuição</div>
+          </div>
+          <span id="notification-badge" class="notification-badge">0</span>
+        </div>
+        <button class="notification-close" onclick="event.stopPropagation(); esconderNotificacao()" title="Dispensar">✕</button>
+      </div>
+      
       <!-- Menu Lateral Atendimento -->
       <div class="atendimento-sidebar">
         <div class="atendimento-sidebar-header">
@@ -6344,6 +6463,29 @@
     </div>
   </div>
 
+  <!-- Modal Clientes Não Atribuídos -->
+  <div id="modal-clientes-nao-atribuidos" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 700px; max-height: 80vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h2 class="modal-title">👥 Clientes Não Atribuídos</h2>
+        <span class="close" onclick="fecharModalClientesNaoAtribuidos()">&times;</span>
+      </div>
+      
+      <div style="padding: 24px; flex: 1; overflow-y: auto;">
+        <div style="background: #fff3cd; padding: 16px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #f59e0b;">
+          <div style="font-weight: 600; color: #92400e; font-size: 13px; margin-bottom: 4px;">⚠️ Atenção Necessária</div>
+          <div style="font-size: 12px; color: #78350f; line-height: 1.5;">
+            Os clientes abaixo não possuem vendedor atribuído. Para melhor organização e atendimento, distribua-os para os membros da equipe.
+          </div>
+        </div>
+        
+        <div id="lista-clientes-nao-atribuidos" style="display: flex; flex-direction: column; gap: 12px;">
+          <!-- Lista será preenchida via JavaScript -->
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Tela Dashboard Atendimento -->
   <div id="tela-dashboard-atendimento" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #f7fafc; z-index: 1000; overflow-y: auto;">
     <div style="max-width: 1400px; margin: 0 auto; padding: 24px;">
@@ -6444,6 +6586,152 @@
     // Força reload sem cache
     const scriptUrl = '/app.js?t=' + Date.now();
     document.write('<script src="' + scriptUrl + '"><\/script>');
+  </script>
+
+  <script>
+    // Sistema de Notificações - Clientes Não Atribuídos
+    let notificationInterval = null;
+    let notificationDismissed = false;
+
+    async function verificarClientesNaoAtribuidos() {
+      if (notificationDismissed) return;
+      
+      try {
+        const response = await fetch('/api/pessoas/nao-atribuidos/count', {
+          credentials: 'include'
+        });
+        
+        if (!response.ok) throw new Error('Erro ao buscar contagem');
+        
+        const data = await response.json();
+        const total = data.total || 0;
+        
+        const notificationsBar = document.getElementById('notifications-bar');
+        const notificationCount = document.getElementById('notification-count');
+        const notificationBadge = document.getElementById('notification-badge');
+        
+        if (total > 0) {
+          notificationCount.textContent = total;
+          notificationBadge.textContent = total;
+          notificationsBar.classList.remove('hidden');
+        } else {
+          notificationsBar.classList.add('hidden');
+        }
+      } catch (error) {
+        console.error('Erro ao verificar clientes não atribuídos:', error);
+      }
+    }
+
+    async function abrirModalClientesNaoAtribuidos() {
+      try {
+        const response = await fetch('/api/pessoas/nao-atribuidos', {
+          credentials: 'include'
+        });
+        
+        if (!response.ok) throw new Error('Erro ao buscar clientes');
+        
+        const clientes = await response.json();
+        const lista = document.getElementById('lista-clientes-nao-atribuidos');
+        
+        if (clientes.length === 0) {
+          lista.innerHTML = `
+            <div style="text-align: center; padding: 40px; color: #a0aec0;">
+              <div style="font-size: 48px; margin-bottom: 16px;">✅</div>
+              <div style="font-size: 14px;">Todos os clientes estão atribuídos!</div>
+            </div>
+          `;
+        } else {
+          lista.innerHTML = clientes.map(cliente => `
+            <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s;" onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'" onmouseout="this.style.boxShadow='none'">
+              <div style="flex: 1;">
+                <div style="font-weight: 600; color: #2d3748; font-size: 14px; margin-bottom: 4px;">
+                  ${cliente.nome || 'Nome não informado'}
+                </div>
+                <div style="font-size: 12px; color: #718096; display: flex; gap: 16px;">
+                  ${cliente.telefone ? `<span>📞 ${cliente.telefone}</span>` : ''}
+                  ${cliente.email ? `<span>✉️ ${cliente.email}</span>` : ''}
+                  ${cliente.cpf_cnpj ? `<span>📄 ${cliente.cpf_cnpj}</span>` : ''}
+                </div>
+                <div style="font-size: 11px; color: #a0aec0; margin-top: 4px;">
+                  Cadastrado em ${new Date(cliente.created_at).toLocaleDateString('pt-BR')}
+                </div>
+              </div>
+              <div>
+                <button onclick="abrirPaginaCliente(${cliente.id})" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                  👤 Ver Cliente
+                </button>
+              </div>
+            </div>
+          `).join('');
+        }
+        
+        document.getElementById('modal-clientes-nao-atribuidos').style.display = 'flex';
+      } catch (error) {
+        console.error('Erro ao carregar clientes não atribuídos:', error);
+        alert('Erro ao carregar lista de clientes. Tente novamente.');
+      }
+    }
+
+    function fecharModalClientesNaoAtribuidos() {
+      document.getElementById('modal-clientes-nao-atribuidos').style.display = 'none';
+    }
+
+    function esconderNotificacao() {
+      document.getElementById('notifications-bar').classList.add('hidden');
+      notificationDismissed = true;
+    }
+
+    function abrirPaginaCliente(clienteId) {
+      fecharModalClientesNaoAtribuidos();
+      mostrarTab('pessoas');
+      setTimeout(() => {
+        const eventoPessoa = new CustomEvent('abrirPerfilPessoa', { detail: { pessoaId: clienteId } });
+        window.dispatchEvent(eventoPessoa);
+      }, 300);
+    }
+
+    // Iniciar verificação quando a tela de atendimento for aberta
+    function iniciarNotificacoes() {
+      if (notificationInterval) {
+        clearInterval(notificationInterval);
+      }
+      
+      notificationDismissed = false;
+      verificarClientesNaoAtribuidos();
+      
+      // Atualizar a cada 30 segundos
+      notificationInterval = setInterval(verificarClientesNaoAtribuidos, 30000);
+    }
+
+    function pararNotificacoes() {
+      if (notificationInterval) {
+        clearInterval(notificationInterval);
+        notificationInterval = null;
+      }
+    }
+
+    // Observer para detectar quando entrar/sair do modo atendimento
+    const bodyObserver = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.attributeName === 'class') {
+          const isAtendimento = document.body.classList.contains('mode-atendimento');
+          if (isAtendimento) {
+            iniciarNotificacoes();
+          } else {
+            pararNotificacoes();
+          }
+        }
+      });
+    });
+
+    bodyObserver.observe(document.body, { attributes: true });
+    
+    // Verificar se já está no modo atendimento ao carregar
+    setTimeout(() => {
+      if (document.body.classList.contains('mode-atendimento')) {
+        iniciarNotificacoes();
+      }
+    }, 1000);
   </script>
 </body>
 </html>

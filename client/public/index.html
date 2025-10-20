@@ -6564,6 +6564,10 @@
     // Força reload sem cache
     const scriptUrl = '/app.js?t=' + Date.now();
     document.write('<script src="' + scriptUrl + '"><\/script>');
+    
+    // Carregar nova função de abrir conversas (simplificada)
+    const scriptNovo = '/abrir-conversa-novo.js?t=' + Date.now();
+    document.write('<script src="' + scriptNovo + '"><\/script>');
   </script>
 
   <script>

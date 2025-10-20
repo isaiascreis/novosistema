@@ -716,8 +716,14 @@ function abrirConversaPorId(conversaId) {
   
   // Pequeno delay para garantir que a interface mudou
   setTimeout(() => {
-    console.log('✅ Chamando abrirConversa com ID:', conversaId);
-    abrirConversa(conversaId);
+    console.log('✅ Chamando abrirConversaNovo (função simplificada) com ID:', conversaId);
+    // Usar a nova função simplificada
+    if (typeof window.abrirConversaNovo === 'function') {
+      window.abrirConversaNovo(conversaId);
+    } else {
+      console.error('❌ Função abrirConversaNovo não encontrada!');
+      abrirConversa(conversaId); // Fallback para função antiga
+    }
   }, 100);
 }
 
@@ -12333,7 +12339,7 @@ function renderizarListaConversas() {
       const btnExcluir = isDiretor ? `<button class="conversa-action-btn danger" onclick="event.stopPropagation(); excluirConversa(${c.id})" title="Excluir conversa">🗑️</button>` : '';
       
       return `
-        <div class="conversa-item ${isActive} ${isFixada}" onclick="abrirConversa(${c.id})">
+        <div class="conversa-item ${isActive} ${isFixada}" onclick="window.abrirConversaNovo ? window.abrirConversaNovo(${c.id}) : abrirConversa(${c.id})">
           ${avatar}
           <div class="conversa-content">
             <p class="conversa-nome">${nomeExibicao} ${slaBadge} ${statusBadge}</p>

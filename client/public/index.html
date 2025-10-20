@@ -6424,23 +6424,23 @@
     </div>
   </div>
 
-  <!-- Modal Clientes Não Atribuídos -->
-  <div id="modal-clientes-nao-atribuidos" class="modal" style="display: none;">
-    <div class="modal-content" style="max-width: 700px; max-height: 80vh; display: flex; flex-direction: column;">
+  <!-- Modal Conversas Não Atribuídas -->
+  <div id="modal-conversas-nao-atribuidas" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 800px; max-height: 80vh; display: flex; flex-direction: column;">
       <div class="modal-header">
-        <h2 class="modal-title">👥 Clientes Não Atribuídos</h2>
-        <span class="close" onclick="fecharModalClientesNaoAtribuidos()">&times;</span>
+        <h2 class="modal-title">💬 Conversas Não Atribuídas</h2>
+        <span class="close" onclick="fecharModalConversasNaoAtribuidas()">&times;</span>
       </div>
       
       <div style="padding: 24px; flex: 1; overflow-y: auto;">
-        <div style="background: #fff3cd; padding: 16px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #f59e0b;">
-          <div style="font-weight: 600; color: #92400e; font-size: 13px; margin-bottom: 4px;">⚠️ Atenção Necessária</div>
-          <div style="font-size: 12px; color: #78350f; line-height: 1.5;">
-            Os clientes abaixo não possuem vendedor atribuído. Para melhor organização e atendimento, distribua-os para os membros da equipe.
+        <div style="background: #fff4e6; padding: 16px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #ffa94d;">
+          <div style="font-weight: 600; color: #862e00; font-size: 13px; margin-bottom: 4px;">⚠️ Atenção Necessária</div>
+          <div style="font-size: 12px; color: #d9480f; line-height: 1.5;">
+            As conversas abaixo ainda não possuem atendente atribuído. Clique em "Atender" para assumir o atendimento.
           </div>
         </div>
         
-        <div id="lista-clientes-nao-atribuidos" style="display: flex; flex-direction: column; gap: 12px;">
+        <div id="lista-conversas-nao-atribuidas" style="display: flex; flex-direction: column; gap: 12px;">
           <!-- Lista será preenchida via JavaScript -->
         </div>
       </div>
@@ -6554,11 +6554,11 @@
     let notificationInterval = null;
     let notificationDismissed = false;
 
-    async function verificarClientesNaoAtribuidos() {
+    async function verificarConversasNaoAtribuidas() {
       if (notificationDismissed) return;
       
       try {
-        const response = await fetch('/api/pessoas/nao-atribuidos/count', {
+        const response = await fetch('/api/whatsapp/conversas-nao-atribuidas/count', {
           credentials: 'include'
         });
         
@@ -6569,86 +6569,76 @@
         
         const notificationsBar = document.getElementById('notifications-bar');
         const notificationCount = document.getElementById('notification-count');
-        const notificationBadge = document.getElementById('notification-badge');
         
         if (total > 0) {
           notificationCount.textContent = total;
-          notificationBadge.textContent = total;
           notificationsBar.classList.remove('hidden');
         } else {
           notificationsBar.classList.add('hidden');
         }
       } catch (error) {
-        console.error('Erro ao verificar clientes não atribuídos:', error);
+        console.error('Erro ao verificar conversas não atribuídas:', error);
       }
     }
 
-    async function abrirModalClientesNaoAtribuidos() {
+    async function abrirModalConversasNaoAtribuidas() {
       try {
-        const response = await fetch('/api/pessoas/nao-atribuidos', {
+        const response = await fetch('/api/whatsapp/conversas-nao-atribuidas', {
           credentials: 'include'
         });
         
-        if (!response.ok) throw new Error('Erro ao buscar clientes');
+        if (!response.ok) throw new Error('Erro ao buscar conversas');
         
-        const clientes = await response.json();
-        const lista = document.getElementById('lista-clientes-nao-atribuidos');
+        const conversas = await response.json();
+        const lista = document.getElementById('lista-conversas-nao-atribuidas');
         
-        if (clientes.length === 0) {
+        if (conversas.length === 0) {
           lista.innerHTML = `
             <div style="text-align: center; padding: 40px; color: #a0aec0;">
               <div style="font-size: 48px; margin-bottom: 16px;">✅</div>
-              <div style="font-size: 14px;">Todos os clientes estão atribuídos!</div>
+              <div style="font-size: 14px;">Todas as conversas estão atribuídas!</div>
             </div>
           `;
         } else {
-          lista.innerHTML = clientes.map(cliente => `
+          lista.innerHTML = conversas.map(conv => `
             <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s;" onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'" onmouseout="this.style.boxShadow='none'">
               <div style="flex: 1;">
                 <div style="font-weight: 600; color: #2d3748; font-size: 14px; margin-bottom: 4px;">
-                  ${cliente.nome || 'Nome não informado'}
+                  ${conv.pessoa_nome || conv.numero_whatsapp || 'Sem identificação'}
                 </div>
-                <div style="font-size: 12px; color: #718096; display: flex; gap: 16px;">
-                  ${cliente.telefone ? `<span>📞 ${cliente.telefone}</span>` : ''}
-                  ${cliente.email ? `<span>✉️ ${cliente.email}</span>` : ''}
-                  ${cliente.cpf_cnpj ? `<span>📄 ${cliente.cpf_cnpj}</span>` : ''}
+                <div style="font-size: 12px; color: #718096; display: flex; gap: 16px; margin-bottom: 6px;">
+                  ${conv.numero_whatsapp ? `<span>📱 ${conv.numero_whatsapp}</span>` : ''}
+                  ${conv.total_mensagens ? `<span>💬 ${conv.total_mensagens} mensagens</span>` : ''}
                 </div>
+                ${conv.ultima_mensagem ? `<div style="font-size: 12px; color: #a0aec0; font-style: italic;">"${conv.ultima_mensagem.substring(0, 60)}${conv.ultima_mensagem.length > 60 ? '...' : ''}"</div>` : ''}
                 <div style="font-size: 11px; color: #a0aec0; margin-top: 4px;">
-                  Cadastrado em ${new Date(cliente.created_at).toLocaleDateString('pt-BR')}
+                  ${conv.ultima_mensagem_em ? 'Última mensagem: ' + new Date(conv.ultima_mensagem_em).toLocaleString('pt-BR') : 'Criada em: ' + new Date(conv.criado_em).toLocaleString('pt-BR')}
                 </div>
               </div>
               <div>
-                <button onclick="abrirPaginaCliente(${cliente.id})" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-                  👤 Ver Cliente
+                <button onclick="abrirConversa(${conv.id})" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                  💬 Atender
                 </button>
               </div>
             </div>
           `).join('');
         }
         
-        document.getElementById('modal-clientes-nao-atribuidos').style.display = 'flex';
+        document.getElementById('modal-conversas-nao-atribuidas').style.display = 'flex';
       } catch (error) {
-        console.error('Erro ao carregar clientes não atribuídos:', error);
-        alert('Erro ao carregar lista de clientes. Tente novamente.');
+        console.error('Erro ao carregar conversas não atribuídas:', error);
+        alert('Erro ao carregar lista de conversas. Tente novamente.');
       }
     }
 
-    function fecharModalClientesNaoAtribuidos() {
-      document.getElementById('modal-clientes-nao-atribuidos').style.display = 'none';
+    function fecharModalConversasNaoAtribuidas() {
+      document.getElementById('modal-conversas-nao-atribuidas').style.display = 'none';
     }
 
-    function esconderNotificacao() {
-      document.getElementById('notifications-bar').classList.add('hidden');
-      notificationDismissed = true;
-    }
-
-    function abrirPaginaCliente(clienteId) {
-      fecharModalClientesNaoAtribuidos();
-      mostrarTab('pessoas');
-      setTimeout(() => {
-        const eventoPessoa = new CustomEvent('abrirPerfilPessoa', { detail: { pessoaId: clienteId } });
-        window.dispatchEvent(eventoPessoa);
-      }, 300);
+    function abrirConversa(conversaId) {
+      fecharModalConversasNaoAtribuidas();
+      const evento = new CustomEvent('abrirConversaPorId', { detail: { conversaId } });
+      window.dispatchEvent(evento);
     }
 
     // Iniciar verificação quando a tela de atendimento for aberta
@@ -6658,10 +6648,10 @@
       }
       
       notificationDismissed = false;
-      verificarClientesNaoAtribuidos();
+      verificarConversasNaoAtribuidas();
       
       // Atualizar a cada 30 segundos
-      notificationInterval = setInterval(verificarClientesNaoAtribuidos, 30000);
+      notificationInterval = setInterval(verificarConversasNaoAtribuidas, 30000);
     }
 
     function pararNotificacoes() {

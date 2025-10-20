@@ -168,7 +168,28 @@ async function abrirConversaNovo(conversaId) {
     
     chatEl.innerHTML = html;
     
-    // 8. Scroll para o final
+    // 8. Exibir e preencher painel lateral direito
+    const painelInfo = document.getElementById('painel-info');
+    if (painelInfo) {
+      painelInfo.style.display = 'block';
+      
+      // Preencher informações do painel lateral
+      const infoAvatar = document.getElementById('info-avatar');
+      const infoNome = document.getElementById('info-nome');
+      const infoTelefone = document.getElementById('info-telefone');
+      const infoCelular = document.getElementById('info-celular');
+      
+      if (infoAvatar) infoAvatar.textContent = iniciais;
+      if (infoNome) infoNome.innerHTML = nomeExibicao;
+      if (infoTelefone) infoTelefone.textContent = conversa.numero_whatsapp || '';
+      if (infoCelular) infoCelular.textContent = conversa.numero_whatsapp || '';
+      
+      console.log('✅ Painel lateral exibido e preenchido');
+    } else {
+      console.warn('⚠️ Elemento painel-info não encontrado');
+    }
+    
+    // 9. Scroll para o final
     setTimeout(() => {
       chatEl.scrollTop = chatEl.scrollHeight;
     }, 100);

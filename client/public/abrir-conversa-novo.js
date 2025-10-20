@@ -96,8 +96,69 @@ async function abrirConversaNovo(conversaId) {
     // Ordenar mensagens (mais antigas primeiro)
     mensagens.sort((a, b) => new Date(a.enviado_em) - new Date(b.enviado_em));
     
-    // Renderizar HTML das mensagens
-    const html = mensagens.map(m => {
+    // 🔥 AGRUPAR MENSAGENS POR DATA (para adicionar separadores HOJE, ONTEM, etc)
+    const mensagensAgrupadas = [];
+    let dataAtual = null;
+    
+    mensagens.forEach((msg) => {
+      const msgData = new Date(msg.enviado_em);
+      msgData.setHours(0, 0, 0, 0);
+      const msgDataStr = msgData.toISOString();
+      
+      // Adicionar separador de data quando mudar o dia
+      if (msgDataStr !== dataAtual) {
+        dataAtual = msgDataStr;
+        
+        // Formatar data do separador
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+        const ontem = new Date(hoje);
+        ontem.setDate(ontem.getDate() - 1);
+        
+        let textoData = '';
+        if (msgData.getTime() === hoje.getTime()) {
+          textoData = 'HOJE';
+        } else if (msgData.getTime() === ontem.getTime()) {
+          textoData = 'ONTEM';
+        } else {
+          const diffDias = Math.floor((hoje - msgData) / (1000 * 60 * 60 * 24));
+          if (diffDias < 7) {
+            const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+            textoData = diasSemana[msgData.getDay()].toUpperCase();
+          } else {
+            textoData = msgData.toLocaleDateString('pt-BR', {
+              day: '2-digit',
+              month: 'long',
+              year: msgData.getFullYear() !== hoje.getFullYear() ? 'numeric' : undefined
+            }).toUpperCase();
+          }
+        }
+        
+        mensagensAgrupadas.push({
+          tipo: 'separador_data',
+          data: msgDataStr,
+          texto: textoData
+        });
+      }
+      
+      // Adicionar mensagem
+      mensagensAgrupadas.push(msg);
+    });
+    
+    // Renderizar HTML das mensagens agrupadas
+    const html = mensagensAgrupadas.map(m => {
+      // Separador de data
+      if (m.tipo === 'separador_data') {
+        return `
+          <div style="display: flex; justify-content: center; margin: 24px 0 16px 0;" data-separador-data="${m.data}">
+            <div style="background: #e2e8f0; color: #4a5568; padding: 6px 16px; border-radius: 16px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+              ${m.texto}
+            </div>
+          </div>
+        `;
+      }
+      
+      // Mensagem normal
       const isRecebida = m.tipo === 'recebida';
       const align = isRecebida ? 'flex-start' : 'flex-end';
       const bg = isRecebida ? '#f7fafc' : '#4a90e2';

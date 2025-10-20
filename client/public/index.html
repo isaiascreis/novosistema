@@ -1069,13 +1069,14 @@
     .whatsapp-container {
       display: grid;
       grid-template-columns: 250px 320px 1fr 280px;
-      grid-template-rows: auto 1fr;
-      min-height: 100vh;
-      height: 100vh;
+      grid-template-rows: 1fr;
+      height: calc(100vh - 52px);
+      margin-top: 52px;
       background: #f5f7fa;
       color: #2d3748;
       gap: 0;
       min-width: fit-content;
+      overflow: hidden;
     }
 
     .whatsapp-container.menu-collapsed {
@@ -1169,12 +1170,13 @@
       align-items: center;
       justify-content: flex-start;
       gap: 20px;
-      grid-column: 1 / -1;
-      min-height: 52px;
+      height: 52px;
       box-shadow: 0 2px 8px rgba(74, 144, 226, 0.2);
-      position: sticky;
+      position: fixed;
       top: 0;
-      z-index: 100;
+      left: 0;
+      right: 0;
+      z-index: 1000;
     }
     
     .notification-metric {

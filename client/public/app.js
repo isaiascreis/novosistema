@@ -12339,7 +12339,7 @@ function renderizarListaConversas() {
       const btnExcluir = isDiretor ? `<button class="conversa-action-btn danger" onclick="event.stopPropagation(); excluirConversa(${c.id})" title="Excluir conversa">🗑️</button>` : '';
       
       return `
-        <div class="conversa-item ${isActive} ${isFixada}" onclick="window.abrirConversaNovo ? window.abrirConversaNovo(${c.id}) : abrirConversa(${c.id})">
+        <div class="conversa-item ${isActive} ${isFixada}" data-conversa-id="${c.id}" onclick="window.abrirConversaNovo ? window.abrirConversaNovo(${c.id}) : abrirConversa(${c.id})">
           ${avatar}
           <div class="conversa-content">
             <p class="conversa-nome">${nomeExibicao} ${slaBadge} ${statusBadge}</p>

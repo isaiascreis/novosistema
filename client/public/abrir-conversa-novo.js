@@ -34,11 +34,25 @@ async function abrirConversaNovo(conversaId) {
       throw new Error('Conversa inválida');
     }
     
-    // 4. Atualizar variável global
-    window.conversaAtiva = {
+    // 4. Atualizar variável global (AMBAS as referências para compatibilidade)
+    const conversaAtivaObj = {
       id: conversa.id,
       numeroWhatsapp: conversa.numero_whatsapp,
       conversa: conversa
+    };
+    
+    // Atualizar a variável global definida no app.js
+    if (typeof conversaAtiva !== 'undefined') {
+      conversaAtiva = conversaAtivaObj;
+    }
+    
+    // Também atualizar window para compatibilidade
+    window.conversaAtiva = conversaAtivaObj;
+    
+    // Armazenar informação adicional para mensagens
+    window.conversaSelecionadaAtual = {
+      nome_cliente: conversa.pessoa_nome || conversa.numero_whatsapp || 'Cliente',
+      numero_whatsapp: conversa.numero_whatsapp
     };
     
     console.log('✅ conversaAtiva definida:', window.conversaAtiva);
@@ -55,12 +69,22 @@ async function abrirConversaNovo(conversaId) {
     if (chatAvatar) chatAvatar.textContent = iniciais;
     if (chatSubtitulo) chatSubtitulo.textContent = `💬 ${mensagens.length} mensagens`;
     
-    // 6. Marcar conversa como ativa na lista
+    // 6. Marcar conversa como ativa na lista (usando data-id para seleção precisa)
     document.querySelectorAll('.conversa-item').forEach(el => el.classList.remove('active'));
-    const conversaEl = document.querySelector(`.conversa-item[onclick*="${conversaId}"]`);
+    
+    // Tentar selecionar por data-id primeiro (mais confiável)
+    let conversaEl = document.querySelector(`.conversa-item[data-conversa-id="${conversaId}"]`);
+    
+    // Fallback: se não tiver data-id, usar onclick como antes
+    if (!conversaEl) {
+      conversaEl = document.querySelector(`.conversa-item[onclick*="(${conversaId})"]`);
+    }
+    
     if (conversaEl) {
       conversaEl.classList.add('active');
       console.log('✅ Conversa marcada como ativa na lista');
+    } else {
+      console.warn('⚠️ Elemento da conversa não encontrado na lista');
     }
     
     // 7. Renderizar mensagens

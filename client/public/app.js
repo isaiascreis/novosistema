@@ -706,24 +706,19 @@ function mostrarNotificacaoMensagem(conversaId, clienteNome, mensagemTexto) {
 }
 
 function abrirConversaPorId(conversaId) {
-  // Buscar a conversa e abrir
-  fetch(`${API_URL}/conversas/${conversaId}`)
-    .then(res => res.json())
-    .then(conversa => {
-      if (conversa) {
-        // Se não estiver no modo atendimento, mudar
-        if (modoAtual !== 'atendimento') {
-          toggleMode360();
-        }
-        // Abrir a conversa
-        setTimeout(() => {
-          abrirConversa(conversa);
-        }, 100);
-      }
-    })
-    .catch(err => {
-      console.error('Erro ao abrir conversa:', err);
-    });
+  console.log('🔵 [DEBUG] abrirConversaPorId chamada com ID:', conversaId);
+  
+  // Se não estiver no modo atendimento, mudar
+  if (modoAtual !== 'atendimento') {
+    console.log('🔄 Mudando para modo atendimento...');
+    toggleMode360();
+  }
+  
+  // Pequeno delay para garantir que a interface mudou
+  setTimeout(() => {
+    console.log('✅ Chamando abrirConversa com ID:', conversaId);
+    abrirConversa(conversaId);
+  }, 100);
 }
 
 // ========== SISTEMA DE SOM DE NOTIFICAÇÃO ==========

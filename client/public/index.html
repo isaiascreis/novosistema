@@ -1070,15 +1070,15 @@
       display: grid;
       grid-template-columns: 250px 320px 1fr 280px;
       grid-template-rows: 1fr;
-      height: calc(100vh - 52px);
-      margin-top: 52px;
+      height: calc(100vh - 40px);
+      margin-top: 40px;
       background: #f5f7fa;
       color: #2d3748;
       gap: 0;
       min-width: fit-content;
       overflow-x: auto;
       overflow-y: hidden;
-      max-height: calc(100vh - 52px);
+      max-height: calc(100vh - 40px);
     }
 
     .whatsapp-container.menu-collapsed {
@@ -1165,15 +1165,15 @@
     }
 
     .notifications-bar {
-      background: linear-gradient(135deg, #4a90e2 0%, #667eea 100%);
-      border-bottom: 2px solid rgba(255, 255, 255, 0.2);
-      padding: 12px 24px;
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 0 20px;
       display: flex;
       align-items: center;
       justify-content: flex-start;
-      gap: 20px;
-      height: 52px;
-      box-shadow: 0 2px 8px rgba(74, 144, 226, 0.2);
+      gap: 12px;
+      height: 40px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
       position: fixed;
       top: 0;
       left: 0;
@@ -1184,103 +1184,75 @@
     .notification-metric {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 16px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.15);
-      backdrop-filter: blur(10px);
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 6px;
+      background: #f9fafb;
       cursor: pointer;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      transition: all 0.2s;
+      border: 1px solid #e5e7eb;
+      font-size: 12px;
     }
     
     .notification-metric:hover {
-      background: rgba(255, 255, 255, 0.25);
-      border-color: rgba(255, 255, 255, 0.4);
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      background: #f3f4f6;
+      border-color: #d1d5db;
     }
     
     .notification-metric.has-alerts {
-      background: linear-gradient(135deg, #ff9a56 0%, #ff7a2f 100%);
-      border-color: rgba(255, 255, 255, 0.3);
-      animation: pulseAlert 2s ease-in-out infinite;
+      background: #fef3c7;
+      border-color: #fbbf24;
+      color: #92400e;
     }
     
     .notification-metric.has-alerts:hover {
-      background: linear-gradient(135deg, #ffab70 0%, #ff8a4a 100%);
-      box-shadow: 0 4px 16px rgba(255, 122, 47, 0.4);
-    }
-    
-    @keyframes pulseAlert {
-      0%, 100% {
-        box-shadow: 0 0 0 0 rgba(255, 122, 47, 0.4);
-      }
-      50% {
-        box-shadow: 0 0 0 8px rgba(255, 122, 47, 0);
-      }
+      background: #fde68a;
     }
     
     .notification-metric-success {
-      background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
-      border-color: rgba(255, 255, 255, 0.3);
+      background: #ecfdf5;
+      border-color: #10b981;
+      color: #065f46;
       cursor: default;
     }
     
     .notification-metric-success:hover {
-      background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
-      transform: none;
+      background: #ecfdf5;
     }
     
     .notification-metric-warning {
-      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-      border-color: rgba(255, 255, 255, 0.3);
-      animation: pulseWarning 2s ease-in-out infinite;
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
       cursor: default;
     }
     
     .notification-metric-warning:hover {
-      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-      transform: none;
-    }
-    
-    @keyframes pulseWarning {
-      0%, 100% {
-        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
-      }
-      50% {
-        box-shadow: 0 0 0 8px rgba(245, 158, 11, 0);
-      }
+      background: #fef3c7;
     }
     
     .notification-metric-icon {
-      font-size: 16px;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
+      font-size: 14px;
     }
     
     .notification-metric-value {
-      font-size: 16px;
-      font-weight: 700;
-      color: white;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-      min-width: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      min-width: 16px;
       text-align: center;
     }
     
     .notification-metric-label {
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.95);
+      font-size: 12px;
       font-weight: 500;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
     }
     
     .notifications-bar-title {
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 600;
-      color: rgba(255, 255, 255, 0.85);
+      color: #6b7280;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      margin-right: 8px;
     }
 
     .atendimento-sidebar {
@@ -5741,15 +5713,14 @@
       
       <!-- Barra de Notificações -->
       <div id="notifications-bar" class="notifications-bar">
-        <span class="notifications-bar-title">📊 Status</span>
         <div id="notification-metric-nao-atribuidas" class="notification-metric" onclick="abrirModalConversasNaoAtribuidas()">
           <span class="notification-metric-icon">💬</span>
           <span class="notification-metric-value" id="notification-count">0</span>
           <span class="notification-metric-label">Não Atribuídas</span>
         </div>
         <div id="notification-metric-janela24h" class="notification-metric notification-metric-success">
-          <span class="notification-metric-icon" id="janela24h-icon">⏰</span>
-          <span class="notification-metric-label" id="janela24h-texto">Verificando...</span>
+          <span class="notification-metric-icon" id="janela24h-icon">✅</span>
+          <span class="notification-metric-label" id="janela24h-texto">Janela 24h Ativa</span>
         </div>
       </div>
       

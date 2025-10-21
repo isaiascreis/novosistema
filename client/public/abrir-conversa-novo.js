@@ -267,6 +267,23 @@ async function abrirConversaNovo(conversaId) {
         }
       }
       
+      // Atualizar badge do telefone no header do chat
+      const chatTelefoneBadge = document.getElementById('chat-telefone-badge');
+      const chatTelefoneApelido = document.getElementById('chat-telefone-apelido');
+      if (chatTelefoneBadge && chatTelefoneApelido) {
+        if (conversa.telefone_apelido) {
+          chatTelefoneBadge.style.display = 'inline-flex';
+          chatTelefoneApelido.textContent = conversa.telefone_apelido;
+          
+          // Aplicar cor personalizada se disponível
+          if (conversa.telefone_cor) {
+            chatTelefoneBadge.style.background = conversa.telefone_cor;
+          }
+        } else {
+          chatTelefoneBadge.style.display = 'none';
+        }
+      }
+      
       // Mostrar/ocultar botão de cadastrar cliente
       const btnCadastrar = document.getElementById('btn-cadastrar-cliente-chat');
       if (btnCadastrar) {

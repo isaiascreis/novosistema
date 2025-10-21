@@ -715,6 +715,13 @@ router.post('/webhook', async (req, res) => {
 
 async function processarMensagemRecebida(message, value, io) {
   try {
+    // 📞 CAPTURAR PHONE_NUMBER_ID (qual telefone da empresa recebeu a mensagem)
+    const phoneNumberId = value.metadata?.phone_number_id || null;
+    const displayPhoneNumber = value.metadata?.display_phone_number || null;
+    
+    console.log(`📞 Phone Number ID: ${phoneNumberId}`);
+    console.log(`📱 Display Phone: ${displayPhoneNumber}`);
+    
     // 🔴 IMPORTANTE: Usar EXATAMENTE o número que o WhatsApp enviou (wa_id)
     // NÃO normalizar! O WhatsApp já envia o ID correto da conta
     const numeroWhatsapp = message.from;
@@ -791,10 +798,10 @@ async function processarMensagemRecebida(message, value, io) {
       }
       
       const novaConversa = await db.query(
-        `INSERT INTO conversas (numero_whatsapp, pessoa_id, status, ultima_mensagem, ultima_mensagem_em, mensagens_nao_lidas, foto_perfil_url, atendente_id, pendente_resposta, pendente_resposta_em) 
-         VALUES ($1, $2, $3, $4, to_timestamp($7), 1, $5, $6, true, to_timestamp($7)) 
+        `INSERT INTO conversas (numero_whatsapp, pessoa_id, status, ultima_mensagem, ultima_mensagem_em, mensagens_nao_lidas, foto_perfil_url, atendente_id, pendente_resposta, pendente_resposta_em, phone_number_id) 
+         VALUES ($1, $2, $3, $4, to_timestamp($7), 1, $5, $6, true, to_timestamp($7), $8) 
          RETURNING *`,
-        [numeroWhatsapp, pessoa?.id || null, 'ativa', conteudo.substring(0, 100), fotoPerfil, atendenteId, timestampWhatsApp]
+        [numeroWhatsapp, pessoa?.id || null, 'ativa', conteudo.substring(0, 100), fotoPerfil, atendenteId, timestampWhatsApp, phoneNumberId]
       );
       conversa = novaConversa;
       
@@ -829,9 +836,10 @@ async function processarMensagemRecebida(message, value, io) {
                atualizado_em = to_timestamp($4),
                foto_perfil_url = COALESCE($3, foto_perfil_url),
                pendente_resposta = true,
-               pendente_resposta_em = to_timestamp($4)
+               pendente_resposta_em = to_timestamp($4),
+               phone_number_id = COALESCE($5, phone_number_id)
            WHERE id = $2`,
-          [conteudo.substring(0, 100), conversaAtual.id, fotoPerfil, timestampWhatsApp]
+          [conteudo.substring(0, 100), conversaAtual.id, fotoPerfil, timestampWhatsApp, phoneNumberId]
         );
       } else {
         await db.query(
@@ -842,9 +850,10 @@ async function processarMensagemRecebida(message, value, io) {
                atualizado_em = to_timestamp($4),
                foto_perfil_url = COALESCE($3, foto_perfil_url),
                pendente_resposta = true,
-               pendente_resposta_em = to_timestamp($4)
+               pendente_resposta_em = to_timestamp($4),
+               phone_number_id = COALESCE($5, phone_number_id)
            WHERE id = $2`,
-          [conteudo.substring(0, 100), conversaAtual.id, fotoPerfil, timestampWhatsApp]
+          [conteudo.substring(0, 100), conversaAtual.id, fotoPerfil, timestampWhatsApp, phoneNumberId]
         );
       }
       
@@ -874,10 +883,10 @@ async function processarMensagemRecebida(message, value, io) {
     }
 
     const mensagemResult = await db.query(
-      `INSERT INTO mensagens (conversa_id, tipo, conteudo, midia_url, midia_tipo, whatsapp_message_id, enviado_em) 
-       VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7))
+      `INSERT INTO mensagens (conversa_id, tipo, conteudo, midia_url, midia_tipo, whatsapp_message_id, enviado_em, phone_number_id) 
+       VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7), $8)
        RETURNING *`,
-      [conversaId, 'recebida', conteudo, midiaUrl, midiaTipo, whatsappMessageId, timestampWhatsApp]
+      [conversaId, 'recebida', conteudo, midiaUrl, midiaTipo, whatsappMessageId, timestampWhatsApp, phoneNumberId]
     );
 
     console.log(`Mensagem salva: Conversa ${conversaId}, De: ${numeroWhatsapp}`);
@@ -1694,6 +1703,9 @@ router.get('/conversas', requireAuth, async (req, res) => {
         p.telefone,
         u.nome as atendente_nome,
         u.cargo as atendente_cargo,
+        n.apelido as telefone_apelido,
+        n.cor as telefone_cor,
+        n.display_phone_number as telefone_display,
         (SELECT COUNT(*) FROM mensagens m WHERE m.conversa_id = c.id) as total_mensagens,
         (
           SELECT EXTRACT(EPOCH FROM (NOW() AT TIME ZONE 'UTC' - m.enviado_em)) / 3600 < 24
@@ -1706,6 +1718,7 @@ router.get('/conversas', requireAuth, async (req, res) => {
        FROM conversas c
        LEFT JOIN pessoas p ON c.pessoa_id = p.id
        LEFT JOIN usuarios u ON c.atendente_id = u.id
+       LEFT JOIN numeros_whatsapp n ON c.phone_number_id = n.phone_number_id
     `;
     
     const params = [];
@@ -1885,6 +1898,9 @@ router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
         p.telefone,
         u.nome as atendente_nome,
         u.cargo as atendente_cargo,
+        n.apelido as telefone_apelido,
+        n.cor as telefone_cor,
+        n.display_phone_number as telefone_display,
         (
           SELECT EXTRACT(EPOCH FROM (NOW() AT TIME ZONE 'UTC' - m.enviado_em)) / 3600 < 24
           FROM mensagens m 
@@ -1896,6 +1912,7 @@ router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
        FROM conversas c
        LEFT JOIN pessoas p ON c.pessoa_id = p.id
        LEFT JOIN usuarios u ON c.atendente_id = u.id
+       LEFT JOIN numeros_whatsapp n ON c.phone_number_id = n.phone_number_id
        WHERE c.id = $1`,
       [id]
     );

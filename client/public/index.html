@@ -1990,6 +1990,19 @@
       font-weight: 600;
     }
 
+    .chat-telefone-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-radius: 14px;
+      font-size: 11px;
+      color: white;
+      font-weight: 600;
+      box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+    }
+
     .chat-header-right {
       display: flex;
       gap: 8px;
@@ -2099,6 +2112,8 @@
       z-index: 10;
       min-width: 0;
       flex-wrap: nowrap;
+      position: sticky;
+      bottom: 0;
     }
 
     .input-btn {
@@ -5881,6 +5896,10 @@
                 <span id="chat-atendente-badge" class="chat-atendente-badge" style="display: none;">
                   <span>👤</span>
                   <span id="chat-atendente-nome">Sem atribuição</span>
+                </span>
+                <!-- Badge do telefone -->
+                <span id="chat-telefone-badge" class="chat-telefone-badge" style="display: none;">
+                  <span id="chat-telefone-apelido">📞 Vendas</span>
                 </span>
               </div>
             </div>

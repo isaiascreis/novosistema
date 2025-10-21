@@ -409,9 +409,10 @@ async function abrirConversaNovo(conversaId) {
       }
     }
     
-    // 12. Scroll para o final
+    // 12. Scroll para o final (respeitando a área protegida de 180px)
     setTimeout(() => {
-      chatEl.scrollTop = chatEl.scrollHeight;
+      const AREA_PROTEGIDA = 180; // Espaço reservado para input + alerta
+      chatEl.scrollTop = chatEl.scrollHeight - chatEl.clientHeight - AREA_PROTEGIDA;
     }, 100);
     
     console.log('✅ [NOVA FUNÇÃO] Conversa carregada com sucesso!');

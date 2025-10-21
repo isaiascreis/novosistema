@@ -2078,7 +2078,8 @@
     .area-chat-clean {
       flex: 1 1 0%;
       padding: 20px;
-      padding-bottom: 200px;
+      padding-bottom: 180px;
+      scroll-padding-bottom: 180px;
       overflow-y: auto;
       overflow-x: hidden;
       background: #f9fafb;
@@ -2088,21 +2089,22 @@
       position: relative;
     }
     
-    /* Garantir que as mensagens não fiquem atrás */
+    /* Espaço final garantido para evitar sobreposição */
     .area-chat-clean::after {
       content: '';
       display: block;
-      height: 100px;
+      height: 180px;
       flex-shrink: 0;
+      width: 100%;
     }
     
-    /* Linha limite visual - marca onde as mensagens devem parar */
+    /* Linha limite visual STICKY - marca onde as mensagens devem parar */
     .area-chat-clean::before {
       content: '';
-      position: fixed;
-      bottom: 120px;
-      left: 630px;
-      right: 280px;
+      position: sticky;
+      display: block;
+      bottom: 0;
+      margin-bottom: -3px;
       height: 3px;
       background: linear-gradient(90deg, 
         transparent 0%, 
@@ -2114,6 +2116,7 @@
       z-index: 98;
       pointer-events: none;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      order: 9999;
     }
 
     .chat-empty-state {
@@ -2162,10 +2165,6 @@
     .whatsapp-container.menu-collapsed #alerta-janela-24h {
       left: 440px;
     }
-    
-    .whatsapp-container.menu-collapsed .area-chat-clean::before {
-      left: 440px;
-    }
 
     @media (max-width: 1600px) {
       .chat-input-clean {
@@ -2178,12 +2177,6 @@
         left: 590px;
       }
       .whatsapp-container.menu-collapsed #alerta-janela-24h {
-        left: 420px;
-      }
-      .area-chat-clean::before {
-        left: 590px;
-      }
-      .whatsapp-container.menu-collapsed .area-chat-clean::before {
         left: 420px;
       }
     }
@@ -2201,12 +2194,6 @@
       .whatsapp-container.menu-collapsed #alerta-janela-24h {
         left: 400px;
       }
-      .area-chat-clean::before {
-        left: 550px;
-      }
-      .whatsapp-container.menu-collapsed .area-chat-clean::before {
-        left: 400px;
-      }
     }
 
     @media (max-width: 1280px) {
@@ -2220,12 +2207,6 @@
         left: 380px;
       }
       .whatsapp-container.menu-collapsed #alerta-janela-24h {
-        left: 380px;
-      }
-      .area-chat-clean::before {
-        left: 380px;
-      }
-      .whatsapp-container.menu-collapsed .area-chat-clean::before {
         left: 380px;
       }
     }

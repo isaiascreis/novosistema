@@ -67,9 +67,10 @@ function inicializarAtendimento() {
         
         adicionarMensagemNoChat(data.mensagem);
         
-        // Preservar scroll intelligent
+        // Preservar scroll intelligent (respeitando área protegida de 180px)
         if (estaNoFundo) {
-          chatEl.scrollTop = chatEl.scrollHeight;
+          const AREA_PROTEGIDA = 180;
+          chatEl.scrollTop = chatEl.scrollHeight - chatEl.clientHeight - AREA_PROTEGIDA;
         } else {
           const scrollHeightDepois = chatEl.scrollHeight;
           const diferencaAltura = scrollHeightDepois - scrollHeightAntes;
@@ -635,7 +636,8 @@ async function atualizarMensagensConversaAtiva() {
       // Se estava lendo mensagens antigas, manter a posição relativa
       if (estaNoFundo) {
         console.log('📍 [SCROLL] Usuário estava no fundo - rolando para o final');
-        chatEl.scrollTop = chatEl.scrollHeight;
+        const AREA_PROTEGIDA = 180;
+        chatEl.scrollTop = chatEl.scrollHeight - chatEl.clientHeight - AREA_PROTEGIDA;
       } else {
         // Ajustar scroll para compensar o crescimento do conteúdo
         const scrollHeightDepois = chatEl.scrollHeight;
@@ -12870,8 +12872,9 @@ async function abrirConversa(conversaId) {
     
     // 📜 Restaurar posição do scroll ou ir para o final
     if (estaNoFinal || scrollAnterior === 0) {
-      // Se estava no final ou é primeira abertura, ir para o final
-      chatEl.scrollTop = chatEl.scrollHeight;
+      // Se estava no final ou é primeira abertura, ir para o final (respeitando área protegida)
+      const AREA_PROTEGIDA = 180;
+      chatEl.scrollTop = chatEl.scrollHeight - chatEl.clientHeight - AREA_PROTEGIDA;
     } else {
       // Senão, manter na mesma posição proporcional
       const scrollMaxNovo = chatEl.scrollHeight - chatEl.clientHeight;
@@ -13346,7 +13349,10 @@ function adicionarMensagemNoChat(mensagem) {
   }
   
   chatEl.appendChild(div);
-  chatEl.scrollTop = chatEl.scrollHeight;
+  
+  // Auto-scroll respeitando área protegida
+  const AREA_PROTEGIDA = 180;
+  chatEl.scrollTop = chatEl.scrollHeight - chatEl.clientHeight - AREA_PROTEGIDA;
 }
 
 function mostrarIndicadorDigitando(usuarioNome, digitando) {
@@ -13365,7 +13371,10 @@ function mostrarIndicadorDigitando(usuarioNome, digitando) {
         </div>
       `;
       chatEl.appendChild(indicador);
-      chatEl.scrollTop = chatEl.scrollHeight;
+      
+      // Auto-scroll respeitando área protegida
+      const AREA_PROTEGIDA = 180;
+      chatEl.scrollTop = chatEl.scrollHeight - chatEl.clientHeight - AREA_PROTEGIDA;
     }
   } else {
     if (indicador) {

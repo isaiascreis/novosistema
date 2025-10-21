@@ -216,8 +216,11 @@ async function abrirConversaNovo(conversaId) {
         conteudo = `<div style="word-wrap: break-word;">${m.conteudo || ''}</div>`;
       }
       
+      // ID único da mensagem para evitar duplicação
+      const messageId = m.whatsapp_message_id || m.id;
+      
       return `
-        <div style="display: flex; justify-content: ${align}; margin-bottom: 12px;">
+        <div style="display: flex; justify-content: ${align}; margin-bottom: 12px;" data-message-id="${messageId}">
           <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
             ${conteudo}
             <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">

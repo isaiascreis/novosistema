@@ -325,25 +325,22 @@ async function abrirConversaNovo(conversaId) {
       }
     }
     
-    // 11. Verificar e exibir alerta de janela 24h do WhatsApp
+    // 11. Verificar e exibir status de janela 24h na barra superior
     const janela24hAtiva = conversa.janela24h_ativa;
     const janela24hExpirada = !janela24hAtiva;
-    const alertaJanela = document.getElementById('alerta-janela-24h');
-    const alertaIcone = document.getElementById('alerta-icone');
-    const alertaTexto = document.getElementById('alerta-texto');
+    const indicadorJanela = document.getElementById('notification-metric-janela24h');
+    const iconeJanela = document.getElementById('janela24h-icon');
+    const textoJanela = document.getElementById('janela24h-texto');
     
     if (janela24hExpirada) {
       // Marcar que a janela expirou
       window.conversaAtiva.janela24hExpirada = true;
       
-      // Mostrar ALERTA AMARELO
-      if (alertaJanela) {
-        alertaJanela.style.display = 'block';
-        alertaJanela.style.background = '#fef3c7';
-        alertaJanela.style.borderLeftColor = '#f59e0b';
-        alertaJanela.style.color = '#92400e';
-        alertaIcone.textContent = '⚠️';
-        alertaTexto.textContent = 'Janela de 24h expirada - Use apenas Templates (botão 📋 verde)';
+      // Atualizar indicador na barra superior - AMARELO
+      if (indicadorJanela) {
+        indicadorJanela.className = 'notification-metric notification-metric-warning';
+        iconeJanela.textContent = '⚠️';
+        textoJanela.textContent = 'Janela 24h Expirada - Use Templates';
       }
       
       // DESABILITAR envio normal
@@ -374,14 +371,11 @@ async function abrirConversaNovo(conversaId) {
       // Janela OK
       window.conversaAtiva.janela24hExpirada = false;
       
-      // Mostrar ALERTA VERDE
-      if (alertaJanela) {
-        alertaJanela.style.display = 'block';
-        alertaJanela.style.background = '#f0fdf4';
-        alertaJanela.style.borderLeftColor = '#22c55e';
-        alertaJanela.style.color = '#166534';
-        alertaIcone.textContent = '✅';
-        alertaTexto.textContent = 'Janela de 24h ativa - Envio liberado para mensagens normais';
+      // Atualizar indicador na barra superior - VERDE
+      if (indicadorJanela) {
+        indicadorJanela.className = 'notification-metric notification-metric-success';
+        iconeJanela.textContent = '✅';
+        textoJanela.textContent = 'Janela 24h Ativa';
       }
       
       // Restaurar envio normal

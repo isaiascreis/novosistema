@@ -1221,6 +1221,38 @@
       }
     }
     
+    .notification-metric-success {
+      background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+      border-color: rgba(255, 255, 255, 0.3);
+      cursor: default;
+    }
+    
+    .notification-metric-success:hover {
+      background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+      transform: none;
+    }
+    
+    .notification-metric-warning {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      border-color: rgba(255, 255, 255, 0.3);
+      animation: pulseWarning 2s ease-in-out infinite;
+      cursor: default;
+    }
+    
+    .notification-metric-warning:hover {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      transform: none;
+    }
+    
+    @keyframes pulseWarning {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(245, 158, 11, 0);
+      }
+    }
+    
     .notification-metric-icon {
       font-size: 16px;
       filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
@@ -2164,22 +2196,12 @@
     .whatsapp-container.menu-collapsed .chat-input-clean {
       left: 440px;
     }
-    
-    .whatsapp-container.menu-collapsed #alerta-janela-24h {
-      left: 440px;
-    }
 
     @media (max-width: 1600px) {
       .chat-input-clean {
         left: 590px;
       }
       .whatsapp-container.menu-collapsed .chat-input-clean {
-        left: 420px;
-      }
-      #alerta-janela-24h {
-        left: 590px;
-      }
-      .whatsapp-container.menu-collapsed #alerta-janela-24h {
         left: 420px;
       }
     }
@@ -2191,12 +2213,6 @@
       .whatsapp-container.menu-collapsed .chat-input-clean {
         left: 400px;
       }
-      #alerta-janela-24h {
-        left: 550px;
-      }
-      .whatsapp-container.menu-collapsed #alerta-janela-24h {
-        left: 400px;
-      }
     }
 
     @media (max-width: 1280px) {
@@ -2204,12 +2220,6 @@
         left: 380px;
       }
       .whatsapp-container.menu-collapsed .chat-input-clean {
-        left: 380px;
-      }
-      #alerta-janela-24h {
-        left: 380px;
-      }
-      .whatsapp-container.menu-collapsed #alerta-janela-24h {
         left: 380px;
       }
     }
@@ -5737,6 +5747,10 @@
           <span class="notification-metric-value" id="notification-count">0</span>
           <span class="notification-metric-label">Não Atribuídas</span>
         </div>
+        <div id="notification-metric-janela24h" class="notification-metric notification-metric-success">
+          <span class="notification-metric-icon" id="janela24h-icon">⏰</span>
+          <span class="notification-metric-label" id="janela24h-texto">Verificando...</span>
+        </div>
       </div>
       
       <!-- Menu Lateral Atendimento -->
@@ -6026,13 +6040,6 @@
           </div>
         </div>
 
-        <!-- Alerta Status Janela 24h -->
-        <div id="alerta-janela-24h" style="display: none; position: fixed; bottom: 80px; left: 630px; right: 280px; padding: 10px 16px; border-top: 1px solid #e2e8f0; background: #f0fdf4; border-left: 4px solid #22c55e; font-size: 11px; font-weight: 500; color: #166534; z-index: 99; box-shadow: 0 -2px 4px rgba(0,0,0,0.05);">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span id="alerta-icone">✅</span>
-            <span id="alerta-texto">Janela de 24h ativa - Pode enviar mensagens livremente</span>
-          </div>
-        </div>
 
         <!-- Input de Mensagem Clean -->
         <div class="chat-input-clean">

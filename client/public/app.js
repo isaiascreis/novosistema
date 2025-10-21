@@ -135,9 +135,15 @@ function inicializarAtendimento() {
         document.getElementById('painel-info').style.display = 'none';
         document.getElementById('area-chat').innerHTML = '<p style="text-align: center; color: #888; padding: 40px 0;">Selecione uma conversa para iniciar</p>';
         
-        // Esconder alerta de janela 24h
-        const alertaJanela = document.getElementById('alerta-janela-24h');
-        if (alertaJanela) alertaJanela.style.display = 'none';
+        // Resetar indicador de janela 24h
+        const indicadorJanela = document.getElementById('notification-metric-janela24h');
+        const iconeJanela = document.getElementById('janela24h-icon');
+        const textoJanela = document.getElementById('janela24h-texto');
+        if (indicadorJanela) {
+          indicadorJanela.className = 'notification-metric';
+          iconeJanela.textContent = '⏰';
+          textoJanela.textContent = 'Selecione uma conversa';
+        }
       }
       
       // Re-renderizar
@@ -12516,22 +12522,19 @@ async function abrirConversa(conversaId) {
     
     document.getElementById('chat-subtitulo').textContent = `${slaIcon} Última mensagem: ${tempoTexto}`;
     
-    const alertaJanela = document.getElementById('alerta-janela-24h');
-    const alertaIcone = document.getElementById('alerta-icone');
-    const alertaTexto = document.getElementById('alerta-texto');
+    const indicadorJanela = document.getElementById('notification-metric-janela24h');
+    const iconeJanela = document.getElementById('janela24h-icon');
+    const textoJanela = document.getElementById('janela24h-texto');
     
     if (janela24hExpirada) {
       // Marcar que a janela expirou
       conversaAtiva.janela24hExpirada = true;
       
-      // Mostrar ALERTA AMARELO/VERMELHO
-      if (alertaJanela) {
-        alertaJanela.style.display = 'block';
-        alertaJanela.style.background = '#fef3c7';
-        alertaJanela.style.borderLeftColor = '#f59e0b';
-        alertaJanela.style.color = '#92400e';
-        alertaIcone.textContent = '⚠️';
-        alertaTexto.textContent = 'Janela de 24h expirada - Use apenas Templates (botão 📋 verde)';
+      // Atualizar indicador na barra superior - AMARELO
+      if (indicadorJanela) {
+        indicadorJanela.className = 'notification-metric notification-metric-warning';
+        iconeJanela.textContent = '⚠️';
+        textoJanela.textContent = 'Janela 24h Expirada - Use Templates';
       }
       
       // DESABILITAR completamente envio normal e destacar botão de templates
@@ -12562,14 +12565,11 @@ async function abrirConversa(conversaId) {
       // Marcar que a janela está OK
       conversaAtiva.janela24hExpirada = false;
       
-      // Mostrar ALERTA VERDE
-      if (alertaJanela) {
-        alertaJanela.style.display = 'block';
-        alertaJanela.style.background = '#f0fdf4';
-        alertaJanela.style.borderLeftColor = '#22c55e';
-        alertaJanela.style.color = '#166534';
-        alertaIcone.textContent = '✅';
-        alertaTexto.textContent = 'Janela de 24h ativa - Envio liberado para mensagens normais';
+      // Atualizar indicador na barra superior - VERDE
+      if (indicadorJanela) {
+        indicadorJanela.className = 'notification-metric notification-metric-success';
+        iconeJanela.textContent = '✅';
+        textoJanela.textContent = 'Janela 24h Ativa';
       }
       
       // Restaurar envio normal

@@ -5718,9 +5718,27 @@
           <span class="notification-metric-value" id="notification-count">0</span>
           <span class="notification-metric-label">Não Atribuídas</span>
         </div>
-        <div id="notification-metric-janela24h" class="notification-metric notification-metric-success">
+        <div id="notification-metric-janela24h" class="notification-metric notification-metric-success" onclick="toggleModalConversasExpirando()">
           <span class="notification-metric-icon" id="janela24h-icon">✅</span>
           <span class="notification-metric-label" id="janela24h-texto">Janela 24h Ativa</span>
+          <span id="janela24h-count" style="display: none; background: rgba(255,255,255,0.9); color: #dc2626; padding: 2px 6px; border-radius: 10px; font-size: 10px; font-weight: 700; margin-left: 4px;">0</span>
+        </div>
+      </div>
+      
+      <!-- Modal Conversas Expirando -->
+      <div id="modal-conversas-expirando" style="display: none; position: fixed; top: 40px; left: 20px; width: 400px; max-height: 500px; background: white; border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15); z-index: 999; overflow: hidden;">
+        <div id="modal-expirando-header" style="padding: 12px 16px; background: #10b981; color: white; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.2);">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 18px;">⏰</span>
+            <span style="font-weight: 600; font-size: 13px;" id="modal-expirando-titulo">✅ Tudo OK</span>
+            <span id="modal-expirando-count" style="background: rgba(255,255,255,0.3); padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;">0</span>
+          </div>
+          <button onclick="toggleModalConversasExpirando()" style="background: transparent; border: none; color: white; font-size: 20px; cursor: pointer; padding: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">&times;</button>
+        </div>
+        <div id="modal-expirando-content" style="max-height: 450px; overflow-y: auto;">
+          <div style="padding: 20px; text-align: center; color: #10b981; font-size: 12px;">
+            🎉 Nenhuma conversa expirando nas próximas 4 horas
+          </div>
         </div>
       </div>
       

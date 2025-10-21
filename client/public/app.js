@@ -329,6 +329,159 @@ function emitirAlertaSonoro() {
   }
 }
 
+// ========== SISTEMA DE ALERTAS JANELA 24H (< 4h RESTANTES) ==========
+
+let conversasCriticasJanela24h = [];
+let modalExpirandoAberto = false;
+
+async function carregarConversasCriticasJanela24h() {
+  try {
+    const response = await fetch('/api/whatsapp/conversas-criticas', {
+      credentials: 'include'
+    });
+    if (!response.ok) throw new Error('Erro ao carregar conversas críticas');
+    
+    conversasCriticasJanela24h = await response.json();
+    atualizarIndicadorJanela24h();
+  } catch (error) {
+    console.error('Erro ao carregar conversas críticas (janela 24h):', error);
+  }
+}
+
+function atualizarIndicadorJanela24h() {
+  const total = conversasCriticasJanela24h.length;
+  const indicador = document.getElementById('notification-metric-janela24h');
+  const icone = document.getElementById('janela24h-icon');
+  const texto = document.getElementById('janela24h-texto');
+  const count = document.getElementById('janela24h-count');
+  
+  if (!indicador) return;
+  
+  if (total === 0) {
+    // Tudo OK
+    indicador.className = 'notification-metric notification-metric-success';
+    icone.textContent = '✅';
+    texto.textContent = 'Tudo OK';
+    count.style.display = 'none';
+  } else {
+    // Conversas expirando
+    indicador.className = 'notification-metric notification-metric-warning';
+    icone.textContent = '⚠️';
+    texto.textContent = `${total} Expirando`;
+    count.textContent = total;
+    count.style.display = 'inline-block';
+  }
+}
+
+function toggleModalConversasExpirando() {
+  const modal = document.getElementById('modal-conversas-expirando');
+  if (!modal) return;
+  
+  if (modal.style.display === 'none') {
+    renderizarModalExpirando();
+    modal.style.display = 'block';
+    modalExpirandoAberto = true;
+  } else {
+    modal.style.display = 'none';
+    modalExpirandoAberto = false;
+  }
+}
+
+function renderizarModalExpirando() {
+  const content = document.getElementById('modal-expirando-content');
+  const countEl = document.getElementById('modal-expirando-count');
+  const header = document.getElementById('modal-expirando-header');
+  const titulo = document.getElementById('modal-expirando-titulo');
+  
+  if (!content || !countEl || !header || !titulo) return;
+  
+  const total = conversasCriticasJanela24h.length;
+  countEl.textContent = total;
+  
+  if (total === 0) {
+    header.style.background = '#10b981';
+    titulo.textContent = '✅ Tudo OK';
+    content.innerHTML = '<div style="padding: 20px; text-align: center; color: #10b981; font-size: 12px;">🎉 Nenhuma conversa expirando nas próximas 4 horas</div>';
+    return;
+  }
+  
+  titulo.textContent = `${total} Expirando`;
+  
+  // Determinar cor baseado na mais urgente
+  const maisUrgente = conversasCriticasJanela24h[0];
+  const cor = getCor24hPorUrgencia(maisUrgente?.horas_restantes || 4);
+  header.style.background = cor;
+  
+  // Renderizar lista
+  let html = '';
+  conversasCriticasJanela24h.forEach(conversa => {
+    const nome = conversa.pessoa_nome || conversa.numero_whatsapp || 'Sem nome';
+    const tempoRestante = formatarTempoRestante(conversa.horas_restantes);
+    const corBorda = getCor24hPorUrgencia(conversa.horas_restantes);
+    
+    html += `
+      <div 
+        onclick="abrirConversaCritica(${conversa.id})" 
+        style="
+          padding: 12px 16px; 
+          border-bottom: 1px solid #f0f0f0; 
+          cursor: pointer; 
+          transition: background 0.2s;
+          border-left: 4px solid ${corBorda};
+        "
+        onmouseover="this.style.background='#f9fafb'"
+        onmouseout="this.style.background='white'"
+      >
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="flex: 1;">
+            <div style="font-weight: 600; font-size: 12px; color: #2d3748; margin-bottom: 4px;">${nome}</div>
+            <div style="font-size: 11px; color: #718096;">
+              ${conversa.atendente_nome ? `👤 ${conversa.atendente_nome}` : '⚪ Não atribuída'}
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-weight: 700; font-size: 12px; color: ${corBorda};">⏰ ${tempoRestante}</div>
+            <div style="font-size: 10px; color: #a0aec0;">restantes</div>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  
+  content.innerHTML = html;
+}
+
+function formatarTempoRestante(horas) {
+  if (!horas || horas <= 0) return '0min';
+  
+  const horasInteiras = Math.floor(horas);
+  const minutos = Math.round((horas - horasInteiras) * 60);
+  
+  if (horasInteiras === 0) {
+    return `${minutos}min`;
+  }
+  
+  return `${horasInteiras}h${minutos > 0 ? minutos + 'min' : ''}`;
+}
+
+function getCor24hPorUrgencia(horasRestantes) {
+  if (horasRestantes < 1) {
+    return '#ef4444'; // Vermelho crítico
+  } else if (horasRestantes < 2) {
+    return '#f97316'; // Laranja urgente
+  } else {
+    return '#eab308'; // Amarelo atenção
+  }
+}
+
+async function abrirConversaCritica(conversaId) {
+  // Fechar modal
+  toggleModalConversasExpirando();
+  
+  // Abrir a conversa
+  await abrirConversaNovo(conversaId);
+}
+
 // ========== SISTEMA DE POLLING (Auto-refresh de 5 em 5 segundos) ==========
 
 function iniciarPolling() {
@@ -362,6 +515,9 @@ function iniciarPolling() {
       
       // ✅ Verificar conversas críticas para alertas sonoros/visuais
       verificarConversasCriticas();
+      
+      // ✅ Atualizar conversas expirando (janela 24h)
+      await carregarConversasCriticasJanela24h();
     } catch (error) {
       console.error('Erro no polling:', error);
     }

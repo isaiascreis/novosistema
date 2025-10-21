@@ -482,6 +482,171 @@ async function abrirConversaCritica(conversaId) {
   await abrirConversaNovo(conversaId);
 }
 
+// ========== SISTEMA DE PERFORMANCE DOS ATENDENTES ==========
+
+let metricasAtendentes = [];
+let modalPerformanceAberto = false;
+
+async function carregarMetricasAtendentes() {
+  try {
+    const response = await fetch('/api/whatsapp/metricas-atendentes', {
+      credentials: 'include'
+    });
+    if (!response.ok) throw new Error('Erro ao carregar métricas de atendentes');
+    
+    metricasAtendentes = await response.json();
+    
+    if (modalPerformanceAberto) {
+      renderizarTabelaPerformance();
+    }
+  } catch (error) {
+    console.error('Erro ao carregar métricas de atendentes:', error);
+  }
+}
+
+function toggleModalPerformance() {
+  const modal = document.getElementById('modal-performance');
+  const overlay = document.getElementById('modal-overlay');
+  
+  if (!modal || !overlay) return;
+  
+  if (modal.style.display === 'none') {
+    modal.style.display = 'block';
+    overlay.style.display = 'block';
+    modalPerformanceAberto = true;
+    renderizarTabelaPerformance();
+  } else {
+    modal.style.display = 'none';
+    overlay.style.display = 'none';
+    modalPerformanceAberto = false;
+  }
+}
+
+function renderizarTabelaPerformance() {
+  const tbody = document.getElementById('performance-table-body');
+  if (!tbody) return;
+  
+  if (metricasAtendentes.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="5" style="padding: 40px; text-align: center; color: #a0aec0;">
+          <div style="font-size: 14px;">📊 Nenhum atendente encontrado</div>
+        </td>
+      </tr>
+    `;
+    return;
+  }
+  
+  let html = '';
+  metricasAtendentes.forEach((atendente, index) => {
+    const backgroundColor = index % 2 === 0 ? '#ffffff' : '#f7fafc';
+    const tempoHoje = formatarTempoResposta(atendente.tempo_medio_hoje_segundos);
+    const tempo2Dias = formatarTempoResposta(atendente.tempo_medio_2dias_segundos);
+    const ultimaMsg = formatarTempoDesde(atendente.segundos_desde_ultima_msg);
+    
+    const cargoEmoji = {
+      'diretor': '👔',
+      'supervisor': '👨‍💼',
+      'vendedor': '👤'
+    };
+    
+    const tempoHojeCor = getCorPorTempo(atendente.tempo_medio_hoje_segundos);
+    const tempo2DiasCor = getCorPorTempo(atendente.tempo_medio_2dias_segundos);
+    
+    html += `
+      <tr style="background: ${backgroundColor}; border-bottom: 1px solid #e2e8f0; transition: background 0.2s;" onmouseover="this.style.background='#edf2f7'" onmouseout="this.style.background='${backgroundColor}'">
+        <td style="padding: 12px;">
+          <div style="font-weight: 600; color: #2d3748; font-size: 13px;">${atendente.nome || 'Sem nome'}</div>
+        </td>
+        <td style="padding: 12px; text-align: center;">
+          <div style="display: inline-flex; align-items: center; gap: 4px; background: #f0f4f8; padding: 4px 10px; border-radius: 12px; font-size: 11px; color: #4a5568;">
+            <span>${cargoEmoji[atendente.cargo?.toLowerCase()] || '👤'}</span>
+            <span style="text-transform: capitalize;">${atendente.cargo || 'N/A'}</span>
+          </div>
+        </td>
+        <td style="padding: 12px; text-align: center;">
+          <div style="font-weight: 600; color: ${tempoHojeCor}; font-size: 13px;">${tempoHoje}</div>
+        </td>
+        <td style="padding: 12px; text-align: center;">
+          <div style="font-size: 12px; color: #718096;">${ultimaMsg}</div>
+        </td>
+        <td style="padding: 12px; text-align: center;">
+          <div style="font-weight: 600; color: ${tempo2DiasCor}; font-size: 13px;">${tempo2Dias}</div>
+        </td>
+      </tr>
+    `;
+  });
+  
+  tbody.innerHTML = html;
+}
+
+function formatarTempoResposta(segundos) {
+  if (!segundos || segundos === 0) return '-';
+  
+  const minutos = Math.floor(segundos / 60);
+  const seg = Math.floor(segundos % 60);
+  
+  if (minutos < 1) {
+    return `${seg}s`;
+  }
+  
+  if (minutos < 60) {
+    return `${minutos}min ${seg}s`;
+  }
+  
+  const horas = Math.floor(minutos / 60);
+  const min = minutos % 60;
+  return `${horas}h ${min}min`;
+}
+
+function formatarTempoDesde(segundos) {
+  if (!segundos || segundos === null) return 'Nunca';
+  
+  const minutos = Math.floor(segundos / 60);
+  
+  if (minutos < 1) {
+    return 'Agora mesmo';
+  }
+  
+  if (minutos < 60) {
+    return `há ${minutos}min`;
+  }
+  
+  const horas = Math.floor(minutos / 60);
+  if (horas < 24) {
+    return `há ${horas}h`;
+  }
+  
+  const dias = Math.floor(horas / 24);
+  return `há ${dias}d`;
+}
+
+function getCorPorTempo(segundos) {
+  if (!segundos || segundos === 0) return '#a0aec0';
+  
+  const minutos = segundos / 60;
+  
+  if (minutos <= 2) {
+    return '#10b981';
+  } else if (minutos <= 5) {
+    return '#3b82f6';
+  } else if (minutos <= 10) {
+    return '#eab308';
+  } else {
+    return '#ef4444';
+  }
+}
+
+function fecharTodosModais() {
+  const modal = document.getElementById('modal-performance');
+  const overlay = document.getElementById('modal-overlay');
+  
+  if (modal) modal.style.display = 'none';
+  if (overlay) overlay.style.display = 'none';
+  
+  modalPerformanceAberto = false;
+}
+
 // ========== SISTEMA DE POLLING (Auto-refresh de 5 em 5 segundos) ==========
 
 function iniciarPolling() {
@@ -518,6 +683,9 @@ function iniciarPolling() {
       
       // ✅ Atualizar conversas expirando (janela 24h)
       await carregarConversasCriticasJanela24h();
+      
+      // ✅ Atualizar métricas de performance dos atendentes
+      await carregarMetricasAtendentes();
     } catch (error) {
       console.error('Erro no polling:', error);
     }

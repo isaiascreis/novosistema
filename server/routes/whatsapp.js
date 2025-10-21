@@ -1880,6 +1880,98 @@ router.get('/conversas-criticas', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/metricas-atendentes', requireAuth, async (req, res) => {
+  try {
+    const usuarioId = req.usuarioId;
+    
+    const usuarioResult = await db.pool.query(
+      'SELECT cargo FROM usuarios WHERE id = $1',
+      [usuarioId]
+    );
+    const cargo = usuarioResult.rows[0]?.cargo;
+    const cargoLower = cargo ? cargo.toLowerCase() : '';
+    
+    const result = await db.pool.query(`
+      WITH atendentes AS (
+        SELECT id, nome, cargo
+        FROM usuarios
+        WHERE LOWER(cargo) IN ('vendedor', 'supervisor', 'diretor')
+        AND ativo = true
+      ),
+      ultima_msg AS (
+        SELECT 
+          m.enviado_por_usuario_id,
+          MAX(m.enviado_em) as ultima_mensagem_em
+        FROM mensagens m
+        WHERE m.tipo = 'enviada'
+        AND m.enviado_por_usuario_id IS NOT NULL
+        GROUP BY m.enviado_por_usuario_id
+      ),
+      tempo_resposta_hoje AS (
+        SELECT 
+          m_enviada.enviado_por_usuario_id as usuario_id,
+          AVG(
+            EXTRACT(EPOCH FROM (m_enviada.enviado_em - m_recebida.enviado_em))
+          ) as segundos_medio
+        FROM mensagens m_enviada
+        INNER JOIN LATERAL (
+          SELECT enviado_em, conversa_id
+          FROM mensagens
+          WHERE conversa_id = m_enviada.conversa_id
+          AND tipo = 'recebida'
+          AND enviado_em < m_enviada.enviado_em
+          ORDER BY enviado_em DESC
+          LIMIT 1
+        ) m_recebida ON true
+        WHERE m_enviada.tipo = 'enviada'
+        AND m_enviada.enviado_por_usuario_id IS NOT NULL
+        AND m_enviada.enviado_em >= CURRENT_DATE
+        GROUP BY m_enviada.enviado_por_usuario_id
+      ),
+      tempo_resposta_2dias AS (
+        SELECT 
+          m_enviada.enviado_por_usuario_id as usuario_id,
+          AVG(
+            EXTRACT(EPOCH FROM (m_enviada.enviado_em - m_recebida.enviado_em))
+          ) as segundos_medio
+        FROM mensagens m_enviada
+        INNER JOIN LATERAL (
+          SELECT enviado_em, conversa_id
+          FROM mensagens
+          WHERE conversa_id = m_enviada.conversa_id
+          AND tipo = 'recebida'
+          AND enviado_em < m_enviada.enviado_em
+          ORDER BY enviado_em DESC
+          LIMIT 1
+        ) m_recebida ON true
+        WHERE m_enviada.tipo = 'enviada'
+        AND m_enviada.enviado_por_usuario_id IS NOT NULL
+        AND m_enviada.enviado_em >= CURRENT_DATE - INTERVAL '2 days'
+        AND EXTRACT(DOW FROM m_enviada.enviado_em) != 0
+        GROUP BY m_enviada.enviado_por_usuario_id
+      )
+      SELECT 
+        a.id,
+        a.nome,
+        a.cargo,
+        um.ultima_mensagem_em,
+        COALESCE(tr_hoje.segundos_medio, 0) as tempo_medio_hoje_segundos,
+        COALESCE(tr_2dias.segundos_medio, 0) as tempo_medio_2dias_segundos,
+        EXTRACT(EPOCH FROM (NOW() - um.ultima_mensagem_em)) as segundos_desde_ultima_msg
+      FROM atendentes a
+      LEFT JOIN ultima_msg um ON a.id = um.enviado_por_usuario_id
+      LEFT JOIN tempo_resposta_hoje tr_hoje ON a.id = tr_hoje.usuario_id
+      LEFT JOIN tempo_resposta_2dias tr_2dias ON a.id = tr_2dias.usuario_id
+      ORDER BY a.nome ASC
+    `);
+    
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Erro ao buscar métricas de atendentes:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;

@@ -1629,11 +1629,11 @@
     }
 
     .chat-panel {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-rows: auto 1fr auto auto auto;
       background: #f5f7fa;
-      height: 100vh;
-      max-height: 100vh;
+      height: 100%;
+      max-height: 100%;
       min-width: 500px;
       overflow: hidden;
       position: relative;
@@ -1856,8 +1856,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-shrink: 0;
       gap: 16px;
+      grid-row: 1;
     }
 
     .chat-header-left {
@@ -2075,7 +2075,6 @@
 
     /* Área de Chat Clean */
     .area-chat-clean {
-      flex: 1;
       padding: 20px;
       overflow-y: auto;
       overflow-x: hidden;
@@ -2083,7 +2082,7 @@
       display: flex;
       flex-direction: column;
       min-height: 0;
-      max-height: 100%;
+      grid-row: 2;
     }
 
     .chat-empty-state {
@@ -2108,18 +2107,18 @@
 
     /* Input Clean */
     .chat-input-clean {
-      padding: 16px 20px;
+      padding: 16px 20px 20px 20px;
       background: white;
       border-top: 1px solid #e5e7eb;
       display: flex;
       gap: 10px;
       align-items: flex-end;
-      flex-shrink: 0;
       z-index: 10;
       min-width: 0;
       flex-wrap: nowrap;
-      min-height: 70px;
-      max-height: 150px;
+      min-height: 80px;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+      grid-row: 4;
     }
 
     .input-btn {
@@ -5935,7 +5934,7 @@
         </div>
 
         <!-- Alerta Status Janela 24h -->
-        <div id="alerta-janela-24h" style="display: none; padding: 10px 16px; border-top: 1px solid #e2e8f0; background: #f0fdf4; border-left: 4px solid #22c55e; font-size: 11px; font-weight: 500; color: #166534; flex-shrink: 0;">
+        <div id="alerta-janela-24h" style="display: none; padding: 10px 16px; border-top: 1px solid #e2e8f0; background: #f0fdf4; border-left: 4px solid #22c55e; font-size: 11px; font-weight: 500; color: #166534; grid-row: 3;">
           <div style="display: flex; align-items: center; gap: 8px;">
             <span id="alerta-icone">✅</span>
             <span id="alerta-texto">Janela de 24h ativa - Pode enviar mensagens livremente</span>
@@ -5963,7 +5962,7 @@
           </button>
         </div>
         
-        <div id="preview-anexos" style="padding: 12px 16px; border-top: 1px solid #e2e8f0; background: #f7fafc; display: none; gap: 8px; flex-wrap: wrap; flex-shrink: 0;"></div>
+        <div id="preview-anexos" style="padding: 12px 16px; border-top: 1px solid #e2e8f0; background: #f7fafc; display: none; gap: 8px; flex-wrap: wrap; grid-row: 5;"></div>
       </div>
 
       <!-- Painel de Informações Clean -->

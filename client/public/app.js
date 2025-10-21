@@ -9,17 +9,36 @@ let mensagensProntas = []; // Mensagens prontas para autocomplete
 let enviandoMensagem = false; // Flag para bloquear polling durante envio
 let audioTocando = false; // Flag para pausar polling quando áudio está tocando
 
-function toggleMode360() {
+window.toggleMode360 = function() {
   const body = document.body;
   const toggleText = document.getElementById('toggle-text');
   const iconEl = document.querySelector('#btn-toggle-360 .icon');
   
   if (modoAtual === 'erp') {
-    body.classList.add('mode-atendimento');
-    toggleText.textContent = 'ERP';
-    iconEl.textContent = '📊';
-    modoAtual = 'atendimento';
-    inicializarAtendimento();
+    // Mostrar tela de loading
+    const loadingScreen = document.getElementById('loading-atendimento');
+    if (loadingScreen) {
+      loadingScreen.style.display = 'block';
+      
+      // Resetar barra de progresso
+      const progressBar = document.getElementById('loading-progress');
+      if (progressBar) {
+        progressBar.style.animation = 'none';
+        setTimeout(() => {
+          progressBar.style.animation = 'loading-bar 10s linear forwards';
+        }, 10);
+      }
+      
+      // Após 10 segundos, esconder loading e mostrar atendimento
+      setTimeout(() => {
+        loadingScreen.style.display = 'none';
+        body.classList.add('mode-atendimento');
+        toggleText.textContent = 'ERP';
+        iconEl.textContent = '📊';
+        modoAtual = 'atendimento';
+        inicializarAtendimento();
+      }, 10000);
+    }
   } else {
     body.classList.remove('mode-atendimento');
     toggleText.textContent = 'Atendimento';
@@ -334,7 +353,7 @@ function emitirAlertaSonoro() {
 let conversasCriticasJanela24h = [];
 let modalExpirandoAberto = false;
 
-async function carregarConversasCriticasJanela24h() {
+window.carregarConversasCriticasJanela24h = async function() {
   try {
     const response = await fetch('/api/whatsapp/conversas-criticas', {
       credentials: 'include'
@@ -373,7 +392,7 @@ function atualizarIndicadorJanela24h() {
   }
 }
 
-function toggleModalConversasExpirando() {
+window.toggleModalConversasExpirando = function() {
   const modal = document.getElementById('modal-conversas-expirando');
   if (!modal) return;
   
@@ -504,7 +523,7 @@ async function carregarMetricasAtendentes() {
   }
 }
 
-function toggleModalPerformance() {
+window.toggleModalPerformance = function() {
   const modal = document.getElementById('modal-performance');
   const overlay = document.getElementById('modal-overlay');
   
@@ -637,7 +656,7 @@ function getCorPorTempo(segundos) {
   }
 }
 
-function fecharTodosModais() {
+window.fecharTodosModais = function() {
   const modal = document.getElementById('modal-performance');
   const overlay = document.getElementById('modal-overlay');
   

@@ -2078,18 +2078,13 @@
     .area-chat-clean {
       flex: 1 1 0%;
       padding: 20px;
-      padding-bottom: 120px;
+      padding-bottom: 180px;
       overflow-y: auto;
       overflow-x: hidden;
       background: #f9fafb;
       display: flex;
       flex-direction: column;
       min-height: 0;
-    }
-    
-    /* Garantir espaço extra quando alerta está visível */
-    #alerta-janela-24h {
-      margin-bottom: 90px;
     }
 
     .chat-empty-state {
@@ -2134,12 +2129,22 @@
     .whatsapp-container.menu-collapsed .chat-input-clean {
       left: 440px;
     }
+    
+    .whatsapp-container.menu-collapsed #alerta-janela-24h {
+      left: 440px;
+    }
 
     @media (max-width: 1600px) {
       .chat-input-clean {
         left: 590px;
       }
       .whatsapp-container.menu-collapsed .chat-input-clean {
+        left: 420px;
+      }
+      #alerta-janela-24h {
+        left: 590px;
+      }
+      .whatsapp-container.menu-collapsed #alerta-janela-24h {
         left: 420px;
       }
     }
@@ -2151,6 +2156,12 @@
       .whatsapp-container.menu-collapsed .chat-input-clean {
         left: 400px;
       }
+      #alerta-janela-24h {
+        left: 550px;
+      }
+      .whatsapp-container.menu-collapsed #alerta-janela-24h {
+        left: 400px;
+      }
     }
 
     @media (max-width: 1280px) {
@@ -2158,6 +2169,12 @@
         left: 380px;
       }
       .whatsapp-container.menu-collapsed .chat-input-clean {
+        left: 380px;
+      }
+      #alerta-janela-24h {
+        left: 380px;
+      }
+      .whatsapp-container.menu-collapsed #alerta-janela-24h {
         left: 380px;
       }
     }
@@ -5975,7 +5992,7 @@
         </div>
 
         <!-- Alerta Status Janela 24h -->
-        <div id="alerta-janela-24h" style="display: none; padding: 10px 16px; border-top: 1px solid #e2e8f0; background: #f0fdf4; border-left: 4px solid #22c55e; font-size: 11px; font-weight: 500; color: #166534; flex-shrink: 0;">
+        <div id="alerta-janela-24h" style="display: none; position: fixed; bottom: 80px; left: 630px; right: 280px; padding: 10px 16px; border-top: 1px solid #e2e8f0; background: #f0fdf4; border-left: 4px solid #22c55e; font-size: 11px; font-weight: 500; color: #166534; z-index: 99; box-shadow: 0 -2px 4px rgba(0,0,0,0.05);">
           <div style="display: flex; align-items: center; gap: 8px;">
             <span id="alerta-icone">✅</span>
             <span id="alerta-texto">Janela de 24h ativa - Pode enviar mensagens livremente</span>

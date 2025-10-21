@@ -246,12 +246,150 @@ async function abrirConversaNovo(conversaId) {
       if (infoTelefone) infoTelefone.textContent = conversa.numero_whatsapp || '';
       if (infoCelular) infoCelular.textContent = conversa.numero_whatsapp || '';
       
+      // Atualizar nome do atendente no painel lateral
+      const atendenteNomeEl = document.getElementById('info-atendente-nome');
+      if (atendenteNomeEl) {
+        atendenteNomeEl.textContent = conversa.atendente_nome || 'Sem atribuição';
+      }
+      
+      // Atualizar badge do atendente no header do chat
+      const chatAtendenteBadge = document.getElementById('chat-atendente-badge');
+      const chatAtendenteNome = document.getElementById('chat-atendente-nome');
+      if (chatAtendenteBadge && chatAtendenteNome) {
+        if (conversa.atendente_nome) {
+          chatAtendenteBadge.style.display = 'inline-flex';
+          chatAtendenteNome.textContent = conversa.atendente_nome;
+        } else {
+          chatAtendenteBadge.style.display = 'none';
+        }
+      }
+      
+      // Mostrar/ocultar botão de cadastrar cliente
+      const btnCadastrar = document.getElementById('btn-cadastrar-cliente-chat');
+      if (btnCadastrar) {
+        if (conversa.pessoa_id) {
+          btnCadastrar.style.display = 'none';
+        } else {
+          btnCadastrar.style.display = 'inline-block';
+        }
+      }
+      
       console.log('✅ Painel lateral exibido e preenchido');
     } else {
       console.warn('⚠️ Elemento painel-info não encontrado');
     }
     
-    // 9. Scroll para o final
+    // 10. Mostrar botões de ação (resolver/transferir/desmarcar pendência)
+    const statusConversa = conversa.status || 'ativa';
+    const btnResolver = document.getElementById('btn-resolver');
+    const btnReabrir = document.getElementById('btn-reabrir');
+    const btnTransferir = document.getElementById('btn-transferir');
+    const btnDesmarcarPendencia = document.getElementById('btn-desmarcar-pendencia');
+    
+    if (statusConversa === 'resolvida') {
+      if (btnResolver) btnResolver.style.display = 'none';
+      if (btnReabrir) btnReabrir.style.display = 'flex';
+    } else {
+      if (btnResolver) btnResolver.style.display = 'flex';
+      if (btnReabrir) btnReabrir.style.display = 'none';
+    }
+    
+    if (btnTransferir) btnTransferir.style.display = 'flex';
+    
+    // Mostrar botão de desmarcar pendência se conversa estiver pendente
+    if (btnDesmarcarPendencia) {
+      if (conversa.pendente_resposta === true) {
+        btnDesmarcarPendencia.style.display = 'flex';
+      } else {
+        btnDesmarcarPendencia.style.display = 'none';
+      }
+    }
+    
+    // 11. Verificar e exibir alerta de janela 24h do WhatsApp
+    const janela24hAtiva = conversa.janela24h_ativa;
+    const janela24hExpirada = !janela24hAtiva;
+    const alertaJanela = document.getElementById('alerta-janela-24h');
+    const alertaIcone = document.getElementById('alerta-icone');
+    const alertaTexto = document.getElementById('alerta-texto');
+    
+    if (janela24hExpirada) {
+      // Marcar que a janela expirou
+      window.conversaAtiva.janela24hExpirada = true;
+      
+      // Mostrar ALERTA AMARELO
+      if (alertaJanela) {
+        alertaJanela.style.display = 'block';
+        alertaJanela.style.background = '#fef3c7';
+        alertaJanela.style.borderLeftColor = '#f59e0b';
+        alertaJanela.style.color = '#92400e';
+        alertaIcone.textContent = '⚠️';
+        alertaTexto.textContent = 'Janela de 24h expirada - Use apenas Templates (botão 📋 verde)';
+      }
+      
+      // DESABILITAR envio normal
+      const btnEnviar = document.querySelector('.input-btn-send');
+      const textarea = document.getElementById('mensagem-texto');
+      const btnTemplate = document.querySelector('[onclick="abrirSeletorTemplates()"]');
+      
+      if (btnEnviar) {
+        btnEnviar.disabled = true;
+        btnEnviar.style.opacity = '0.5';
+        btnEnviar.style.cursor = 'not-allowed';
+        btnEnviar.title = 'Janela de 24h expirada - Use templates';
+      }
+      
+      if (textarea) {
+        textarea.disabled = true;
+        textarea.value = '';
+        textarea.placeholder = '🚫 Digitação bloqueada - Use Templates';
+        textarea.style.background = '#fef3c7';
+        textarea.style.cursor = 'not-allowed';
+      }
+      
+      if (btnTemplate) {
+        btnTemplate.style.animation = 'pulse 2s infinite';
+        btnTemplate.style.boxShadow = '0 0 10px rgba(72, 187, 120, 0.5)';
+      }
+    } else {
+      // Janela OK
+      window.conversaAtiva.janela24hExpirada = false;
+      
+      // Mostrar ALERTA VERDE
+      if (alertaJanela) {
+        alertaJanela.style.display = 'block';
+        alertaJanela.style.background = '#f0fdf4';
+        alertaJanela.style.borderLeftColor = '#22c55e';
+        alertaJanela.style.color = '#166534';
+        alertaIcone.textContent = '✅';
+        alertaTexto.textContent = 'Janela de 24h ativa - Envio liberado para mensagens normais';
+      }
+      
+      // Restaurar envio normal
+      const btnEnviar = document.querySelector('.input-btn-send');
+      const textarea = document.getElementById('mensagem-texto');
+      const btnTemplate = document.querySelector('[onclick="abrirSeletorTemplates()"]');
+      
+      if (btnEnviar) {
+        btnEnviar.disabled = false;
+        btnEnviar.style.opacity = '';
+        btnEnviar.style.cursor = '';
+        btnEnviar.title = 'Enviar (Enter)';
+      }
+      
+      if (textarea) {
+        textarea.disabled = false;
+        textarea.placeholder = 'Digite sua mensagem...';
+        textarea.style.background = '';
+        textarea.style.cursor = '';
+      }
+      
+      if (btnTemplate) {
+        btnTemplate.style.animation = '';
+        btnTemplate.style.boxShadow = '';
+      }
+    }
+    
+    // 12. Scroll para o final
     setTimeout(() => {
       chatEl.scrollTop = chatEl.scrollHeight;
     }, 100);

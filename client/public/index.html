@@ -2078,13 +2078,21 @@
     .area-chat-clean {
       flex: 1 1 0%;
       padding: 20px;
-      padding-bottom: 180px;
+      padding-bottom: 200px;
       overflow-y: auto;
       overflow-x: hidden;
       background: #f9fafb;
       display: flex;
       flex-direction: column;
       min-height: 0;
+    }
+    
+    /* Garantir que as mensagens não fiquem atrás */
+    .area-chat-clean::after {
+      content: '';
+      display: block;
+      height: 100px;
+      flex-shrink: 0;
     }
 
     .chat-empty-state {

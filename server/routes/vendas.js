@@ -477,6 +477,22 @@ router.post('/', [
             camposEspecificos.tipo_seguro = item.tipo_seguro;
             camposEspecificos.cobertura = item.cobertura;
             break;
+          case 'aluguel-carro':
+            camposEspecificos.localizador_carro = item.localizador_carro;
+            camposEspecificos.locadora = item.locadora;
+            camposEspecificos.categoria_veiculo = item.categoria_veiculo;
+            camposEspecificos.modelo_veiculo = item.modelo_veiculo;
+            camposEspecificos.local_retirada = item.local_retirada;
+            camposEspecificos.data_retirada = item.data_retirada;
+            camposEspecificos.local_devolucao = item.local_devolucao;
+            camposEspecificos.data_devolucao = item.data_devolucao;
+            camposEspecificos.diarias_carro = item.diarias_carro;
+            camposEspecificos.protecao_carro = item.protecao_carro;
+            camposEspecificos.adicionais_carro = item.adicionais_carro;
+            camposEspecificos.politica_combustivel = item.politica_combustivel;
+            camposEspecificos.km_carro = item.km_carro;
+            camposEspecificos.obs_carro = item.obs_carro;
+            break;
           case 'taxa':
             camposEspecificos.tipo_taxa = item.tipo_taxa;
             break;
@@ -874,6 +890,22 @@ router.post('/:id/itens', async (req, res) => {
         camposEspecificos.tipo_seguro = item.tipo_seguro;
         camposEspecificos.cobertura = item.cobertura;
         break;
+      case 'aluguel-carro':
+        camposEspecificos.localizador_carro = item.localizador_carro;
+        camposEspecificos.locadora = item.locadora;
+        camposEspecificos.categoria_veiculo = item.categoria_veiculo;
+        camposEspecificos.modelo_veiculo = item.modelo_veiculo;
+        camposEspecificos.local_retirada = item.local_retirada;
+        camposEspecificos.data_retirada = item.data_retirada;
+        camposEspecificos.local_devolucao = item.local_devolucao;
+        camposEspecificos.data_devolucao = item.data_devolucao;
+        camposEspecificos.diarias_carro = item.diarias_carro;
+        camposEspecificos.protecao_carro = item.protecao_carro;
+        camposEspecificos.adicionais_carro = item.adicionais_carro;
+        camposEspecificos.politica_combustivel = item.politica_combustivel;
+        camposEspecificos.km_carro = item.km_carro;
+        camposEspecificos.obs_carro = item.obs_carro;
+        break;
       case 'taxa':
         camposEspecificos.tipo_taxa = item.tipo_taxa;
         break;
@@ -1002,6 +1034,22 @@ router.put('/itens/:id', async (req, res) => {
       case 'seguro':
         camposEspecificos.tipo_seguro = item.tipo_seguro;
         camposEspecificos.cobertura = item.cobertura;
+        break;
+      case 'aluguel-carro':
+        camposEspecificos.localizador_carro = item.localizador_carro;
+        camposEspecificos.locadora = item.locadora;
+        camposEspecificos.categoria_veiculo = item.categoria_veiculo;
+        camposEspecificos.modelo_veiculo = item.modelo_veiculo;
+        camposEspecificos.local_retirada = item.local_retirada;
+        camposEspecificos.data_retirada = item.data_retirada;
+        camposEspecificos.local_devolucao = item.local_devolucao;
+        camposEspecificos.data_devolucao = item.data_devolucao;
+        camposEspecificos.diarias_carro = item.diarias_carro;
+        camposEspecificos.protecao_carro = item.protecao_carro;
+        camposEspecificos.adicionais_carro = item.adicionais_carro;
+        camposEspecificos.politica_combustivel = item.politica_combustivel;
+        camposEspecificos.km_carro = item.km_carro;
+        camposEspecificos.obs_carro = item.obs_carro;
         break;
       case 'taxa':
         camposEspecificos.tipo_taxa = item.tipo_taxa;

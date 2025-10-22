@@ -10,7 +10,7 @@ Preferred communication style: Simple, everyday language.
 
 ## Frontend Architecture
 
-**Technology Stack:** Vanilla JavaScript with server-side rendering, native DOM manipulation, and the Fetch API. It implements a Single-Page Application (SPA) pattern with tab-based navigation and a responsive design featuring a gradient purple theme. Complex data entry views utilize dedicated full-screen pages instead of modals.
+**Technology Stack:** Vanilla JavaScript with server-side rendering, native DOM manipulation, and the Fetch API. It implements a Single-Page Application (SPA) pattern with tab-based navigation and a responsive design featuring Mondial brand colors (royal blue #2563eb and orange #f97316). Complex data entry views utilize dedicated full-screen pages instead of modals.
 
 ## Backend Architecture
 

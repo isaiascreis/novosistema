@@ -86,13 +86,13 @@
 
     .nav-item:hover {
       background: #f7fafc;
-      color: #4fd1c5;
+      color: #2563eb;
     }
 
     .nav-item.active {
-      background: #e6fffa;
-      color: #4fd1c5;
-      border-left-color: #4fd1c5;
+      background: #dbeafe;
+      color: #2563eb;
+      border-left-color: #2563eb;
       font-weight: 500;
     }
 
@@ -229,12 +229,12 @@
     }
 
     .btn-primary {
-      background: #4fd1c5;
+      background: #2563eb;
       color: white;
     }
 
     .btn-primary:hover {
-      background: #38b2ac;
+      background: #1e40af;
     }
 
     .btn-secondary {
@@ -409,8 +409,8 @@
 
     input:focus, select:focus, textarea:focus {
       outline: none;
-      border-color: #4fd1c5;
-      box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.1);
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
     }
 
     textarea {
@@ -609,9 +609,9 @@
 
     .servico-card:hover,
     .servico-card:focus {
-      border-color: #4fd1c5;
+      border-color: #2563eb;
       transform: translateY(-4px);
-      box-shadow: 0 8px 20px rgba(79, 209, 197, 0.2);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2);
       outline: none;
     }
 
@@ -693,7 +693,7 @@
     .modal-section-title {
       font-size: 12px;
       font-weight: 600;
-      color: #4fd1c5;
+      color: #2563eb;
       margin-bottom: 16px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -730,8 +730,8 @@
       border-radius: 20px;
       font-size: 12px;
       font-weight: 600;
-      background: #e6fffa;
-      color: #4fd1c5;
+      background: #dbeafe;
+      color: #2563eb;
     }
 
     .item-actions {
@@ -870,24 +870,24 @@
     .flatpickr-day.selected,
     .flatpickr-day.startRange,
     .flatpickr-day.endRange {
-      background: linear-gradient(135deg, #4fd1c5 0%, #38b2ac 100%);
-      border-color: #38b2ac;
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      border-color: #1e40af;
     }
 
     .flatpickr-day.selected:hover,
     .flatpickr-day.startRange:hover,
     .flatpickr-day.endRange:hover {
-      background: linear-gradient(135deg, #38b2ac 0%, #2c7a7b 100%);
-      border-color: #2c7a7b;
+      background: linear-gradient(135deg, #1e40af 0%, #1e40af 100%);
+      border-color: #1e40af;
     }
 
     .flatpickr-day.inRange {
-      background: rgba(79, 209, 197, 0.15);
-      border-color: rgba(79, 209, 197, 0.3);
+      background: rgba(37, 99, 235, 0.15);
+      border-color: rgba(37, 99, 235, 0.3);
     }
 
     .flatpickr-months .flatpickr-month {
-      background: linear-gradient(135deg, #4fd1c5 0%, #38b2ac 100%);
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
       color: white;
       border-radius: 12px 12px 0 0;
     }
@@ -911,8 +911,8 @@
     }
 
     .flatpickr-day.today {
-      border-color: #4fd1c5;
-      color: #4fd1c5;
+      border-color: #2563eb;
+      color: #2563eb;
       font-weight: 600;
     }
 
@@ -3068,7 +3068,7 @@
         <div class="metrics-grid" id="metrics-grid">
           <div class="metric-card">
             <div class="metric-header">
-              <div class="metric-icon" style="background: #e6fffa; color: #4fd1c5;">📈</div>
+              <div class="metric-icon" style="background: #dbeafe; color: #2563eb;">📈</div>
               <span class="metric-badge badge-success">+12%</span>
             </div>
             <div class="metric-value" id="total-vendas">0</div>
@@ -3239,7 +3239,7 @@
           <div id="alert-container"></div>
           
           <form id="venda-form">
-            <h3 style="margin-bottom: 16px; font-size: 13px; font-weight: 600; color: #4fd1c5;">📋 Informações da Venda</h3>
+            <h3 style="margin-bottom: 16px; font-size: 13px; font-weight: 600; color: #2563eb;">📋 Informações da Venda</h3>
             <div class="grid">
               <div class="form-group">
                 <label>Cliente *</label>
@@ -3305,7 +3305,7 @@
               </div>
             </div>
 
-            <h3 style="margin-top: 24px; margin-bottom: 16px; font-size: 13px; font-weight: 600; color: #4fd1c5;">🛍️ Itens/Serviços da Venda</h3>
+            <h3 style="margin-top: 24px; margin-bottom: 16px; font-size: 13px; font-weight: 600; color: #2563eb;">🛍️ Itens/Serviços da Venda</h3>
             <p style="color: #718096; font-size: 12px; margin-bottom: 20px;">Selecione o tipo de serviço para adicionar:</p>
             
             <div class="servicos-grid">
@@ -3685,11 +3685,11 @@
                   id="display-categoria" 
                   onclick="abrirModalPlanoContas((id, codigo, descricao) => {
                     document.getElementById('novo-lanc-categoria').value = id;
-                    document.getElementById('display-categoria').innerHTML = `<span style='color: #667eea; font-weight: 600;'>${codigo}</span> - ${descricao}`;
+                    document.getElementById('display-categoria').innerHTML = `<span style='color: #2563eb; font-weight: 600;'>${codigo}</span> - ${descricao}`;
                     document.getElementById('display-categoria').style.color = '#2d3748';
                   }, 'despesa')"
                   style="width: 100%; padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; transition: all 0.2s; background: white; color: #a0aec0; font-size: 14px;"
-                  onmouseover="this.style.borderColor='#667eea'; this.style.background='#f7fafc';"
+                  onmouseover="this.style.borderColor='#2563eb'; this.style.background='#f7fafc';"
                   onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='white';">
                   📊 Clique para selecionar uma categoria...
                 </div>
@@ -3733,7 +3733,7 @@
                 <input type="file" id="novo-lanc-upload-anexo" style="display: none;" multiple accept=".pdf,.jpg,.jpeg,.png">
                 <label for="novo-lanc-upload-anexo" style="cursor: pointer; display: block;">
                   <div style="font-size: 48px; margin-bottom: 12px;">📁</div>
-                  <div style="font-weight: 600; color: #667eea; margin-bottom: 8px; font-size: 13px;">Clique para fazer upload</div>
+                  <div style="font-weight: 600; color: #2563eb; margin-bottom: 8px; font-size: 13px;">Clique para fazer upload</div>
                   <div style="font-size: 11px; color: #718096;">ou arraste arquivos aqui</div>
                   <div style="font-size: 12px; color: #a0aec0; margin-top: 8px;">PDF, JPG ou PNG (máx. 10MB cada)</div>
                 </label>
@@ -3896,9 +3896,9 @@
               <div style="font-size: 11px; color: #a0aec0; margin-bottom: 6px; font-weight: 500;">Saldo Inicial</div>
               <div id="extrato-saldo-inicial" style="font-size: 16px; font-weight: 700; color: #2d3748;">R$ 0,00</div>
             </div>
-            <div style="background: #e6fffa; padding: 20px; border-radius: 8px; border: 1px solid #81e6d9;">
-              <div style="font-size: 11px; color: #38b2ac; margin-bottom: 6px; font-weight: 500;">Saldo Atual</div>
-              <div id="extrato-saldo-atual" style="font-size: 16px; font-weight: 700; color: #38b2ac;">R$ 0,00</div>
+            <div style="background: #dbeafe; padding: 20px; border-radius: 8px; border: 1px solid #81e6d9;">
+              <div style="font-size: 11px; color: #1e40af; margin-bottom: 6px; font-weight: 500;">Saldo Atual</div>
+              <div id="extrato-saldo-atual" style="font-size: 16px; font-weight: 700; color: #1e40af;">R$ 0,00</div>
             </div>
             <div id="extrato-variacao-card" style="padding: 20px; border-radius: 8px; border: 1px solid #9ae6b4;">
               <div id="extrato-variacao-label" style="font-size: 11px; margin-bottom: 6px; font-weight: 500;">Variação</div>
@@ -4033,11 +4033,11 @@
                 id="display-analise-categoria" 
                 onclick="abrirModalPlanoContas((id, codigo, descricao) => {
                   document.getElementById('analise-categoria').value = id;
-                  document.getElementById('display-analise-categoria').innerHTML = `<span style='color: #667eea; font-weight: 600;'>${codigo}</span> - ${descricao}`;
+                  document.getElementById('display-analise-categoria').innerHTML = `<span style='color: #2563eb; font-weight: 600;'>${codigo}</span> - ${descricao}`;
                   document.getElementById('display-analise-categoria').style.color = '#2d3748';
                 }, 'despesa')"
                 style="padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; transition: all 0.2s; background: white; color: #a0aec0; font-size: 12px;"
-                onmouseover="this.style.borderColor='#667eea'; this.style.background='#f7fafc';"
+                onmouseover="this.style.borderColor='#2563eb'; this.style.background='#f7fafc';"
                 onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='white';">
                 📊 Todas as Categorias
               </div>
@@ -4423,7 +4423,7 @@
                 <input type="file" id="detalhes-upload-anexo" style="display: none;" multiple accept=".pdf,.jpg,.jpeg,.png">
                 <label for="detalhes-upload-anexo" style="cursor: pointer;">
                   <div style="font-size: 20px; margin-bottom: 8px;">📁</div>
-                  <div style="font-weight: 600; color: #4fd1c5; margin-bottom: 4px;">Clique para fazer upload</div>
+                  <div style="font-weight: 600; color: #2563eb; margin-bottom: 4px;">Clique para fazer upload</div>
                   <div style="font-size: 11px; color: #718096;">PDF, JPG ou PNG (máx. 10MB cada)</div>
                 </label>
               </div>
@@ -4777,7 +4777,7 @@
 
             <hr style="margin: 32px 0; border: none; border-top: 2px solid #e2e8f0;">
 
-            <h3 style="color: #667eea; margin-bottom: 16px;">📄 Política de Privacidade (LGPD / META)</h3>
+            <h3 style="color: #2563eb; margin-bottom: 16px;">📄 Política de Privacidade (LGPD / META)</h3>
             
             <div class="form-group">
               <label>Política de Privacidade</label>
@@ -4800,7 +4800,7 @@
 
             <hr style="margin: 32px 0; border: none; border-top: 2px solid #e2e8f0;">
 
-            <h3 style="color: #667eea; margin-bottom: 16px;">🎨 Personalização da Tela de Login</h3>
+            <h3 style="color: #2563eb; margin-bottom: 16px;">🎨 Personalização da Tela de Login</h3>
             
             <div class="form-group">
               <label>Logomarca da Agência</label>
@@ -6443,11 +6443,11 @@
             id="display-taxa-cartao-categoria" 
             onclick="abrirModalPlanoContas((id, codigo, descricao) => {
               document.getElementById('taxa-cartao-categoria').value = id;
-              document.getElementById('display-taxa-cartao-categoria').innerHTML = `<span style='color: #667eea; font-weight: 600;'>${codigo}</span> - ${descricao}`;
+              document.getElementById('display-taxa-cartao-categoria').innerHTML = `<span style='color: #2563eb; font-weight: 600;'>${codigo}</span> - ${descricao}`;
               document.getElementById('display-taxa-cartao-categoria').style.color = '#2d3748';
             }, 'despesa')"
             style="width: 100%; padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; transition: all 0.2s; background: white; color: #a0aec0; font-size: 14px;"
-            onmouseover="this.style.borderColor='#667eea'; this.style.background='#f7fafc';"
+            onmouseover="this.style.borderColor='#2563eb'; this.style.background='#f7fafc';"
             onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='white';">
             📊 Selecione uma categoria...
           </div>
@@ -7327,7 +7327,7 @@
             placeholder="Digite para buscar categorias..." 
             oninput="filtrarCategoriasModal()"
             style="width: 100%; padding: 12px 12px 12px 44px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 14px; transition: all 0.2s;"
-            onfocus="this.style.borderColor='#667eea'"
+            onfocus="this.style.borderColor='#2563eb'"
             onblur="this.style.borderColor='#e2e8f0'">
         </div>
       </div>
@@ -7365,7 +7365,7 @@
     .tab-plano-contas.ativa {
       background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%) !important;
       color: white !important;
-      box-shadow: 0 4px 12px rgba(102,126,234,0.4) !important;
+      box-shadow: 0 4px 12px rgba(37, 99, 235,0.4) !important;
     }
     
     .categoria-card {
@@ -7382,10 +7382,10 @@
     }
     
     .categoria-card:hover {
-      border-color: #667eea;
-      background: linear-gradient(135deg, rgba(102,126,234,0.05) 0%, rgba(118,75,162,0.05) 100%);
+      border-color: #2563eb;
+      background: linear-gradient(135deg, rgba(37, 99, 235,0.05) 0%, rgba(118,75,162,0.05) 100%);
       transform: translateX(4px);
-      box-shadow: 0 4px 12px rgba(102,126,234,0.15);
+      box-shadow: 0 4px 12px rgba(37, 99, 235,0.15);
     }
     
     .categoria-card-icone {
@@ -7406,7 +7406,7 @@
     .categoria-card-codigo {
       font-size: 12px;
       font-weight: 700;
-      color: #667eea;
+      color: #2563eb;
       margin-bottom: 3px;
     }
     

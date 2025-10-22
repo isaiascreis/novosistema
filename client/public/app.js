@@ -46,13 +46,13 @@ window.toggleMode360 = function() {
       if (progressBar) {
         progressBar.style.animation = 'none';
         setTimeout(() => {
-          progressBar.style.animation = 'loading-bar 10s linear forwards';
+          progressBar.style.animation = 'loading-bar 3s linear forwards';
         }, 10);
       }
       
-      // Após 10 segundos, esconder loading e mostrar atendimento
+      // Após 3 segundos, esconder loading e mostrar atendimento
       setTimeout(() => {
-        console.log('⏰ 10 segundos passados - escondendo loading');
+        console.log('⏰ 3 segundos passados - escondendo loading');
         loadingScreen.style.display = 'none';
         document.body.style.overflow = ''; // Restaurar scroll
         body.classList.add('mode-atendimento');
@@ -60,7 +60,7 @@ window.toggleMode360 = function() {
         iconEl.textContent = '📊';
         modoAtual = 'atendimento';
         inicializarAtendimento();
-      }, 10000);
+      }, 3000);
     } else {
       console.error('❌ Elemento loading-atendimento-screen NÃO encontrado no DOM!');
       alert('ERRO: Tela de loading não encontrada!');

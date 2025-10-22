@@ -83,6 +83,7 @@ const taxasCartaoRoutes = require('./routes/taxas-cartao');
 const publicRoutes = require('./routes/public');
 const leadsRoutes = require('./routes/leads');
 const chatbotRoutes = require('./routes/chatbot');
+const reservasRoutes = require('./routes/reservas');
 
 app.use('/api/public', publicRoutes);
 app.use('/api/leads', leadsRoutes);
@@ -109,6 +110,7 @@ app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/metas', metasRoutes);
 app.use('/api/comissoes', comissoesRoutes);
 app.use('/api/taxas-cartao', taxasCartaoRoutes);
+app.use('/api/reservas', reservasRoutes);
 app.use('/api', anexosRoutes);
 app.use('/api/migration', migrationTempRoutes);
 

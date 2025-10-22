@@ -226,6 +226,135 @@ const calcularTotaisVenda = async (itens, descontoPercentual = 0, descontoValor 
   };
 };
 
+const gerarTarefasAutomaticasReserva = async (client, vendaId, itemVendaId, tipoServico, camposEspecificos, vendedorId) => {
+  const tarefasCriadas = [];
+  const hoje = new Date();
+  
+  try {
+    switch(tipoServico) {
+      case 'hotel':
+        if (camposEspecificos.data_checkin) {
+          const dataCheckin = new Date(camposEspecificos.data_checkin);
+          
+          if (dataCheckin > hoje) {
+            const dataCheckinTask = new Date(dataCheckin);
+            dataCheckinTask.setDate(dataCheckinTask.getDate() - 2);
+            
+            if (dataCheckinTask >= hoje) {
+              await client.query(
+                `INSERT INTO tarefas_reserva (venda_id, item_venda_id, tipo, titulo, descricao, data_vencimento, responsavel_id, criado_por_id, status)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+                [
+                  vendaId, itemVendaId, 'checkin', 
+                  'Check-in Hotel', 
+                  `Realizar check-in no hotel ${camposEspecificos.nome_hotel || ''}. Data do check-in: ${dataCheckin.toLocaleDateString('pt-BR')}`,
+                  dataCheckinTask.toISOString().split('T')[0],
+                  vendedorId, vendedorId, 'pendente'
+                ]
+              );
+              tarefasCriadas.push('Check-in hotel');
+            }
+            
+            const dataCartinhaTask = new Date(dataCheckin);
+            dataCartinhaTask.setDate(dataCartinhaTask.getDate() - 7);
+            
+            if (dataCartinhaTask >= hoje) {
+              await client.query(
+                `INSERT INTO tarefas_reserva (venda_id, item_venda_id, tipo, titulo, descricao, data_vencimento, responsavel_id, criado_por_id, status)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+                [
+                  vendaId, itemVendaId, 'cartinha', 
+                  'Enviar Cartinha de Boas-Vindas', 
+                  `Enviar cartinha de boas-vindas para hotel ${camposEspecificos.nome_hotel || ''}`,
+                  dataCartinhaTask.toISOString().split('T')[0],
+                  vendedorId, vendedorId, 'pendente'
+                ]
+              );
+              tarefasCriadas.push('Cartinha hotel');
+            }
+          }
+        }
+        break;
+      
+      case 'aereo':
+        if (camposEspecificos.voos && camposEspecificos.voos.length > 0) {
+          const primeiroVoo = camposEspecificos.voos[0];
+          const dataVoo = new Date(primeiroVoo.data);
+          
+          if (dataVoo > hoje) {
+            const dataCheckinTask = new Date(dataVoo);
+            dataCheckinTask.setHours(dataCheckinTask.getHours() - 48);
+            
+            if (dataCheckinTask >= hoje) {
+              await client.query(
+                `INSERT INTO tarefas_reserva (venda_id, item_venda_id, tipo, titulo, descricao, data_vencimento, responsavel_id, criado_por_id, status)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+                [
+                  vendaId, itemVendaId, 'checkin', 
+                  'Check-in Online', 
+                  `Realizar check-in online para voo ${primeiroVoo.origem || ''} → ${primeiroVoo.destino || ''}. Cia: ${camposEspecificos.cia_aerea || ''}`,
+                  dataCheckinTask.toISOString().split('T')[0],
+                  vendedorId, vendedorId, 'pendente'
+                ]
+              );
+              tarefasCriadas.push('Check-in aéreo');
+            }
+            
+            const dataVoucherTask = new Date(dataVoo);
+            dataVoucherTask.setDate(dataVoucherTask.getDate() - 7);
+            
+            if (dataVoucherTask >= hoje) {
+              await client.query(
+                `INSERT INTO tarefas_reserva (venda_id, item_venda_id, tipo, titulo, descricao, data_vencimento, responsavel_id, criado_por_id, status)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+                [
+                  vendaId, itemVendaId, 'voucher', 
+                  'Enviar Voucher Aéreo', 
+                  `Enviar voucher e bilhetes aéreos. Localizador: ${camposEspecificos.localizador_pnr || ''}`,
+                  dataVoucherTask.toISOString().split('T')[0],
+                  vendedorId, vendedorId, 'pendente'
+                ]
+              );
+              tarefasCriadas.push('Voucher aéreo');
+            }
+          }
+        }
+        break;
+      
+      case 'transfer':
+        if (camposEspecificos.data_servico) {
+          const dataServico = new Date(camposEspecificos.data_servico);
+          
+          if (dataServico > hoje) {
+            const dataConfirmacaoTask = new Date(dataServico);
+            dataConfirmacaoTask.setDate(dataConfirmacaoTask.getDate() - 3);
+            
+            if (dataConfirmacaoTask >= hoje) {
+              await client.query(
+                `INSERT INTO tarefas_reserva (venda_id, item_venda_id, tipo, titulo, descricao, data_vencimento, responsavel_id, criado_por_id, status)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+                [
+                  vendaId, itemVendaId, 'confirmacao', 
+                  'Confirmar Transfer', 
+                  `Confirmar transfer ${camposEspecificos.origem || ''} → ${camposEspecificos.destino || ''}`,
+                  dataConfirmacaoTask.toISOString().split('T')[0],
+                  vendedorId, vendedorId, 'pendente'
+                ]
+              );
+              tarefasCriadas.push('Confirmação transfer');
+            }
+          }
+        }
+        break;
+    }
+    
+  } catch (error) {
+    console.error('Erro ao gerar tarefas automáticas:', error);
+  }
+  
+  return tarefasCriadas;
+};
+
 router.post('/', [
   body('pagante_id').isInt().withMessage('Pagante é obrigatório'),
   body('tipo').notEmpty().withMessage('Tipo de viagem é obrigatório'),
@@ -353,7 +482,7 @@ router.post('/', [
             break;
         }
 
-        await client.query(
+        const itemResult = await client.query(
           `INSERT INTO venda_itens (
             venda_id, tipo_servico, descricao, fornecedor_id, moeda_id, quantidade, 
             custo_unitario, margem_percentual, preco_venda_unitario, 
@@ -361,7 +490,7 @@ router.post('/', [
             campos_especificos, passageiros_vinculados, observacoes,
             forma_liquidacao, origem_comissao, percentual_misto, valor_agencia_misto, valor_direto_misto,
             ordem
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21) RETURNING id`,
           [
             vendaId, item.tipo_servico, item.descricao, item.fornecedor_id, item.moeda_id || moeda_base_id || 1, quantidade,
             custoUnitario, margemPercentual.toFixed(2), precoVendaUnitario,
@@ -372,6 +501,10 @@ router.post('/', [
             i + 1
           ]
         );
+        
+        const itemVendaId = itemResult.rows[0].id;
+        
+        await gerarTarefasAutomaticasReserva(client, vendaId, itemVendaId, tipoServico, camposEspecificos, vendedor_id);
       }
     }
 
@@ -396,6 +529,28 @@ router.post('/', [
             [vendaId, pass.pessoa_id, papel]
           );
         }
+      }
+    }
+
+    if (data_fim_viagem) {
+      const dataRetorno = new Date(data_fim_viagem);
+      const hoje = new Date();
+      
+      if (dataRetorno > hoje) {
+        const dataFollowUpTask = new Date(dataRetorno);
+        dataFollowUpTask.setDate(dataFollowUpTask.getDate() + 3);
+        
+        await client.query(
+          `INSERT INTO tarefas_reserva (venda_id, item_venda_id, tipo, titulo, descricao, data_vencimento, responsavel_id, criado_por_id, status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [
+            vendaId, null, 'followup', 
+            'Follow-up Pós-Viagem', 
+            'Entrar em contato com o cliente para coletar feedback sobre a viagem e oferecer novos serviços',
+            dataFollowUpTask.toISOString().split('T')[0],
+            vendedor_id, vendedor_id, 'pendente'
+          ]
+        );
       }
     }
 

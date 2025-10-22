@@ -2490,6 +2490,17 @@
       }
     }
 
+    @keyframes pulse-urgent {
+      0%, 100% {
+        box-shadow: 0 2px 8px rgba(245, 101, 101, 0.3);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 4px 16px rgba(245, 101, 101, 0.6);
+        transform: scale(1.02);
+      }
+    }
+
     /* ========== DASHBOARD DE MÉTRICAS SLA ========== */
     .dashboard-sla {
       background: white;
@@ -2866,11 +2877,11 @@
   <div class="toast-container" id="toast-container"></div>
 
   <div class="notification-bar">
-    <div class="notification-widget" onclick="mostrarProximasViagens()">
-      <span class="notification-widget-icon">✈️</span>
+    <div class="notification-widget" onclick="mostrarTarefasUrgentes()">
+      <span class="notification-widget-icon">📋</span>
       <div class="notification-widget-content">
-        <span class="notification-widget-count" id="proximas-viagens-count">0</span>
-        <span class="notification-widget-label">Viagens</span>
+        <span class="notification-widget-count" id="tarefas-urgentes-count">0</span>
+        <span class="notification-widget-label">Tarefas Urgentes</span>
       </div>
     </div>
 
@@ -2936,6 +2947,14 @@
         <div class="nav-item" onclick="showPage('fornecedores')">
           <span class="nav-icon">🏢</span>
           <span>Fornecedores</span>
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-title">Operacional</div>
+        <div class="nav-item" onclick="showPage('calendario-reservas')">
+          <span class="nav-icon">📅</span>
+          <span>Calendário de Reservas</span>
         </div>
       </div>
 
@@ -3089,6 +3108,54 @@
             <button class="btn btn-primary btn-sm" onclick="showPage('nova-venda')">+ Nova Venda</button>
           </div>
           <div id="vendas-recentes-list" class="loading">Carregando...</div>
+        </div>
+      </div>
+
+      <div id="calendario-reservas-page" class="page-hidden">
+        <div class="header">
+          <h1>📅 Calendário de Reservas</h1>
+          <p>Gestão visual de viagens por status operacional</p>
+        </div>
+
+        <div class="content-card" style="margin-bottom: 20px;">
+          <div class="card-header">
+            <h2 class="card-title">🔍 Filtros</h2>
+            <button class="btn btn-secondary btn-sm" onclick="limparFiltrosCalendario()">Limpar Filtros</button>
+          </div>
+          <div class="grid" style="grid-template-columns: repeat(3, 1fr); gap: 16px;">
+            <div class="form-group" style="margin: 0;">
+              <label>Vendedor</label>
+              <select id="calendario-filtro-vendedor" onchange="aplicarFiltrosCalendario()">
+                <option value="">Todos os vendedores</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Cliente</label>
+              <input type="text" id="calendario-filtro-cliente" placeholder="Nome do cliente" onkeyup="aplicarFiltrosCalendario()">
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Destino</label>
+              <input type="text" id="calendario-filtro-destino" placeholder="Cidade ou país" onkeyup="aplicarFiltrosCalendario()">
+            </div>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab active" data-filtro="partindo" onclick="trocarAbaCalendario('partindo')">
+            <span>🟢 Partindo em Breve</span>
+          </button>
+          <button class="tab" data-filtro="viagem" onclick="trocarAbaCalendario('viagem')">
+            <span>✈️ Em Viagem</span>
+          </button>
+          <button class="tab" data-filtro="retornando" onclick="trocarAbaCalendario('retornando')">
+            <span>🔵 Retornando em Breve</span>
+          </button>
+        </div>
+
+        <div class="content-card">
+          <div id="calendario-reservas-content">
+            <div class="loading">Carregando reservas...</div>
+          </div>
         </div>
       </div>
 
@@ -6722,6 +6789,119 @@
         
         <div id="lista-conversas-nao-atribuidas" style="display: flex; flex-direction: column; gap: 12px;">
           <!-- Lista será preenchida via JavaScript -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Task Management for Reservations -->
+  <div id="modal-tarefas-reserva" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 900px;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px 24px; border-radius: 16px 16px 0 0; margin: -32px -32px 24px -32px;">
+        <div>
+          <h2 class="modal-title" style="margin: 0; color: white; font-size: 15px; font-weight: 700;">📋 Gerenciar Tarefas da Reserva</h2>
+          <div id="tarefas-reserva-info" style="font-size: 12px; opacity: 0.95; margin-top: 6px;">
+            Carregando...
+          </div>
+        </div>
+        <span class="close" onclick="fecharModalTarefas()" style="color: white; opacity: 0.9;">&times;</span>
+      </div>
+
+      <div class="modal-body" style="padding: 0;">
+        <!-- Main Content: Quick Actions & Task List Side-by-Side -->
+        <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 24px; margin-bottom: 24px;">
+          
+          <!-- LEFT: Quick Actions -->
+          <div>
+            <h3 style="font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px;">⚡ Ações Rápidas</h3>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <button onclick="adicionarTarefaRapida('checkin-antecipado')" class="btn" style="background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); color: white; padding: 12px 16px; justify-content: flex-start; gap: 10px; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(72, 187, 120, 0.3);">
+                ✈️ Check-in Antecipado (48h antes)
+              </button>
+              <button onclick="adicionarTarefaRapida('enviar-cartinha')" class="btn" style="background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%); color: white; padding: 12px 16px; justify-content: flex-start; gap: 10px; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(66, 153, 225, 0.3);">
+                🏨 Enviar Cartinha do Hotel
+              </button>
+              <button onclick="adicionarTarefaRapida('enviar-vouchers')" class="btn" style="background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%); color: white; padding: 12px 16px; justify-content: flex-start; gap: 10px; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(237, 137, 54, 0.3);">
+                📄 Enviar Vouchers
+              </button>
+              <button onclick="adicionarTarefaRapida('confirmar-transfers')" class="btn" style="background: linear-gradient(135deg, #9f7aea 0%, #805ad5 100%); color: white; padding: 12px 16px; justify-content: flex-start; gap: 10px; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(159, 122, 234, 0.3);">
+                🚗 Confirmar Transfers
+              </button>
+              <button onclick="adicionarTarefaRapida('followup-pos-viagem')" class="btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 16px; justify-content: flex-start; gap: 10px; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);">
+                ⭐ Follow-up Pós-Viagem
+              </button>
+              <button onclick="adicionarTarefaRapida('tarefa-urgente')" class="btn" style="background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%); color: white; padding: 12px 16px; justify-content: flex-start; gap: 10px; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(245, 101, 101, 0.3); animation: pulse-urgent 2s ease-in-out infinite;">
+                ⚡ Tarefa Urgente
+              </button>
+            </div>
+          </div>
+
+          <!-- RIGHT: Task List -->
+          <div>
+            <h3 style="font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px;">📝 Lista de Tarefas</h3>
+            <div id="lista-tarefas-reserva" style="max-height: 400px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;">
+              <!-- Tarefas serão renderizadas aqui -->
+              <div style="text-align: center; padding: 40px 0; color: #a0aec0; font-size: 12px;">
+                Nenhuma tarefa criada ainda
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nova Tarefa Customizada (Collapsible) -->
+        <div style="border-top: 2px solid #e2e8f0; padding-top: 24px; margin-top: 24px;">
+          <button onclick="toggleFormTarefaCustomizada()" id="btn-toggle-tarefa-custom" class="btn btn-secondary" style="width: 100%; padding: 12px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; background: #f7fafc; color: #4a5568;">
+            <span>➕ Nova Tarefa Customizada</span>
+            <span id="icon-toggle-tarefa" style="transform: rotate(0deg); transition: transform 0.3s;">▼</span>
+          </button>
+          
+          <div id="form-tarefa-customizada" style="display: none; background: #f7fafc; padding: 20px; border-radius: 8px; margin-top: 12px;">
+            <div class="grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 12px; font-weight: 600; color: #4a5568; margin-bottom: 6px; display: block;">Tipo de Tarefa *</label>
+                <select id="tarefa-tipo-custom" class="form-control" style="font-size: 12px;">
+                  <option value="checkin-antecipado">✈️ Check-in Antecipado</option>
+                  <option value="enviar-cartinha">🏨 Cartinha do Hotel</option>
+                  <option value="enviar-vouchers">📄 Enviar Vouchers</option>
+                  <option value="confirmar-transfers">🚗 Confirmar Transfers</option>
+                  <option value="followup-pos-viagem">⭐ Follow-up Pós-Viagem</option>
+                  <option value="tarefa-urgente">⚡ Tarefa Urgente</option>
+                  <option value="outro">📌 Outro</option>
+                </select>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 12px; font-weight: 600; color: #4a5568; margin-bottom: 6px; display: block;">Data de Vencimento *</label>
+                <input type="date" id="tarefa-data-vencimento-custom" class="form-control" style="font-size: 12px;" required>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+              <label style="font-size: 12px; font-weight: 600; color: #4a5568; margin-bottom: 6px; display: block;">Título *</label>
+              <input type="text" id="tarefa-titulo-custom" class="form-control" placeholder="Ex: Confirmar horário de transfer com hotel" maxlength="255" style="font-size: 12px;" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+              <label style="font-size: 12px; font-weight: 600; color: #4a5568; margin-bottom: 6px; display: block;">Descrição</label>
+              <textarea id="tarefa-descricao-custom" class="form-control" rows="3" placeholder="Detalhes adicionais sobre a tarefa..." style="font-size: 12px;"></textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+              <label style="font-size: 12px; font-weight: 600; color: #4a5568; margin-bottom: 6px; display: block;">Responsável *</label>
+              <select id="tarefa-responsavel-custom" class="form-control" style="font-size: 12px;">
+                <option value="">Carregando usuários...</option>
+              </select>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+              <button onclick="salvarTarefaCustomizada()" class="btn btn-primary" style="flex: 1; padding: 10px; font-size: 12px; font-weight: 600;">
+                💾 Salvar Tarefa
+              </button>
+              <button onclick="toggleFormTarefaCustomizada()" class="btn btn-secondary" style="padding: 10px 20px; font-size: 12px;">
+                Cancelar
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -1158,7 +1158,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'analise-despesas', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa', 'taxas-cartao'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'analise-despesas', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa', 'taxas-cartao', 'calendario-reservas'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -1226,6 +1226,9 @@ window.showPage = function(pageName) {
     if (extratoContaAtual) {
       carregarExtrato(extratoContaAtual);
     }
+  } else if (pageName === 'calendario-reservas') {
+    carregarVendedoresCalendario();
+    carregarCalendarioReservas();
   }
 }
 
@@ -10027,7 +10030,6 @@ async function carregarWidgets() {
     
     const data = await response.json();
     
-    document.getElementById('proximas-viagens-count').textContent = data.proximasViagens || 0;
     document.getElementById('comissoes-pendentes-count').textContent = 
       `R$ ${parseFloat(data.comissoesPendentes || 0).toFixed(2).replace('.', ',')}`;
     document.getElementById('proximos-retornos-count').textContent = data.proximosRetornos || 0;
@@ -10038,6 +10040,8 @@ async function carregarWidgets() {
     } else {
       document.getElementById('notificacoes-badge').style.display = 'none';
     }
+    
+    carregarContagemTarefasUrgentes();
   } catch (error) {
     console.error('Erro ao carregar widgets:', error);
   }
@@ -10276,6 +10280,42 @@ window.mostrarProximosRetornos = async function() {
   } catch (error) {
     alert('Erro ao carregar próximos retornos: ' + error.message);
   }
+};
+
+// ========== TAREFAS URGENTES ==========
+window.carregarContagemTarefasUrgentes = async function() {
+  try {
+    const response = await fetch(`${API_URL}/reservas/tarefas/urgentes`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) return;
+    
+    const data = await response.json();
+    const count = data.count || 0;
+    
+    document.getElementById('tarefas-urgentes-count').textContent = count;
+    
+    if (count > 0) {
+      document.getElementById('tarefas-urgentes-count').style.background = '#f56565';
+      document.getElementById('tarefas-urgentes-count').style.color = 'white';
+      document.getElementById('tarefas-urgentes-count').style.animation = 'pulse 2s infinite';
+    } else {
+      document.getElementById('tarefas-urgentes-count').style.background = '';
+      document.getElementById('tarefas-urgentes-count').style.color = '';
+      document.getElementById('tarefas-urgentes-count').style.animation = '';
+    }
+  } catch (error) {
+    console.error('Erro ao carregar contagem de tarefas urgentes:', error);
+  }
+};
+
+window.mostrarTarefasUrgentes = async function() {
+  showPage('calendario-reservas');
+  
+  setTimeout(() => {
+    alert('📋 Tarefas Urgentes\n\nAcesse o Calendário de Reservas para visualizar e gerenciar suas tarefas urgentes.\n\nAs tarefas aparecem com indicador vermelho quando estão vencidas ou próximas do vencimento.');
+  }, 300);
 };
 
 window.mostrarNotificacoes = async function() {
@@ -16782,6 +16822,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Iniciar monitoramento de inatividade após autenticação bem-sucedida
   iniciarMonitoramentoInatividade();
   
+  // Carregar contagem de tarefas urgentes na inicialização
+  carregarContagemTarefasUrgentes();
+  
+  // Auto-refresh de tarefas urgentes a cada 60 segundos
+  setInterval(() => {
+    carregarContagemTarefasUrgentes();
+  }, 60000);
+  
   // Listener para evento customizado de abrir conversa (vindo da barra de notificações)
   window.addEventListener('abrirConversaPorId', (e) => {
     if (e.detail && e.detail.conversaId) {
@@ -18117,6 +18165,597 @@ async function unificarConversasDuplicadas() {
   } catch (error) {
     console.error('Erro ao unificar conversas duplicadas:', error);
     mostrarAlerta('❌ Erro ao unificar conversas', 'error');
+  }
+}
+
+// ========== CALENDÁRIO DE RESERVAS ==========
+
+let calendarioFiltroAtual = 'partindo';
+let calendarioReservasCache = [];
+
+async function carregarVendedoresCalendario() {
+  try {
+    const response = await fetch(`${API_URL}/vendedores`);
+    const vendedores = await response.json();
+    
+    const select = document.getElementById('calendario-filtro-vendedor');
+    if (select) {
+      select.innerHTML = '<option value="">Todos os vendedores</option>' +
+        vendedores.map(v => `<option value="${v.id}">${v.nome}</option>`).join('');
+    }
+  } catch (error) {
+    console.error('Erro ao carregar vendedores:', error);
+  }
+}
+
+async function carregarCalendarioReservas() {
+  const contentEl = document.getElementById('calendario-reservas-content');
+  if (!contentEl) return;
+  
+  contentEl.innerHTML = '<div class="loading">Carregando reservas...</div>';
+  
+  try {
+    const response = await fetch(`${API_URL}/reservas/calendario?filtro=${calendarioFiltroAtual}`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao carregar calendário');
+    }
+    
+    const reservas = await response.json();
+    calendarioReservasCache = reservas;
+    renderizarReservasCalendario(reservas);
+  } catch (error) {
+    console.error('Erro ao carregar calendário:', error);
+    contentEl.innerHTML = `
+      <div style="text-align: center; padding: 40px; color: #e53e3e;">
+        <div style="font-size: 48px; margin-bottom: 16px;">⚠️</div>
+        <div style="font-size: 14px; font-weight: 600; margin-bottom: 8px;">Erro ao carregar reservas</div>
+        <div style="font-size: 12px; color: #718096;">${error.message}</div>
+      </div>
+    `;
+  }
+}
+
+window.trocarAbaCalendario = function(filtro) {
+  calendarioFiltroAtual = filtro;
+  
+  document.querySelectorAll('#calendario-reservas-page .tab').forEach(tab => {
+    tab.classList.remove('active');
+    if (tab.dataset.filtro === filtro) {
+      tab.classList.add('active');
+    }
+  });
+  
+  carregarCalendarioReservas();
+}
+
+window.aplicarFiltrosCalendario = function() {
+  const vendedorId = document.getElementById('calendario-filtro-vendedor')?.value || '';
+  const clienteNome = document.getElementById('calendario-filtro-cliente')?.value.toLowerCase() || '';
+  const destino = document.getElementById('calendario-filtro-destino')?.value.toLowerCase() || '';
+  
+  let reservasFiltradas = [...calendarioReservasCache];
+  
+  if (vendedorId) {
+    reservasFiltradas = reservasFiltradas.filter(r => r.vendedor_id == vendedorId);
+  }
+  
+  if (clienteNome) {
+    reservasFiltradas = reservasFiltradas.filter(r => 
+      (r.cliente_nome || '').toLowerCase().includes(clienteNome)
+    );
+  }
+  
+  if (destino) {
+    reservasFiltradas = reservasFiltradas.filter(r => {
+      const itensText = (r.itens || []).map(i => 
+        `${i.tipo || ''} ${i.descricao || ''} ${i.destino || ''}`
+      ).join(' ').toLowerCase();
+      return itensText.includes(destino);
+    });
+  }
+  
+  renderizarReservasCalendario(reservasFiltradas);
+}
+
+window.limparFiltrosCalendario = function() {
+  document.getElementById('calendario-filtro-vendedor').value = '';
+  document.getElementById('calendario-filtro-cliente').value = '';
+  document.getElementById('calendario-filtro-destino').value = '';
+  renderizarReservasCalendario(calendarioReservasCache);
+}
+
+function renderizarReservasCalendario(reservas) {
+  const contentEl = document.getElementById('calendario-reservas-content');
+  if (!contentEl) return;
+  
+  if (!reservas || reservas.length === 0) {
+    const mensagens = {
+      partindo: 'Nenhuma reserva partindo em breve',
+      viagem: 'Nenhuma reserva em viagem',
+      retornando: 'Nenhuma reserva retornando em breve'
+    };
+    
+    contentEl.innerHTML = `
+      <div style="text-align: center; padding: 60px 20px; color: #a0aec0;">
+        <div style="font-size: 64px; margin-bottom: 16px;">📭</div>
+        <div style="font-size: 16px; font-weight: 600; margin-bottom: 8px;">${mensagens[calendarioFiltroAtual]}</div>
+        <div style="font-size: 13px;">Tente ajustar os filtros ou verificar outra aba</div>
+      </div>
+    `;
+    return;
+  }
+  
+  const cardsHTML = reservas.map(reserva => {
+    const itensHTML = (reserva.itens || []).slice(0, 3).map(item => `
+      <div style="font-size: 11px; color: #718096; display: flex; align-items: center; gap: 6px;">
+        <span>${getTipoIcon(item.tipo)}</span>
+        <span>${item.descricao || item.tipo}</span>
+      </div>
+    `).join('');
+    
+    const maisItens = (reserva.itens || []).length > 3 ? 
+      `<div style="font-size: 10px; color: #a0aec0; margin-top: 4px;">+${reserva.itens.length - 3} mais</div>` : '';
+    
+    const tarefasPendentes = reserva.tarefas_pendentes || 0;
+    const tarefasUrgentes = reserva.tarefas_urgentes || 0;
+    
+    const badgeUrgente = tarefasUrgentes > 0 ? 
+      `<span style="background: #fed7d7; color: #c53030; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+        <span>🔴</span> ${tarefasUrgentes} urgente${tarefasUrgentes > 1 ? 's' : ''}
+      </span>` : '';
+    
+    return `
+      <div class="reserva-card" onclick="abrirModalTarefas(${reserva.id})" style="
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 16px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      " onmouseover="this.style.boxShadow='0 8px 20px rgba(79, 209, 197, 0.15)'; this.style.transform='translateY(-2px)'" 
+         onmouseout="this.style.boxShadow='0 1px 3px rgba(0,0,0,0.05)'; this.style.transform='translateY(0)'">
+        
+        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 16px;">
+          <div>
+            <div style="font-size: 15px; font-weight: 600; color: #2d3748; margin-bottom: 4px;">
+              ${reserva.cliente_nome || 'Cliente não informado'}
+            </div>
+            <div style="font-size: 11px; color: #718096;">
+              ${reserva.cliente_telefone || 'Telefone não informado'}
+            </div>
+          </div>
+          <div style="text-align: right;">
+            ${badgeUrgente}
+          </div>
+        </div>
+        
+        <div style="background: #f7fafc; border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px;">
+            <div>
+              <div style="font-size: 10px; color: #a0aec0; margin-bottom: 2px;">Vendedor</div>
+              <div style="font-size: 12px; color: #2d3748; font-weight: 500;">${reserva.vendedor_nome || 'N/A'}</div>
+            </div>
+            <div>
+              <div style="font-size: 10px; color: #a0aec0; margin-bottom: 2px;">Período</div>
+              <div style="font-size: 12px; color: #2d3748; font-weight: 500;">${formatarPeriodoViagem(reserva)}</div>
+            </div>
+            <div>
+              <div style="font-size: 10px; color: #a0aec0; margin-bottom: 2px;">Reserva</div>
+              <div style="font-size: 12px; color: #2d3748; font-weight: 500;">#${reserva.id}</div>
+            </div>
+          </div>
+          
+          <div style="border-top: 1px solid #e2e8f0; padding-top: 12px;">
+            <div style="font-size: 10px; color: #a0aec0; margin-bottom: 6px;">Serviços</div>
+            ${itensHTML}
+            ${maisItens}
+          </div>
+        </div>
+        
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-size: 11px; color: #718096;">
+            ${tarefasPendentes > 0 ? 
+              `<span style="color: #4fd1c5; font-weight: 600;">${tarefasPendentes} tarefa${tarefasPendentes > 1 ? 's' : ''} pendente${tarefasPendentes > 1 ? 's' : ''}</span>` :
+              '<span style="color: #48bb78;">✓ Sem tarefas pendentes</span>'
+            }
+          </div>
+          <div style="font-size: 12px; color: #4fd1c5; font-weight: 500;">
+            Ver detalhes →
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  
+  contentEl.innerHTML = cardsHTML;
+}
+
+function getTipoIcon(tipo) {
+  const icons = {
+    'aereo': '✈️',
+    'hotel': '🏨',
+    'transfer': '🚗',
+    'passeio': '🎭',
+    'seguro': '🛡️',
+    'pacote': '📦',
+    'ingresso': '🎫'
+  };
+  return icons[tipo?.toLowerCase()] || '📋';
+}
+
+// ========== TASK MANAGEMENT FOR RESERVATIONS ==========
+
+let tarefasReservaAtual = [];
+let reservaAtualTarefas = null;
+
+window.abrirModalTarefas = async function(vendaId) {
+  try {
+    const modal = document.getElementById('modal-tarefas-reserva');
+    if (!modal) {
+      console.error('Modal de tarefas não encontrado');
+      return;
+    }
+
+    modal.style.display = 'flex';
+    reservaAtualTarefas = vendaId;
+    
+    document.getElementById('tarefas-reserva-info').innerHTML = '<div style="text-align: center; padding: 10px;"><span style="display: inline-block; width: 16px; height: 16px; border: 2px solid white; border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite;"></span> Carregando...</div>';
+    
+    await Promise.all([
+      carregarDadosReserva(vendaId),
+      carregarTarefasReserva(vendaId),
+      carregarUsuariosParaTarefas()
+    ]);
+    
+  } catch (error) {
+    console.error('Erro ao abrir modal de tarefas:', error);
+    mostrarAlerta('Erro ao carregar tarefas da reserva', 'error');
+  }
+}
+
+window.fecharModalTarefas = function() {
+  const modal = document.getElementById('modal-tarefas-reserva');
+  if (modal) {
+    modal.style.display = 'none';
+  }
+  reservaAtualTarefas = null;
+  tarefasReservaAtual = [];
+  
+  const form = document.getElementById('form-tarefa-customizada');
+  if (form && form.style.display !== 'none') {
+    toggleFormTarefaCustomizada();
+  }
+}
+
+async function carregarDadosReserva(vendaId) {
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaId}`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao carregar dados da reserva');
+    
+    const venda = await response.json();
+    
+    const infoEl = document.getElementById('tarefas-reserva-info');
+    if (infoEl) {
+      infoEl.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <span style="font-weight: 600;">Venda #${venda.id}</span>
+          <span>•</span>
+          <span>${venda.cliente_nome || 'Cliente não identificado'}</span>
+          <span>•</span>
+          <span>${venda.destino || 'Destino não especificado'}</span>
+        </div>
+      `;
+    }
+  } catch (error) {
+    console.error('Erro ao carregar dados da reserva:', error);
+    const infoEl = document.getElementById('tarefas-reserva-info');
+    if (infoEl) {
+      infoEl.innerHTML = '<span style="color: #feb2b2;">Erro ao carregar informações</span>';
+    }
+  }
+}
+
+async function carregarTarefasReserva(vendaId) {
+  try {
+    const response = await fetch(`${API_URL}/reservas/${vendaId}/tarefas`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao carregar tarefas');
+    
+    const tarefas = await response.json();
+    tarefasReservaAtual = tarefas;
+    renderizarListaTarefas(tarefas);
+  } catch (error) {
+    console.error('Erro ao carregar tarefas:', error);
+    const listaEl = document.getElementById('lista-tarefas-reserva');
+    if (listaEl) {
+      listaEl.innerHTML = '<div style="text-align: center; padding: 20px; color: #e53e3e;">Erro ao carregar tarefas</div>';
+    }
+  }
+}
+
+async function carregarUsuariosParaTarefas() {
+  try {
+    const response = await fetch(`${API_URL}/usuarios`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao carregar usuários');
+    
+    const usuarios = await response.json();
+    const selectEl = document.getElementById('tarefa-responsavel-custom');
+    
+    if (selectEl) {
+      selectEl.innerHTML = '<option value="">Selecione um responsável...</option>' +
+        usuarios.map(u => `<option value="${u.id}">${u.nome} (${u.cargo})</option>`).join('');
+    }
+  } catch (error) {
+    console.error('Erro ao carregar usuários:', error);
+    const selectEl = document.getElementById('tarefa-responsavel-custom');
+    if (selectEl) {
+      selectEl.innerHTML = '<option value="">Erro ao carregar usuários</option>';
+    }
+  }
+}
+
+function renderizarListaTarefas(tarefas) {
+  const listaEl = document.getElementById('lista-tarefas-reserva');
+  if (!listaEl) return;
+  
+  if (!tarefas || tarefas.length === 0) {
+    listaEl.innerHTML = '<div style="text-align: center; padding: 40px 0; color: #a0aec0; font-size: 12px;">Nenhuma tarefa criada ainda</div>';
+    return;
+  }
+  
+  const tarefasPendentes = tarefas.filter(t => !t.concluida);
+  const tarefasConcluidas = tarefas.filter(t => t.concluida);
+  
+  let html = '';
+  
+  if (tarefasPendentes.length > 0) {
+    html += '<div style="margin-bottom: 16px;"><h4 style="font-size: 11px; font-weight: 600; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">Pendentes</h4>';
+    html += tarefasPendentes.map(t => renderizarTarefaCard(t, false)).join('');
+    html += '</div>';
+  }
+  
+  if (tarefasConcluidas.length > 0) {
+    html += '<div style="margin-bottom: 16px;"><h4 style="font-size: 11px; font-weight: 600; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">Concluídas</h4>';
+    html += tarefasConcluidas.map(t => renderizarTarefaCard(t, true)).join('');
+    html += '</div>';
+  }
+  
+  listaEl.innerHTML = html;
+}
+
+function renderizarTarefaCard(tarefa, concluida) {
+  const tipoIcons = {
+    'checkin-antecipado': '✈️',
+    'enviar-cartinha': '🏨',
+    'enviar-vouchers': '📄',
+    'confirmar-transfers': '🚗',
+    'followup-pos-viagem': '⭐',
+    'tarefa-urgente': '⚡',
+    'outro': '📌'
+  };
+  
+  const icon = tipoIcons[tarefa.tipo] || '📌';
+  const isUrgent = tarefa.tipo === 'tarefa-urgente';
+  const dataVencimento = tarefa.data_vencimento ? new Date(tarefa.data_vencimento).toLocaleDateString('pt-BR') : 'Sem prazo';
+  const isVencida = tarefa.data_vencimento && new Date(tarefa.data_vencimento) < new Date() && !concluida;
+  
+  const podeExcluir = usuarioLogado && (usuarioLogado.cargo === 'diretor' || usuarioLogado.cargo === 'supervisor');
+  
+  return `
+    <div style="background: ${concluida ? '#f7fafc' : 'white'}; border: 1px solid ${concluida ? '#e2e8f0' : '#cbd5e0'}; border-radius: 8px; padding: 12px; display: flex; align-items: start; gap: 12px; ${concluida ? 'opacity: 0.7;' : ''}">
+      <input type="checkbox" ${concluida ? 'checked' : ''} onchange="concluirTarefa(${tarefa.id}, this.checked)" style="margin-top: 4px; width: 18px; height: 18px; cursor: pointer;">
+      
+      <div style="flex: 1;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+          <span style="font-size: 14px;">${icon}</span>
+          <span style="font-size: 12px; font-weight: 600; color: #2d3748; ${concluida ? 'text-decoration: line-through;' : ''}">${tarefa.titulo}</span>
+          ${isUrgent ? '<span style="background: #fed7d7; color: #c53030; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 700;">URGENTE!</span>' : ''}
+          ${isVencida ? '<span style="background: #fed7d7; color: #c53030; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 700;">VENCIDA</span>' : ''}
+        </div>
+        
+        ${tarefa.descricao ? `<div style="font-size: 11px; color: #718096; margin-bottom: 6px; ${concluida ? 'text-decoration: line-through;' : ''}">${tarefa.descricao}</div>` : ''}
+        
+        <div style="display: flex; gap: 12px; font-size: 11px; color: #a0aec0;">
+          <span>📅 ${dataVencimento}</span>
+          ${tarefa.responsavel_nome ? `<span>👤 ${tarefa.responsavel_nome}</span>` : ''}
+        </div>
+      </div>
+      
+      ${podeExcluir && !concluida ? `
+        <button onclick="excluirTarefa(${tarefa.id})" class="btn btn-icon" style="background: #fed7d7; color: #c53030; padding: 6px; width: 32px; height: 32px; border-radius: 6px; border: none; cursor: pointer; font-size: 12px;">
+          🗑️
+        </button>
+      ` : ''}
+    </div>
+  `;
+}
+
+window.adicionarTarefaRapida = async function(tipo) {
+  if (!reservaAtualTarefas) {
+    mostrarAlerta('Erro: Nenhuma reserva selecionada', 'error');
+    return;
+  }
+  
+  try {
+    const tipoTitulos = {
+      'checkin-antecipado': 'Check-in Antecipado (48h antes)',
+      'enviar-cartinha': 'Enviar Cartinha do Hotel',
+      'enviar-vouchers': 'Enviar Vouchers ao Cliente',
+      'confirmar-transfers': 'Confirmar Transfers',
+      'followup-pos-viagem': 'Follow-up Pós-Viagem',
+      'tarefa-urgente': 'Tarefa Urgente'
+    };
+    
+    const response = await fetch(`${API_URL}/reservas/tarefas`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify({
+        venda_id: reservaAtualTarefas,
+        tipo: tipo,
+        titulo: tipoTitulos[tipo] || 'Tarefa Rápida',
+        auto_calcular_prazo: true
+      })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Erro ao criar tarefa');
+    }
+    
+    mostrarAlerta('✅ Tarefa criada com sucesso!', 'success');
+    await carregarTarefasReserva(reservaAtualTarefas);
+  } catch (error) {
+    console.error('Erro ao adicionar tarefa rápida:', error);
+    mostrarAlerta('Erro ao criar tarefa: ' + error.message, 'error');
+  }
+}
+
+window.concluirTarefa = async function(tarefaId, concluir) {
+  try {
+    const response = await fetch(`${API_URL}/reservas/tarefas/${tarefaId}/concluir`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify({ concluida: concluir })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Erro ao atualizar tarefa');
+    }
+    
+    mostrarAlerta(concluir ? '✅ Tarefa concluída!' : '↩️ Tarefa reaberta', 'success');
+    await carregarTarefasReserva(reservaAtualTarefas);
+  } catch (error) {
+    console.error('Erro ao concluir tarefa:', error);
+    mostrarAlerta('Erro ao atualizar tarefa: ' + error.message, 'error');
+    
+    await carregarTarefasReserva(reservaAtualTarefas);
+  }
+}
+
+window.excluirTarefa = async function(tarefaId) {
+  if (!confirm('Tem certeza que deseja excluir esta tarefa?')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/reservas/tarefas/${tarefaId}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Erro ao excluir tarefa');
+    }
+    
+    mostrarAlerta('🗑️ Tarefa excluída com sucesso', 'success');
+    await carregarTarefasReserva(reservaAtualTarefas);
+  } catch (error) {
+    console.error('Erro ao excluir tarefa:', error);
+    mostrarAlerta('Erro ao excluir tarefa: ' + error.message, 'error');
+  }
+}
+
+window.toggleFormTarefaCustomizada = function() {
+  const form = document.getElementById('form-tarefa-customizada');
+  const icon = document.getElementById('icon-toggle-tarefa');
+  
+  if (form.style.display === 'none') {
+    form.style.display = 'block';
+    icon.style.transform = 'rotate(180deg)';
+    
+    const dataInput = document.getElementById('tarefa-data-vencimento-custom');
+    if (dataInput) {
+      const hoje = new Date();
+      dataInput.min = hoje.toISOString().split('T')[0];
+    }
+  } else {
+    form.style.display = 'none';
+    icon.style.transform = 'rotate(0deg)';
+    
+    document.getElementById('tarefa-tipo-custom').value = 'checkin-antecipado';
+    document.getElementById('tarefa-titulo-custom').value = '';
+    document.getElementById('tarefa-descricao-custom').value = '';
+    document.getElementById('tarefa-data-vencimento-custom').value = '';
+    document.getElementById('tarefa-responsavel-custom').value = '';
+  }
+}
+
+window.salvarTarefaCustomizada = async function() {
+  if (!reservaAtualTarefas) {
+    mostrarAlerta('Erro: Nenhuma reserva selecionada', 'error');
+    return;
+  }
+  
+  const tipo = document.getElementById('tarefa-tipo-custom').value;
+  const titulo = document.getElementById('tarefa-titulo-custom').value.trim();
+  const descricao = document.getElementById('tarefa-descricao-custom').value.trim();
+  const dataVencimento = document.getElementById('tarefa-data-vencimento-custom').value;
+  const responsavelId = document.getElementById('tarefa-responsavel-custom').value;
+  
+  if (!titulo) {
+    mostrarAlerta('Por favor, preencha o título da tarefa', 'error');
+    return;
+  }
+  
+  if (!dataVencimento) {
+    mostrarAlerta('Por favor, selecione a data de vencimento', 'error');
+    return;
+  }
+  
+  if (!responsavelId) {
+    mostrarAlerta('Por favor, selecione o responsável', 'error');
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/reservas/tarefas`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify({
+        venda_id: reservaAtualTarefas,
+        tipo: tipo,
+        titulo: titulo,
+        descricao: descricao || null,
+        data_vencimento: dataVencimento,
+        responsavel_id: parseInt(responsavelId)
+      })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Erro ao criar tarefa');
+    }
+    
+    mostrarAlerta('✅ Tarefa customizada criada com sucesso!', 'success');
+    toggleFormTarefaCustomizada();
+    await carregarTarefasReserva(reservaAtualTarefas);
+  } catch (error) {
+    console.error('Erro ao salvar tarefa customizada:', error);
+    mostrarAlerta('Erro ao criar tarefa: ' + error.message, 'error');
   }
 }
 

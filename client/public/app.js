@@ -18470,6 +18470,20 @@ window.fecharModalTarefas = function() {
   }
 }
 
+window.irParaReserva = function() {
+  if (!reservaAtualTarefas) {
+    mostrarAlerta('Nenhuma reserva selecionada', 'error');
+    return;
+  }
+  
+  fecharModalTarefas();
+  mudarAba('vendas');
+  
+  setTimeout(() => {
+    verDetalhes(reservaAtualTarefas);
+  }, 300);
+}
+
 async function carregarDadosReserva(vendaId) {
   try {
     const response = await fetch(`${API_URL}/vendas/${vendaId}`, {

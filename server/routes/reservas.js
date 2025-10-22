@@ -6,11 +6,9 @@ const { requireAuth } = require('../middleware/auth');
 // GET /api/reservas/calendario - Listar reservas por status (partindo, viagem, retornando)
 router.get('/calendario', requireAuth, async (req, res) => {
   try {
-    console.log('[CALENDÁRIO] Requisição recebida:', req.query);
     const usuarioId = req.usuarioId;
     const usuarioCargo = req.usuarioCargo;
     const { filtro = 'partindo', vendedor_id, cliente_id, destino } = req.query;
-    console.log('[CALENDÁRIO] Usuário:', { usuarioId, usuarioCargo, filtro });
 
     // Parâmetros da query preparada
     const params = [];
@@ -183,10 +181,7 @@ router.get('/calendario', requireAuth, async (req, res) => {
       ORDER BY v.data_venda DESC
     `;
 
-    console.log('[CALENDÁRIO] Query:', query.substring(0, 200));
-    console.log('[CALENDÁRIO] Params:', params);
     const result = await db.query(query, params);
-    console.log('[CALENDÁRIO] Resultados:', result.rows.length);
 
     res.json({
       success: true,

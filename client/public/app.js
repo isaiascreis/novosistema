@@ -18203,9 +18203,9 @@ async function carregarCalendarioReservas() {
       throw new Error('Erro ao carregar calendário');
     }
     
-    const reservas = await response.json();
-    calendarioReservasCache = reservas;
-    renderizarReservasCalendario(reservas);
+    const data = await response.json();
+    calendarioReservasCache = data.reservas || [];
+    renderizarReservasCalendario(data.reservas || []);
   } catch (error) {
     console.error('Erro ao carregar calendário:', error);
     contentEl.innerHTML = `

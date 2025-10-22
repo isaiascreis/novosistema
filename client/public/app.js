@@ -18,22 +18,31 @@ window.toggleMode360 = function() {
   if (modoAtual === 'erp') {
     console.log('🎬 Entrando no modo atendimento - iniciando tela de loading...');
     
-    // Mostrar tela de loading
-    const loadingScreen = document.getElementById('loading-atendimento');
-    console.log('🎬 Elemento loading-atendimento encontrado:', loadingScreen);
+    // Mostrar tela de loading com novo ID
+    const loadingScreen = document.getElementById('loading-atendimento-screen');
+    console.log('🎬 Elemento loading-atendimento-screen encontrado:', loadingScreen);
     
     if (loadingScreen) {
       console.log('✅ Exibindo tela de loading...');
-      loadingScreen.style.display = 'block';
-      loadingScreen.style.zIndex = '999999';
-      loadingScreen.style.position = 'fixed';
+      
+      // Forçar exibição
+      loadingScreen.style.setProperty('display', 'block', 'important');
+      loadingScreen.style.setProperty('position', 'fixed', 'important');
+      loadingScreen.style.setProperty('top', '0', 'important');
+      loadingScreen.style.setProperty('left', '0', 'important');
+      loadingScreen.style.setProperty('width', '100vw', 'important');
+      loadingScreen.style.setProperty('height', '100vh', 'important');
+      loadingScreen.style.setProperty('z-index', '999999', 'important');
       
       // Forçar scroll para topo e bloquear body
       window.scrollTo(0, 0);
       document.body.style.overflow = 'hidden';
       
+      console.log('📏 Display atual:', window.getComputedStyle(loadingScreen).display);
+      console.log('📏 Z-index atual:', window.getComputedStyle(loadingScreen).zIndex);
+      
       // Resetar barra de progresso
-      const progressBar = document.getElementById('loading-progress');
+      const progressBar = document.getElementById('loading-progress-bar');
       if (progressBar) {
         progressBar.style.animation = 'none';
         setTimeout(() => {
@@ -53,7 +62,8 @@ window.toggleMode360 = function() {
         inicializarAtendimento();
       }, 10000);
     } else {
-      console.error('❌ Elemento loading-atendimento NÃO encontrado no DOM!');
+      console.error('❌ Elemento loading-atendimento-screen NÃO encontrado no DOM!');
+      alert('ERRO: Tela de loading não encontrada!');
     }
   } else {
     console.log('🎬 Saindo do modo atendimento - voltando para ERP');

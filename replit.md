@@ -42,6 +42,7 @@ Preferred communication style: Simple, everyday language.
 - **Client Assignment System:** Hierarchical client assignment with access control.
 - **Supplier Management:** Comprehensive supplier system with service type selection and commission tracking.
 - **Data Validation & Normalization:** Automatic normalization and validation of payment methods.
+- **Visual Chart of Accounts Selector:** Modern modal interface for selecting chart of accounts categories with hierarchical tree structure, search functionality, colored icons, and tab-based navigation for revenues/expenses. Replaces confusing dropdowns with intuitive card-based selection.
 - **Landing Page SaaS:** Professional landing page for selling the system as SaaS, featuring a hero section, feature showcase, pricing, contact form with lead capture, and smooth scroll navigation.
 - **AI Chatbot Widget:** Intelligent chatbot on the landing page powered by OpenAI GPT-4o-mini, providing knowledge base access, conversation history, typing indicators, and smart CTAs.
 - **Reservations Calendar (Calendário de Reservas):** Intelligent reservation management system with 3-tab interface, task management, hierarchical access control, urgent task notifications, and automatic task generation. Backend uses secure parameterized SQL queries and handles JSONB arrays. Features automatic task assignment to sales representative, bulk task creation (6 tasks at once), and "Go to Reservation" navigation button.

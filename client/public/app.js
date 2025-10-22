@@ -1216,7 +1216,6 @@ window.showPage = function(pageName) {
     carregarDRE();
   } else if (pageName === 'analise-despesas') {
     atualizarDatasAnalise();
-    carregarCategoriasAnalise();
   } else if (pageName === 'nova-venda') {
     carregarDadosFormulario();
     itensVenda = [];
@@ -4157,7 +4156,6 @@ window.abrirPaginaNovoLancamento = async function() {
   await Promise.all([
     carregarFornecedoresNovoLancamento(),
     carregarVendedoresNovoLancamento(),
-    carregarCategoriasNovoLancamento(),
     carregarContasBancariasNovoLancamento()
   ]);
 };
@@ -8043,6 +8041,161 @@ async function carregarCategorias() {
     document.getElementById('categorias-list').innerHTML = `<p style="color: #e53e3e; text-align: center; padding: 40px;">Erro ao carregar categorias: ${error.message}</p>`;
   }
 }
+
+// ============================================
+// MODAL PLANO DE CONTAS - SELEÇÃO VISUAL
+// ============================================
+
+let todasCategoriasPlanoContas = [];
+let categoriasFiltradas = [];
+let abaAtualPlanoContas = 'receita';
+let callbackSelecaoCategoria = null;
+
+// Função para abrir o modal de seleção
+window.abrirModalPlanoContas = async function(callback, tipoFiltro = null) {
+  callbackSelecaoCategoria = callback;
+  
+  try {
+    // Carregar categorias do backend
+    const response = await fetch(`${API_URL}/categorias-plano-contas`);
+    if (!response.ok) throw new Error('Erro ao carregar categorias');
+    
+    todasCategoriasPlanoContas = await response.json();
+    
+    // Se houver filtro de tipo, definir aba inicial
+    if (tipoFiltro === 'despesa') {
+      abaAtualPlanoContas = 'despesa';
+    } else {
+      abaAtualPlanoContas = 'receita';
+    }
+    
+    // Mostrar modal
+    const modal = document.getElementById('modal-plano-contas');
+    modal.style.display = 'flex';
+    
+    // Atualizar abas
+    mudarAbaPlanoContas(abaAtualPlanoContas);
+    
+    // Limpar busca
+    document.getElementById('busca-plano-contas').value = '';
+    
+  } catch (error) {
+    console.error('Erro ao abrir modal:', error);
+    mostrarAlerta('Erro ao carregar categorias', 'error');
+  }
+};
+
+// Função para fechar o modal
+window.fecharModalPlanoContas = function() {
+  const modal = document.getElementById('modal-plano-contas');
+  modal.style.display = 'none';
+  callbackSelecaoCategoria = null;
+};
+
+// Função para mudar de aba (Receitas/Despesas)
+window.mudarAbaPlanoContas = function(tipo) {
+  abaAtualPlanoContas = tipo;
+  
+  // Atualizar visual das abas
+  const tabReceitas = document.getElementById('tab-receitas');
+  const tabDespesas = document.getElementById('tab-despesas');
+  
+  if (tipo === 'receita') {
+    tabReceitas.classList.add('ativa');
+    tabDespesas.classList.remove('ativa');
+    tabReceitas.style.background = 'linear-gradient(135deg, #48bb78 0%, #38a169 100%)';
+    tabReceitas.style.color = 'white';
+    tabReceitas.style.boxShadow = '0 2px 8px rgba(72,187,120,0.3)';
+    tabDespesas.style.background = '#f7fafc';
+    tabDespesas.style.color = '#718096';
+    tabDespesas.style.boxShadow = 'none';
+  } else {
+    tabDespesas.classList.add('ativa');
+    tabReceitas.classList.remove('ativa');
+    tabDespesas.style.background = 'linear-gradient(135deg, #f56565 0%, #e53e3e 100%)';
+    tabDespesas.style.color = 'white';
+    tabDespesas.style.boxShadow = '0 2px 8px rgba(229,62,62,0.3)';
+    tabReceitas.style.background = '#f7fafc';
+    tabReceitas.style.color = '#718096';
+    tabReceitas.style.boxShadow = 'none';
+  }
+  
+  renderizarCategoriasModal();
+};
+
+// Função para renderizar categorias no modal
+function renderizarCategoriasModal() {
+  const busca = document.getElementById('busca-plano-contas').value.toLowerCase();
+  
+  // Filtrar por tipo (receita/despesa) e busca
+  let categorias = todasCategoriasPlanoContas.filter(cat => {
+    const matchTipo = cat.tipo === abaAtualPlanoContas;
+    const matchBusca = busca === '' || 
+                       cat.codigo.toLowerCase().includes(busca) || 
+                       cat.descricao.toLowerCase().includes(busca);
+    return matchTipo && matchBusca && cat.ativo !== false;
+  });
+  
+  const listaDiv = document.getElementById('lista-categorias-modal');
+  const nenhumaDiv = document.getElementById('nenhuma-categoria-encontrada');
+  
+  if (categorias.length === 0) {
+    listaDiv.innerHTML = '';
+    nenhumaDiv.style.display = 'block';
+    return;
+  }
+  
+  nenhumaDiv.style.display = 'none';
+  
+  // Renderizar hierarquicamente
+  const renderizarArvore = (cats, paiId = null, depth = 0) => {
+    const categoriasFilhas = cats.filter(c => c.categoria_pai_id === paiId);
+    let html = '';
+    
+    categoriasFilhas.forEach(cat => {
+      const filhas = cats.filter(c => c.categoria_pai_id === cat.id);
+      const temFilhas = filhas.length > 0;
+      
+      // Definir cor do ícone baseado no tipo
+      const corIcone = abaAtualPlanoContas === 'receita' ? '#48bb78' : '#f56565';
+      const icone = abaAtualPlanoContas === 'receita' ? '💰' : '📉';
+      
+      html += `
+        <div class="categoria-card ${depth > 0 ? 'categoria-subcategoria' : ''}" onclick="selecionarCategoriaModal(${cat.id}, '${cat.codigo}', '${cat.descricao.replace(/'/g, "\\'")}')">
+          <div class="categoria-card-icone" style="background: ${corIcone}15; border: 2px solid ${corIcone};">
+            ${icone}
+          </div>
+          <div class="categoria-card-info">
+            <div class="categoria-card-codigo">${cat.codigo}</div>
+            <div class="categoria-card-descricao">${cat.descricao}</div>
+            ${temFilhas ? `<div class="categoria-card-subcategorias">📁 ${cat.total_subcategorias || filhas.length} subcategoria(s)</div>` : ''}
+          </div>
+        </div>
+      `;
+      
+      if (temFilhas) {
+        html += renderizarArvore(cats, cat.id, depth + 1);
+      }
+    });
+    
+    return html;
+  };
+  
+  listaDiv.innerHTML = renderizarArvore(categorias, null, 0);
+}
+
+// Função para filtrar categorias (chamada pelo input de busca)
+window.filtrarCategoriasModal = function() {
+  renderizarCategoriasModal();
+};
+
+// Função para selecionar uma categoria
+window.selecionarCategoriaModal = function(id, codigo, descricao) {
+  if (callbackSelecaoCategoria) {
+    callbackSelecaoCategoria(id, codigo, descricao);
+  }
+  fecharModalPlanoContas();
+};
 
 window.toggleDatasPersonalizadas = function() {
   const periodo = document.getElementById('dre-periodo')?.value;
@@ -16839,7 +16992,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   if (document.getElementById('analise-periodo')) {
     atualizarDatasAnalise();
-    await carregarCategoriasAnalise();
   }
 
   // ========== ATALHOS DE TECLADO ==========

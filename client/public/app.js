@@ -5386,9 +5386,19 @@ window.verDetalhes = async function(vendaId) {
               const periodo = obterPeriodoItem(item);
               const passageiros = obterPassageirosItem(item, venda.passageiros || []);
               
+              // Calcular valores por pessoa e grupo
+              const qtdPassageiros = item.quantidade || 1;
+              const totalVenda = parseFloat(item.total_venda || 0);
+              const totalCusto = parseFloat(item.total_custo || 0);
+              const totalLucro = totalVenda - totalCusto;
+              
+              const vendaPorPessoa = totalVenda / qtdPassageiros;
+              const custoPorPessoa = totalCusto / qtdPassageiros;
+              const lucroPorPessoa = totalLucro / qtdPassageiros;
+              
               return `
               <div class="item-draggable" draggable="true" data-item-id="${item.id}" style="padding: 16px; background: #f7fafc; border-radius: 8px; margin-bottom: 12px; cursor: move; transition: all 0.2s;">
-                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
                   <div style="display: flex; align-items: center; gap: 12px; flex: 1;">
                     <div style="cursor: grab; color: #718096; font-size: 20px; user-select: none;" class="drag-handle">⋮⋮</div>
                     <div style="flex: 1;">
@@ -5398,11 +5408,52 @@ window.verDetalhes = async function(vendaId) {
                       ${passageiros ? `<div style="font-size: 12px; color: #805ad5;">👤 ${passageiros}</div>` : ''}
                     </div>
                   </div>
-                  <div style="text-align: right;">
-                    <div style="font-size: 16px; font-weight: 600; color: #48bb78;">R$ ${parseFloat(item.total_venda || 0).toFixed(2)}</div>
-                    <div style="font-size: 12px; color: #718096;">Custo: R$ ${parseFloat(item.total_custo || 0).toFixed(2)}</div>
+                </div>
+                
+                <!-- Cálculos Detalhados -->
+                <div style="background: white; border-radius: 6px; padding: 12px; margin-bottom: 12px; border: 1px solid #e2e8f0;">
+                  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; font-size: 12px;">
+                    <!-- Coluna Total -->
+                    <div>
+                      <div style="color: #718096; font-weight: 600; margin-bottom: 8px; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px;">💰 TOTAL</div>
+                      <div style="margin-bottom: 6px;">
+                        <span style="color: #718096;">Por Pessoa:</span>
+                        <div style="font-weight: 600; color: #4299e1;">R$ ${vendaPorPessoa.toFixed(2)}</div>
+                      </div>
+                      <div>
+                        <span style="color: #718096;">Grupo (${qtdPassageiros}):</span>
+                        <div style="font-weight: 600; color: #4299e1; font-size: 14px;">R$ ${totalVenda.toFixed(2)}</div>
+                      </div>
+                    </div>
+                    
+                    <!-- Coluna Lucro -->
+                    <div>
+                      <div style="color: #718096; font-weight: 600; margin-bottom: 8px; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px;">📈 LUCRO</div>
+                      <div style="margin-bottom: 6px;">
+                        <span style="color: #718096;">Por Pessoa:</span>
+                        <div style="font-weight: 600; color: ${lucroPorPessoa >= 0 ? '#48bb78' : '#f56565'};">R$ ${lucroPorPessoa.toFixed(2)}</div>
+                      </div>
+                      <div>
+                        <span style="color: #718096;">Grupo (${qtdPassageiros}):</span>
+                        <div style="font-weight: 600; color: ${totalLucro >= 0 ? '#48bb78' : '#f56565'}; font-size: 14px;">R$ ${totalLucro.toFixed(2)}</div>
+                      </div>
+                    </div>
+                    
+                    <!-- Coluna Custo -->
+                    <div>
+                      <div style="color: #718096; font-weight: 600; margin-bottom: 8px; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px;">💸 CUSTO</div>
+                      <div style="margin-bottom: 6px;">
+                        <span style="color: #718096;">Por Pessoa:</span>
+                        <div style="font-weight: 600; color: #e53e3e;">R$ ${custoPorPessoa.toFixed(2)}</div>
+                      </div>
+                      <div>
+                        <span style="color: #718096;">Grupo (${qtdPassageiros}):</span>
+                        <div style="font-weight: 600; color: #e53e3e; font-size: 14px;">R$ ${totalCusto.toFixed(2)}</div>
+                      </div>
+                    </div>
                   </div>
                 </div>
+                
                 <div style="display: flex; justify-content: flex-end; align-items: center;">
                   <div style="display: flex; gap: 8px;">
                     <button onclick="visualizarItem(${item.id})" style="padding: 6px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">👁️ Ver</button>

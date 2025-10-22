@@ -886,7 +886,7 @@ router.post('/:id/itens', async (req, res) => {
     const vendaId = req.params.id;
     const item = req.body;
 
-    const vendaExiste = await client.query('SELECT moeda_base_id, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor FROM vendas WHERE id = $1', [vendaId]);
+    const vendaExiste = await client.query('SELECT moeda_base_id, desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, auditada FROM vendas WHERE id = $1', [vendaId]);
     
     if (vendaExiste.rows.length === 0) {
       await client.query('ROLLBACK');
@@ -894,6 +894,11 @@ router.post('/:id/itens', async (req, res) => {
     }
 
     const venda = vendaExiste.rows[0];
+    
+    if (venda.auditada) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Não é possível adicionar itens em uma venda auditada' });
+    }
 
     const quantidade = item.quantidade || 1;
     const custoUnitario = parseFloat(item.custo_unitario) || 0;
@@ -1046,6 +1051,13 @@ router.put('/itens/:id', async (req, res) => {
     }
 
     const vendaId = itemAtual.rows[0].venda_id;
+    
+    const vendaCheck = await client.query('SELECT auditada FROM vendas WHERE id = $1', [vendaId]);
+    if (vendaCheck.rows.length > 0 && vendaCheck.rows[0].auditada) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Não é possível editar itens de uma venda auditada' });
+    }
+    
     const item = req.body;
     
     console.log('[DEBUG PUT /itens/:id] Venda ID:', vendaId);
@@ -1211,6 +1223,12 @@ router.delete('/itens/:id', async (req, res) => {
     }
 
     const vendaId = itemAtual.rows[0].venda_id;
+    
+    const vendaCheck = await client.query('SELECT auditada FROM vendas WHERE id = $1', [vendaId]);
+    if (vendaCheck.rows.length > 0 && vendaCheck.rows[0].auditada) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Não é possível excluir itens de uma venda auditada' });
+    }
 
     await client.query('DELETE FROM venda_itens WHERE id = $1', [req.params.id]);
 
@@ -1254,10 +1272,15 @@ router.put('/:id/itens/reordenar', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Array de itens ordenados é obrigatório' });
     }
     
-    const vendaExiste = await client.query('SELECT id FROM vendas WHERE id = $1', [vendaId]);
+    const vendaExiste = await client.query('SELECT id, auditada FROM vendas WHERE id = $1', [vendaId]);
     if (vendaExiste.rows.length === 0) {
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+    
+    if (vendaExiste.rows[0].auditada) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Não é possível reordenar itens de uma venda auditada' });
     }
     
     for (let i = 0; i < itensOrdenados.length; i++) {

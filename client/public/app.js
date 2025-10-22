@@ -5496,32 +5496,34 @@ window.verDetalhes = async function(vendaId) {
     await carregarResumoLucratividade(vendaId, venda);
     
     const usuarioLogado = JSON.parse(localStorage.getItem('usuario') || '{}');
-    const ehDiretor = usuarioLogado.perfil === 'diretor';
+    const ehDiretor = usuarioLogado.cargo === 'diretor';
     const vendaAuditada = venda.auditada === true;
     
     const btnEditar = document.getElementById('btn-editar-reserva');
     const btnAuditar = document.getElementById('btn-auditar');
+    const btnDesauditar = document.getElementById('btn-desauditar');
     const btnCancelar = document.getElementById('btn-cancelar-venda');
     
     if (vendaAuditada) {
       const tituloHeader = document.querySelector('#detalhes-venda-page .header h1');
-      if (tituloHeader) {
-        tituloHeader.innerHTML = `${tituloHeader.textContent} <span style="background: #805ad5; color: white; padding: 4px 12px; border-radius: 6px; font-size: 14px; margin-left: 12px;">🔒 AUDITADA</span>`;
+      if (tituloHeader && !tituloHeader.textContent.includes('AUDITADA')) {
+        tituloHeader.innerHTML = `${tituloHeader.textContent} <span style="background: #2563eb; color: white; padding: 4px 12px; border-radius: 6px; font-size: 14px; margin-left: 12px;">🔒 AUDITADA</span>`;
       }
       
-      if (btnEditar) btnEditar.style.display = 'none';
-      if (btnCancelar) btnCancelar.style.display = 'none';
-      if (btnAuditar) btnAuditar.style.display = 'none';
+      if (!ehDiretor) {
+        if (btnEditar) btnEditar.style.display = 'none';
+        if (btnCancelar) btnCancelar.style.display = 'none';
+        const botoesItem = document.querySelectorAll('#conteudo-itens button[onclick*="editarItem"], #conteudo-itens button[onclick*="excluirItem"], #conteudo-itens button[onclick*="abrirMenuIncluirServico"]');
+        botoesItem.forEach(btn => btn.style.display = 'none');
+      }
       
-      const botoesItem = document.querySelectorAll('#conteudo-itens button[onclick*="editarItem"], #conteudo-itens button[onclick*="excluirItem"], #conteudo-itens button[onclick*="abrirMenuIncluirServico"]');
-      botoesItem.forEach(btn => btn.style.display = 'none');
+      if (btnAuditar) btnAuditar.style.display = 'none';
+      if (btnDesauditar) btnDesauditar.style.display = ehDiretor ? 'inline-block' : 'none';
     } else {
       if (btnEditar) btnEditar.style.display = 'inline-block';
       if (btnCancelar) btnCancelar.style.display = 'inline-block';
-      
-      if (btnAuditar) {
-        btnAuditar.style.display = ehDiretor ? 'inline-block' : 'none';
-      }
+      if (btnAuditar) btnAuditar.style.display = ehDiretor ? 'inline-block' : 'none';
+      if (btnDesauditar) btnDesauditar.style.display = 'none';
     }
     
     trocarAba('info');
@@ -5650,7 +5652,7 @@ window.gerarContrato = async function() {
 window.auditarVenda = async function() {
   if (!vendaAtualId) return;
   
-  if (!confirm('Tem certeza que deseja auditar esta venda? Após auditada, não será possível editar.')) {
+  if (!confirm('🔒 Tem certeza que deseja AUDITAR esta venda?\n\nApós auditada, o vendedor NÃO poderá mais editar:\n• Dados da venda\n• Itens/serviços\n• Valores\n• Anexos\n\nApenas diretores poderão desfazer a auditoria.')) {
     return;
   }
   
@@ -5669,6 +5671,31 @@ window.auditarVenda = async function() {
     await verDetalhes(vendaAtualId);
   } catch (error) {
     mostrarAlerta('Erro ao auditar venda: ' + error.message, 'error');
+  }
+};
+
+window.desauditarVenda = async function() {
+  if (!vendaAtualId) return;
+  
+  if (!confirm('🔓 Tem certeza que deseja DESFAZER a auditoria desta venda?\n\nIsso permitirá que o vendedor volte a editar todos os campos.')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/desauditar`, {
+      method: 'POST'
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao desauditar venda');
+    }
+    
+    const result = await response.json();
+    mostrarAlerta(result.message || 'Venda desauditada com sucesso!', 'success');
+    await verDetalhes(vendaAtualId);
+  } catch (error) {
+    mostrarAlerta('Erro ao desauditar venda: ' + error.message, 'error');
   }
 };
 

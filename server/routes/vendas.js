@@ -712,7 +712,7 @@ router.post('/:id/auditar', requireAuth, async (req, res) => {
     const vendaId = req.params.id;
     const usuarioId = req.usuario?.id;
     const usuarioNome = req.usuario?.nome;
-    const usuarioPerfil = req.usuario?.perfil;
+    const usuarioPerfil = req.usuario?.cargo;
 
     if (usuarioPerfil !== 'diretor') {
       return res.status(403).json({ error: 'Apenas diretores podem auditar vendas' });
@@ -745,11 +745,58 @@ router.post('/:id/auditar', requireAuth, async (req, res) => {
     );
 
     res.json({ 
-      message: 'Venda auditada com sucesso',
+      message: 'Venda auditada com sucesso! ✅',
       venda: result.rows[0]
     });
   } catch (error) {
     console.error('Erro ao auditar venda:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/:id/desauditar', requireAuth, async (req, res) => {
+  try {
+    const vendaId = req.params.id;
+    const usuarioId = req.usuario?.id;
+    const usuarioNome = req.usuario?.nome;
+    const usuarioPerfil = req.usuario?.cargo;
+
+    if (usuarioPerfil !== 'diretor') {
+      return res.status(403).json({ error: 'Apenas diretores podem desauditar vendas' });
+    }
+
+    const vendaResult = await db.pool.query('SELECT * FROM vendas WHERE id = $1', [vendaId]);
+    
+    if (vendaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+
+    const venda = vendaResult.rows[0];
+
+    if (!venda.auditada) {
+      return res.status(400).json({ error: 'Esta venda não está auditada' });
+    }
+
+    const result = await db.pool.query(
+      `UPDATE vendas 
+       SET auditada = false, desauditada_em = CURRENT_TIMESTAMP, desauditada_por_usuario_id = $1, updated_at = CURRENT_TIMESTAMP 
+       WHERE id = $2 
+       RETURNING *`,
+      [usuarioId, vendaId]
+    );
+
+    await db.pool.query(
+      `INSERT INTO venda_status_historico (venda_id, status_anterior, status_novo, observacao, usuario)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [vendaId, venda.status, venda.status, `Venda desauditada por ${usuarioNome}`, usuarioNome]
+    );
+
+    res.json({ 
+      message: 'Venda desauditada com sucesso! Edição liberada ✅',
+      venda: result.rows[0]
+    });
+  } catch (error) {
+    console.error('Erro ao desauditar venda:', error);
     res.status(500).json({ error: error.message });
   }
 });

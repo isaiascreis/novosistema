@@ -249,8 +249,49 @@ router.post('/tarefas', requireAuth, async (req, res) => {
       titulo,
       descricao,
       data_vencimento,
-      responsavel_id
+      responsavel_id,
+      auto_calcular_prazo
     } = req.body;
+
+    let dataVencimentoFinal = data_vencimento;
+
+    // Se auto_calcular_prazo for true ou não houver data_vencimento, calcular automaticamente
+    if (auto_calcular_prazo || !data_vencimento) {
+      const hoje = new Date();
+      const amanha = new Date(hoje);
+      amanha.setDate(amanha.getDate() + 1);
+      
+      // Calcular data de vencimento baseado no tipo
+      switch(tipo) {
+        case 'checkin-antecipado':
+          const doisDias = new Date(hoje);
+          doisDias.setDate(doisDias.getDate() + 2);
+          dataVencimentoFinal = doisDias.toISOString().split('T')[0];
+          break;
+        case 'enviar-cartinha':
+        case 'enviar-vouchers':
+          const seteDias = new Date(hoje);
+          seteDias.setDate(seteDias.getDate() + 7);
+          dataVencimentoFinal = seteDias.toISOString().split('T')[0];
+          break;
+        case 'confirmar-transfers':
+          const tresDias = new Date(hoje);
+          tresDias.setDate(tresDias.getDate() + 3);
+          dataVencimentoFinal = tresDias.toISOString().split('T')[0];
+          break;
+        case 'followup-pos-viagem':
+          const quinzeDias = new Date(hoje);
+          quinzeDias.setDate(quinzeDias.getDate() + 15);
+          dataVencimentoFinal = quinzeDias.toISOString().split('T')[0];
+          break;
+        case 'tarefa-urgente':
+          dataVencimentoFinal = hoje.toISOString().split('T')[0];
+          break;
+        default:
+          // Prazo padrão: amanhã
+          dataVencimentoFinal = amanha.toISOString().split('T')[0];
+      }
+    }
 
     const query = `
       INSERT INTO tarefas_reserva (
@@ -267,7 +308,7 @@ router.post('/tarefas', requireAuth, async (req, res) => {
       tipo,
       titulo,
       descricao,
-      data_vencimento,
+      dataVencimentoFinal,
       responsavel_id || usuarioId,
       usuarioId
     ]);

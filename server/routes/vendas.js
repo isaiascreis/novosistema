@@ -452,11 +452,22 @@ router.post('/', [
             break;
           case 'hotel':
             camposEspecificos.nome_hotel = item.nome_hotel;
+            camposEspecificos.cidade_uf = item.cidade_uf;
+            camposEspecificos.localizador_hotel = item.localizador_hotel;
+            camposEspecificos.categoria = item.categoria;
             camposEspecificos.data_checkin = item.data_checkin;
             camposEspecificos.data_checkout = item.data_checkout;
+            camposEspecificos.noites = item.noites;
             camposEspecificos.regime_hospedagem = item.regime_hospedagem;
             camposEspecificos.tipo_apto = item.tipo_apto;
+            camposEspecificos.qtd_apartamentos = item.qtd_apartamentos;
             camposEspecificos.rooming_list = item.rooming_list;
+            camposEspecificos.cama_extra = item.cama_extra;
+            camposEspecificos.berco = item.berco;
+            camposEspecificos.politica_hotel = item.politica_hotel;
+            camposEspecificos.taxas_hotel = item.taxas_hotel;
+            camposEspecificos.inclusoes_hotel = item.inclusoes_hotel;
+            camposEspecificos.obs_passageiro = item.obs_passageiro;
             break;
           case 'transfer':
             camposEspecificos.tipo_terrestre = item.tipo_terrestre;
@@ -865,11 +876,22 @@ router.post('/:id/itens', async (req, res) => {
         break;
       case 'hotel':
         camposEspecificos.nome_hotel = item.nome_hotel;
+        camposEspecificos.cidade_uf = item.cidade_uf;
+        camposEspecificos.localizador_hotel = item.localizador_hotel;
+        camposEspecificos.categoria = item.categoria;
         camposEspecificos.data_checkin = item.data_checkin;
         camposEspecificos.data_checkout = item.data_checkout;
+        camposEspecificos.noites = item.noites;
         camposEspecificos.regime_hospedagem = item.regime_hospedagem;
         camposEspecificos.tipo_apto = item.tipo_apto;
+        camposEspecificos.qtd_apartamentos = item.qtd_apartamentos;
         camposEspecificos.rooming_list = item.rooming_list;
+        camposEspecificos.cama_extra = item.cama_extra;
+        camposEspecificos.berco = item.berco;
+        camposEspecificos.politica_hotel = item.politica_hotel;
+        camposEspecificos.taxas_hotel = item.taxas_hotel;
+        camposEspecificos.inclusoes_hotel = item.inclusoes_hotel;
+        camposEspecificos.obs_passageiro = item.obs_passageiro;
         break;
       case 'transfer':
         camposEspecificos.tipo_terrestre = item.tipo_terrestre;
@@ -1010,11 +1032,22 @@ router.put('/itens/:id', async (req, res) => {
         break;
       case 'hotel':
         camposEspecificos.nome_hotel = item.nome_hotel;
+        camposEspecificos.cidade_uf = item.cidade_uf;
+        camposEspecificos.localizador_hotel = item.localizador_hotel;
+        camposEspecificos.categoria = item.categoria;
         camposEspecificos.data_checkin = item.data_checkin;
         camposEspecificos.data_checkout = item.data_checkout;
+        camposEspecificos.noites = item.noites;
         camposEspecificos.regime_hospedagem = item.regime_hospedagem;
         camposEspecificos.tipo_apto = item.tipo_apto;
+        camposEspecificos.qtd_apartamentos = item.qtd_apartamentos;
         camposEspecificos.rooming_list = item.rooming_list;
+        camposEspecificos.cama_extra = item.cama_extra;
+        camposEspecificos.berco = item.berco;
+        camposEspecificos.politica_hotel = item.politica_hotel;
+        camposEspecificos.taxas_hotel = item.taxas_hotel;
+        camposEspecificos.inclusoes_hotel = item.inclusoes_hotel;
+        camposEspecificos.obs_passageiro = item.obs_passageiro;
         break;
       case 'transfer':
         camposEspecificos.tipo_terrestre = item.tipo_terrestre;

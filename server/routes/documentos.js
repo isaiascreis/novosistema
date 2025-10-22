@@ -58,6 +58,9 @@ function formatarCamposEspecificos(item) {
       
     case 'hotel':
       if (campos.nome_hotel) detalhes += `\n   Hotel: ${campos.nome_hotel}`;
+      if (campos.cidade_uf) detalhes += `\n   Cidade/UF: ${campos.cidade_uf}`;
+      if (campos.localizador_hotel) detalhes += `\n   Localizador: ${campos.localizador_hotel}`;
+      if (campos.categoria) detalhes += `\n   Categoria: ${campos.categoria}`;
       if (campos.data_checkin) {
         const checkin = new Date(campos.data_checkin);
         detalhes += `\n   Check-in: ${checkin.toLocaleDateString('pt-BR')}`;
@@ -66,9 +69,17 @@ function formatarCamposEspecificos(item) {
         const checkout = new Date(campos.data_checkout);
         detalhes += `\n   Check-out: ${checkout.toLocaleDateString('pt-BR')}`;
       }
+      if (campos.noites) detalhes += `\n   Noites: ${campos.noites}`;
       if (campos.regime_hospedagem) detalhes += `\n   Regime: ${campos.regime_hospedagem}`;
       if (campos.tipo_apto) detalhes += `\n   Tipo Apartamento: ${campos.tipo_apto}`;
+      if (campos.qtd_apartamentos) detalhes += `\n   Qtd Apartamentos: ${campos.qtd_apartamentos}`;
       if (campos.rooming_list) detalhes += `\n   Rooming: ${campos.rooming_list}`;
+      if (campos.cama_extra) detalhes += `\n   Cama Extra: ${campos.cama_extra}`;
+      if (campos.berco) detalhes += `\n   Berço: ${campos.berco}`;
+      if (campos.politica_hotel) detalhes += `\n   Política: ${campos.politica_hotel}`;
+      if (campos.taxas_hotel) detalhes += `\n   Taxas: ${campos.taxas_hotel}`;
+      if (campos.inclusoes_hotel) detalhes += `\n   Inclusões: ${campos.inclusoes_hotel}`;
+      if (campos.obs_passageiro) detalhes += `\n   Observações: ${campos.obs_passageiro}`;
       break;
       
     case 'transfer':

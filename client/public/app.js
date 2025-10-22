@@ -18678,6 +18678,79 @@ window.adicionarTarefaRapida = async function(tipo) {
   }
 }
 
+window.criarTodasTarefasAutomaticamente = async function() {
+  if (!reservaAtualTarefas) {
+    mostrarAlerta('Nenhuma reserva selecionada', 'error');
+    return;
+  }
+  
+  const confirmar = confirm('🚀 Isso vai criar automaticamente TODAS as 6 tarefas para esta reserva:\n\n✈️ Check-in Antecipado\n🏨 Cartinha do Hotel\n📄 Vouchers\n🚗 Transfers\n⭐ Follow-up\n⚡ Tarefa Urgente\n\nDeseja continuar?');
+  
+  if (!confirmar) return;
+  
+  const tiposTarefas = [
+    'checkin-antecipado',
+    'enviar-cartinha',
+    'enviar-vouchers',
+    'confirmar-transfers',
+    'followup-pos-viagem',
+    'tarefa-urgente'
+  ];
+  
+  const tipoTitulos = {
+    'checkin-antecipado': 'Check-in Antecipado (48h antes)',
+    'enviar-cartinha': 'Enviar Cartinha do Hotel',
+    'enviar-vouchers': 'Enviar Vouchers ao Cliente',
+    'confirmar-transfers': 'Confirmar Transfers',
+    'followup-pos-viagem': 'Follow-up Pós-Viagem',
+    'tarefa-urgente': 'Tarefa Urgente'
+  };
+  
+  try {
+    let sucessos = 0;
+    let erros = 0;
+    
+    for (const tipo of tiposTarefas) {
+      try {
+        const response = await fetch(`${API_URL}/reservas/tarefas`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            venda_id: reservaAtualTarefas,
+            tipo: tipo,
+            titulo: tipoTitulos[tipo],
+            auto_calcular_prazo: true
+          })
+        });
+        
+        if (response.ok) {
+          sucessos++;
+        } else {
+          erros++;
+        }
+      } catch (err) {
+        erros++;
+        console.error(`Erro ao criar tarefa ${tipo}:`, err);
+      }
+    }
+    
+    await carregarTarefasReserva(reservaAtualTarefas);
+    
+    if (erros === 0) {
+      mostrarAlerta(`🎉 Todas as ${sucessos} tarefas foram criadas com sucesso!`, 'success');
+    } else {
+      mostrarAlerta(`✅ ${sucessos} tarefas criadas com sucesso. ${erros} falharam.`, 'warning');
+    }
+    
+  } catch (error) {
+    console.error('Erro ao criar tarefas automaticamente:', error);
+    mostrarAlerta('Erro ao criar tarefas: ' + error.message, 'error');
+  }
+}
+
 window.concluirTarefa = async function(tarefaId, concluir) {
   try {
     const response = await fetch(`${API_URL}/reservas/tarefas/${tarefaId}/concluir`, {

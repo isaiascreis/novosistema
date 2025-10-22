@@ -3,6 +3,116 @@ const router = express.Router();
 const db = require('../db');
 const PDFDocument = require('pdfkit');
 
+function formatarCamposEspecificos(item) {
+  if (!item.campos_especificos) return '';
+  
+  const campos = item.campos_especificos;
+  let detalhes = '';
+  
+  switch(item.tipo_servico) {
+    case 'aluguel-carro':
+      if (campos.locadora) detalhes += `\n   Locadora: ${campos.locadora}`;
+      if (campos.categoria_veiculo) detalhes += `\n   Categoria: ${campos.categoria_veiculo}`;
+      if (campos.modelo_veiculo) detalhes += `\n   Modelo: ${campos.modelo_veiculo}`;
+      if (campos.localizador_carro) detalhes += `\n   Localizador: ${campos.localizador_carro}`;
+      if (campos.local_retirada || campos.data_retirada) {
+        detalhes += `\n   Retirada: `;
+        if (campos.local_retirada) detalhes += campos.local_retirada;
+        if (campos.data_retirada) {
+          const dataRetirada = new Date(campos.data_retirada);
+          detalhes += (campos.local_retirada ? ' - ' : '') + dataRetirada.toLocaleString('pt-BR');
+        }
+      }
+      if (campos.local_devolucao || campos.data_devolucao) {
+        detalhes += `\n   Devolução: `;
+        if (campos.local_devolucao) detalhes += campos.local_devolucao;
+        if (campos.data_devolucao) {
+          const dataDevolucao = new Date(campos.data_devolucao);
+          detalhes += (campos.local_devolucao ? ' - ' : '') + dataDevolucao.toLocaleString('pt-BR');
+        }
+      }
+      if (campos.diarias_carro) detalhes += `\n   Diárias: ${campos.diarias_carro}`;
+      if (campos.protecao_carro) detalhes += `\n   Proteção: ${campos.protecao_carro}`;
+      if (campos.politica_combustivel) detalhes += `\n   Combustível: ${campos.politica_combustivel}`;
+      if (campos.km_carro) detalhes += `\n   Quilometragem: ${campos.km_carro}`;
+      if (campos.adicionais_carro) detalhes += `\n   Adicionais: ${campos.adicionais_carro}`;
+      if (campos.obs_carro) detalhes += `\n   Observações: ${campos.obs_carro}`;
+      break;
+      
+    case 'aereo':
+      if (campos.cia_aerea) detalhes += `\n   Cia Aérea: ${campos.cia_aerea}`;
+      if (campos.localizador_pnr) detalhes += `\n   Localizador: ${campos.localizador_pnr}`;
+      if (campos.voos && campos.voos.length > 0) {
+        detalhes += `\n   Voos:`;
+        campos.voos.forEach((voo, idx) => {
+          detalhes += `\n     ${idx + 1}. ${voo.origem || ''} → ${voo.destino || ''} - Voo ${voo.numero_voo || 'N/A'}`;
+          if (voo.data_partida) {
+            const dataPartida = new Date(voo.data_partida);
+            detalhes += ` (${dataPartida.toLocaleString('pt-BR')})`;
+          }
+        });
+      }
+      if (campos.franquia_bagagem) detalhes += `\n   Bagagem: ${campos.franquia_bagagem}`;
+      if (campos.classe_tarifa) detalhes += `\n   Classe: ${campos.classe_tarifa}`;
+      break;
+      
+    case 'hotel':
+      if (campos.nome_hotel) detalhes += `\n   Hotel: ${campos.nome_hotel}`;
+      if (campos.data_checkin) {
+        const checkin = new Date(campos.data_checkin);
+        detalhes += `\n   Check-in: ${checkin.toLocaleDateString('pt-BR')}`;
+      }
+      if (campos.data_checkout) {
+        const checkout = new Date(campos.data_checkout);
+        detalhes += `\n   Check-out: ${checkout.toLocaleDateString('pt-BR')}`;
+      }
+      if (campos.regime_hospedagem) detalhes += `\n   Regime: ${campos.regime_hospedagem}`;
+      if (campos.tipo_apto) detalhes += `\n   Tipo Apartamento: ${campos.tipo_apto}`;
+      if (campos.rooming_list) detalhes += `\n   Rooming: ${campos.rooming_list}`;
+      break;
+      
+    case 'transfer':
+      if (campos.tipo_terrestre) detalhes += `\n   Tipo: ${campos.tipo_terrestre}`;
+      if (campos.origem) detalhes += `\n   Origem: ${campos.origem}`;
+      if (campos.destino) detalhes += `\n   Destino: ${campos.destino}`;
+      if (campos.data_servico || campos.hora_servico) {
+        detalhes += `\n   Data/Hora: `;
+        if (campos.data_servico) {
+          const dataServico = new Date(campos.data_servico);
+          detalhes += dataServico.toLocaleDateString('pt-BR');
+        }
+        if (campos.hora_servico) {
+          detalhes += (campos.data_servico ? ' ' : '') + campos.hora_servico;
+        }
+      }
+      break;
+      
+    case 'ingresso':
+      if (campos.tipo_ingresso) detalhes += `\n   Tipo: ${campos.tipo_ingresso}`;
+      if (campos.local_experiencia) detalhes += `\n   Local: ${campos.local_experiencia}`;
+      if (campos.data_ingresso) {
+        const dataIngresso = new Date(campos.data_ingresso);
+        detalhes += `\n   Data: ${dataIngresso.toLocaleDateString('pt-BR')}`;
+      }
+      break;
+      
+    case 'seguro':
+      if (campos.tipo_seguro) detalhes += `\n   Tipo: ${campos.tipo_seguro}`;
+      if (campos.cobertura) detalhes += `\n   Cobertura: ${campos.cobertura}`;
+      break;
+      
+    case 'pacote':
+      if (campos.descricao_pacote) detalhes += `\n   Descrição: ${campos.descricao_pacote}`;
+      break;
+      
+    case 'taxa':
+      if (campos.tipo_taxa) detalhes += `\n   Tipo: ${campos.tipo_taxa}`;
+      break;
+  }
+  
+  return detalhes;
+}
+
 router.post('/gerar/:tipo', async (req, res) => {
   try {
     const { tipo } = req.params;
@@ -51,10 +161,16 @@ router.post('/gerar/:tipo', async (req, res) => {
     doc.moveDown(0.5);
 
     itens.rows.forEach((item, index) => {
-      doc.fontSize(12).text(`${index + 1}. ${item.tipo_servico} - ${item.descricao || 'N/A'}`);
+      doc.fontSize(12).text(`${index + 1}. ${item.tipo_servico.toUpperCase()} - ${item.descricao || 'N/A'}`);
       doc.fontSize(10).text(`   Fornecedor: ${item.fornecedor_nome || 'N/A'}`);
       doc.text(`   Quantidade: ${item.quantidade} | Custo Unit.: R$ ${parseFloat(item.custo_unitario || 0).toFixed(2)}`);
       doc.text(`   Preço Venda Unit.: R$ ${parseFloat(item.preco_venda_unitario || 0).toFixed(2)}`);
+      
+      const detalhesEspecificos = formatarCamposEspecificos(item);
+      if (detalhesEspecificos) {
+        doc.fontSize(9).text(detalhesEspecificos, { color: '#444444' });
+      }
+      
       doc.moveDown(0.5);
     });
 

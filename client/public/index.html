@@ -3680,15 +3680,9 @@
 
               <div class="form-group">
                 <label>Plano de Contas</label>
-                <input 
-                  type="text" 
-                  id="novo-lanc-categoria-display" 
-                  class="form-control" 
-                  placeholder="Clique para selecionar uma categoria..."
-                  readonly
-                  onclick="abrirModalPlanoContas('novo-lanc-categoria')"
-                  style="cursor: pointer; background: white;">
-                <input type="hidden" id="novo-lanc-categoria">
+                <select id="novo-lanc-categoria" class="form-control">
+                  <option value="">Selecione uma categoria...</option>
+                </select>
               </div>
 
               <div class="form-group">
@@ -6424,15 +6418,9 @@
 
         <div class="form-group">
           <label>Categoria de Despesa</label>
-          <input 
-            type="text" 
-            id="taxa-cartao-categoria-display" 
-            class="form-control" 
-            placeholder="Clique para selecionar uma categoria..."
-            readonly
-            onclick="abrirModalPlanoContas('taxa-cartao-categoria')"
-            style="cursor: pointer; background: white;">
-          <input type="hidden" id="taxa-cartao-categoria">
+          <select id="taxa-cartao-categoria">
+            <option value="">Selecione uma categoria...</option>
+          </select>
           <small style="color: #718096; font-size: 12px; margin-top: 4px; display: block;">
             Categoria do plano de contas onde será lançado o custo da taxa
           </small>
@@ -6727,56 +6715,6 @@
           <button onclick="fecharModalOverpayment()" class="btn btn-secondary" style="flex: 1; padding: 12px; font-size: 13px;">
             Cancelar
           </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Seleção de Plano de Contas -->
-  <div id="modal-plano-contas" class="modal" style="display: none;">
-    <div class="modal-content" style="max-width: 900px; max-height: 90vh; overflow: hidden;">
-      <div class="modal-header">
-        <h2 class="modal-title">🏷️ Selecionar Categoria do Plano de Contas</h2>
-        <span class="close" onclick="fecharModalPlanoContas()">&times;</span>
-      </div>
-      
-      <div style="padding: 24px; overflow-y: auto; max-height: calc(90vh - 100px);">
-        <!-- Barra de Busca -->
-        <div class="form-group" style="margin-bottom: 24px;">
-          <input 
-            type="text" 
-            id="busca-plano-contas" 
-            class="form-control" 
-            placeholder="🔍 Buscar categoria por código ou nome..."
-            onkeyup="filtrarPlanoContas()"
-            style="padding: 14px; font-size: 14px; border: 2px solid #e2e8f0; border-radius: 8px;">
-        </div>
-
-        <!-- Container das Categorias -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
-          <!-- Coluna: RECEITAS -->
-          <div>
-            <div style="background: linear-gradient(135deg, #e6f7f1 0%, #d1f2e8 100%); padding: 12px 16px; border-radius: 8px; margin-bottom: 12px; border-left: 4px solid #10b981;">
-              <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #065f46; display: flex; align-items: center; gap: 8px;">
-                📈 RECEITAS
-              </h3>
-            </div>
-            <div id="categorias-receitas" style="min-height: 100px;">
-              <div style="text-align: center; padding: 40px; color: #a0aec0; font-size: 13px;">Carregando...</div>
-            </div>
-          </div>
-
-          <!-- Coluna: DESPESAS -->
-          <div>
-            <div style="background: linear-gradient(135deg, #fef5e6 0%, #ffe6cc 100%); padding: 12px 16px; border-radius: 8px; margin-bottom: 12px; border-left: 4px solid #f59e0b;">
-              <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #92400e; display: flex; align-items: center; gap: 8px;">
-                📉 DESPESAS
-              </h3>
-            </div>
-            <div id="categorias-despesas" style="min-height: 100px;">
-              <div style="text-align: center; padding: 40px; color: #a0aec0; font-size: 13px;">Carregando...</div>
-            </div>
-          </div>
         </div>
       </div>
     </div>

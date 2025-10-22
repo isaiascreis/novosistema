@@ -10,14 +10,20 @@ let enviandoMensagem = false; // Flag para bloquear polling durante envio
 let audioTocando = false; // Flag para pausar polling quando áudio está tocando
 
 window.toggleMode360 = function() {
+  console.log('🎬 toggleMode360 chamado. Modo atual:', modoAtual);
   const body = document.body;
   const toggleText = document.getElementById('toggle-text');
   const iconEl = document.querySelector('#btn-toggle-360 .icon');
   
   if (modoAtual === 'erp') {
+    console.log('🎬 Entrando no modo atendimento - iniciando tela de loading...');
+    
     // Mostrar tela de loading
     const loadingScreen = document.getElementById('loading-atendimento');
+    console.log('🎬 Elemento loading-atendimento encontrado:', loadingScreen);
+    
     if (loadingScreen) {
+      console.log('✅ Exibindo tela de loading...');
       loadingScreen.style.display = 'block';
       
       // Resetar barra de progresso
@@ -31,6 +37,7 @@ window.toggleMode360 = function() {
       
       // Após 10 segundos, esconder loading e mostrar atendimento
       setTimeout(() => {
+        console.log('⏰ 10 segundos passados - escondendo loading');
         loadingScreen.style.display = 'none';
         body.classList.add('mode-atendimento');
         toggleText.textContent = 'ERP';
@@ -38,8 +45,11 @@ window.toggleMode360 = function() {
         modoAtual = 'atendimento';
         inicializarAtendimento();
       }, 10000);
+    } else {
+      console.error('❌ Elemento loading-atendimento NÃO encontrado no DOM!');
     }
   } else {
+    console.log('🎬 Saindo do modo atendimento - voltando para ERP');
     body.classList.remove('mode-atendimento');
     toggleText.textContent = 'Atendimento';
     iconEl.textContent = '📞';

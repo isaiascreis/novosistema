@@ -155,50 +155,63 @@ router.post('/gerar/:tipo', async (req, res) => {
 
     doc.pipe(res);
 
-    doc.fontSize(20).text(`${tipo.toUpperCase()}`, { align: 'center' });
+    // Título principal em AZUL ROYAL
+    doc.fillColor('#2563eb').fontSize(20).text(`${tipo.toUpperCase()}`, { align: 'center' });
     doc.moveDown();
-    doc.fontSize(12).text(`Número: ${vendaData.numero_venda}`);
+    
+    // Informações básicas em preto
+    doc.fillColor('#000000').fontSize(12).text(`Número: ${vendaData.numero_venda}`);
     doc.text(`Data: ${new Date().toLocaleDateString('pt-BR')}`);
     doc.text(`Status: ${vendaData.status}`);
     doc.moveDown();
 
-    doc.fontSize(14).text('Dados do Cliente:', { underline: true });
-    doc.fontSize(12).text(`Nome: ${vendaData.cliente_nome || 'N/A'}`);
+    // Seção do cliente com título AZUL
+    doc.fillColor('#2563eb').fontSize(14).text('Dados do Cliente:', { underline: true });
+    doc.fillColor('#000000').fontSize(12).text(`Nome: ${vendaData.cliente_nome || 'N/A'}`);
     doc.text(`Email: ${vendaData.cliente_email || 'N/A'}`);
     doc.text(`Telefone: ${vendaData.cliente_telefone || 'N/A'}`);
     doc.moveDown();
 
-    doc.fontSize(14).text('Itens da Venda:', { underline: true });
+    // Seção de itens com título AZUL
+    doc.fillColor('#2563eb').fontSize(14).text('Itens da Venda:', { underline: true });
     doc.moveDown(0.5);
 
     itens.rows.forEach((item, index) => {
-      doc.fontSize(12).text(`${index + 1}. ${item.tipo_servico.toUpperCase()} - ${item.descricao || 'N/A'}`);
-      doc.fontSize(10).text(`   Fornecedor: ${item.fornecedor_nome || 'N/A'}`);
+      // Nome do serviço em AZUL
+      doc.fillColor('#2563eb').fontSize(12).text(`${index + 1}. ${item.tipo_servico.toUpperCase()} - ${item.descricao || 'N/A'}`);
+      // Detalhes em preto
+      doc.fillColor('#000000').fontSize(10).text(`   Fornecedor: ${item.fornecedor_nome || 'N/A'}`);
       doc.text(`   Quantidade: ${item.quantidade} | Custo Unit.: R$ ${parseFloat(item.custo_unitario || 0).toFixed(2)}`);
       doc.text(`   Preço Venda Unit.: R$ ${parseFloat(item.preco_venda_unitario || 0).toFixed(2)}`);
       
       const detalhesEspecificos = formatarCamposEspecificos(item);
       if (detalhesEspecificos) {
-        doc.fontSize(9).text(detalhesEspecificos, { color: '#444444' });
+        // Detalhes específicos em cinza
+        doc.fillColor('#666666').fontSize(9).text(detalhesEspecificos);
       }
       
       doc.moveDown(0.5);
     });
 
     doc.moveDown();
-    doc.fontSize(14).text('Resumo Financeiro:', { underline: true });
-    doc.fontSize(12).text(`Total Custo: R$ ${parseFloat(vendaData.total_custo || 0).toFixed(2)}`);
+    // Título da seção em AZUL
+    doc.fillColor('#2563eb').fontSize(14).text('Resumo Financeiro:', { underline: true });
+    // Detalhes financeiros em preto
+    doc.fillColor('#000000').fontSize(12).text(`Total Custo: R$ ${parseFloat(vendaData.total_custo || 0).toFixed(2)}`);
     doc.text(`Total Venda: R$ ${parseFloat(vendaData.total_venda || 0).toFixed(2)}`);
     doc.text(`Markup: ${parseFloat(vendaData.markup_percentual || 0).toFixed(2)}%`);
     doc.text(`Desconto: R$ ${parseFloat(vendaData.desconto || 0).toFixed(2)}`);
     
+    // VALOR FINAL em LARANJA para destaque
     const valorFinal = parseFloat(vendaData.total_venda || 0) - parseFloat(vendaData.desconto || 0);
-    doc.fontSize(14).text(`Valor Final: R$ ${valorFinal.toFixed(2)}`, { underline: true });
+    doc.fillColor('#f97316').fontSize(14).text(`Valor Final: R$ ${valorFinal.toFixed(2)}`, { underline: true });
 
     if (vendaData.observacoes) {
       doc.moveDown();
-      doc.fontSize(12).text('Observações:');
-      doc.fontSize(10).text(vendaData.observacoes);
+      // Título observações em AZUL
+      doc.fillColor('#2563eb').fontSize(12).text('Observações:');
+      // Texto das observações em preto
+      doc.fillColor('#000000').fontSize(10).text(vendaData.observacoes);
     }
 
     doc.end();

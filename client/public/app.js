@@ -25,6 +25,12 @@ window.toggleMode360 = function() {
     if (loadingScreen) {
       console.log('✅ Exibindo tela de loading...');
       loadingScreen.style.display = 'block';
+      loadingScreen.style.zIndex = '999999';
+      loadingScreen.style.position = 'fixed';
+      
+      // Forçar scroll para topo e bloquear body
+      window.scrollTo(0, 0);
+      document.body.style.overflow = 'hidden';
       
       // Resetar barra de progresso
       const progressBar = document.getElementById('loading-progress');
@@ -39,6 +45,7 @@ window.toggleMode360 = function() {
       setTimeout(() => {
         console.log('⏰ 10 segundos passados - escondendo loading');
         loadingScreen.style.display = 'none';
+        document.body.style.overflow = ''; // Restaurar scroll
         body.classList.add('mode-atendimento');
         toggleText.textContent = 'ERP';
         iconEl.textContent = '📊';

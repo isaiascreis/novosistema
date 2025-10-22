@@ -1,6 +1,6 @@
 # Overview
 
-This ERP system is a full-stack web application designed for travel agencies, primarily focusing on a Sales Module. It manages the entire sales lifecycle, including client, supplier, and passenger management, multi-item sales, installment payments, and document generation. The system aims to streamline travel sales operations, enhancing efficiency and accuracy for travel agencies. Its market potential lies in revolutionizing how small to medium-sized travel businesses manage their sales and financial processes. Key capabilities include automatic revenue recognition for overpayments, mandatory linking of financial transactions to sales for traceability, and a dedicated full-screen page for financial entries.
+This ERP system is a full-stack web application designed for travel agencies, primarily focusing on a Sales Module. It manages the entire sales lifecycle, including client, supplier, and passenger management, multi-item sales, installment payments, and document generation. The system aims to streamline travel sales operations, enhancing efficiency and accuracy for travel agencies. Its market potential lies in revolutionizing how small to medium-sized travel businesses manage their sales and financial processes. Key capabilities include automatic revenue recognition for overpayments, mandatory linking of financial transactions to sales for traceability, a dedicated full-screen page for financial entries, and a comprehensive reservation audit system.
 
 # User Preferences
 
@@ -46,6 +46,7 @@ Preferred communication style: Simple, everyday language.
 - **Landing Page SaaS:** Professional landing page for selling the system as SaaS, featuring a hero section, feature showcase, pricing, contact form with lead capture, and smooth scroll navigation.
 - **AI Chatbot Widget:** Intelligent chatbot on the landing page powered by OpenAI GPT-4o-mini, providing knowledge base access, conversation history, typing indicators, and smart CTAs.
 - **Reservations Calendar (Calendário de Reservas):** Intelligent reservation management system with 3-tab interface, task management, hierarchical access control, urgent task notifications, and automatic task generation. Backend uses secure parameterized SQL queries and handles JSONB arrays. Features automatic task assignment to sales representative, bulk task creation (6 tasks at once), and "Go to Reservation" navigation button.
+- **Reservation Audit System:** Comprehensive audit control system where directors can lock reservations (vendas) to make them read-only for sellers. When a reservation is audited, sellers cannot edit the sale data, add/edit/delete items, or modify attachments. Only directors can audit/unaudit reservations. The system tracks audit history with timestamps, auditor identification, and displays a visual "🔒 AUDITADA" badge in the UI. All item-related endpoints (POST, PUT, DELETE, reorder) validate audit status before allowing modifications. Database fields: `auditada`, `data_auditoria`, `auditada_por_usuario_id`, `desauditada_em`, `desauditada_por_usuario_id`. Endpoints: POST /api/vendas/:id/auditar and POST /api/vendas/:id/desauditar.
 
 ## Data Storage
 

@@ -129,9 +129,9 @@ router.get('/calendario', requireAuth, async (req, res) => {
       SELECT DISTINCT
         v.id AS venda_id,
         v.numero_venda,
-        v.cliente_id,
-        c.nome AS cliente_nome,
-        c.telefone AS cliente_telefone,
+        v.pagante_id AS cliente_id,
+        p.nome AS cliente_nome,
+        p.telefone AS cliente_telefone,
         v.vendedor_id,
         u.nome AS vendedor_nome,
         v.data_venda,
@@ -140,7 +140,7 @@ router.get('/calendario', requireAuth, async (req, res) => {
           jsonb_build_object(
             'item_id', vi.id,
             'tipo_servico', vi.tipo_servico,
-            'descricao', vi.descricao_servico,
+            'descricao', vi.descricao,
             'campos_especificos', vi.campos_especificos,
             'data_inicio', CASE
               WHEN vi.tipo_servico = 'hotel' THEN (vi.campos_especificos->>'data_checkin')::date
@@ -170,14 +170,14 @@ router.get('/calendario', requireAuth, async (req, res) => {
             AND tr.data_vencimento <= CURRENT_DATE
         ) AS tarefas_urgentes
       FROM vendas v
-      JOIN clientes c ON v.cliente_id = c.id
+      JOIN pessoas p ON v.pagante_id = p.id
       JOIN usuarios u ON v.vendedor_id = u.id
       JOIN venda_itens vi ON vi.venda_id = v.id
       WHERE 1=1
         ${filtroUsuario}
         ${filtrosExtras}
         ${queryCondicao}
-      GROUP BY v.id, c.nome, c.telefone, u.nome
+      GROUP BY v.id, p.nome, p.telefone, u.nome
       ORDER BY v.data_venda DESC
     `;
 

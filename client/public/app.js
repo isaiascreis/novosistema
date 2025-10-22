@@ -18291,8 +18291,8 @@ function renderizarReservasCalendario(reservas) {
   const cardsHTML = reservas.map(reserva => {
     const itensHTML = (reserva.itens || []).slice(0, 3).map(item => `
       <div style="font-size: 11px; color: #718096; display: flex; align-items: center; gap: 6px;">
-        <span>${getTipoIcon(item.tipo)}</span>
-        <span>${item.descricao || item.tipo}</span>
+        <span>${getTipoIcon(item.tipo_servico)}</span>
+        <span>${item.descricao || item.tipo_servico || 'Serviço'}</span>
       </div>
     `).join('');
     
@@ -18342,7 +18342,7 @@ function renderizarReservasCalendario(reservas) {
             </div>
             <div>
               <div style="font-size: 10px; color: #a0aec0; margin-bottom: 2px;">Período</div>
-              <div style="font-size: 12px; color: #2d3748; font-weight: 500;">${formatarPeriodoViagem(reserva)}</div>
+              <div style="font-size: 12px; color: #2d3748; font-weight: 500;">${formatarPeriodoReserva(reserva)}</div>
             </div>
             <div>
               <div style="font-size: 10px; color: #a0aec0; margin-bottom: 2px;">Reserva</div>
@@ -18386,6 +18386,44 @@ function getTipoIcon(tipo) {
     'ingresso': '🎫'
   };
   return icons[tipo?.toLowerCase()] || '📋';
+}
+
+function formatarPeriodoReserva(reserva) {
+  function formatarDataSemTimezone(dataStr) {
+    if (!dataStr) return null;
+    const dataLimpa = dataStr.split('T')[0];
+    const [ano, mes, dia] = dataLimpa.split('-');
+    return `${dia}/${mes}`;
+  }
+  
+  // Tentar extrair datas do array de itens
+  if (reserva.itens && reserva.itens.length > 0) {
+    const datasInicio = [];
+    const datasFim = [];
+    
+    reserva.itens.forEach(item => {
+      if (item.data_inicio) datasInicio.push(new Date(item.data_inicio));
+      if (item.data_fim) datasFim.push(new Date(item.data_fim));
+    });
+    
+    if (datasInicio.length > 0 && datasFim.length > 0) {
+      const dataInicio = new Date(Math.min(...datasInicio));
+      const dataFim = new Date(Math.max(...datasFim));
+      
+      const inicioFormatado = formatarDataSemTimezone(dataInicio.toISOString());
+      const fimFormatado = formatarDataSemTimezone(dataFim.toISOString());
+      
+      if (inicioFormatado === fimFormatado) {
+        return inicioFormatado;
+      }
+      return `${inicioFormatado} - ${fimFormatado}`;
+    } else if (datasInicio.length > 0) {
+      const dataInicio = new Date(Math.min(...datasInicio));
+      return formatarDataSemTimezone(dataInicio.toISOString());
+    }
+  }
+  
+  return 'N/A';
 }
 
 // ========== TASK MANAGEMENT FOR RESERVATIONS ==========

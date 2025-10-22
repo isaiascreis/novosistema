@@ -18308,7 +18308,7 @@ function renderizarReservasCalendario(reservas) {
       </span>` : '';
     
     return `
-      <div class="reserva-card" onclick="abrirModalTarefas(${reserva.id})" style="
+      <div class="reserva-card" onclick="abrirModalTarefas(${reserva.venda_id})" style="
         background: white;
         border: 1px solid #e2e8f0;
         border-radius: 12px;
@@ -18346,7 +18346,7 @@ function renderizarReservasCalendario(reservas) {
             </div>
             <div>
               <div style="font-size: 10px; color: #a0aec0; margin-bottom: 2px;">Reserva</div>
-              <div style="font-size: 12px; color: #2d3748; font-weight: 500;">#${reserva.id}</div>
+              <div style="font-size: 12px; color: #2d3748; font-weight: 500;">#${reserva.venda_id}</div>
             </div>
           </div>
           
@@ -18446,9 +18446,9 @@ async function carregarDadosReserva(vendaId) {
     if (infoEl) {
       infoEl.innerHTML = `
         <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-          <span style="font-weight: 600;">Venda #${venda.id}</span>
+          <span style="font-weight: 600;">Venda #${venda.numero_venda || venda.id}</span>
           <span>•</span>
-          <span>${venda.cliente_nome || 'Cliente não identificado'}</span>
+          <span>${venda.pagante_nome || venda.cliente_nome || 'Cliente não identificado'}</span>
           <span>•</span>
           <span>${venda.destino || 'Destino não especificado'}</span>
         </div>
@@ -18471,9 +18471,9 @@ async function carregarTarefasReserva(vendaId) {
     
     if (!response.ok) throw new Error('Erro ao carregar tarefas');
     
-    const tarefas = await response.json();
-    tarefasReservaAtual = tarefas;
-    renderizarListaTarefas(tarefas);
+    const data = await response.json();
+    tarefasReservaAtual = data.tarefas || [];
+    renderizarListaTarefas(data.tarefas || []);
   } catch (error) {
     console.error('Erro ao carregar tarefas:', error);
     const listaEl = document.getElementById('lista-tarefas-reserva');

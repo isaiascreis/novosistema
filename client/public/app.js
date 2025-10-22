@@ -18477,7 +18477,7 @@ window.irParaReserva = function() {
   }
   
   fecharModalTarefas();
-  mudarAba('vendas');
+  showPage('vendas');
   
   setTimeout(() => {
     verDetalhes(reservaAtualTarefas);

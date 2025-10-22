@@ -293,6 +293,24 @@ router.post('/tarefas', requireAuth, async (req, res) => {
       }
     }
 
+    // Se não foi especificado responsável, buscar o vendedor da venda
+    let responsavelFinal = responsavel_id;
+    
+    if (!responsavelFinal && venda_id) {
+      const vendaQuery = await db.query(
+        'SELECT vendedor_id FROM vendas WHERE id = $1',
+        [venda_id]
+      );
+      
+      if (vendaQuery.rows.length > 0 && vendaQuery.rows[0].vendedor_id) {
+        responsavelFinal = vendaQuery.rows[0].vendedor_id;
+      } else {
+        responsavelFinal = usuarioId;
+      }
+    } else if (!responsavelFinal) {
+      responsavelFinal = usuarioId;
+    }
+
     const query = `
       INSERT INTO tarefas_reserva (
         venda_id, item_venda_id, tipo, titulo, descricao, 
@@ -309,7 +327,7 @@ router.post('/tarefas', requireAuth, async (req, res) => {
       titulo,
       descricao,
       dataVencimentoFinal,
-      responsavel_id || usuarioId,
+      responsavelFinal,
       usuarioId
     ]);
 

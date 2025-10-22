@@ -15899,6 +15899,7 @@ function mostrarPreviewAnexos() {
   }
   
   previewContainer.style.display = 'flex';
+  previewContainer.style.flexDirection = 'row';
   previewContainer.innerHTML = anexosSelecionados.map((file, index) => {
     const isImage = file.type.startsWith('image/');
     const icon = isImage ? '🖼️' : getFileIcon(file.type);

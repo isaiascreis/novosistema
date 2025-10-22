@@ -6134,8 +6134,11 @@
         </div>
 
 
+        <!-- Preview de Anexos (MOVIDO PARA CIMA) -->
+        <div id="preview-anexos" style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f7fafc; display: none; gap: 8px; flex-wrap: wrap; position: relative; z-index: 100; max-height: 150px; overflow-y: auto;"></div>
+        
         <!-- Input de Mensagem Clean -->
-        <div class="chat-input-clean">
+        <div class="chat-input-clean" style="position: relative; z-index: 50;">
           <input type="file" id="input-anexo" multiple accept="image/*,.pdf,.zip,.rar,.doc,.docx,.xls,.xlsx" style="display: none;" onchange="handleAnexoSelecionado(event)">
           <textarea id="mensagem-texto" placeholder="Digite sua mensagem..." rows="1"></textarea>
           <button class="input-btn" onclick="abrirSeletorTemplates()" title="Mensagens Template (Alt+T)" style="background: #48bb78; color: white;">
@@ -6154,8 +6157,6 @@
             📤
           </button>
         </div>
-        
-        <div id="preview-anexos" style="padding: 12px 16px; border-top: 1px solid #e2e8f0; background: #f7fafc; display: none; gap: 8px; flex-wrap: wrap; flex-shrink: 0;"></div>
       </div>
 
       <!-- Painel de Informações Clean -->

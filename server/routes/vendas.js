@@ -2452,7 +2452,7 @@ router.get('/:id/contrato', async (req, res) => {
     const lancamentosPagar = await db.query(`
       SELECT * FROM contas_pagar
       WHERE 1=0
-    `, [req.params.id]);
+    `);
 
     res.json({
       ...venda.rows[0],

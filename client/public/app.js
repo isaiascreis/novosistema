@@ -10106,6 +10106,22 @@ window.fecharModalGenerica = function() {
   const modal = document.getElementById('modal-generica');
   if (modal) {
     modal.style.display = 'none';
+    
+    const modalBody = modal.querySelector('.modal-body');
+    const modalFooter = modal.querySelector('.modal-footer');
+    
+    if (modalBody) {
+      const oldInputs = modalBody.querySelectorAll('input, select, textarea');
+      oldInputs.forEach(input => {
+        const clonedInput = input.cloneNode(true);
+        input.parentNode?.replaceChild(clonedInput, input);
+      });
+    }
+    
+    setTimeout(() => {
+      if (modalBody) modalBody.innerHTML = '';
+      if (modalFooter) modalFooter.innerHTML = '';
+    }, 100);
   }
 };
 

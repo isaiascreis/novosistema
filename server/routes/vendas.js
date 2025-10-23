@@ -2445,7 +2445,7 @@ router.get('/:id/contrato', async (req, res) => {
     const lancamentosReceber = await db.query(`
       SELECT * FROM contas_receber
       WHERE venda_id = $1
-        AND (tipo_origem = 'cliente_agencia' OR tipo_origem = 'venda')
+        AND tipo_origem IN ('cliente_agencia', 'cliente_fornecedor')
       ORDER BY data_vencimento ASC, created_at ASC
     `, [req.params.id]);
 

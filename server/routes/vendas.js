@@ -1486,6 +1486,8 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       valor_pago,
       conta_bancaria_id
     } = req.body;
+    
+    console.log('[DEBUG PAGAMENTO] Body recebido:', JSON.stringify(req.body, null, 2));
 
     const contaAtual = await client.query('SELECT * FROM contas_pagar WHERE id = $1', [id]);
     if (contaAtual.rows.length === 0) {
@@ -1605,6 +1607,7 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       saldo_restante: saldoRestante
     });
   } catch (error) {
+    console.error('[ERROR PAGAMENTO CONTAS-PAGAR] Erro ao processar:', error);
     await client.query('ROLLBACK');
     res.status(500).json({ error: error.message });
   } finally {

@@ -7998,124 +7998,7 @@ window.editarLancamentoExtrato = async function(tipo, id) {
   }
 };
 
-window.abrirLiquidacaoRapida = async function() {
-  const modal = document.createElement('div');
-  modal.id = 'modal-liquidacao-rapida';
-  modal.className = 'modal';
-  modal.style.display = 'flex';
-  
-  modal.innerHTML = `
-    <div class="modal-content" style="max-width: 800px; max-height: 90vh; overflow-y: auto;">
-      <div class="modal-header">
-        <h2 class="modal-title">💰 Liquidação Rápida</h2>
-        <span class="close" onclick="fecharModalLiquidacaoRapida()">&times;</span>
-      </div>
-      <div style="padding: 20px;">
-        <p style="color: #718096; margin-bottom: 24px;">Selecione o tipo de conta para liquidar:</p>
-        
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
-          <button onclick="carregarContasLiquidacao('receber')" class="btn" style="padding: 20px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; font-size: 16px; font-weight: 600;">
-            📥 Contas a Receber
-          </button>
-          <button onclick="carregarContasLiquidacao('pagar')" class="btn" style="padding: 20px; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; font-size: 16px; font-weight: 600;">
-            📤 Contas a Pagar
-          </button>
-        </div>
-        
-        <div id="lista-contas-liquidacao" style="margin-top: 20px;">
-          <p style="text-align: center; color: #94a3b8; padding: 40px;">
-            Clique em um dos botões acima para ver as contas em aberto
-          </p>
-        </div>
-      </div>
-    </div>
-  `;
-  
-  document.body.appendChild(modal);
-};
-
-window.fecharModalLiquidacaoRapida = function() {
-  const modal = document.getElementById('modal-liquidacao-rapida');
-  if (modal) {
-    modal.remove();
-  }
-};
-
-window.carregarContasLiquidacao = async function(tipo) {
-  const container = document.getElementById('lista-contas-liquidacao');
-  container.innerHTML = '<p style="text-align: center; padding: 20px;">Carregando...</p>';
-  
-  try {
-    const endpoint = tipo === 'receber' ? 'contas-receber' : 'contas-pagar';
-    const response = await fetch(`${API_URL}/${endpoint}`);
-    const contas = await response.json();
-    
-    const contasEmAberto = contas.filter(c => c.status === 'pendente' || c.status === 'parcial');
-    
-    if (contasEmAberto.length === 0) {
-      container.innerHTML = `
-        <div style="text-align: center; padding: 40px; background: #f8fafc; border-radius: 8px; border: 2px dashed #cbd5e1;">
-          <div style="font-size: 48px; margin-bottom: 12px;">✅</div>
-          <p style="color: #64748b; font-weight: 500;">Nenhuma conta ${tipo === 'receber' ? 'a receber' : 'a pagar'} em aberto</p>
-        </div>
-      `;
-      return;
-    }
-    
-    const cor = tipo === 'receber' ? '#10b981' : '#ef4444';
-    const icone = tipo === 'receber' ? '📥' : '📤';
-    
-    container.innerHTML = `
-      <h3 style="font-size: 14px; font-weight: 600; color: #2d3748; margin-bottom: 16px;">
-        ${icone} Contas ${tipo === 'receber' ? 'a Receber' : 'a Pagar'} em Aberto (${contasEmAberto.length})
-      </h3>
-      <div style="max-height: 400px; overflow-y: auto;">
-        ${contasEmAberto.map(c => {
-          const valorAberto = c.status === 'parcial' 
-            ? parseFloat(c.valor) - parseFloat(c.valor_pago || 0)
-            : parseFloat(c.valor);
-          
-          return `
-            <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px; transition: all 0.2s; cursor: pointer;" 
-                 onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'; this.style.borderColor='${cor}'"
-                 onmouseout="this.style.boxShadow='none'; this.style.borderColor='#e2e8f0'"
-                 onclick="liquidarContaSelecionada('${tipo}', ${c.id})">
-              <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
-                <div style="flex: 1;">
-                  <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">${c.descricao || 'Sem descrição'}</div>
-                  <div style="font-size: 12px; color: #718096;">
-                    ${c.categoria_nome || 'Sem categoria'}
-                    ${c.venda_numero ? ` • Venda: ${c.venda_numero}` : ''}
-                  </div>
-                </div>
-                <div style="text-align: right;">
-                  <div style="font-weight: 700; font-size: 18px; color: ${cor};">
-                    R$ ${valorAberto.toFixed(2).replace('.', ',')}
-                  </div>
-                  ${c.status === 'parcial' ? `<div style="font-size: 11px; color: #94a3b8;">Pago: R$ ${parseFloat(c.valor_pago || 0).toFixed(2).replace('.', ',')}</div>` : ''}
-                </div>
-              </div>
-              <div style="display: flex; gap: 12px; font-size: 12px; color: #64748b;">
-                <span>📅 Venc: ${new Date(c.data_vencimento).toLocaleDateString('pt-BR')}</span>
-                ${c.status === 'parcial' ? '<span style="background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 4px; font-weight: 600;">PARCIAL</span>' : ''}
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
-  } catch (error) {
-    container.innerHTML = `
-      <div style="text-align: center; padding: 40px; background: #fef2f2; border-radius: 8px; border: 2px solid #fecaca;">
-        <p style="color: #dc2626; font-weight: 500;">Erro ao carregar contas: ${error.message}</p>
-      </div>
-    `;
-  }
-};
-
-window.liquidarContaSelecionada = async function(tipo, id) {
-  fecharModalLiquidacaoRapida();
-  await new Promise(resolve => setTimeout(resolve, 200));
+window.liquidarContaDireta = async function(tipo, id) {
   abrirDetalhesLancamento(tipo, id);
 };
 
@@ -11504,7 +11387,10 @@ function renderizarTabelaProjecao(projecao, dados) {
                     ${e.pessoa_nome || e.fornecedor_nome || '-'} • R$ ${parseFloat(e.valor).toFixed(2)}
                   </div>
                 </div>
-                <button onclick="abrirDetalhesLancamento('receber', ${e.id})" title="Ir para o lançamento" style="background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 14px; margin-left: 8px;">👁️</button>
+                <div style="display: flex; gap: 6px; margin-left: 8px;">
+                  <button onclick="liquidarContaDireta('receber', ${e.id})" title="Liquidar esta conta" style="background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600; white-space: nowrap;">💰 LIQUIDACAO</button>
+                  <button onclick="abrirDetalhesLancamento('receber', ${e.id})" title="Visualizar" style="background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 14px;">👁️</button>
+                </div>
               </div>
             `).join('')}
             ${dia.saidas.map(s => `
@@ -11517,7 +11403,10 @@ function renderizarTabelaProjecao(projecao, dados) {
                     ${s.fornecedor_nome || s.vendedor_nome || '-'} • R$ ${parseFloat(s.valor).toFixed(2)}
                   </div>
                 </div>
-                <button onclick="abrirDetalhesLancamento('pagar', ${s.id})" title="Ir para o lançamento" style="background: #ef4444; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 14px; margin-left: 8px;">👁️</button>
+                <div style="display: flex; gap: 6px; margin-left: 8px;">
+                  <button onclick="liquidarContaDireta('pagar', ${s.id})" title="Liquidar esta conta" style="background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600; white-space: nowrap;">💰 LIQUIDACAO</button>
+                  <button onclick="abrirDetalhesLancamento('pagar', ${s.id})" title="Visualizar" style="background: #ef4444; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 14px;">👁️</button>
+                </div>
               </div>
             `).join('')}
           </td>

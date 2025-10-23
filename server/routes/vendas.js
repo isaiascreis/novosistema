@@ -2449,7 +2449,7 @@ router.get('/:id/contrato', async (req, res) => {
     const lancamentosReceber = await db.query(`
       SELECT 
         id, descricao, valor, data_vencimento, data_recebimento as data_pagamento,
-        status, metodo_pagamento, 'receber' as tipo_lancamento, tipo_origem
+        status, metodo_pagamento, pagamento_metadata, 'receber' as tipo_lancamento, tipo_origem
       FROM contas_receber
       WHERE venda_id = $1
         AND tipo_origem IN ('cliente_agencia', 'cliente_fornecedor')
@@ -2459,7 +2459,7 @@ router.get('/:id/contrato', async (req, res) => {
     const lancamentosPagar = await db.query(`
       SELECT 
         id, descricao, valor, data_vencimento, data_pagamento,
-        status, metodo_pagamento, 'pagar' as tipo_lancamento, tipo_origem
+        status, metodo_pagamento, pagamento_metadata, 'pagar' as tipo_lancamento, tipo_origem
       FROM contas_pagar
       WHERE venda_id = $1
         AND tipo_origem = 'repasse_cliente_fornecedor'

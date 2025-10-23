@@ -2445,33 +2445,37 @@ router.get('/:id/contrato', async (req, res) => {
     console.log(`[DEBUG CONTRATO] Buscando lançamentos para venda_id = ${req.params.id}`);
     
     const lancamentosReceber = await db.query(`
-      SELECT * FROM contas_receber
+      SELECT 
+        id, descricao, valor, data_vencimento, data_recebimento as data_pagamento,
+        status, metodo_pagamento, 'receber' as tipo_lancamento, tipo_origem
+      FROM contas_receber
       WHERE venda_id = $1
         AND tipo_origem IN ('cliente_agencia', 'cliente_fornecedor')
       ORDER BY data_vencimento ASC, created_at ASC
     `, [req.params.id]);
     
-    console.log(`[DEBUG CONTRATO] Encontrados ${lancamentosReceber.rows.length} lançamentos a receber`);
-    console.log('[DEBUG CONTRATO] Lançamentos:', lancamentosReceber.rows.map(l => ({
-      id: l.id,
-      venda_id: l.venda_id,
-      tipo_origem: l.tipo_origem,
-      descricao: l.descricao,
-      valor: l.valor
-    })));
-
     const lancamentosPagar = await db.query(`
-      SELECT * FROM contas_pagar
-      WHERE 1=0
-    `);
+      SELECT 
+        id, descricao, valor, data_vencimento, data_pagamento,
+        status, metodo_pagamento, 'pagar' as tipo_lancamento, tipo_origem
+      FROM contas_pagar
+      WHERE venda_id = $1
+        AND tipo_origem = 'repasse_cliente_fornecedor'
+      ORDER BY data_vencimento ASC, created_at ASC
+    `, [req.params.id]);
+    
+    const lancamentosFinanceiros = [...lancamentosReceber.rows, ...lancamentosPagar.rows]
+      .sort((a, b) => new Date(a.data_vencimento) - new Date(b.data_vencimento));
+    
+    console.log(`[DEBUG CONTRATO] Encontrados ${lancamentosReceber.rows.length} a receber + ${lancamentosPagar.rows.length} repasses diretos = ${lancamentosFinanceiros.length} total`);
 
     res.json({
       ...venda.rows[0],
       itens: itens.rows,
       passageiros: passageirosComDocumento,
       clausulas: clausulas.rows,
-      lancamentosReceber: lancamentosReceber.rows,
-      lancamentosPagar: lancamentosPagar.rows
+      lancamentosReceber: lancamentosFinanceiros,
+      lancamentosPagar: []
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

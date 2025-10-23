@@ -8935,18 +8935,18 @@ async function carregarContasReceber() {
     
     container.innerHTML = `
       <div style="overflow-x: auto;">
-        <table class="data-table">
+        <table class="data-table" style="font-size: 13px;">
           <thead>
             <tr>
-              <th style="min-width: 150px;">Parte Envolvida</th>
-              <th style="min-width: 100px;">Reserva</th>
-              <th style="min-width: 180px;">Categoria</th>
-              <th style="min-width: 110px;">Vencimento</th>
-              <th style="min-width: 110px;">Valor Total</th>
-              <th style="min-width: 110px;">Recebido</th>
-              <th style="min-width: 100px;">Saldo</th>
-              <th style="min-width: 100px;">Status</th>
-              <th style="min-width: 200px; text-align: center;">Ações</th>
+              <th style="width: 140px; padding: 8px 6px;">Parte Envolvida</th>
+              <th style="width: 70px; padding: 8px 6px;">Reserva</th>
+              <th style="width: 150px; padding: 8px 6px;">Categoria</th>
+              <th style="width: 85px; padding: 8px 6px;">Vencimento</th>
+              <th style="width: 90px; padding: 8px 6px;">Valor Total</th>
+              <th style="width: 90px; padding: 8px 6px;">Recebido</th>
+              <th style="width: 85px; padding: 8px 6px;">Saldo</th>
+              <th style="width: 75px; padding: 8px 6px;">Status</th>
+              <th style="width: 140px; padding: 8px 6px; text-align: center;">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -8970,30 +8970,30 @@ async function carregarContasReceber() {
               
               return `
                 <tr>
-                  <td>
-                    <strong>${parteEnvolvida}</strong>
-                    ${tipoEntidade ? `<br><small style="color: #718096; font-size: 10px;">${tipoEntidade}</small>` : ''}
+                  <td style="padding: 8px 6px;">
+                    <div style="font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${parteEnvolvida}">${parteEnvolvida}</div>
+                    ${tipoEntidade ? `<small style="color: #718096; font-size: 10px;">${tipoEntidade}</small>` : ''}
                   </td>
-                  <td>${conta.venda_codigo || '-'}</td>
-                  <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
-                  <td>${formatarDataSemTimezone(conta.data_vencimento)}</td>
-                  <td><strong style="color: #2563eb;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
-                  <td style="color: #059669;">R$ ${valorRecebido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                  <td style="color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                  <td><span class="badge ${statusClass}">${statusText}</span></td>
-                  <td style="text-align: center;">
-                    <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+                  <td style="padding: 8px 6px; font-size: 11px;">${conta.venda_codigo || '-'}</td>
+                  <td style="padding: 8px 6px;"><small style="font-size: 11px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}">${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
+                  <td style="padding: 8px 6px; font-size: 12px;">${formatarDataSemTimezone(conta.data_vencimento)}</td>
+                  <td style="padding: 8px 6px;"><strong style="color: #2563eb; font-size: 13px;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
+                  <td style="padding: 8px 6px; color: #059669; font-size: 12px;">R$ ${valorRecebido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td style="padding: 8px 6px; color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'}; font-size: 12px;">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td style="padding: 8px 6px;"><span class="badge ${statusClass}" style="font-size: 10px; padding: 3px 6px;">${statusText}</span></td>
+                  <td style="padding: 8px 6px; text-align: center;">
+                    <div style="display: flex; gap: 4px; justify-content: center;">
                       ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
-                        `<button onclick="mostrarFormRecebimento(${conta.id})" title="Receber" style="background: #10b981; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">💰</button>` : ''
+                        `<button onclick="mostrarFormRecebimento(${conta.id})" title="Receber" style="background: #10b981; color: white; border: none; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 14px;">💰</button>` : ''
                       }
                       ${conta.status === 'liquidado' ? 
-                        `<button onclick="reverterRecebimento(${conta.id})" title="Reverter" style="background: #f59e0b; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">↩️</button>` : ''
+                        `<button onclick="reverterRecebimento(${conta.id})" title="Reverter" style="background: #f59e0b; color: white; border: none; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 14px;">↩️</button>` : ''
                       }
                       ${(conta.status === 'pendente' || conta.status === 'parcial') || (conta.status === 'liquidado' && (usuarioLogado?.cargo || '').toLowerCase() === 'diretor') ? 
-                        `<button onclick="abrirDetalhesLancamento('receber', ${conta.id})" title="Editar" style="background: #3b82f6; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">✏️</button>` : ''
+                        `<button onclick="abrirDetalhesLancamento('receber', ${conta.id})" title="Editar" style="background: #3b82f6; color: white; border: none; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 14px;">✏️</button>` : ''
                       }
                       ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
-                        `<button onclick="cancelarContaReceber(${conta.id})" title="Cancelar" style="background: #ef4444; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">❌</button>` : ''
+                        `<button onclick="cancelarContaReceber(${conta.id})" title="Cancelar" style="background: #ef4444; color: white; border: none; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 14px;">❌</button>` : ''
                       }
                     </div>
                   </td>
@@ -9077,18 +9077,18 @@ async function carregarContasPagar() {
     
     container.innerHTML = `
       <div style="overflow-x: auto;">
-        <table class="data-table">
+        <table class="data-table" style="font-size: 13px;">
           <thead>
             <tr>
-              <th style="min-width: 150px;">Parte Envolvida</th>
-              <th style="min-width: 100px;">Reserva</th>
-              <th style="min-width: 180px;">Categoria</th>
-              <th style="min-width: 110px;">Vencimento</th>
-              <th style="min-width: 110px;">Valor Total</th>
-              <th style="min-width: 110px;">Pago</th>
-              <th style="min-width: 100px;">Saldo</th>
-              <th style="min-width: 100px;">Status</th>
-              <th style="min-width: 200px; text-align: center;">Ações</th>
+              <th style="width: 140px; padding: 8px 6px;">Parte Envolvida</th>
+              <th style="width: 70px; padding: 8px 6px;">Reserva</th>
+              <th style="width: 150px; padding: 8px 6px;">Categoria</th>
+              <th style="width: 85px; padding: 8px 6px;">Vencimento</th>
+              <th style="width: 90px; padding: 8px 6px;">Valor Total</th>
+              <th style="width: 90px; padding: 8px 6px;">Pago</th>
+              <th style="width: 85px; padding: 8px 6px;">Saldo</th>
+              <th style="width: 75px; padding: 8px 6px;">Status</th>
+              <th style="width: 140px; padding: 8px 6px; text-align: center;">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -9116,30 +9116,30 @@ async function carregarContasPagar() {
               
               return `
                 <tr data-conta-pagar-id="${conta.id}">
-                  <td>
-                    <strong>${parteEnvolvida}</strong>
-                    ${tipoEntidade ? `<br><small style="color: #718096; font-size: 10px;">${tipoEntidade}</small>` : ''}
+                  <td style="padding: 8px 6px;">
+                    <div style="font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${parteEnvolvida}">${parteEnvolvida}</div>
+                    ${tipoEntidade ? `<small style="color: #718096; font-size: 10px;">${tipoEntidade}</small>` : ''}
                   </td>
-                  <td>${conta.venda_codigo || '-'}</td>
-                  <td><small>${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
-                  <td>${formatarDataSemTimezone(conta.data_vencimento)}</td>
-                  <td><strong style="color: #dc2626;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
-                  <td style="color: #059669;">R$ ${valorPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                  <td style="color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'};">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                  <td><span class="badge ${statusClass}">${statusText}</span></td>
-                  <td style="text-align: center;">
-                    <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+                  <td style="padding: 8px 6px; font-size: 11px;">${conta.venda_codigo || '-'}</td>
+                  <td style="padding: 8px 6px;"><small style="font-size: 11px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}">${conta.categoria_codigo ? conta.categoria_codigo + ' - ' : ''}${conta.categoria_descricao || '-'}</small></td>
+                  <td style="padding: 8px 6px; font-size: 12px;">${formatarDataSemTimezone(conta.data_vencimento)}</td>
+                  <td style="padding: 8px 6px;"><strong style="color: #dc2626; font-size: 13px;">R$ ${parseFloat(conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong></td>
+                  <td style="padding: 8px 6px; color: #059669; font-size: 12px;">R$ ${valorPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td style="padding: 8px 6px; color: ${parseFloat(conta.saldo_em_aberto || 0) > 0 ? '#dc2626' : '#059669'}; font-size: 12px;">R$ ${parseFloat(conta.saldo_em_aberto || conta.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                  <td style="padding: 8px 6px;"><span class="badge ${statusClass}" style="font-size: 10px; padding: 3px 6px;">${statusText}</span></td>
+                  <td style="padding: 8px 6px; text-align: center;">
+                    <div style="display: flex; gap: 4px; justify-content: center;">
                       ${conta.status !== 'liquidado' && conta.status !== 'cancelado' ? 
-                        `<button onclick="mostrarFormPagamento(${conta.id})" title="Pagar" style="background: #10b981; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">💸</button>` : ''
+                        `<button onclick="mostrarFormPagamento(${conta.id})" title="Pagar" style="background: #10b981; color: white; border: none; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 14px;">💸</button>` : ''
                       }
                       ${conta.status === 'liquidado' ? 
-                        `<button onclick="reverterPagamento(${conta.id})" title="Reverter" style="background: #f59e0b; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">↩️</button>` : ''
+                        `<button onclick="reverterPagamento(${conta.id})" title="Reverter" style="background: #f59e0b; color: white; border: none; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 14px;">↩️</button>` : ''
                       }
                       ${conta.status === 'pendente' || conta.status === 'parcial' ? 
-                        `<button onclick="abrirDetalhesLancamento('pagar', ${conta.id})" title="Editar" style="background: #3b82f6; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">✏️</button>` : ''
+                        `<button onclick="abrirDetalhesLancamento('pagar', ${conta.id})" title="Editar" style="background: #3b82f6; color: white; border: none; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 14px;">✏️</button>` : ''
                       }
                       ${conta.status !== 'cancelado' && conta.status !== 'liquidado' ? 
-                        `<button onclick="cancelarContaPagar(${conta.id})" title="Cancelar" style="background: #ef4444; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 16px;">❌</button>` : ''
+                        `<button onclick="cancelarContaPagar(${conta.id})" title="Cancelar" style="background: #ef4444; color: white; border: none; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 14px;">❌</button>` : ''
                       }
                     </div>
                   </td>

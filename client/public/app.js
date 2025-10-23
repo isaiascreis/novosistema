@@ -4268,6 +4268,29 @@ window.atualizarCamposNovoLancamento = function() {
   }
   
   atualizarStatusPagamento();
+  atualizarCamposBoleto();
+};
+
+window.atualizarCamposBoleto = function() {
+  const tipo = document.getElementById('novo-lanc-tipo').value;
+  const metodoPagamento = document.getElementById('novo-lanc-metodo-pagamento').value;
+  const camposBoleto = document.getElementById('novo-lanc-campos-boleto');
+  
+  if (tipo === 'informativo_cliente_fornecedor' && metodoPagamento && metodoPagamento.toLowerCase() === 'boleto') {
+    camposBoleto.style.display = 'block';
+    document.getElementById('novo-lanc-boleto-banco').required = true;
+    document.getElementById('novo-lanc-boleto-parcelas').required = true;
+    document.getElementById('novo-lanc-boleto-valor-parcela').required = true;
+    document.getElementById('novo-lanc-boleto-primeira-data').required = true;
+    document.getElementById('novo-lanc-boleto-ultima-data').required = true;
+  } else {
+    camposBoleto.style.display = 'none';
+    document.getElementById('novo-lanc-boleto-banco').required = false;
+    document.getElementById('novo-lanc-boleto-parcelas').required = false;
+    document.getElementById('novo-lanc-boleto-valor-parcela').required = false;
+    document.getElementById('novo-lanc-boleto-primeira-data').required = false;
+    document.getElementById('novo-lanc-boleto-ultima-data').required = false;
+  }
 };
 
 window.calcularSaldoAberto = function() {
@@ -4637,6 +4660,41 @@ window.salvarNovoLancamento = async function() {
     return;
   }
   
+  // Validar campos de boleto se necessário
+  if (tipo === 'informativo_cliente_fornecedor' && metodoPagamento && metodoPagamento.toLowerCase() === 'boleto') {
+    const boletoBanco = document.getElementById('novo-lanc-boleto-banco').value;
+    const boletoParcelas = document.getElementById('novo-lanc-boleto-parcelas').value;
+    const boletoValorParcela = document.getElementById('novo-lanc-boleto-valor-parcela').value;
+    const boletoPrimeiraData = document.getElementById('novo-lanc-boleto-primeira-data').value;
+    const boletoUltimaData = document.getElementById('novo-lanc-boleto-ultima-data').value;
+    
+    if (!boletoBanco) {
+      mostrarAlerta('Selecione o banco financiador', 'error');
+      document.getElementById('novo-lanc-boleto-banco').focus();
+      return;
+    }
+    if (!boletoParcelas) {
+      mostrarAlerta('Informe o número de parcelas', 'error');
+      document.getElementById('novo-lanc-boleto-parcelas').focus();
+      return;
+    }
+    if (!boletoValorParcela) {
+      mostrarAlerta('Informe o valor das parcelas', 'error');
+      document.getElementById('novo-lanc-boleto-valor-parcela').focus();
+      return;
+    }
+    if (!boletoPrimeiraData) {
+      mostrarAlerta('Informe a data da primeira parcela', 'error');
+      document.getElementById('novo-lanc-boleto-primeira-data').focus();
+      return;
+    }
+    if (!boletoUltimaData) {
+      mostrarAlerta('Informe a data da última parcela', 'error');
+      document.getElementById('novo-lanc-boleto-ultima-data').focus();
+      return;
+    }
+  }
+  
   // Determinar status
   let status = 'pendente';
   if (liquidacao || valorLiquidado >= valorTotal) {
@@ -4797,6 +4855,17 @@ window.salvarNovoLancamento = async function() {
       conta_bancaria_id: contaBancariaId || null,
       metodo_pagamento: metodoPagamento || null
     };
+    
+    // Adicionar metadata do boleto se for financiamento (apenas para repasse cliente-fornecedor)
+    if (tipo === 'informativo_cliente_fornecedor' && metodoPagamento && metodoPagamento.toLowerCase() === 'boleto') {
+      body.pagamento_metadata = {
+        boleto_banco: document.getElementById('novo-lanc-boleto-banco').value,
+        boleto_parcelas: parseInt(document.getElementById('novo-lanc-boleto-parcelas').value),
+        boleto_valor_parcela: parseFloat(document.getElementById('novo-lanc-boleto-valor-parcela').value),
+        boleto_primeira_data: document.getElementById('novo-lanc-boleto-primeira-data').value,
+        boleto_ultima_data: document.getElementById('novo-lanc-boleto-ultima-data').value
+      };
+    }
   }
   
   try {
@@ -4865,6 +4934,12 @@ window.limparFormularioNovoLancamento = function() {
   document.getElementById('novo-lanc-campo-fornecedor').style.display = 'none';
   document.getElementById('novo-lanc-campo-vendedor').style.display = 'none';
   document.getElementById('novo-lanc-info-fornecedor').style.display = 'none';
+  document.getElementById('novo-lanc-campos-boleto').style.display = 'none';
+  document.getElementById('novo-lanc-boleto-banco').value = '';
+  document.getElementById('novo-lanc-boleto-parcelas').value = '';
+  document.getElementById('novo-lanc-boleto-valor-parcela').value = '';
+  document.getElementById('novo-lanc-boleto-primeira-data').value = '';
+  document.getElementById('novo-lanc-boleto-ultima-data').value = '';
   document.getElementById('novo-lanc-lista-anexos').innerHTML = '';
   anexosNovoLancamento = [];
   calcularSaldoAberto();

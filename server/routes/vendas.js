@@ -1724,7 +1724,8 @@ router.post('/contas-pagar', async (req, res) => {
       data_pagamento,
       categoria_id,
       conta_bancaria_id,
-      metodo_pagamento
+      metodo_pagamento,
+      pagamento_metadata
     } = req.body;
 
     console.log('🔍 Validação - venda_id:', venda_id, 'tipo_origem:', tipo_origem, 'valor:', valor, 'data_vencimento:', data_vencimento);
@@ -1751,8 +1752,8 @@ router.post('/contas-pagar', async (req, res) => {
 
     const result = await client.query(
       `INSERT INTO contas_pagar 
-        (venda_id, fornecedor_id, vendedor_id, tipo_origem, valor, saldo_em_aberto, data_vencimento, data_pagamento, data_competencia, descricao, observacao, status, categoria_id, conta_bancaria_id, metodo_pagamento)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+        (venda_id, fornecedor_id, vendedor_id, tipo_origem, valor, saldo_em_aberto, data_vencimento, data_pagamento, data_competencia, descricao, observacao, status, categoria_id, conta_bancaria_id, metodo_pagamento, pagamento_metadata)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
        RETURNING *`,
       [
         venda_id,
@@ -1769,7 +1770,8 @@ router.post('/contas-pagar', async (req, res) => {
         status || 'pendente',
         categoria_id || null,
         conta_bancaria_id || null,
-        metodo_pagamento || null
+        metodo_pagamento || null,
+        pagamento_metadata ? JSON.stringify(pagamento_metadata) : null
       ]
     );
 

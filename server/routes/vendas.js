@@ -2442,12 +2442,23 @@ router.get('/:id/contrato', async (req, res) => {
       ORDER BY created_at ASC, id ASC
     `);
 
+    console.log(`[DEBUG CONTRATO] Buscando lançamentos para venda_id = ${req.params.id}`);
+    
     const lancamentosReceber = await db.query(`
       SELECT * FROM contas_receber
       WHERE venda_id = $1
         AND tipo_origem IN ('cliente_agencia', 'cliente_fornecedor')
       ORDER BY data_vencimento ASC, created_at ASC
     `, [req.params.id]);
+    
+    console.log(`[DEBUG CONTRATO] Encontrados ${lancamentosReceber.rows.length} lançamentos a receber`);
+    console.log('[DEBUG CONTRATO] Lançamentos:', lancamentosReceber.rows.map(l => ({
+      id: l.id,
+      venda_id: l.venda_id,
+      tipo_origem: l.tipo_origem,
+      descricao: l.descricao,
+      valor: l.valor
+    })));
 
     const lancamentosPagar = await db.query(`
       SELECT * FROM contas_pagar

@@ -3983,7 +3983,7 @@ function atualizarCamposPagamento() {
   }
 }
 
-function abrirModalPagamento(tipo, conta) {
+async function abrirModalPagamento(tipo, conta) {
   const modal = document.getElementById('modal-pagamento');
   if (!modal) {
     console.error('Modal de pagamento não encontrado');
@@ -4000,12 +4000,33 @@ function abrirModalPagamento(tipo, conta) {
     metodo: document.getElementById('pagamento-metodo'),
     observacao: document.getElementById('pagamento-observacao'),
     comprovante: document.getElementById('pagamento-comprovante'),
-    tipoLiquidacao: document.getElementById('pagamento-tipo-liquidacao')
+    tipoLiquidacao: document.getElementById('pagamento-tipo-liquidacao'),
+    contaBancaria: document.getElementById('pagamento-conta-bancaria')
   };
   
   if (!elementos.tipo || !elementos.contaId) {
     console.error('Elementos do modal não encontrados');
     return;
+  }
+  
+  try {
+    const contasBancRes = await fetch(`${API_URL}/contas-bancarias`);
+    const contasBanc = await contasBancRes.json();
+    
+    if (elementos.contaBancaria) {
+      elementos.contaBancaria.innerHTML = '<option value="">Selecione a conta...</option>';
+      contasBanc.forEach(cb => {
+        const option = document.createElement('option');
+        option.value = cb.id;
+        option.textContent = cb.nome;
+        elementos.contaBancaria.appendChild(option);
+      });
+    }
+  } catch (error) {
+    console.error('Erro ao carregar contas bancárias:', error);
+    if (elementos.contaBancaria) {
+      elementos.contaBancaria.innerHTML = '<option value="">Erro ao carregar contas</option>';
+    }
   }
   
   const valorConta = parseFloat(conta.saldo_em_aberto || conta.valor || 0);
@@ -4021,25 +4042,22 @@ function abrirModalPagamento(tipo, conta) {
   if (elementos.metodo) elementos.metodo.value = '';
   if (elementos.observacao) elementos.observacao.value = '';
   if (elementos.comprovante) elementos.comprovante.value = '';
+  if (elementos.contaBancaria) elementos.contaBancaria.value = '';
   
   const pixChave = document.getElementById('pix-chave');
   const pixE2e = document.getElementById('pix-e2e');
-  const pixBanco = document.getElementById('pix-banco');
   const cartaoBandeira = document.getElementById('cartao-bandeira');
   const cartaoNsu = document.getElementById('cartao-nsu');
   const cartaoMdr = document.getElementById('cartao-mdr');
   const boletoCodigo = document.getElementById('boleto-codigo');
-  const boletoBanco = document.getElementById('boleto-banco');
   const valorParcial = document.getElementById('pagamento-valor-parcial');
   
   if (pixChave) pixChave.value = '';
   if (pixE2e) pixE2e.value = '';
-  if (pixBanco) pixBanco.value = '';
   if (cartaoBandeira) cartaoBandeira.value = '';
   if (cartaoNsu) cartaoNsu.value = '';
   if (cartaoMdr) cartaoMdr.value = '';
   if (boletoCodigo) boletoCodigo.value = '';
-  if (boletoBanco) boletoBanco.value = '';
   if (valorParcial) valorParcial.value = '';
   
   document.getElementById('campo-valor-parcial').style.display = 'none';
@@ -5093,14 +5111,19 @@ document.getElementById('pagamento-form').addEventListener('submit', async (e) =
   const comprovanteUrl = document.getElementById('pagamento-comprovante').value;
   const tipoLiquidacao = document.getElementById('pagamento-tipo-liquidacao').value;
   const valorTotal = parseFloat(document.getElementById('pagamento-valor-numerico').value);
+  const contaBancariaId = document.getElementById('pagamento-conta-bancaria').value;
+  
+  if (!contaBancariaId) {
+    mostrarAlerta('Selecione a conta bancária', 'error');
+    return;
+  }
   
   let metadata = {};
   
   if (metodo === 'pix') {
     metadata = {
       chave_pix: document.getElementById('pix-chave').value,
-      e2e_id: document.getElementById('pix-e2e').value,
-      banco: document.getElementById('pix-banco').value
+      e2e_id: document.getElementById('pix-e2e').value
     };
   } else if (metodo === 'cartao') {
     metadata = {
@@ -5110,8 +5133,7 @@ document.getElementById('pagamento-form').addEventListener('submit', async (e) =
     };
   } else if (metodo === 'boleto') {
     metadata = {
-      codigo_boleto: document.getElementById('boleto-codigo').value,
-      banco: document.getElementById('boleto-banco').value
+      codigo_boleto: document.getElementById('boleto-codigo').value
     };
   }
   
@@ -5126,7 +5148,8 @@ document.getElementById('pagamento-form').addEventListener('submit', async (e) =
     metodo_pagamento: metodo,
     pagamento_metadata: metadata,
     observacao: observacao,
-    usuario_baixa: 'sistema'
+    usuario_baixa: 'sistema',
+    conta_bancaria_id: parseInt(contaBancariaId)
   };
   
   if (tipoLiquidacao === 'parcial') {

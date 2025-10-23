@@ -5428,20 +5428,23 @@
           </div>
         </div>
 
+        <div class="form-group">
+          <label>Conta Bancária *</label>
+          <select id="pagamento-conta-bancaria" required>
+            <option value="">Carregando...</option>
+          </select>
+        </div>
+
         <!-- Campos PIX -->
         <div id="campos-pix" style="display: none;">
-          <div class="form-group">
-            <label>Chave PIX</label>
-            <input type="text" id="pix-chave" placeholder="Email, CPF, CNPJ ou telefone">
-          </div>
           <div class="grid">
+            <div class="form-group">
+              <label>Chave PIX</label>
+              <input type="text" id="pix-chave" placeholder="Email, CPF, CNPJ ou telefone">
+            </div>
             <div class="form-group">
               <label>ID E2E</label>
               <input type="text" id="pix-e2e" placeholder="E12345678...">
-            </div>
-            <div class="form-group">
-              <label>Banco</label>
-              <input type="text" id="pix-banco">
             </div>
           </div>
         </div>
@@ -5473,15 +5476,9 @@
 
         <!-- Campos Boleto -->
         <div id="campos-boleto" style="display: none;">
-          <div class="grid">
-            <div class="form-group">
-              <label>Código do Boleto</label>
-              <input type="text" id="boleto-codigo" placeholder="Linha digitável">
-            </div>
-            <div class="form-group">
-              <label>Banco</label>
-              <input type="text" id="boleto-banco">
-            </div>
+          <div class="form-group">
+            <label>Código do Boleto</label>
+            <input type="text" id="boleto-codigo" placeholder="Linha digitável">
           </div>
         </div>
 

@@ -1384,10 +1384,9 @@ router.patch('/contas-receber/:id/pagamento', async (req, res) => {
              observacao = COALESCE($6, observacao),
              usuario_baixa = $7,
              status = 'parcial',
-             valor_pago = COALESCE(valor_pago, 0) + $8,
-             saldo_em_aberto = $9,
-             conta_bancaria_id = $10
-         WHERE id = $11`,
+             saldo_em_aberto = $8,
+             conta_bancaria_id = $9
+         WHERE id = $10`,
         [
           data_recebimento || new Date().toISOString().split('T')[0],
           metodo_pagamento,
@@ -1396,7 +1395,6 @@ router.patch('/contas-receber/:id/pagamento', async (req, res) => {
           comprovante_url ? true : false,
           observacao,
           usuario_baixa || 'sistema',
-          valorPago,
           saldoRestante,
           conta_bancaria_id,
           id
@@ -1435,7 +1433,6 @@ router.patch('/contas-receber/:id/pagamento', async (req, res) => {
              observacao = COALESCE($6, observacao),
              usuario_baixa = $7,
              status = 'recebido',
-             valor_pago = valor,
              saldo_em_aberto = 0,
              conta_bancaria_id = $8
          WHERE id = $9`,
@@ -1527,10 +1524,9 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
              observacao = COALESCE($6, observacao),
              usuario_baixa = $7,
              status = 'parcial',
-             valor_pago = COALESCE(valor_pago, 0) + $8,
-             saldo_em_aberto = $9,
-             conta_bancaria_id = $10
-         WHERE id = $11`,
+             saldo_em_aberto = $8,
+             conta_bancaria_id = $9
+         WHERE id = $10`,
         [
           data_pagamento || new Date().toISOString().split('T')[0],
           metodo_pagamento,
@@ -1539,7 +1535,6 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
           comprovante_url ? true : false,
           observacao,
           usuario_baixa || 'sistema',
-          valorPago,
           saldoRestante,
           conta_bancaria_id,
           id
@@ -1580,7 +1575,6 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
              observacao = COALESCE($6, observacao),
              usuario_baixa = $7,
              status = 'pago',
-             valor_pago = valor,
              saldo_em_aberto = 0,
              conta_bancaria_id = $8
          WHERE id = $9`,

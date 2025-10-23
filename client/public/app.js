@@ -3994,11 +3994,13 @@ function abrirModalPagamento(tipo, conta) {
     tipo: document.getElementById('pagamento-tipo'),
     contaId: document.getElementById('pagamento-conta-id'),
     descricao: document.getElementById('pagamento-descricao'),
-    valor: document.getElementById('pagamento-valor'),
+    valorTotal: document.getElementById('pagamento-valor-total'),
+    valorNumerico: document.getElementById('pagamento-valor-numerico'),
     data: document.getElementById('pagamento-data'),
     metodo: document.getElementById('pagamento-metodo'),
     observacao: document.getElementById('pagamento-observacao'),
-    comprovante: document.getElementById('pagamento-comprovante')
+    comprovante: document.getElementById('pagamento-comprovante'),
+    tipoLiquidacao: document.getElementById('pagamento-tipo-liquidacao')
   };
   
   if (!elementos.tipo || !elementos.contaId) {
@@ -4006,11 +4008,15 @@ function abrirModalPagamento(tipo, conta) {
     return;
   }
   
+  const valorConta = parseFloat(conta.saldo_em_aberto || conta.valor || 0);
+  
   elementos.tipo.value = tipo;
   elementos.contaId.value = conta.id;
   if (elementos.descricao) elementos.descricao.value = conta.descricao || '';
-  if (elementos.valor) elementos.valor.value = `R$ ${parseFloat(conta.valor).toFixed(2)}`;
+  if (elementos.valorTotal) elementos.valorTotal.value = `R$ ${valorConta.toFixed(2).replace('.', ',')}`;
+  if (elementos.valorNumerico) elementos.valorNumerico.value = valorConta.toFixed(2);
   if (elementos.data) elementos.data.value = new Date().toISOString().split('T')[0];
+  if (elementos.tipoLiquidacao) elementos.tipoLiquidacao.value = 'total';
   
   if (elementos.metodo) elementos.metodo.value = '';
   if (elementos.observacao) elementos.observacao.value = '';
@@ -4024,6 +4030,7 @@ function abrirModalPagamento(tipo, conta) {
   const cartaoMdr = document.getElementById('cartao-mdr');
   const boletoCodigo = document.getElementById('boleto-codigo');
   const boletoBanco = document.getElementById('boleto-banco');
+  const valorParcial = document.getElementById('pagamento-valor-parcial');
   
   if (pixChave) pixChave.value = '';
   if (pixE2e) pixE2e.value = '';
@@ -4033,9 +4040,50 @@ function abrirModalPagamento(tipo, conta) {
   if (cartaoMdr) cartaoMdr.value = '';
   if (boletoCodigo) boletoCodigo.value = '';
   if (boletoBanco) boletoBanco.value = '';
+  if (valorParcial) valorParcial.value = '';
+  
+  document.getElementById('campo-valor-parcial').style.display = 'none';
+  document.getElementById('info-saldo-restante').style.display = 'none';
   
   atualizarCamposPagamento();
   modal.style.display = 'flex';
+}
+
+window.atualizarTipoPagamento = function() {
+  const tipo = document.getElementById('pagamento-tipo-liquidacao').value;
+  const campoParcial = document.getElementById('campo-valor-parcial');
+  const valorParcialInput = document.getElementById('pagamento-valor-parcial');
+  
+  if (tipo === 'parcial') {
+    campoParcial.style.display = 'block';
+    valorParcialInput.required = true;
+    valorParcialInput.addEventListener('input', calcularSaldoRestante);
+  } else {
+    campoParcial.style.display = 'none';
+    valorParcialInput.required = false;
+    document.getElementById('info-saldo-restante').style.display = 'none';
+  }
+};
+
+function calcularSaldoRestante() {
+  const valorTotal = parseFloat(document.getElementById('pagamento-valor-numerico').value) || 0;
+  const valorPago = parseFloat(document.getElementById('pagamento-valor-parcial').value) || 0;
+  
+  if (valorPago > 0 && valorPago < valorTotal) {
+    const saldoRestante = valorTotal - valorPago;
+    
+    document.getElementById('resumo-valor-total').textContent = `R$ ${valorTotal.toFixed(2).replace('.', ',')}`;
+    document.getElementById('resumo-valor-pago').textContent = `R$ ${valorPago.toFixed(2).replace('.', ',')}`;
+    document.getElementById('resumo-saldo-restante').textContent = `R$ ${saldoRestante.toFixed(2).replace('.', ',')}`;
+    document.getElementById('info-saldo-restante').style.display = 'block';
+  } else {
+    document.getElementById('info-saldo-restante').style.display = 'none';
+  }
+  
+  if (valorPago >= valorTotal) {
+    document.getElementById('pagamento-valor-parcial').value = valorTotal.toFixed(2);
+    mostrarAlerta('O valor pago não pode ser maior ou igual ao total. Para pagamento total, selecione "Pagamento Total".', 'warning');
+  }
 }
 
 window.abrirModalNovoLancamento = async function() {
@@ -5043,6 +5091,8 @@ document.getElementById('pagamento-form').addEventListener('submit', async (e) =
   const data = document.getElementById('pagamento-data').value;
   const observacao = document.getElementById('pagamento-observacao').value;
   const comprovanteUrl = document.getElementById('pagamento-comprovante').value;
+  const tipoLiquidacao = document.getElementById('pagamento-tipo-liquidacao').value;
+  const valorTotal = parseFloat(document.getElementById('pagamento-valor-numerico').value);
   
   let metadata = {};
   
@@ -5079,6 +5129,25 @@ document.getElementById('pagamento-form').addEventListener('submit', async (e) =
     usuario_baixa: 'sistema'
   };
   
+  if (tipoLiquidacao === 'parcial') {
+    const valorParcial = parseFloat(document.getElementById('pagamento-valor-parcial').value);
+    
+    if (!valorParcial || valorParcial <= 0) {
+      mostrarAlerta('Informe o valor pago no pagamento parcial', 'error');
+      return;
+    }
+    
+    if (valorParcial >= valorTotal) {
+      mostrarAlerta('Para pagamento total, selecione "Pagamento Total"', 'error');
+      return;
+    }
+    
+    body.pagamento_parcial = true;
+    body.valor_pago = valorParcial;
+  } else {
+    body.pagamento_parcial = false;
+  }
+  
   if (comprovanteUrl) {
     body.comprovante_url = comprovanteUrl;
   }
@@ -5091,15 +5160,25 @@ document.getElementById('pagamento-form').addEventListener('submit', async (e) =
     });
     
     if (response.ok) {
-      alert('Pagamento lançado com sucesso!');
+      const result = await response.json();
+      if (result.nova_conta_criada) {
+        mostrarAlerta(`✅ Pagamento parcial lançado! Nova conta criada com saldo de R$ ${result.saldo_restante.toFixed(2)}`, 'success');
+      } else {
+        mostrarAlerta('Pagamento lançado com sucesso!', 'success');
+      }
       fecharModal('modal-pagamento');
-      carregarLancamentosVenda();
+      if (typeof carregarLancamentosVenda === 'function') {
+        carregarLancamentosVenda();
+      }
+      if (typeof carregarProjecao === 'function') {
+        setTimeout(carregarProjecao, 500);
+      }
     } else {
       const error = await response.json();
-      alert(`Erro ao lançar pagamento: ${error.error}`);
+      mostrarAlerta(`Erro ao lançar pagamento: ${error.error}`, 'error');
     }
   } catch (error) {
-    alert(`Erro ao lançar pagamento: ${error.message}`);
+    mostrarAlerta(`Erro ao lançar pagamento: ${error.message}`, 'error');
   }
 });
 

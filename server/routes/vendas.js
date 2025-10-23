@@ -1340,7 +1340,9 @@ router.patch('/contas-receber/:id/pagamento', async (req, res) => {
       pagamento_metadata,
       comprovante_url,
       observacao,
-      usuario_baixa
+      usuario_baixa,
+      pagamento_parcial,
+      valor_pago
     } = req.body;
 
     const contaAtual = await client.query('SELECT * FROM contas_receber WHERE id = $1', [id]);
@@ -1356,32 +1358,104 @@ router.patch('/contas-receber/:id/pagamento', async (req, res) => {
       return res.status(400).json({ error: 'Método de pagamento é obrigatório' });
     }
 
-    const result = await client.query(
-      `UPDATE contas_receber 
-       SET data_recebimento = $1, 
-           metodo_pagamento = $2, 
-           pagamento_metadata = $3,
-           comprovante_url = $4,
-           comprovante_anexado = $5,
-           observacao = COALESCE($6, observacao),
-           usuario_baixa = $7,
-           status = 'recebido'
-       WHERE id = $8 
-       RETURNING *`,
-      [
-        data_recebimento || new Date().toISOString().split('T')[0],
-        metodo_pagamento,
-        pagamento_metadata ? JSON.stringify(pagamento_metadata) : null,
-        comprovante_url,
-        comprovante_url ? true : false,
-        observacao,
-        usuario_baixa || 'sistema',
-        id
-      ]
-    );
+    const valorTotal = parseFloat(contaAtual.rows[0].saldo_em_aberto || contaAtual.rows[0].valor);
+    let novoStatus = 'recebido';
+    let saldoRestante = 0;
+    let novaContaCriada = false;
+
+    if (pagamento_parcial && valor_pago) {
+      const valorPago = parseFloat(valor_pago);
+      
+      if (valorPago >= valorTotal) {
+        return res.status(400).json({ error: 'Para pagamento total, use pagamento_parcial = false' });
+      }
+
+      saldoRestante = valorTotal - valorPago;
+      novoStatus = 'parcial';
+
+      await client.query(
+        `UPDATE contas_receber 
+         SET data_recebimento = $1, 
+             metodo_pagamento = $2, 
+             pagamento_metadata = $3,
+             comprovante_url = $4,
+             comprovante_anexado = $5,
+             observacao = COALESCE($6, observacao),
+             usuario_baixa = $7,
+             status = 'parcial',
+             valor_pago = COALESCE(valor_pago, 0) + $8,
+             saldo_em_aberto = $9
+         WHERE id = $10`,
+        [
+          data_recebimento || new Date().toISOString().split('T')[0],
+          metodo_pagamento,
+          pagamento_metadata ? JSON.stringify(pagamento_metadata) : null,
+          comprovante_url,
+          comprovante_url ? true : false,
+          observacao,
+          usuario_baixa || 'sistema',
+          valorPago,
+          saldoRestante,
+          id
+        ]
+      );
+
+      const conta = contaAtual.rows[0];
+      const novaDataVencimento = new Date();
+      novaDataVencimento.setDate(novaDataVencimento.getDate() + 30);
+
+      await client.query(
+        `INSERT INTO contas_receber 
+          (venda_id, tipo, tipo_origem, valor, data_vencimento, descricao, observacao, status, saldo_em_aberto, conta_origem_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'pendente', $4, $8)`,
+        [
+          conta.venda_id,
+          conta.tipo || 'recebimento',
+          conta.tipo_origem || 'venda',
+          saldoRestante,
+          novaDataVencimento.toISOString().split('T')[0],
+          `${conta.descricao || 'Recebimento'} - Saldo Restante (Pag. Parcial)`,
+          `Saldo devedor da conta #${id} após pagamento parcial de R$ ${valorPago.toFixed(2)}`,
+          id
+        ]
+      );
+
+      novaContaCriada = true;
+    } else {
+      await client.query(
+        `UPDATE contas_receber 
+         SET data_recebimento = $1, 
+             metodo_pagamento = $2, 
+             pagamento_metadata = $3,
+             comprovante_url = $4,
+             comprovante_anexado = $5,
+             observacao = COALESCE($6, observacao),
+             usuario_baixa = $7,
+             status = 'recebido',
+             valor_pago = valor,
+             saldo_em_aberto = 0
+         WHERE id = $8`,
+        [
+          data_recebimento || new Date().toISOString().split('T')[0],
+          metodo_pagamento,
+          pagamento_metadata ? JSON.stringify(pagamento_metadata) : null,
+          comprovante_url,
+          comprovante_url ? true : false,
+          observacao,
+          usuario_baixa || 'sistema',
+          id
+        ]
+      );
+    }
+
+    const result = await client.query('SELECT * FROM contas_receber WHERE id = $1', [id]);
 
     await client.query('COMMIT');
-    res.json(result.rows[0]);
+    res.json({
+      ...result.rows[0],
+      nova_conta_criada: novaContaCriada,
+      saldo_restante: saldoRestante
+    });
   } catch (error) {
     await client.query('ROLLBACK');
     res.status(500).json({ error: error.message });
@@ -1402,7 +1476,9 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       pagamento_metadata,
       comprovante_url,
       observacao,
-      usuario_baixa
+      usuario_baixa,
+      pagamento_parcial,
+      valor_pago
     } = req.body;
 
     const contaAtual = await client.query('SELECT * FROM contas_pagar WHERE id = $1', [id]);
@@ -1418,32 +1494,106 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       return res.status(400).json({ error: 'Método de pagamento é obrigatório' });
     }
 
-    const result = await client.query(
-      `UPDATE contas_pagar 
-       SET data_pagamento = $1, 
-           metodo_pagamento = $2, 
-           pagamento_metadata = $3,
-           comprovante_url = $4,
-           comprovante_anexado = $5,
-           observacao = COALESCE($6, observacao),
-           usuario_baixa = $7,
-           status = 'pago'
-       WHERE id = $8 
-       RETURNING *`,
-      [
-        data_pagamento || new Date().toISOString().split('T')[0],
-        metodo_pagamento,
-        pagamento_metadata ? JSON.stringify(pagamento_metadata) : null,
-        comprovante_url,
-        comprovante_url ? true : false,
-        observacao,
-        usuario_baixa || 'sistema',
-        id
-      ]
-    );
+    const valorTotal = parseFloat(contaAtual.rows[0].saldo_em_aberto || contaAtual.rows[0].valor);
+    let novoStatus = 'pago';
+    let saldoRestante = 0;
+    let novaContaCriada = false;
+
+    if (pagamento_parcial && valor_pago) {
+      const valorPago = parseFloat(valor_pago);
+      
+      if (valorPago >= valorTotal) {
+        return res.status(400).json({ error: 'Para pagamento total, use pagamento_parcial = false' });
+      }
+
+      saldoRestante = valorTotal - valorPago;
+      novoStatus = 'parcial';
+
+      await client.query(
+        `UPDATE contas_pagar 
+         SET data_pagamento = $1, 
+             metodo_pagamento = $2, 
+             pagamento_metadata = $3,
+             comprovante_url = $4,
+             comprovante_anexado = $5,
+             observacao = COALESCE($6, observacao),
+             usuario_baixa = $7,
+             status = 'parcial',
+             valor_pago = COALESCE(valor_pago, 0) + $8,
+             saldo_em_aberto = $9
+         WHERE id = $10`,
+        [
+          data_pagamento || new Date().toISOString().split('T')[0],
+          metodo_pagamento,
+          pagamento_metadata ? JSON.stringify(pagamento_metadata) : null,
+          comprovante_url,
+          comprovante_url ? true : false,
+          observacao,
+          usuario_baixa || 'sistema',
+          valorPago,
+          saldoRestante,
+          id
+        ]
+      );
+
+      const conta = contaAtual.rows[0];
+      const novaDataVencimento = new Date();
+      novaDataVencimento.setDate(novaDataVencimento.getDate() + 30);
+
+      await client.query(
+        `INSERT INTO contas_pagar 
+          (venda_id, fornecedor_id, tipo, tipo_origem, valor, data_vencimento, descricao, observacao, status, saldo_em_aberto, conta_origem_id, categoria_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pendente', $5, $9, $10)`,
+        [
+          conta.venda_id,
+          conta.fornecedor_id,
+          conta.tipo || 'pagamento',
+          conta.tipo_origem || 'fornecedor',
+          saldoRestante,
+          novaDataVencimento.toISOString().split('T')[0],
+          `${conta.descricao || 'Pagamento'} - Saldo Restante (Pag. Parcial)`,
+          `Saldo devedor da conta #${id} após pagamento parcial de R$ ${valorPago.toFixed(2)}`,
+          id,
+          conta.categoria_id
+        ]
+      );
+
+      novaContaCriada = true;
+    } else {
+      await client.query(
+        `UPDATE contas_pagar 
+         SET data_pagamento = $1, 
+             metodo_pagamento = $2, 
+             pagamento_metadata = $3,
+             comprovante_url = $4,
+             comprovante_anexado = $5,
+             observacao = COALESCE($6, observacao),
+             usuario_baixa = $7,
+             status = 'pago',
+             valor_pago = valor,
+             saldo_em_aberto = 0
+         WHERE id = $8`,
+        [
+          data_pagamento || new Date().toISOString().split('T')[0],
+          metodo_pagamento,
+          pagamento_metadata ? JSON.stringify(pagamento_metadata) : null,
+          comprovante_url,
+          comprovante_url ? true : false,
+          observacao,
+          usuario_baixa || 'sistema',
+          id
+        ]
+      );
+    }
+
+    const result = await client.query('SELECT * FROM contas_pagar WHERE id = $1', [id]);
 
     await client.query('COMMIT');
-    res.json(result.rows[0]);
+    res.json({
+      ...result.rows[0],
+      nova_conta_criada: novaContaCriada,
+      saldo_restante: saldoRestante
+    });
   } catch (error) {
     await client.query('ROLLBACK');
     res.status(500).json({ error: error.message });

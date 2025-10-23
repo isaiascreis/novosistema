@@ -5376,28 +5376,56 @@
           <input type="text" id="pagamento-descricao" readonly style="background: #f7fafc;">
         </div>
 
-        <div class="grid">
+        <div class="form-group">
+          <label>Valor Total da Conta</label>
+          <input type="text" id="pagamento-valor-total" readonly style="background: #f7fafc; font-weight: 600; font-size: 18px;">
+          <input type="hidden" id="pagamento-valor-numerico">
+        </div>
+
+        <div class="form-group">
+          <label>Tipo de Pagamento *</label>
+          <select id="pagamento-tipo-liquidacao" onchange="atualizarTipoPagamento()" required>
+            <option value="total">Pagamento Total (Liquidar Completamente)</option>
+            <option value="parcial">Pagamento Parcial (Resta Saldo Devedor)</option>
+          </select>
+        </div>
+
+        <div id="campo-valor-parcial" style="display: none;">
           <div class="form-group">
-            <label>Valor</label>
-            <input type="text" id="pagamento-valor" readonly style="background: #f7fafc;">
+            <label>Valor Pago (Parcial) *</label>
+            <input type="number" id="pagamento-valor-parcial" step="0.01" min="0.01" placeholder="0.00">
+            <small style="color: #718096; font-size: 12px;">Digite o valor que está sendo pago agora</small>
           </div>
+          <div id="info-saldo-restante" style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 12px; border-radius: 4px; margin-top: 8px; display: none;">
+            <div style="font-size: 12px; color: #92400e; font-weight: 600; margin-bottom: 4px;">📊 Resumo do Pagamento Parcial:</div>
+            <div style="font-size: 13px; color: #78350f;">
+              <div>💰 Valor Total: <span id="resumo-valor-total">R$ 0,00</span></div>
+              <div>✅ Valor Pago: <span id="resumo-valor-pago">R$ 0,00</span></div>
+              <div style="font-weight: 700; margin-top: 4px;">⚠️ Saldo Restante: <span id="resumo-saldo-restante">R$ 0,00</span></div>
+            </div>
+            <small style="color: #92400e; font-size: 11px; margin-top: 8px; display: block;">
+              Uma nova conta será criada automaticamente com o saldo restante
+            </small>
+          </div>
+        </div>
+
+        <div class="grid">
           <div class="form-group">
             <label>Data do Pagamento *</label>
             <input type="date" id="pagamento-data" required>
           </div>
-        </div>
-
-        <div class="form-group">
-          <label>Método de Pagamento *</label>
-          <select id="pagamento-metodo" onchange="atualizarCamposPagamento()" required>
-            <option value="">Selecione...</option>
-            <option value="pix">PIX</option>
-            <option value="cartao">Cartão</option>
-            <option value="boleto">Boleto</option>
-            <option value="dinheiro">Dinheiro</option>
-            <option value="transferencia">Transferência</option>
-            <option value="outro">Outro</option>
-          </select>
+          <div class="form-group">
+            <label>Método de Pagamento *</label>
+            <select id="pagamento-metodo" onchange="atualizarCamposPagamento()" required>
+              <option value="">Selecione...</option>
+              <option value="pix">PIX</option>
+              <option value="cartao">Cartão</option>
+              <option value="boleto">Boleto</option>
+              <option value="dinheiro">Dinheiro</option>
+              <option value="transferencia">Transferência</option>
+              <option value="outro">Outro</option>
+            </select>
+          </div>
         </div>
 
         <!-- Campos PIX -->

@@ -11434,14 +11434,14 @@ function renderizarTabelaProjecao(projecao, dados) {
   
   let html = `
     <div style="overflow-x: auto;">
-      <table style="width: 100%; border-collapse: collapse;">
+      <table style="width: 100%; border-collapse: collapse; table-layout: fixed;">
         <thead>
           <tr style="background: #f7fafc; border-bottom: 2px solid #e2e8f0;">
-            <th style="padding: 12px; text-align: left; font-weight: 600; color: #2d3748;">Data</th>
-            <th style="padding: 12px; text-align: left; font-weight: 600; color: #2d3748;">Lançamentos</th>
-            <th style="padding: 12px; text-align: right; font-weight: 600; color: #48bb78;">Entradas</th>
-            <th style="padding: 12px; text-align: right; font-weight: 600; color: #f56565;">Saídas</th>
-            <th style="padding: 12px; text-align: right; font-weight: 600; color: #2d3748;">Saldo Final</th>
+            <th style="padding: 8px 6px; text-align: left; font-weight: 600; color: #2d3748; width: 90px;">Data</th>
+            <th style="padding: 8px 6px; text-align: left; font-weight: 600; color: #2d3748;">Lançamentos</th>
+            <th style="padding: 8px 6px; text-align: right; font-weight: 600; color: #48bb78; width: 100px;">Entradas</th>
+            <th style="padding: 8px 6px; text-align: right; font-weight: 600; color: #f56565; width: 100px;">Saídas</th>
+            <th style="padding: 8px 6px; text-align: right; font-weight: 600; color: #2d3748; width: 110px;">Saldo</th>
           </tr>
         </thead>
         <tbody>
@@ -11455,11 +11455,11 @@ function renderizarTabelaProjecao(projecao, dados) {
     if (!temLancamentos) {
       html += `
         <tr style="border-bottom: 1px solid #f0f0f0;">
-          <td style="padding: 12px;">${dia.data.toLocaleDateString('pt-BR')}</td>
-          <td style="padding: 12px; color: #a0aec0; font-style: italic;">Sem lançamentos</td>
-          <td style="padding: 12px; text-align: right;">-</td>
-          <td style="padding: 12px; text-align: right;">-</td>
-          <td style="padding: 12px; text-align: right; font-weight: 600; color: ${corSaldo}; background: ${bgSaldo};">
+          <td style="padding: 8px 6px; font-size: 13px;">${dia.data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</td>
+          <td style="padding: 8px 6px; color: #a0aec0; font-style: italic; font-size: 12px;">Sem lançamentos</td>
+          <td style="padding: 8px 6px; text-align: right; font-size: 13px;">-</td>
+          <td style="padding: 8px 6px; text-align: right; font-size: 13px;">-</td>
+          <td style="padding: 8px 6px; text-align: right; font-weight: 600; color: ${corSaldo}; background: ${bgSaldo}; font-size: 13px;">
             R$ ${dia.saldoFinal.toFixed(2)}
           </td>
         </tr>
@@ -11467,48 +11467,48 @@ function renderizarTabelaProjecao(projecao, dados) {
     } else {
       html += `
         <tr style="border-bottom: 1px solid #e2e8f0; background: #fafafa;">
-          <td style="padding: 12px; font-weight: 600; vertical-align: top;">${dia.data.toLocaleDateString('pt-BR')}</td>
-          <td style="padding: 8px;">
+          <td style="padding: 8px 6px; font-weight: 600; vertical-align: top; font-size: 13px;">${dia.data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</td>
+          <td style="padding: 6px 4px;">
             ${dia.entradas.map(e => `
-              <div style="padding: 6px; margin-bottom: 4px; background: #ecfdf5; border-left: 3px solid #48bb78; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
-                <div style="flex: 1;">
-                  <div style="font-size: 13px; font-weight: 500; color: #065f46;">
+              <div style="padding: 4px 6px; margin-bottom: 3px; background: #ecfdf5; border-left: 3px solid #48bb78; border-radius: 3px; display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                <div style="flex: 1; min-width: 0; overflow: hidden;">
+                  <div style="font-size: 12px; font-weight: 500; color: #065f46; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${e.descricao || 'Recebimento'}">
                     ↓ ${e.descricao || 'Recebimento'}
                   </div>
-                  <div style="font-size: 12px; color: #059669; margin-top: 2px;">
-                    ${e.pessoa_nome || e.fornecedor_nome || '-'} • R$ ${parseFloat(e.valor).toFixed(2)}
+                  <div style="font-size: 11px; color: #059669; margin-top: 1px;">
+                    R$ ${parseFloat(e.valor).toFixed(2)}
                   </div>
                 </div>
-                <div style="display: flex; gap: 6px; margin-left: 8px;">
-                  <button onclick="liquidarContaDireta('receber', ${e.id})" title="Liquidar esta conta" style="background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600; white-space: nowrap;">💰 LIQUIDACAO</button>
-                  <button onclick="abrirDetalhesLancamento('receber', ${e.id})" title="Visualizar" style="background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 14px;">👁️</button>
+                <div style="display: flex; gap: 3px; flex-shrink: 0;">
+                  <button onclick="liquidarContaDireta('receber', ${e.id})" title="Liquidar" style="background: #2563eb; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 10px; font-weight: 600;">💰</button>
+                  <button onclick="abrirDetalhesLancamento('receber', ${e.id})" title="Ver" style="background: #10b981; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 12px;">👁️</button>
                 </div>
               </div>
             `).join('')}
             ${dia.saidas.map(s => `
-              <div style="padding: 6px; margin-bottom: 4px; background: #fef2f2; border-left: 3px solid #f56565; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
-                <div style="flex: 1;">
-                  <div style="font-size: 13px; font-weight: 500; color: #991b1b;">
+              <div style="padding: 4px 6px; margin-bottom: 3px; background: #fef2f2; border-left: 3px solid #f56565; border-radius: 3px; display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                <div style="flex: 1; min-width: 0; overflow: hidden;">
+                  <div style="font-size: 12px; font-weight: 500; color: #991b1b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${s.descricao || 'Pagamento'}">
                     ↑ ${s.descricao || 'Pagamento'}
                   </div>
-                  <div style="font-size: 12px; color: #dc2626; margin-top: 2px;">
-                    ${s.fornecedor_nome || s.vendedor_nome || '-'} • R$ ${parseFloat(s.valor).toFixed(2)}
+                  <div style="font-size: 11px; color: #dc2626; margin-top: 1px;">
+                    R$ ${parseFloat(s.valor).toFixed(2)}
                   </div>
                 </div>
-                <div style="display: flex; gap: 6px; margin-left: 8px;">
-                  <button onclick="liquidarContaDireta('pagar', ${s.id})" title="Liquidar esta conta" style="background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600; white-space: nowrap;">💰 LIQUIDACAO</button>
-                  <button onclick="abrirDetalhesLancamento('pagar', ${s.id})" title="Visualizar" style="background: #ef4444; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 14px;">👁️</button>
+                <div style="display: flex; gap: 3px; flex-shrink: 0;">
+                  <button onclick="liquidarContaDireta('pagar', ${s.id})" title="Liquidar" style="background: #2563eb; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 10px; font-weight: 600;">💰</button>
+                  <button onclick="abrirDetalhesLancamento('pagar', ${s.id})" title="Ver" style="background: #ef4444; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 12px;">👁️</button>
                 </div>
               </div>
             `).join('')}
           </td>
-          <td style="padding: 12px; text-align: right; font-weight: 600; color: #48bb78; vertical-align: top;">
+          <td style="padding: 8px 6px; text-align: right; font-weight: 600; color: #48bb78; vertical-align: top; font-size: 13px;">
             ${dia.totalEntradas > 0 ? 'R$ ' + dia.totalEntradas.toFixed(2) : '-'}
           </td>
-          <td style="padding: 12px; text-align: right; font-weight: 600; color: #f56565; vertical-align: top;">
+          <td style="padding: 8px 6px; text-align: right; font-weight: 600; color: #f56565; vertical-align: top; font-size: 13px;">
             ${dia.totalSaidas > 0 ? 'R$ ' + dia.totalSaidas.toFixed(2) : '-'}
           </td>
-          <td style="padding: 12px; text-align: right; font-weight: 600; color: ${corSaldo}; background: ${bgSaldo}; vertical-align: top;">
+          <td style="padding: 8px 6px; text-align: right; font-weight: 600; color: ${corSaldo}; background: ${bgSaldo}; vertical-align: top; font-size: 13px;">
             R$ ${dia.saldoFinal.toFixed(2)}
           </td>
         </tr>

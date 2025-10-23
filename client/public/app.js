@@ -7999,7 +7999,20 @@ window.editarLancamentoExtrato = async function(tipo, id) {
 };
 
 window.liquidarContaDireta = async function(tipo, id) {
-  abrirDetalhesLancamento(tipo, id);
+  try {
+    const endpoint = tipo === 'receber' ? `/financeiro/contas-receber/${id}` : `/financeiro/contas-pagar/${id}`;
+    const response = await fetch(`${API_URL}${endpoint}`);
+    
+    if (!response.ok) {
+      throw new Error('Erro ao carregar dados da conta');
+    }
+    
+    const conta = await response.json();
+    abrirModalPagamento(tipo, conta);
+  } catch (error) {
+    console.error('Erro ao abrir liquidação:', error);
+    mostrarAlerta('Erro ao carregar dados para liquidação', 'error');
+  }
 };
 
 window.excluirLancamentoExtrato = async function(tipo, id) {

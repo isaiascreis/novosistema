@@ -1491,7 +1491,7 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       return res.status(404).json({ error: 'Conta a pagar não encontrada' });
     }
 
-    if (contaAtual.rows[0].status === 'pago') {
+    if (contaAtual.rows[0].status === 'liquidado') {
       return res.status(400).json({ error: 'Esta conta já foi paga' });
     }
 
@@ -1500,7 +1500,7 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
     }
 
     const valorTotal = parseFloat(contaAtual.rows[0].saldo_em_aberto || contaAtual.rows[0].valor);
-    let novoStatus = 'pago';
+    let novoStatus = 'liquidado';
     let saldoRestante = 0;
     let novaContaCriada = false;
 
@@ -1574,7 +1574,7 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
              comprovante_anexado = $5,
              observacao = COALESCE($6, observacao),
              usuario_baixa = $7,
-             status = 'pago',
+             status = 'liquidado',
              saldo_em_aberto = 0,
              conta_bancaria_id = $8
          WHERE id = $9`,

@@ -2451,12 +2451,14 @@ router.get('/:id/contrato', async (req, res) => {
     const lancamentosReceber = await db.query(`
       SELECT * FROM contas_receber
       WHERE venda_id = $1
+        AND tipo_origem = 'cliente_agencia'
       ORDER BY data_vencimento ASC, created_at ASC
     `, [req.params.id]);
 
     const lancamentosPagar = await db.query(`
       SELECT * FROM contas_pagar
       WHERE venda_id = $1
+        AND 1=0
       ORDER BY data_vencimento ASC, created_at ASC
     `, [req.params.id]);
 

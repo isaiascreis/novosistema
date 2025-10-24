@@ -1,5 +1,15 @@
 // ========== FUNÇÃO NOVA E SIMPLES PARA ABRIR CONVERSAS ==========
 
+function escapeHtml(unsafe) {
+  if (!unsafe) return '';
+  return unsafe
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 async function abrirConversaNovo(conversaId) {
   console.log('✨ [NOVA FUNÇÃO] Abrindo conversa ID:', conversaId);
   
@@ -194,7 +204,7 @@ async function abrirConversaNovo(conversaId) {
           />
         `;
         if (m.conteudo && m.conteudo !== '📷 Imagem') {
-          conteudo += `<div style="margin-top: 8px;">${m.conteudo}</div>`;
+          conteudo += `<div style="margin-top: 8px;">${escapeHtml(m.conteudo)}</div>`;
         }
       }
       // Documento
@@ -203,7 +213,7 @@ async function abrirConversaNovo(conversaId) {
           <div style="display: flex; align-items: center; gap: 10px;">
             <span style="font-size: 24px;">📄</span>
             <div>
-              <div style="font-size: 13px;">${m.conteudo || 'Documento'}</div>
+              <div style="font-size: 13px;">${escapeHtml(m.conteudo || 'Documento')}</div>
               <a href="/api/whatsapp/media/${m.midia_url}" download target="_blank" style="font-size: 12px; color: #4a90e2;">
                 Baixar
               </a>
@@ -213,7 +223,7 @@ async function abrirConversaNovo(conversaId) {
       }
       // Texto
       else {
-        conteudo = `<div style="word-wrap: break-word;">${m.conteudo || ''}</div>`;
+        conteudo = `<div style="word-wrap: break-word;">${escapeHtml(m.conteudo || '')}</div>`;
       }
       
       // ID único da mensagem para evitar duplicação
@@ -245,7 +255,7 @@ async function abrirConversaNovo(conversaId) {
       const infoCelular = document.getElementById('info-celular');
       
       if (infoAvatar) infoAvatar.textContent = iniciais;
-      if (infoNome) infoNome.innerHTML = nomeExibicao;
+      if (infoNome) infoNome.textContent = nomeExibicao;
       if (infoTelefone) infoTelefone.textContent = conversa.numero_whatsapp || '';
       if (infoCelular) infoCelular.textContent = conversa.numero_whatsapp || '';
       

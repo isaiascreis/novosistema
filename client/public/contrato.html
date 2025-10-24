@@ -1330,6 +1330,104 @@
         `;
         
         detalhesCol.appendChild(infoBox);
+      } else if (tipo.includes('aluguel') || tipo.includes('carro') || tipo.includes('veículo') || tipo.includes('veiculo')) {
+        const infoBox = document.createElement('div');
+        infoBox.className = 'hotel-info-box';
+        
+        const locadora = campos.locadora || '-';
+        const categoriaVeiculo = campos.categoria_veiculo || '-';
+        const modeloVeiculo = campos.modelo_veiculo || '-';
+        const localizadorCarro = campos.localizador_carro || '-';
+        const localRetirada = campos.local_retirada || '-';
+        const dataRetirada = campos.data_retirada ? formatarData(campos.data_retirada) : '-';
+        const horaRetirada = campos.hora_retirada || '';
+        const localDevolucao = campos.local_devolucao || '-';
+        const dataDevolucao = campos.data_devolucao ? formatarData(campos.data_devolucao) : '-';
+        const horaDevolucao = campos.hora_devolucao || '';
+        const diariasCarro = campos.diarias_carro || '-';
+        const protecaoCarro = campos.protecao_carro || '-';
+        const politicaCombustivel = campos.politica_combustivel || '-';
+        const kmCarro = campos.km_carro || '-';
+        const adicionaisCarro = campos.adicionais_carro || '';
+        const obsCarro = campos.obs_carro || '';
+        
+        let htmlContent = `
+          ${localizadorCarro !== '-' ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Localizador:</span>
+            <span class="info-valor">${localizadorCarro}</span>
+          </div>
+          ` : ''}
+          ${locadora !== '-' ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Locadora:</span>
+            <span class="info-valor">${locadora}</span>
+          </div>
+          ` : ''}
+          ${categoriaVeiculo !== '-' ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Categoria:</span>
+            <span class="info-valor">${categoriaVeiculo}</span>
+          </div>
+          ` : ''}
+          ${modeloVeiculo !== '-' ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Modelo:</span>
+            <span class="info-valor">${modeloVeiculo}</span>
+          </div>
+          ` : ''}
+          ${localRetirada !== '-' || dataRetirada !== '-' ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Retirada:</span>
+            <span class="info-valor">${localRetirada} ${dataRetirada !== '-' ? '- ' + dataRetirada : ''}${horaRetirada ? ', ' + horaRetirada : ''}</span>
+          </div>
+          ` : ''}
+          ${localDevolucao !== '-' || dataDevolucao !== '-' ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Devolução:</span>
+            <span class="info-valor">${localDevolucao} ${dataDevolucao !== '-' ? '- ' + dataDevolucao : ''}${horaDevolucao ? ', ' + horaDevolucao : ''}</span>
+          </div>
+          ` : ''}
+          ${diariasCarro !== '-' ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Diárias:</span>
+            <span class="info-valor">${diariasCarro}</span>
+          </div>
+          ` : ''}
+          ${protecaoCarro !== '-' ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Proteção:</span>
+            <span class="info-valor">${protecaoCarro}</span>
+          </div>
+          ` : ''}
+          ${politicaCombustivel !== '-' ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Combustível:</span>
+            <span class="info-valor">${politicaCombustivel}</span>
+          </div>
+          ` : ''}
+          ${kmCarro !== '-' ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Quilometragem:</span>
+            <span class="info-valor">${kmCarro}</span>
+          </div>
+          ` : ''}
+          ${adicionaisCarro ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Adicionais:</span>
+            <span class="info-valor">${adicionaisCarro}</span>
+          </div>
+          ` : ''}
+          ${obsCarro ? `
+          <div class="hotel-info-linha">
+            <span class="info-label">Observações:</span>
+            <span class="info-valor">${obsCarro}</span>
+          </div>
+          ` : ''}
+        `;
+        
+        infoBox.innerHTML = htmlContent;
+        detalhesCol.appendChild(infoBox);
       }
       
       const passageirosCol = document.createElement('div');

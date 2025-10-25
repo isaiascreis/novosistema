@@ -10713,56 +10713,49 @@ window.mostrarComissoesPendentes = async function() {
                   'supervisor': 'Supervisor',
                   'diretor': 'Diretor'
                 };
-                const cargoColors = {
-                  'vendedor': '#3b82f6',
-                  'supervisor': '#8b5cf6',
-                  'diretor': '#ef4444'
-                };
                 const cargo = comissao.cargo || 'vendedor';
                 const cargoLabel = cargoLabels[cargo] || 'Vendedor';
-                const cargoColor = cargoColors[cargo] || '#3b82f6';
                 
                 return `
-                  <div style="background: white; padding: 20px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-                    <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 20px; align-items: center;">
+                  <div style="background: white; padding: 18px 20px; margin-bottom: 10px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                    <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 24px; align-items: center;">
                       <div>
-                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
-                          <span style="font-size: 16px; font-weight: 600; color: #1a202c;">${comissao.beneficiario_nome || 'Não identificado'}</span>
-                          <span style="background: ${cargoColor}; color: white; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase;">COMISSÃO DE ${cargoLabel.toUpperCase()}</span>
+                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
+                          <span style="font-size: 15px; font-weight: 600; color: #1a202c;">${comissao.beneficiario_nome || 'Não identificado'}</span>
+                          <span style="background: #f7fafc; color: #4a5568; padding: 3px 8px; border-radius: 3px; font-size: 11px; font-weight: 500; border: 1px solid #e2e8f0;">${cargoLabel}</span>
                         </div>
-                        <div style="font-size: 14px; color: #718096; margin-bottom: 8px;">
+                        <div style="font-size: 13px; color: #718096; margin-bottom: 6px;">
                           ${comissao.venda_numero ? `Venda: ${comissao.venda_numero}` : comissao.descricao || 'Sem descrição'}
                         </div>
-                        <div style="display: inline-flex; align-items: center; gap: 8px; background: #edf2f7; padding: 6px 12px; border-radius: 6px;">
-                          <span style="font-size: 12px; color: #4a5568;">📅 Previsão:</span>
-                          <span style="font-size: 13px; font-weight: 600; color: #2d3748;">${new Date(comissao.data_vencimento).toLocaleDateString('pt-BR')}</span>
+                        <div style="font-size: 12px; color: #718096;">
+                          Previsão: ${new Date(comissao.data_vencimento).toLocaleDateString('pt-BR')}
                         </div>
                       </div>
                       <div style="text-align: right; padding-right: 20px;">
-                        <div style="font-size: 24px; font-weight: 700; color: #38a169;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
+                        <div style="font-size: 22px; font-weight: 600; color: #2d3748;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
                       </div>
-                      <div style="display: flex; flex-direction: column; gap: 8px;">
+                      <div style="display: flex; flex-direction: column; gap: 6px;">
                         ${comissao.venda_id ? `
                           <button 
                             onclick="irParaReservaComissao(${comissao.venda_id})" 
-                            style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform 0.2s;"
-                            onmouseover="this.style.transform='scale(1.05)'"
-                            onmouseout="this.style.transform='scale(1)'"
+                            style="background: #f7fafc; color: #4a5568; border: 1px solid #cbd5e0; padding: 8px 16px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: all 0.15s;"
+                            onmouseover="this.style.background='#edf2f7'; this.style.borderColor='#a0aec0';"
+                            onmouseout="this.style.background='#f7fafc'; this.style.borderColor='#cbd5e0';"
                           >
-                            📋 IR PARA VENDA
+                            Ver Venda
                           </button>
                         ` : ''}
                         ${comissao.conta_pagar_id ? `
                           <button 
                             onclick="abrirDetalhesLancamento('pagar', ${comissao.conta_pagar_id}); fecharModal('modal-comissoes-pendentes');" 
-                            style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform 0.2s;"
-                            onmouseover="this.style.transform='scale(1.05)'"
-                            onmouseout="this.style.transform='scale(1)'"
+                            style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: all 0.15s;"
+                            onmouseover="this.style.background='#1d4ed8';"
+                            onmouseout="this.style.background='#2563eb';"
                           >
-                            💰 IR PARA O LANÇAMENTO →
+                            Ver Lançamento
                           </button>
                         ` : `
-                          <span style="font-size: 12px; color: #718096; font-style: italic;">Aguardando criação</span>
+                          <span style="font-size: 11px; color: #a0aec0; font-style: italic;">Aguardando</span>
                         `}
                       </div>
                     </div>

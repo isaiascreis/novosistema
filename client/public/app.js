@@ -12740,11 +12740,14 @@ window.marcarComoLiquidado = async function() {
       </div>
     `;
     
+    console.log('✅ Modal HTML gerado, inserindo no DOM...');
     document.body.insertAdjacentHTML('beforeend', modalHtml);
+    console.log('✅ Modal inserido com sucesso!');
   } catch (error) {
-    mostrarAlerta('Erro ao abrir modal de liquidação', 'error');
+    console.error('❌ Erro ao abrir modal de liquidação:', error);
+    mostrarAlerta('Erro ao abrir modal de liquidação: ' + error.message, 'error');
   }
-}
+};
 
 window.toggleValorParcial = function() {
   const tipo = document.getElementById('liq-tipo').value;

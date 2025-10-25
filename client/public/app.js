@@ -10761,84 +10761,123 @@ window.mostrarComissoesPendentes = async function() {
     if (!response.ok) return;
     const data = await response.json();
     
-    const totalComissoes = data.reduce((sum, comissao) => sum + parseFloat(comissao.valor || 0), 0);
+    const cargoLabels = {
+      'vendedor': 'Vendedor',
+      'supervisor': 'Supervisor',
+      'diretor': 'Diretor'
+    };
+    
+    // Agrupar comissões por vendedor
+    const comissoesPorVendedor = {};
+    data.forEach(comissao => {
+      const id = comissao.beneficiario_id || 'sem_id';
+      if (!comissoesPorVendedor[id]) {
+        comissoesPorVendedor[id] = {
+          nome: comissao.beneficiario_nome || 'Não identificado',
+          cargo: comissao.cargo || 'vendedor',
+          comissoes: [],
+          total: 0
+        };
+      }
+      comissoesPorVendedor[id].comissoes.push(comissao);
+      comissoesPorVendedor[id].total += parseFloat(comissao.valor || 0);
+    });
+    
+    const totalGeral = data.reduce((sum, comissao) => sum + parseFloat(comissao.valor || 0), 0);
+    
+    let conteudoComissoes = '';
+    Object.values(comissoesPorVendedor).forEach((vendedor, index) => {
+      conteudoComissoes += `
+        <div style="margin-bottom: 24px;">
+          <div style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 14px 18px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h4 style="margin: 0; color: white; font-size: 16px; font-weight: 600;">${vendedor.nome}</h4>
+              <p style="margin: 4px 0 0 0; color: #dbeafe; font-size: 12px;">${cargoLabels[vendedor.cargo] || 'Vendedor'}</p>
+            </div>
+            <div style="text-align: right;">
+              <div style="color: #dbeafe; font-size: 11px; margin-bottom: 2px;">Total</div>
+              <div style="color: white; font-size: 18px; font-weight: 700;">R$ ${vendedor.total.toFixed(2).replace('.', ',')}</div>
+            </div>
+          </div>
+          
+          <div style="background: #f7fafc; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px; padding: 12px;">
+            ${vendedor.comissoes.map(comissao => {
+              const saldoAberto = parseFloat(comissao.saldo_em_aberto || comissao.valor || 0);
+              const valorTotal = parseFloat(comissao.valor_total || comissao.valor || 0);
+              const valorPago = valorTotal - saldoAberto;
+              const temPagamentoParcial = valorPago > 0 && saldoAberto > 0;
+              
+              return `
+                <div style="background: white; padding: 14px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                  <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: center;">
+                    <div>
+                      <div style="font-size: 13px; color: #718096; margin-bottom: 4px;">
+                        ${comissao.venda_numero ? `Venda: <strong style="color: #2563eb;">${comissao.venda_numero}</strong>` : comissao.descricao || 'Sem descrição'}
+                      </div>
+                      <div style="font-size: 11px; color: #a0aec0;">
+                        Previsão: ${new Date(comissao.data_vencimento).toLocaleDateString('pt-BR')}
+                      </div>
+                    </div>
+                    <div style="text-align: right;">
+                      ${temPagamentoParcial ? `
+                        <div style="font-size: 10px; color: #718096; margin-bottom: 2px;">Total: R$ ${valorTotal.toFixed(2).replace('.', ',')}</div>
+                        <div style="font-size: 10px; color: #10b981;">Pago: R$ ${valorPago.toFixed(2).replace('.', ',')}</div>
+                        <div style="font-size: 11px; color: #e53e3e; font-weight: 600;">Aberto: R$ ${saldoAberto.toFixed(2).replace('.', ',')}</div>
+                      ` : `
+                        <div style="font-size: 18px; font-weight: 600; color: #2d3748;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
+                      `}
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                      ${comissao.venda_id ? `
+                        <button 
+                          onclick="irParaReservaComissao(${comissao.venda_id})" 
+                          style="background: #f7fafc; color: #4a5568; border: 1px solid #cbd5e0; padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: 500; cursor: pointer; white-space: nowrap;"
+                        >
+                          Ver Venda
+                        </button>
+                      ` : ''}
+                      ${comissao.conta_pagar_id ? `
+                        <button 
+                          onclick="abrirDetalhesLancamento('pagar', ${comissao.conta_pagar_id}); fecharModal('modal-comissoes-pendentes');" 
+                          style="background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: 500; cursor: pointer; white-space: nowrap;"
+                        >
+                          Ver Lançamento
+                        </button>
+                      ` : `
+                        <span style="font-size: 10px; color: #a0aec0; font-style: italic;">Aguardando</span>
+                      `}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    });
     
     const modalHtml = `
       <div id="modal-comissoes-pendentes" class="modal" style="display: flex;">
-        <div class="modal-content" style="max-width: 800px;">
+        <div class="modal-content" style="max-width: 900px;">
           <div class="modal-header">
             <h2 class="modal-title">💰 Comissões Pendentes</h2>
             <span class="close" onclick="fecharModal('modal-comissoes-pendentes')">&times;</span>
           </div>
-          <div class="modal-body">
+          <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
             ${data.length === 0 ? 
               '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma comissão pendente</p>' :
-              data.map(comissao => {
-                const cargoLabels = {
-                  'vendedor': 'Vendedor',
-                  'supervisor': 'Supervisor',
-                  'diretor': 'Diretor'
-                };
-                const cargo = comissao.cargo || 'vendedor';
-                const cargoLabel = cargoLabels[cargo] || 'Vendedor';
-                
-                return `
-                  <div style="background: white; padding: 18px 20px; margin-bottom: 10px; border-radius: 6px; border: 1px solid #e2e8f0;">
-                    <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 24px; align-items: center;">
-                      <div>
-                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
-                          <span style="font-size: 15px; font-weight: 600; color: #1a202c;">${comissao.beneficiario_nome || 'Não identificado'}</span>
-                          <span style="background: #f7fafc; color: #4a5568; padding: 3px 8px; border-radius: 3px; font-size: 11px; font-weight: 500; border: 1px solid #e2e8f0;">${cargoLabel}</span>
-                        </div>
-                        <div style="font-size: 13px; color: #718096; margin-bottom: 6px;">
-                          ${comissao.venda_numero ? `Venda: ${comissao.venda_numero}` : comissao.descricao || 'Sem descrição'}
-                        </div>
-                        <div style="font-size: 12px; color: #718096;">
-                          Previsão: ${new Date(comissao.data_vencimento).toLocaleDateString('pt-BR')}
-                        </div>
-                      </div>
-                      <div style="text-align: right; padding-right: 20px;">
-                        <div style="font-size: 22px; font-weight: 600; color: #2d3748;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
-                      </div>
-                      <div style="display: flex; flex-direction: column; gap: 6px;">
-                        ${comissao.venda_id ? `
-                          <button 
-                            onclick="irParaReservaComissao(${comissao.venda_id})" 
-                            style="background: #f7fafc; color: #4a5568; border: 1px solid #cbd5e0; padding: 8px 16px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: all 0.15s;"
-                            onmouseover="this.style.background='#edf2f7'; this.style.borderColor='#a0aec0';"
-                            onmouseout="this.style.background='#f7fafc'; this.style.borderColor='#cbd5e0';"
-                          >
-                            Ver Venda
-                          </button>
-                        ` : ''}
-                        ${comissao.conta_pagar_id ? `
-                          <button 
-                            onclick="abrirDetalhesLancamento('pagar', ${comissao.conta_pagar_id}); fecharModal('modal-comissoes-pendentes');" 
-                            style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: all 0.15s;"
-                            onmouseover="this.style.background='#1d4ed8';"
-                            onmouseout="this.style.background='#2563eb';"
-                          >
-                            Ver Lançamento
-                          </button>
-                        ` : `
-                          <span style="font-size: 11px; color: #a0aec0; font-style: italic;">Aguardando</span>
-                        `}
-                      </div>
-                    </div>
-                  </div>
-                `;
-              }).join('')
+              conteudoComissoes
             }
             ${data.length > 0 ? `
-              <div style="margin-top: 20px; padding: 20px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 12px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">
+              <div style="margin-top: 20px; padding: 18px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 8px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                   <div style="color: white;">
-                    <div style="font-size: 14px; font-weight: 600; opacity: 0.9; margin-bottom: 4px;">💵 Total de Comissões em Aberto</div>
-                    <div style="font-size: 12px; opacity: 0.8;">${data.length} ${data.length === 1 ? 'comissão pendente' : 'comissões pendentes'}</div>
+                    <div style="font-size: 13px; font-weight: 600; opacity: 0.9; margin-bottom: 4px;">💵 Total de Comissões em Aberto</div>
+                    <div style="font-size: 11px; opacity: 0.8;">${data.length} ${data.length === 1 ? 'comissão pendente' : 'comissões pendentes'}</div>
                   </div>
                   <div style="text-align: right;">
-                    <div style="font-size: 32px; font-weight: 800; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-                      R$ ${totalComissoes.toFixed(2).replace('.', ',')}
+                    <div style="font-size: 28px; font-weight: 700; color: white;">
+                      R$ ${totalGeral.toFixed(2).replace('.', ',')}
                     </div>
                   </div>
                 </div>

@@ -136,13 +136,30 @@ router.get('/proximos-retornos', requireAuth, async (req, res) => {
   }
 });
 
-router.get('/comissoes-pendentes', async (req, res) => {
+router.get('/comissoes-pendentes', requireAuth, async (req, res) => {
   try {
-    // TODO: Quando implementar autenticação, adicionar filtro hierárquico baseado no cargo:
-    // - Diretor: WHERE 1=1 (vê todas as comissões da empresa)
-    // - Supervisor: WHERE cp.vendedor_id IN (SELECT id FROM usuarios WHERE supervisor_id = ?)
-    // - Vendedor: WHERE cp.vendedor_id = ?
-    // Por enquanto, mostra TODAS as comissões pendentes (visão geral da empresa)
+    const { cargo, id: usuarioId } = req.usuario;
+    const cargoLower = (cargo || '').toLowerCase();
+    
+    let filtroComissao = '';
+    let params = [];
+    
+    if (cargoLower === 'vendedor') {
+      filtroComissao = `AND (
+        cp.vendedor_id = $1 
+        OR vc.usuario_id = $1 
+        OR vc.pessoa_id IN (SELECT id FROM pessoas WHERE usuario_responsavel_id = $1)
+      )`;
+      params = [usuarioId];
+    } else if (cargoLower === 'supervisor') {
+      filtroComissao = `AND (
+        cp.vendedor_id IN (SELECT id FROM usuarios WHERE supervisor_id = $1)
+        OR vc.usuario_id IN (SELECT id FROM usuarios WHERE supervisor_id = $1)
+        OR cp.vendedor_id = $1
+        OR vc.usuario_id = $1
+      )`;
+      params = [usuarioId];
+    }
     
     const result = await db.pool.query(
       `SELECT 
@@ -150,17 +167,22 @@ router.get('/comissoes-pendentes', async (req, res) => {
         cp.descricao,
         cp.valor,
         cp.data_vencimento,
-        COALESCE(u.nome, u2.nome, 'Beneficiário não identificado') as beneficiario_nome,
+        cp.id as conta_pagar_id,
+        v.id as venda_id,
+        COALESCE(u.nome, u2.nome, p.nome, 'Beneficiário não identificado') as beneficiario_nome,
         v.numero_venda as venda_numero,
         vc.cargo
        FROM contas_pagar cp
        LEFT JOIN usuarios u ON cp.vendedor_id = u.id
        LEFT JOIN venda_comissoes vc ON cp.id = vc.conta_pagar_id
        LEFT JOIN usuarios u2 ON vc.usuario_id = u2.id
+       LEFT JOIN pessoas p ON vc.pessoa_id = p.id
        LEFT JOIN vendas v ON cp.venda_id = v.id
        WHERE cp.tipo_origem = 'agencia_vendedor'
        AND cp.status IN ('pendente', 'parcial')
-       ORDER BY cp.data_vencimento`
+       ${filtroComissao}
+       ORDER BY cp.data_vencimento`,
+      params
     );
 
     res.json(result.rows);

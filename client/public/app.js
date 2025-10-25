@@ -10741,7 +10741,17 @@ window.mostrarComissoesPendentes = async function() {
                       <div style="text-align: right; padding-right: 20px;">
                         <div style="font-size: 24px; font-weight: 700; color: #38a169;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
                       </div>
-                      <div>
+                      <div style="display: flex; flex-direction: column; gap: 8px;">
+                        ${comissao.venda_id ? `
+                          <button 
+                            onclick="irParaReservaComissao(${comissao.venda_id})" 
+                            style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform 0.2s;"
+                            onmouseover="this.style.transform='scale(1.05)'"
+                            onmouseout="this.style.transform='scale(1)'"
+                          >
+                            📋 IR PARA VENDA
+                          </button>
+                        ` : ''}
                         ${comissao.conta_pagar_id ? `
                           <button 
                             onclick="abrirDetalhesLancamento('pagar', ${comissao.conta_pagar_id}); fecharModal('modal-comissoes-pendentes');" 
@@ -10749,7 +10759,7 @@ window.mostrarComissoesPendentes = async function() {
                             onmouseover="this.style.transform='scale(1.05)'"
                             onmouseout="this.style.transform='scale(1)'"
                           >
-                            IR PARA O LANÇAMENTO →
+                            💰 IR PARA O LANÇAMENTO →
                           </button>
                         ` : `
                           <span style="font-size: 12px; color: #718096; font-style: italic;">Aguardando criação</span>

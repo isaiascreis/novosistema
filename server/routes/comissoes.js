@@ -14,6 +14,9 @@ router.get('/relatorio', async (req, res) => {
         vc.valor_calculado AS valor_comissao,
         vc.valor_percentual AS percentual,
         cp.data_pagamento,
+        cp.valor AS valor_total_comissao,
+        cp.saldo_em_aberto,
+        (COALESCE(cp.valor, 0) - COALESCE(cp.saldo_em_aberto, 0)) AS valor_pago,
         CASE 
           WHEN cp.status = 'liquidado' THEN true 
           WHEN cp.saldo_em_aberto IS NOT NULL AND cp.saldo_em_aberto <= 0 THEN true
@@ -25,7 +28,8 @@ router.get('/relatorio', async (req, res) => {
         v.total_venda AS valor_venda,
         v.data_venda,
         v.status AS status_venda,
-        u.nome AS vendedor_nome
+        u.nome AS vendedor_nome,
+        u.cargo AS vendedor_cargo
       FROM venda_comissoes vc
       INNER JOIN vendas v ON vc.venda_id = v.id
       INNER JOIN usuarios u ON vc.usuario_id = u.id

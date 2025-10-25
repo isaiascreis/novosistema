@@ -14814,67 +14814,130 @@ async function carregarComissoes(filtros = {}) {
       const badges = {
         'liquidado': '<span style="background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;">✅ Liquidado</span>',
         'em_aberto': '<span style="background: #fef3c7; color: #d97706; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;">⏳ Em Aberto</span>',
+        'parcial': '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;">📊 Parcial</span>',
         'cancelado': '<span style="background: #fee2e2; color: #dc2626; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;">❌ Cancelado</span>',
         'prejuizo': '<span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;">⚠️ Prejuízo</span>'
       };
       return badges[status] || status;
     };
     
+    const getCargoLabel = (cargo) => {
+      const labels = {
+        'vendedor': 'Vendedor',
+        'supervisor': 'Supervisor',
+        'diretor': 'Diretor'
+      };
+      return labels[cargo] || cargo;
+    };
+    
+    // Agrupar comissões por vendedor
+    const comissoesPorVendedor = {};
+    data.comissoes.forEach(c => {
+      if (!comissoesPorVendedor[c.vendedor_id]) {
+        comissoesPorVendedor[c.vendedor_id] = {
+          nome: c.vendedor_nome,
+          cargo: c.vendedor_cargo,
+          comissoes: [],
+          total: 0
+        };
+      }
+      comissoesPorVendedor[c.vendedor_id].comissoes.push(c);
+      comissoesPorVendedor[c.vendedor_id].total += parseFloat(c.valor_comissao || 0);
+    });
+    
     const totalComissoes = data.comissoes.reduce((sum, c) => sum + parseFloat(c.valor_comissao || 0), 0);
     
+    let htmlContent = '';
+    Object.values(comissoesPorVendedor).forEach((vendedor, index) => {
+      htmlContent += `
+        <div style="margin-bottom: 32px;">
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 16px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h3 style="margin: 0; color: white; font-size: 18px; font-weight: 700;">${vendedor.nome}</h3>
+              <p style="margin: 4px 0 0 0; color: #e9d5ff; font-size: 13px;">${getCargoLabel(vendedor.cargo)}</p>
+            </div>
+            <div style="text-align: right;">
+              <div style="color: #e9d5ff; font-size: 12px; margin-bottom: 4px;">Total de Comissões</div>
+              <div style="color: white; font-size: 20px; font-weight: 700;">R$ ${vendedor.total.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
+            </div>
+          </div>
+          
+          <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px;">
+            <table style="margin: 0;">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Venda/Reserva</th>
+                  <th>Valor da Venda</th>
+                  <th>%</th>
+                  <th>Valor Comissão</th>
+                  <th>Status</th>
+                  <th>Pagamento</th>
+                  <th>Observações</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${vendedor.comissoes.map(c => {
+                  const saldoAberto = parseFloat(c.saldo_em_aberto || 0);
+                  const valorPago = parseFloat(c.valor_pago || 0);
+                  const valorTotal = parseFloat(c.valor_total_comissao || c.valor_comissao || 0);
+                  const temPagamentoParcial = saldoAberto > 0 && valorPago > 0;
+                  
+                  let statusComissao = c.status_comissao;
+                  if (temPagamentoParcial && statusComissao === 'em_aberto') {
+                    statusComissao = 'parcial';
+                  }
+                  
+                  return `
+                  <tr>
+                    <td>${new Date(c.data_venda).toLocaleDateString('pt-BR')}</td>
+                    <td>
+                      <a href="#" onclick="verDetalhes(${c.venda_id}); showPage('vendas'); return false;" 
+                         style="color: #667eea; font-weight: 600; text-decoration: none;">
+                        #${c.numero_venda.replace('VND-', '')}
+                      </a>
+                    </td>
+                    <td style="font-weight: 600;">R$ ${parseFloat(c.valor_venda).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                    <td>${parseFloat(c.percentual).toFixed(2)}%</td>
+                    <td>
+                      ${temPagamentoParcial ? `
+                        <div style="font-size: 11px; color: #718096; margin-bottom: 2px;">Total: R$ ${valorTotal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
+                        <div style="font-size: 11px; color: #48bb78;">Pago: R$ ${valorPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
+                        <div style="font-size: 11px; color: #f56565; font-weight: 600;">Aberto: R$ ${saldoAberto.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
+                      ` : `
+                        <div style="font-weight: 600; color: #10b981;">R$ ${parseFloat(c.valor_comissao).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
+                      `}
+                    </td>
+                    <td>${getStatusBadge(statusComissao)}</td>
+                    <td>${c.data_pagamento ? new Date(c.data_pagamento).toLocaleDateString('pt-BR') : '-'}</td>
+                    <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" 
+                        title="${c.observacoes || ''}">${c.observacoes || '-'}</td>
+                    <td>
+                      ${c.status_comissao === 'em_aberto' || statusComissao === 'parcial' ? `
+                        <button class="btn btn-sm btn-primary" onclick="liquidarComissao(${c.id})" style="font-size: 11px; padding: 4px 8px;">
+                          ${statusComissao === 'parcial' ? 'Liquidar Restante' : 'Liquidar'}
+                        </button>
+                      ` : '-'}
+                    </td>
+                  </tr>
+                `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    });
+    
     container.innerHTML = `
-      <div style="overflow-x: auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Vendedor</th>
-              <th>Venda/Reserva</th>
-              <th>Valor da Venda</th>
-              <th>% Comissão</th>
-              <th>Valor Comissão</th>
-              <th>Status</th>
-              <th>Data Pagamento</th>
-              <th>Observações</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${data.comissoes.map(c => `
-              <tr>
-                <td>${new Date(c.data_venda).toLocaleDateString('pt-BR')}</td>
-                <td>${c.vendedor_nome}</td>
-                <td>
-                  <a href="#" onclick="verDetalhes(${c.venda_id}); showPage('vendas'); return false;" 
-                     style="color: #667eea; font-weight: 600; text-decoration: none;">
-                    #${c.numero_venda.replace('VND-', '')}
-                  </a>
-                </td>
-                <td style="font-weight: 600;">R$ ${parseFloat(c.valor_venda).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                <td>${parseFloat(c.percentual).toFixed(2)}%</td>
-                <td style="font-weight: 600; color: #10b981;">R$ ${parseFloat(c.valor_comissao).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                <td>${getStatusBadge(c.status_comissao)}</td>
-                <td>${c.data_pagamento ? new Date(c.data_pagamento).toLocaleDateString('pt-BR') : '-'}</td>
-                <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" 
-                    title="${c.observacoes || ''}">${c.observacoes || '-'}</td>
-                <td>
-                  ${c.status_comissao === 'em_aberto' ? `
-                    <button class="btn btn-sm btn-primary" onclick="liquidarComissao(${c.id})">
-                      Liquidar
-                    </button>
-                  ` : '-'}
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-          <tfoot>
-            <tr style="background: #f7fafc; font-weight: 700;">
-              <td colspan="5" style="text-align: right; padding: 16px;">TOTAL:</td>
-              <td style="color: #10b981; font-size: 16px;">R$ ${totalComissoes.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-              <td colspan="4"></td>
-            </tr>
-          </tfoot>
-        </table>
+      <div>
+        ${htmlContent}
+        
+        <div style="background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; padding: 20px; text-align: right;">
+          <div style="color: #4a5568; font-size: 14px; margin-bottom: 8px;">TOTAL GERAL DE COMISSÕES</div>
+          <div style="color: #10b981; font-size: 28px; font-weight: 700;">R$ ${totalComissoes.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
+        </div>
       </div>
     `;
   } catch (error) {

@@ -37,7 +37,7 @@ Preferred communication style: Simple, everyday language.
     - **Notifications Bar:** Inline notification system for unassigned conversations with auto-refresh.
     - **Multi-Line Phone Identification:** Visual system to identify the WhatsApp business line that received each message.
 - **Goals and Rewards System:** Comprehensive goal management system for sales targets.
-- **Commissions Report:** Comprehensive reporting for sales commissions with accurate status tracking (considers both liquidation status and zero balance for determining paid commissions).
+- **Commissions Report:** Comprehensive reporting for sales commissions with accurate status tracking (considers both liquidation status and zero balance for determining paid commissions). Features organized display grouped by salesperson with visual separators, detailed breakdown of partial payments showing total value, amount paid, and outstanding balance, and intelligent navigation from financial entries back to associated sales.
 - **Expense Analysis Dashboard:** Visual dashboard for expense tracking.
 - **Client Assignment System:** Hierarchical client assignment with access control.
 - **Supplier Management:** Comprehensive supplier system with service type selection and commission tracking.

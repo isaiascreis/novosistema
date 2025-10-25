@@ -12630,7 +12630,7 @@ window.marcarComoLiquidado = async function() {
     console.log('📡 Buscando contas bancárias e categorias...');
     const [contasBancRes, categoriasRes] = await Promise.all([
       fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' }),
-      fetch(`${API_URL}/plano-contas`, { credentials: 'include' })
+      fetch(`${API_URL}/categorias-plano-contas`, { credentials: 'include' })
     ]);
     
     console.log('📊 Status das respostas:', {

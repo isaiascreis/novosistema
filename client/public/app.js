@@ -7081,8 +7081,13 @@ async function carregarComissoesVenda() {
         ? '<span style="background: #c6f6d5; color: #22543d; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">Pago</span>'
         : '<span style="background: #fed7d7; color: #742a2a; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">Pendente</span>';
       
+      const tipoBadge = comissao.tipo_beneficiario === 'parceiro' 
+        ? '<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; margin-bottom: 8px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">🤝 COMISSÃO POR INDICAÇÃO</div>'
+        : '';
+      
       const tipoLabel = comissao.tipo_beneficiario === 'vendedor' ? '👤 Vendedor' : 
-                       comissao.tipo_beneficiario === 'supervisor' ? '👔 Supervisor' : '👥 Outro';
+                       comissao.tipo_beneficiario === 'supervisor' ? '👔 Supervisor' : 
+                       comissao.tipo_beneficiario === 'parceiro' ? '🤝 Parceiro/Indicador' : '👥 Outro';
       
       const valorTexto = comissao.tipo_valor === 'fixo' 
         ? `R$ ${parseFloat(comissao.valor_fixo || 0).toFixed(2)}`
@@ -7090,6 +7095,7 @@ async function carregarComissoesVenda() {
       
       return `
         <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px; background: #fafafa;">
+          ${tipoBadge}
           <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
             <div style="flex: 1;">
               <div style="font-weight: 600; color: #2d3748; font-size: 15px; margin-bottom: 4px;">

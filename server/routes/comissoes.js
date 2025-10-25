@@ -14,7 +14,11 @@ router.get('/relatorio', async (req, res) => {
         vc.valor_calculado AS valor_comissao,
         vc.valor_percentual AS percentual,
         cp.data_pagamento,
-        CASE WHEN cp.status = 'liquidado' THEN true ELSE false END AS liquidado,
+        CASE 
+          WHEN cp.status = 'liquidado' THEN true 
+          WHEN cp.saldo_em_aberto IS NOT NULL AND cp.saldo_em_aberto <= 0 THEN true
+          ELSE false 
+        END AS liquidado,
         COALESCE(vc.observacoes, cp.observacao) AS observacoes,
         vc.created_at,
         v.numero_venda,

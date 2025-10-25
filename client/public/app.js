@@ -13086,7 +13086,12 @@ window.excluirLancamentoDetalhes = async function() {
 }
 
 function voltarParaListaLancamentos() {
-  showPage('contas-receber-pagar');
+  if (lancamentoAtual && lancamentoAtual.venda_id) {
+    verDetalhes(lancamentoAtual.venda_id);
+    showPage('vendas');
+  } else {
+    showPage('contas-receber-pagar');
+  }
 }
 
 window.imprimirRecibo = async function() {

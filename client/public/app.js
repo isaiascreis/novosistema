@@ -10976,10 +10976,10 @@ window.mostrarComissoesPendentes = async function() {
             <!-- Animação do CAJU -->
             <div id="caju-animation" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.95); z-index: 1000; align-items: center; justify-content: center;">
               <div style="text-align: center;">
-                <div class="caju-fireworks" style="font-size: 120px; animation: cajuSpin 2s ease-in-out;">
-                  🥜
+                <div class="caju-logo-animation" style="animation: cajuSpin 2s ease-in-out;">
+                  <img src="/attached_assets/image_1761421086984.png" alt="CAJU" style="width: 300px; height: auto;">
                 </div>
-                <div style="font-size: 32px; color: #f97316; font-weight: 700; margin-top: 20px; animation: cajuText 2s ease-in-out;">
+                <div style="font-size: 32px; color: #ff3366; font-weight: 700; margin-top: 30px; animation: cajuText 2s ease-in-out;">
                   PREMIAÇÕES CAJU
                 </div>
                 <div class="fireworks-container" style="position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none;">

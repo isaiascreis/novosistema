@@ -12784,15 +12784,19 @@ window.marcarComoLiquidado = async function() {
 };
 
 window.toggleValorParcial = function() {
+  console.log('🔄 toggleValorParcial chamado!');
   const tipo = document.getElementById('liq-tipo').value;
+  console.log('📊 Tipo selecionado:', tipo);
   const campoParcial = document.getElementById('campo-valor-parcial');
   const dataVencimentoRestante = document.getElementById('liq-data-vencimento-restante');
   
   if (tipo === 'parcial') {
+    console.log('✅ Mostrando campo de valor parcial');
     campoParcial.style.display = 'block';
     document.getElementById('liq-valor-parcial').required = true;
     dataVencimentoRestante.required = true;
   } else {
+    console.log('❌ Ocultando campo de valor parcial');
     campoParcial.style.display = 'none';
     document.getElementById('liq-valor-parcial').required = false;
     dataVencimentoRestante.required = false;

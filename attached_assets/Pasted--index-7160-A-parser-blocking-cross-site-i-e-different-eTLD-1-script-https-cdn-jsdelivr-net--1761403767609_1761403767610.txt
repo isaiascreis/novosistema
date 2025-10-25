@@ -1,0 +1,15 @@
+(index):7160 A parser-blocking, cross site (i.e. different eTLD+1) script, https://cdn.jsdelivr.net/npm/flatpickr, is invoked via document.write. The network request for this script MAY be blocked by the browser in this or a future page load due to poor network connectivity. If blocked in this page load, it will be confirmed in a subsequent console message. See https://www.chromestatus.com/feature/5718547946799104 for more details.
+(anonymous) @ (index):7160
+(index):7160 A parser-blocking, cross site (i.e. different eTLD+1) script, https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js, is invoked via document.write. The network request for this script MAY be blocked by the browser in this or a future page load due to poor network connectivity. If blocked in this page load, it will be confirmed in a subsequent console message. See https://www.chromestatus.com/feature/5718547946799104 for more details.
+(anonymous) @ (index):7160
+(index):7160 A parser-blocking, cross site (i.e. different eTLD+1) script, https://cdn.socket.io/4.7.2/socket.io.min.js, is invoked via document.write. The network request for this script MAY be blocked by the browser in this or a future page load due to poor network connectivity. If blocked in this page load, it will be confirmed in a subsequent console message. See https://www.chromestatus.com/feature/5718547946799104 for more details.
+(anonymous) @ (index):7160
+app.js?t=1761403664829:1332 [DEBUG] Iniciando carregamento de metas...
+app.js?t=1761403664829:17619 ✅ [AUTOCOMPLETE] Listener adicionado ao campo mensagem-texto
+app.js?t=1761403664829:1343 [DEBUG] Metas recebidas: Array(0)
+app.js?t=1761403664829:1353 [DEBUG] Nenhuma meta ativa encontrada
+app.js?t=1761403664829:17635 ✅ Mensagens prontas carregadas: 5
+/api/usuarios/4:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+app.js?t=1761403664829:7762  PUT https://4500d1c3-50f8-435b-88e1-60b1c9e2758f-00-2snmt8b1ak22a.worf.replit.dev/api/usuarios/4 500 (Internal Server Error)
+salvarUsuario @ app.js?t=1761403664829:7762
+onsubmit @ (index):5041

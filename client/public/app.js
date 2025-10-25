@@ -7648,7 +7648,7 @@ function atualizarCampoSupervisor() {
   const cargo = document.getElementById('usuario-cargo').value;
   const campoSupervisor = document.getElementById('campo-supervisor');
   
-  if (cargo === 'Vendedor') {
+  if (cargo === 'vendedor') {
     campoSupervisor.style.display = 'block';
     carregarSupervisoresDisponiveis();
   } else {
@@ -7803,7 +7803,7 @@ async function editarUsuario(id) {
     document.getElementById('usuario-supervisor').value = usuario.supervisor_id || '';
     
     const campoSupervisor = document.getElementById('campo-supervisor');
-    if (usuario.cargo === 'Vendedor') {
+    if (usuario.cargo === 'vendedor') {
       campoSupervisor.style.display = 'block';
     } else {
       campoSupervisor.style.display = 'none';

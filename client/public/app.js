@@ -10778,9 +10778,13 @@ window.mostrarComissoesPendentes = async function() {
       'diretor': 'Diretor'
     };
     
+    // Separar comissões e premiações
+    const comissoes = data.filter(c => (c.tipo || 'comissao') === 'comissao');
+    const premiacoes = data.filter(c => c.tipo === 'premiacao');
+    
     // Agrupar comissões por vendedor
     const comissoesPorVendedor = {};
-    data.forEach(comissao => {
+    comissoes.forEach(comissao => {
       const id = comissao.beneficiario_id || 'sem_id';
       if (!comissoesPorVendedor[id]) {
         comissoesPorVendedor[id] = {
@@ -10794,13 +10798,31 @@ window.mostrarComissoesPendentes = async function() {
       comissoesPorVendedor[id].total += parseFloat(comissao.valor || 0);
     });
     
-    const totalGeral = data.reduce((sum, comissao) => sum + parseFloat(comissao.valor || 0), 0);
+    // Agrupar premiações por vendedor
+    const premiacoesPorVendedor = {};
+    premiacoes.forEach(premiacao => {
+      const id = premiacao.beneficiario_id || 'sem_id';
+      if (!premiacoesPorVendedor[id]) {
+        premiacoesPorVendedor[id] = {
+          nome: premiacao.beneficiario_nome || 'Não identificado',
+          cargo: premiacao.cargo || 'vendedor',
+          premiacoes: [],
+          total: 0
+        };
+      }
+      premiacoesPorVendedor[id].premiacoes.push(premiacao);
+      premiacoesPorVendedor[id].total += parseFloat(premiacao.valor || 0);
+    });
     
-    let conteudoComissoes = '';
-    Object.values(comissoesPorVendedor).forEach((vendedor, index) => {
-      conteudoComissoes += `
+    const totalComissoes = comissoes.reduce((sum, c) => sum + parseFloat(c.valor || 0), 0);
+    const totalPremiacoes = premiacoes.reduce((sum, p) => sum + parseFloat(p.valor || 0), 0);
+    const totalGeral = totalComissoes + totalPremiacoes;
+    
+    // Função auxiliar para renderizar card de vendedor com items
+    const renderVendedorCard = (vendedor, items, corGradiente) => {
+      return `
         <div style="margin-bottom: 24px;">
-          <div style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 14px 18px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center;">
+          <div style="background: ${corGradiente}; padding: 14px 18px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center;">
             <div>
               <h4 style="margin: 0; color: white; font-size: 16px; font-weight: 600;">${vendedor.nome}</h4>
               <p style="margin: 4px 0 0 0; color: #dbeafe; font-size: 12px;">${cargoLabels[vendedor.cargo] || 'Vendedor'}</p>
@@ -10812,9 +10834,9 @@ window.mostrarComissoesPendentes = async function() {
           </div>
           
           <div style="background: #f7fafc; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px; padding: 12px;">
-            ${vendedor.comissoes.map(comissao => {
-              const saldoAberto = parseFloat(comissao.saldo_em_aberto || comissao.valor || 0);
-              const valorTotal = parseFloat(comissao.valor_total || comissao.valor || 0);
+            ${items.map(item => {
+              const saldoAberto = parseFloat(item.saldo_em_aberto || item.valor || 0);
+              const valorTotal = parseFloat(item.valor_total || item.valor || 0);
               const valorPago = valorTotal - saldoAberto;
               const temPagamentoParcial = valorPago > 0 && saldoAberto > 0;
               
@@ -10823,10 +10845,10 @@ window.mostrarComissoesPendentes = async function() {
                   <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: center;">
                     <div>
                       <div style="font-size: 13px; color: #718096; margin-bottom: 4px;">
-                        ${comissao.venda_numero ? `Venda: <strong style="color: #2563eb;">${comissao.venda_numero}</strong>` : comissao.descricao || 'Sem descrição'}
+                        ${item.venda_numero ? `Venda: <strong style="color: #2563eb;">${item.venda_numero}</strong>` : item.descricao || 'Sem descrição'}
                       </div>
                       <div style="font-size: 11px; color: #a0aec0;">
-                        Previsão: ${new Date(comissao.data_vencimento).toLocaleDateString('pt-BR')}
+                        Previsão: ${new Date(item.data_vencimento).toLocaleDateString('pt-BR')}
                       </div>
                     </div>
                     <div style="text-align: right;">
@@ -10835,21 +10857,21 @@ window.mostrarComissoesPendentes = async function() {
                         <div style="font-size: 10px; color: #10b981;">Pago: R$ ${valorPago.toFixed(2).replace('.', ',')}</div>
                         <div style="font-size: 11px; color: #e53e3e; font-weight: 600;">Aberto: R$ ${saldoAberto.toFixed(2).replace('.', ',')}</div>
                       ` : `
-                        <div style="font-size: 18px; font-weight: 600; color: #2d3748;">R$ ${parseFloat(comissao.valor).toFixed(2).replace('.', ',')}</div>
+                        <div style="font-size: 18px; font-weight: 600; color: #2d3748;">R$ ${parseFloat(item.valor).toFixed(2).replace('.', ',')}</div>
                       `}
                     </div>
                     <div style="display: flex; flex-direction: column; gap: 4px;">
-                      ${comissao.venda_id ? `
+                      ${item.venda_id ? `
                         <button 
-                          onclick="irParaReservaComissao(${comissao.venda_id})" 
+                          onclick="irParaReservaComissao(${item.venda_id})" 
                           style="background: #f7fafc; color: #4a5568; border: 1px solid #cbd5e0; padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: 500; cursor: pointer; white-space: nowrap;"
                         >
                           Ver Venda
                         </button>
                       ` : ''}
-                      ${comissao.conta_pagar_id ? `
+                      ${item.conta_pagar_id ? `
                         <button 
-                          onclick="abrirDetalhesLancamento('pagar', ${comissao.conta_pagar_id}); fecharModal('modal-comissoes-pendentes');" 
+                          onclick="abrirDetalhesLancamento('pagar', ${item.conta_pagar_id}); fecharModal('modal-comissoes-pendentes');" 
                           style="background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: 500; cursor: pointer; white-space: nowrap;"
                         >
                           Ver Lançamento
@@ -10865,35 +10887,81 @@ window.mostrarComissoesPendentes = async function() {
           </div>
         </div>
       `;
+    };
+    
+    // Gerar conteúdo para Comissões
+    let conteudoComissoes = '';
+    Object.values(comissoesPorVendedor).forEach((vendedor) => {
+      conteudoComissoes += renderVendedorCard(vendedor, vendedor.comissoes, 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)');
+    });
+    
+    // Gerar conteúdo para Premiações
+    let conteudoPremiacoes = '';
+    Object.values(premiacoesPorVendedor).forEach((vendedor) => {
+      conteudoPremiacoes += renderVendedorCard(vendedor, vendedor.premiacoes, 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)');
     });
     
     const modalHtml = `
       <div id="modal-comissoes-pendentes" class="modal" style="display: flex;">
         <div class="modal-content" style="max-width: 900px;">
           <div class="modal-header">
-            <h2 class="modal-title">💰 Comissões Pendentes</h2>
+            <h2 class="modal-title">💰 Comissões & Premiações</h2>
             <span class="close" onclick="fecharModal('modal-comissoes-pendentes')">&times;</span>
           </div>
           <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
             ${data.length === 0 ? 
-              '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma comissão pendente</p>' :
-              conteudoComissoes
-            }
-            ${data.length > 0 ? `
-              <div style="margin-top: 20px; padding: 18px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 8px;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <div style="color: white;">
-                    <div style="font-size: 13px; font-weight: 600; opacity: 0.9; margin-bottom: 4px;">💵 Total de Comissões em Aberto</div>
-                    <div style="font-size: 11px; opacity: 0.8;">${data.length} ${data.length === 1 ? 'comissão pendente' : 'comissões pendentes'}</div>
+              '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma comissão ou premiação pendente</p>' :
+              `
+                ${comissoes.length > 0 ? `
+                  <div style="margin-bottom: 32px;">
+                    <h3 style="color: #2563eb; font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                      💰 Comissões Pendentes
+                      <span style="background: #dbeafe; color: #2563eb; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600;">${comissoes.length}</span>
+                    </h3>
+                    ${conteudoComissoes}
                   </div>
-                  <div style="text-align: right;">
-                    <div style="font-size: 28px; font-weight: 700; color: white;">
-                      R$ ${totalGeral.toFixed(2).replace('.', ',')}
+                ` : ''}
+                
+                ${premiacoes.length > 0 ? `
+                  <div style="margin-bottom: 32px;">
+                    <h3 style="color: #f97316; font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                      🎁 Premiações CAJU Pendentes
+                      <span style="background: #ffedd5; color: #f97316; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600;">${premiacoes.length}</span>
+                    </h3>
+                    ${conteudoPremiacoes}
+                  </div>
+                ` : ''}
+                
+                <div style="display: grid; grid-template-columns: ${premiacoes.length > 0 ? '1fr 1fr' : '1fr'}; gap: 12px; margin-top: 20px;">
+                  ${comissoes.length > 0 ? `
+                    <div style="padding: 18px; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); border-radius: 8px;">
+                      <div style="color: white;">
+                        <div style="font-size: 13px; font-weight: 600; opacity: 0.9; margin-bottom: 4px;">💰 Total Comissões</div>
+                        <div style="font-size: 11px; opacity: 0.8;">${comissoes.length} ${comissoes.length === 1 ? 'item' : 'itens'}</div>
+                      </div>
+                      <div style="text-align: right; margin-top: 8px;">
+                        <div style="font-size: 24px; font-weight: 700; color: white;">
+                          R$ ${totalComissoes.toFixed(2).replace('.', ',')}
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  ` : ''}
+                  ${premiacoes.length > 0 ? `
+                    <div style="padding: 18px; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); border-radius: 8px;">
+                      <div style="color: white;">
+                        <div style="font-size: 13px; font-weight: 600; opacity: 0.9; margin-bottom: 4px;">🎁 Total Premiações CAJU</div>
+                        <div style="font-size: 11px; opacity: 0.8;">${premiacoes.length} ${premiacoes.length === 1 ? 'item' : 'itens'}</div>
+                      </div>
+                      <div style="text-align: right; margin-top: 8px;">
+                        <div style="font-size: 24px; font-weight: 700; color: white;">
+                          R$ ${totalPremiacoes.toFixed(2).replace('.', ',')}
+                        </div>
+                      </div>
+                    </div>
+                  ` : ''}
                 </div>
-              </div>
-            ` : ''}
+              `
+            }
           </div>
           <div class="modal-footer">
             <button class="btn btn-secondary" onclick="fecharModal('modal-comissoes-pendentes')">Fechar</button>

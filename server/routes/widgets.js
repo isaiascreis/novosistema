@@ -170,6 +170,7 @@ router.get('/comissoes-pendentes', requireAuth, async (req, res) => {
         cp.data_vencimento,
         cp.id as conta_pagar_id,
         cp.venda_id as venda_id,
+        COALESCE(vc.tipo, 'comissao') as tipo,
         CASE 
           WHEN vc.usuario_id IS NOT NULL THEN CAST(vc.usuario_id AS TEXT)
           WHEN cp.vendedor_id IS NOT NULL THEN CAST(cp.vendedor_id AS TEXT)
@@ -188,7 +189,7 @@ router.get('/comissoes-pendentes', requireAuth, async (req, res) => {
        WHERE cp.tipo_origem = 'agencia_vendedor'
        AND cp.status IN ('pendente', 'parcial')
        ${filtroComissao}
-       ORDER BY COALESCE(u2.nome, u.nome, p.nome), cp.data_vencimento`,
+       ORDER BY COALESCE(vc.tipo, 'comissao'), COALESCE(u2.nome, u.nome, p.nome), cp.data_vencimento`,
       params
     );
 

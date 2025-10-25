@@ -14851,13 +14851,13 @@ async function carregarComissoes(filtros = {}) {
     Object.values(comissoesPorVendedor).forEach((vendedor, index) => {
       htmlContent += `
         <div style="margin-bottom: 32px;">
-          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 16px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center;">
+          <div style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 16px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center;">
             <div>
               <h3 style="margin: 0; color: white; font-size: 18px; font-weight: 700;">${vendedor.nome}</h3>
-              <p style="margin: 4px 0 0 0; color: #e9d5ff; font-size: 13px;">${getCargoLabel(vendedor.cargo)}</p>
+              <p style="margin: 4px 0 0 0; color: #dbeafe; font-size: 13px;">${getCargoLabel(vendedor.cargo)}</p>
             </div>
             <div style="text-align: right;">
-              <div style="color: #e9d5ff; font-size: 12px; margin-bottom: 4px;">Total de Comissões</div>
+              <div style="color: #dbeafe; font-size: 12px; margin-bottom: 4px;">Total de Comissões</div>
               <div style="color: white; font-size: 20px; font-weight: 700;">R$ ${vendedor.total.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
             </div>
           </div>

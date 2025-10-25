@@ -12627,12 +12627,27 @@ window.marcarComoLiquidado = async function() {
   }
   
   try {
+    console.log('📡 Buscando contas bancárias e categorias...');
     const [contasBancRes, categoriasRes] = await Promise.all([
-      fetch(`${API_URL}/contas-bancarias`),
-      fetch(`${API_URL}/plano-contas`)
+      fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' }),
+      fetch(`${API_URL}/plano-contas`, { credentials: 'include' })
     ]);
+    
+    console.log('📊 Status das respostas:', {
+      contasBanc: contasBancRes.status,
+      categorias: categoriasRes.status
+    });
+    
+    if (!contasBancRes.ok) {
+      throw new Error(`Erro ao carregar contas bancárias: ${contasBancRes.status}`);
+    }
+    if (!categoriasRes.ok) {
+      throw new Error(`Erro ao carregar plano de contas: ${categoriasRes.status}`);
+    }
+    
     const contasBanc = await contasBancRes.json();
     const todasCategorias = await categoriasRes.json();
+    console.log('✅ Dados carregados:', { contasBanc: contasBanc.length, categorias: todasCategorias.length });
     
     const categoriasDespesa = todasCategorias.filter(c => c.tipo === 'despesa');
     

@@ -420,11 +420,6 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
       params.push(categoria_id);
     }
     
-    if (taxa_cartao_valor) {
-      updateFields.push(`taxa_cartao_valor = $${params.length + 1}`);
-      params.push(taxa_cartao_valor);
-    }
-    
     params.push(id);
     
     const updateResult = await client.query(`
@@ -449,9 +444,8 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
           status,
           metodo_pagamento,
           data_pagamento,
-          conta_bancaria_id,
-          taxa_cartao_valor
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          conta_bancaria_id
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       `, [
         conta.venda_id,
         taxa_cartao_categoria_id,
@@ -463,8 +457,7 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
         'liquidado',
         metodo_pagamento,
         data_recebimento,
-        conta_bancaria_id,
-        taxa_cartao_valor
+        conta_bancaria_id
       ]);
       
       console.log('✅ Taxa de cartão lançada com sucesso!');
@@ -1055,11 +1048,6 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       params.push(categoria_id);
     }
     
-    if (taxa_cartao_valor) {
-      updateFields.push(`taxa_cartao_valor = $${params.length + 1}`);
-      params.push(taxa_cartao_valor);
-    }
-    
     params.push(id);
     
     const updateResult = await client.query(`
@@ -1084,9 +1072,8 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
           status,
           metodo_pagamento,
           data_pagamento,
-          conta_bancaria_id,
-          taxa_cartao_valor
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          conta_bancaria_id
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       `, [
         conta.venda_id,
         taxa_cartao_categoria_id,
@@ -1098,8 +1085,7 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
         'liquidado',
         metodo_pagamento,
         data_pagamento,
-        conta_bancaria_id,
-        taxa_cartao_valor
+        conta_bancaria_id
       ]);
       
       console.log('✅ Taxa de cartão lançada com sucesso!');

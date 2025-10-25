@@ -113,7 +113,7 @@ router.post('/', [
 
 router.put('/:id', [
   body('nome').optional().notEmpty().withMessage('Nome não pode ser vazio'),
-  body('cargo').optional().isIn(['Vendedor', 'Supervisor', 'Diretor']).withMessage('Cargo inválido'),
+  body('cargo').optional().isIn(['vendedor', 'supervisor', 'diretor']).withMessage('Cargo inválido'),
 ], async (req, res) => {
   const client = await db.pool.connect();
   try {

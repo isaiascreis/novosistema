@@ -6719,9 +6719,14 @@ window.carregarLancamentosVenda = async function() {
       tbody.innerHTML = '<tr><td colspan="9" style="padding: 24px; text-align: center; color: #718096;">Nenhum lançamento financeiro encontrado. Clique no botão "+ Novo Lançamento" para criar.</td></tr>';
     }
     
-    // Agrupar por fornecedor para mostrar saldo pendente
+    // Agrupar por fornecedor para mostrar saldo pendente (excluir informativos)
     const saldoPorFornecedor = {};
     pagar.forEach(p => {
+      // Ignorar lançamentos informativos (Cliente paga direto ao fornecedor)
+      if (p.tipo === 'informativo' || p.tipo_origem === 'repasse_cliente_fornecedor') {
+        return;
+      }
+      
       if (p.fornecedor_id && p.fornecedor_nome) {
         if (!saldoPorFornecedor[p.fornecedor_id]) {
           saldoPorFornecedor[p.fornecedor_id] = {

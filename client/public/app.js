@@ -7325,14 +7325,17 @@ window.alternarTipoBeneficiario = function() {
   const containerFuncionario = document.getElementById('comissao-funcionario-container');
   const containerPessoa = document.getElementById('comissao-pessoa-container');
   const containerCargo = document.getElementById('comissao-cargo-container');
+  const cargoSelect = document.getElementById('comissao-cargo');
   
   if (tipoBeneficiario === 'funcionario') {
     containerFuncionario.style.display = 'block';
     containerPessoa.style.display = 'none';
+    containerCargo.style.display = 'block';
     document.getElementById('comissao-beneficiario').required = true;
     document.getElementById('comissao-pessoa-busca').required = false;
     document.getElementById('comissao-pessoa-id').value = '';
     document.getElementById('comissao-pessoa-busca').value = '';
+    cargoSelect.required = true;
   } else if (tipoBeneficiario === 'outros') {
     containerFuncionario.style.display = 'none';
     containerPessoa.style.display = 'block';
@@ -7340,11 +7343,14 @@ window.alternarTipoBeneficiario = function() {
     document.getElementById('comissao-beneficiario').required = false;
     document.getElementById('comissao-beneficiario').value = '';
     document.getElementById('comissao-pessoa-busca').required = true;
+    cargoSelect.required = false;
+    cargoSelect.value = '';
     configurarAutocompletePessoas();
   } else {
     containerFuncionario.style.display = 'none';
     containerPessoa.style.display = 'none';
     containerCargo.style.display = 'none';
+    cargoSelect.required = false;
   }
 };
 

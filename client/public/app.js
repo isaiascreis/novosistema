@@ -12735,16 +12735,16 @@ window.marcarComoLiquidado = async function() {
                 </select>
               </div>
               
-              <div id="campo-valor-parcial" style="display: none;">
+              <div id="modal-liq-campo-valor-parcial" style="display: none;">
                 <div class="form-group">
                   <label>${labelValor} *</label>
                   <input type="number" id="liq-valor-parcial" step="0.01" min="0.01" max="${saldoAberto}" oninput="calcularValorTaxaCartao(); calcularSaldoRestante()">
                   <small style="color: #718096;">Máximo: R$ ${saldoAberto.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</small>
                 </div>
                 
-                <div id="info-saldo-restante" style="background: #fff3cd; padding: 12px; border-radius: 6px; margin-bottom: 12px; border-left: 4px solid #ffc107;">
+                <div id="modal-liq-info-saldo-restante" style="background: #fff3cd; padding: 12px; border-radius: 6px; margin-bottom: 12px; border-left: 4px solid #ffc107;">
                   <p style="margin: 0; font-size: 13px; color: #856404;">
-                    <strong>💰 Saldo Restante:</strong> <span id="valor-saldo-restante" style="font-weight: 700; color: #e53e3e;">R$ 0,00</span>
+                    <strong>💰 Saldo Restante:</strong> <span id="modal-liq-valor-saldo-restante" style="font-weight: 700; color: #e53e3e;">R$ 0,00</span>
                   </p>
                   <p style="margin: 8px 0 0 0; font-size: 12px; color: #856404;">
                     Uma nova conta será criada automaticamente com este valor.
@@ -12787,7 +12787,7 @@ window.toggleValorParcial = function() {
   console.log('🔄 toggleValorParcial chamado!');
   const tipo = document.getElementById('liq-tipo').value;
   console.log('📊 Tipo selecionado:', tipo);
-  const campoParcial = document.getElementById('campo-valor-parcial');
+  const campoParcial = document.getElementById('modal-liq-campo-valor-parcial');
   const dataVencimentoRestante = document.getElementById('liq-data-vencimento-restante');
   
   if (tipo === 'parcial') {
@@ -12813,7 +12813,7 @@ window.calcularSaldoRestante = function() {
   const valorParcial = parseFloat(document.getElementById('liq-valor-parcial').value) || 0;
   const saldoRestante = saldoAberto - valorParcial;
   
-  const spanSaldoRestante = document.getElementById('valor-saldo-restante');
+  const spanSaldoRestante = document.getElementById('modal-liq-valor-saldo-restante');
   if (spanSaldoRestante) {
     spanSaldoRestante.textContent = `R$ ${saldoRestante.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
     spanSaldoRestante.style.color = saldoRestante > 0 ? '#e53e3e' : '#48bb78';

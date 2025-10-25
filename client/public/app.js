@@ -12738,8 +12738,23 @@ window.marcarComoLiquidado = async function() {
               <div id="campo-valor-parcial" style="display: none;">
                 <div class="form-group">
                   <label>${labelValor} *</label>
-                  <input type="number" id="liq-valor-parcial" step="0.01" min="0.01" max="${saldoAberto}" oninput="calcularValorTaxaCartao()">
+                  <input type="number" id="liq-valor-parcial" step="0.01" min="0.01" max="${saldoAberto}" oninput="calcularValorTaxaCartao(); calcularSaldoRestante()">
                   <small style="color: #718096;">Máximo: R$ ${saldoAberto.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</small>
+                </div>
+                
+                <div id="info-saldo-restante" style="background: #fff3cd; padding: 12px; border-radius: 6px; margin-bottom: 12px; border-left: 4px solid #ffc107;">
+                  <p style="margin: 0; font-size: 13px; color: #856404;">
+                    <strong>💰 Saldo Restante:</strong> <span id="valor-saldo-restante" style="font-weight: 700; color: #e53e3e;">R$ 0,00</span>
+                  </p>
+                  <p style="margin: 8px 0 0 0; font-size: 12px; color: #856404;">
+                    Uma nova conta será criada automaticamente com este valor.
+                  </p>
+                </div>
+                
+                <div class="form-group">
+                  <label>Vencimento do Saldo Restante *</label>
+                  <input type="date" id="liq-data-vencimento-restante" required>
+                  <small style="color: #718096;">Quando o restante deverá ser pago/recebido</small>
                 </div>
               </div>
               
@@ -12771,15 +12786,34 @@ window.marcarComoLiquidado = async function() {
 window.toggleValorParcial = function() {
   const tipo = document.getElementById('liq-tipo').value;
   const campoParcial = document.getElementById('campo-valor-parcial');
+  const dataVencimentoRestante = document.getElementById('liq-data-vencimento-restante');
   
   if (tipo === 'parcial') {
     campoParcial.style.display = 'block';
     document.getElementById('liq-valor-parcial').required = true;
+    dataVencimentoRestante.required = true;
   } else {
     campoParcial.style.display = 'none';
     document.getElementById('liq-valor-parcial').required = false;
+    dataVencimentoRestante.required = false;
   }
   calcularValorTaxaCartao();
+  calcularSaldoRestante();
+};
+
+window.calcularSaldoRestante = function() {
+  const tipo = document.getElementById('liq-tipo').value;
+  if (tipo !== 'parcial') return;
+  
+  const saldoAberto = parseFloat(lancamentoAtual.saldo_em_aberto || lancamentoAtual.valor);
+  const valorParcial = parseFloat(document.getElementById('liq-valor-parcial').value) || 0;
+  const saldoRestante = saldoAberto - valorParcial;
+  
+  const spanSaldoRestante = document.getElementById('valor-saldo-restante');
+  if (spanSaldoRestante) {
+    spanSaldoRestante.textContent = `R$ ${saldoRestante.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    spanSaldoRestante.style.color = saldoRestante > 0 ? '#e53e3e' : '#48bb78';
+  }
 };
 
 window.toggleCamposTaxaCartao = function() {
@@ -12893,14 +12927,16 @@ window.confirmarLiquidacao = async function() {
     
     if (tipo === 'parcial') {
       const saldoRestante = saldoAberto - valorLiquidacao;
+      const dataVencimentoRestante = document.getElementById('liq-data-vencimento-restante').value;
       
       const novaContaDados = {
-        descricao: `${lancamentoAtual.descricao} (2/2)`,
+        descricao: `${lancamentoAtual.descricao} (Saldo Restante)`,
         valor: saldoRestante,
-        data_vencimento: document.getElementById('liq-data').value,
-        observacao: `Saldo restante da liquidação parcial. Ref: ${lancamentoAtual.descricao}`,
+        data_vencimento: dataVencimentoRestante,
+        observacao: `Saldo restante da liquidação parcial realizada em ${document.getElementById('liq-data').value}. Ref: ${lancamentoAtual.descricao}`,
         categoria_id: lancamentoAtual.categoria_id || null,
-        conta_bancaria_id: lancamentoAtual.conta_bancaria_id || null
+        conta_bancaria_id: lancamentoAtual.conta_bancaria_id || null,
+        venda_id: lancamentoAtual.venda_id || null
       };
       
       if (tipoLancamentoAtual === 'receber') {

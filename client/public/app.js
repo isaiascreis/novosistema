@@ -12618,6 +12618,14 @@ function toggleRecorrenciaPersonalizada() {
 }
 
 window.marcarComoLiquidado = async function() {
+  console.log('🔵 marcarComoLiquidado chamado!', { lancamentoAtual, tipoLancamentoAtual });
+  
+  if (!lancamentoAtual || !lancamentoAtual.id) {
+    console.error('❌ Erro: lancamentoAtual não está definido ou não tem ID');
+    mostrarAlerta('Erro: Lançamento não carregado. Tente fechar e abrir novamente.', 'error');
+    return;
+  }
+  
   try {
     const [contasBancRes, categoriasRes] = await Promise.all([
       fetch(`${API_URL}/contas-bancarias`),

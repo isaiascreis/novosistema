@@ -12836,6 +12836,11 @@ window.marcarComoLiquidado = async function() {
     console.log('✅ Modal HTML gerado, inserindo no DOM...');
     document.body.insertAdjacentHTML('beforeend', modalHtml);
     console.log('✅ Modal inserido com sucesso!');
+    
+    // Garantir que os campos fiquem no estado correto (remover required de campos ocultos)
+    setTimeout(() => {
+      toggleValorParcial();
+    }, 50);
   } catch (error) {
     console.error('❌ Erro ao abrir modal de liquidação:', error);
     mostrarAlerta('Erro ao abrir modal de liquidação: ' + error.message, 'error');

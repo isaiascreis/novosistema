@@ -2084,12 +2084,17 @@ router.get('/:vendaId/comissoes', async (req, res) => {
     
     const result = await db.pool.query(`
       SELECT vc.*, 
-             u.nome as beneficiario_nome,
+             COALESCE(u.nome, p.nome) as beneficiario_nome,
              u.cargo as beneficiario_cargo,
+             CASE 
+               WHEN vc.pessoa_id IS NOT NULL THEN 'parceiro'
+               ELSE 'funcionario'
+             END as tipo_beneficiario,
              cp.status as status_pagamento,
              cp.data_pagamento
       FROM venda_comissoes vc
       LEFT JOIN usuarios u ON vc.usuario_id = u.id
+      LEFT JOIN pessoas p ON vc.pessoa_id = p.id
       LEFT JOIN contas_pagar cp ON vc.conta_pagar_id = cp.id
       WHERE vc.venda_id = $1
       ORDER BY vc.created_at DESC

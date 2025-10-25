@@ -10901,6 +10901,9 @@ window.mostrarComissoesPendentes = async function() {
       conteudoPremiacoes += renderVendedorCard(vendedor, vendedor.premiacoes, 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)');
     });
     
+    // Determinar aba inicial
+    const abaInicial = comissoes.length > 0 ? 'comissoes' : 'premiacoes';
+    
     const modalHtml = `
       <div id="modal-comissoes-pendentes" class="modal" style="display: flex;">
         <div class="modal-content" style="max-width: 900px;">
@@ -10908,71 +10911,252 @@ window.mostrarComissoesPendentes = async function() {
             <h2 class="modal-title">💰 Comissões & Premiações</h2>
             <span class="close" onclick="fecharModal('modal-comissoes-pendentes')">&times;</span>
           </div>
-          <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
-            ${data.length === 0 ? 
-              '<p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma comissão ou premiação pendente</p>' :
-              `
-                ${comissoes.length > 0 ? `
-                  <div style="margin-bottom: 32px;">
-                    <h3 style="color: #2563eb; font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
-                      💰 Comissões Pendentes
-                      <span style="background: #dbeafe; color: #2563eb; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600;">${comissoes.length}</span>
-                    </h3>
-                    ${conteudoComissoes}
-                  </div>
-                ` : ''}
-                
-                ${premiacoes.length > 0 ? `
-                  <div style="margin-bottom: 32px;">
-                    <h3 style="color: #f97316; font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
-                      🎁 Premiações CAJU Pendentes
-                      <span style="background: #ffedd5; color: #f97316; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600;">${premiacoes.length}</span>
-                    </h3>
-                    ${conteudoPremiacoes}
-                  </div>
-                ` : ''}
-                
-                <div style="display: grid; grid-template-columns: ${premiacoes.length > 0 ? '1fr 1fr' : '1fr'}; gap: 12px; margin-top: 20px;">
-                  ${comissoes.length > 0 ? `
-                    <div style="padding: 18px; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); border-radius: 8px;">
+          
+          ${data.length === 0 ? `
+            <div class="modal-body">
+              <p style="text-align: center; padding: 40px; color: #a0aec0;">Nenhuma comissão ou premiação pendente</p>
+            </div>
+          ` : `
+            <!-- Botões de Navegação -->
+            <div style="display: flex; gap: 12px; padding: 16px; background: #f7fafc; border-bottom: 1px solid #e2e8f0;">
+              ${comissoes.length > 0 ? `
+                <button 
+                  id="btn-tab-comissoes"
+                  onclick="trocarAbaComissoes('comissoes')"
+                  style="
+                    flex: 1;
+                    padding: 14px 20px;
+                    background: ${abaInicial === 'comissoes' ? 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' : '#ffffff'};
+                    color: ${abaInicial === 'comissoes' ? 'white' : '#4a5568'};
+                    border: ${abaInicial === 'comissoes' ? 'none' : '2px solid #e2e8f0'};
+                    border-radius: 8px;
+                    font-size: 14px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 8px;
+                  "
+                >
+                  <span style="font-size: 18px;">💰</span>
+                  <span>Comissões</span>
+                  <span style="background: ${abaInicial === 'comissoes' ? 'rgba(255,255,255,0.2)' : '#e2e8f0'}; padding: 2px 8px; border-radius: 12px; font-size: 11px;">${comissoes.length}</span>
+                </button>
+              ` : ''}
+              ${premiacoes.length > 0 ? `
+                <button 
+                  id="btn-tab-premiacoes"
+                  onclick="trocarAbaComissoes('premiacoes')"
+                  style="
+                    flex: 1;
+                    padding: 14px 20px;
+                    background: ${abaInicial === 'premiacoes' ? 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)' : '#ffffff'};
+                    color: ${abaInicial === 'premiacoes' ? 'white' : '#4a5568'};
+                    border: ${abaInicial === 'premiacoes' ? 'none' : '2px solid #e2e8f0'};
+                    border-radius: 8px;
+                    font-size: 14px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 8px;
+                  "
+                >
+                  <span style="font-size: 18px;">🎁</span>
+                  <span>Premiações CAJU</span>
+                  <span style="background: ${abaInicial === 'premiacoes' ? 'rgba(255,255,255,0.2)' : '#e2e8f0'}; padding: 2px 8px; border-radius: 12px; font-size: 11px;">${premiacoes.length}</span>
+                </button>
+              ` : ''}
+            </div>
+            
+            <!-- Animação do CAJU -->
+            <div id="caju-animation" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.95); z-index: 1000; align-items: center; justify-content: center;">
+              <div style="text-align: center;">
+                <div class="caju-fireworks" style="font-size: 120px; animation: cajuSpin 2s ease-in-out;">
+                  🥜
+                </div>
+                <div style="font-size: 32px; color: #f97316; font-weight: 700; margin-top: 20px; animation: cajuText 2s ease-in-out;">
+                  PREMIAÇÕES CAJU
+                </div>
+                <div class="fireworks-container" style="position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none;">
+                  <div class="firework" style="position: absolute; top: 20%; left: 20%; font-size: 40px; animation: firework1 2s ease-out;">🎆</div>
+                  <div class="firework" style="position: absolute; top: 30%; right: 20%; font-size: 40px; animation: firework2 2s ease-out;">🎇</div>
+                  <div class="firework" style="position: absolute; bottom: 30%; left: 30%; font-size: 40px; animation: firework3 2s ease-out;">✨</div>
+                  <div class="firework" style="position: absolute; bottom: 20%; right: 30%; font-size: 40px; animation: firework4 2s ease-out;">🎆</div>
+                  <div class="firework" style="position: absolute; top: 50%; left: 15%; font-size: 35px; animation: firework5 2s ease-out;">✨</div>
+                  <div class="firework" style="position: absolute; top: 50%; right: 15%; font-size: 35px; animation: firework6 2s ease-out;">🎇</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Conteúdo das Abas -->
+            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+              ${comissoes.length > 0 ? `
+                <div id="tab-content-comissoes" style="display: ${abaInicial === 'comissoes' ? 'block' : 'none'};">
+                  ${conteudoComissoes}
+                  <div style="margin-top: 20px; padding: 18px; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); border-radius: 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
                       <div style="color: white;">
-                        <div style="font-size: 13px; font-weight: 600; opacity: 0.9; margin-bottom: 4px;">💰 Total Comissões</div>
+                        <div style="font-size: 13px; font-weight: 600; opacity: 0.9; margin-bottom: 4px;">💰 Total de Comissões</div>
                         <div style="font-size: 11px; opacity: 0.8;">${comissoes.length} ${comissoes.length === 1 ? 'item' : 'itens'}</div>
                       </div>
-                      <div style="text-align: right; margin-top: 8px;">
-                        <div style="font-size: 24px; font-weight: 700; color: white;">
+                      <div style="text-align: right;">
+                        <div style="font-size: 28px; font-weight: 700; color: white;">
                           R$ ${totalComissoes.toFixed(2).replace('.', ',')}
                         </div>
                       </div>
                     </div>
-                  ` : ''}
-                  ${premiacoes.length > 0 ? `
-                    <div style="padding: 18px; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); border-radius: 8px;">
+                  </div>
+                </div>
+              ` : ''}
+              
+              ${premiacoes.length > 0 ? `
+                <div id="tab-content-premiacoes" style="display: ${abaInicial === 'premiacoes' ? 'block' : 'none'};">
+                  ${conteudoPremiacoes}
+                  <div style="margin-top: 20px; padding: 18px; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); border-radius: 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
                       <div style="color: white;">
-                        <div style="font-size: 13px; font-weight: 600; opacity: 0.9; margin-bottom: 4px;">🎁 Total Premiações CAJU</div>
+                        <div style="font-size: 13px; font-weight: 600; opacity: 0.9; margin-bottom: 4px;">🎁 Total de Premiações CAJU</div>
                         <div style="font-size: 11px; opacity: 0.8;">${premiacoes.length} ${premiacoes.length === 1 ? 'item' : 'itens'}</div>
                       </div>
-                      <div style="text-align: right; margin-top: 8px;">
-                        <div style="font-size: 24px; font-weight: 700; color: white;">
+                      <div style="text-align: right;">
+                        <div style="font-size: 28px; font-weight: 700; color: white;">
                           R$ ${totalPremiacoes.toFixed(2).replace('.', ',')}
                         </div>
                       </div>
                     </div>
-                  ` : ''}
+                  </div>
                 </div>
-              `
-            }
-          </div>
+              ` : ''}
+            </div>
+          `}
+          
           <div class="modal-footer">
             <button class="btn btn-secondary" onclick="fecharModal('modal-comissoes-pendentes')">Fechar</button>
           </div>
         </div>
       </div>
+      
+      <style>
+        @keyframes cajuSpin {
+          0% { transform: scale(0) rotate(0deg); opacity: 0; }
+          50% { transform: scale(1.2) rotate(180deg); opacity: 1; }
+          100% { transform: scale(1) rotate(360deg); opacity: 1; }
+        }
+        
+        @keyframes cajuText {
+          0% { opacity: 0; transform: translateY(20px); }
+          50% { opacity: 0; }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes firework1 {
+          0% { transform: scale(0) translateY(0); opacity: 0; }
+          50% { transform: scale(1.5) translateY(-30px); opacity: 1; }
+          100% { transform: scale(2) translateY(-60px); opacity: 0; }
+        }
+        
+        @keyframes firework2 {
+          0% { transform: scale(0) translateY(0); opacity: 0; }
+          50% { transform: scale(1.5) translateY(-40px); opacity: 1; }
+          100% { transform: scale(2) translateY(-80px); opacity: 0; }
+        }
+        
+        @keyframes firework3 {
+          0% { transform: scale(0) translateY(0); opacity: 0; }
+          50% { transform: scale(1.5) translateY(30px); opacity: 1; }
+          100% { transform: scale(2) translateY(60px); opacity: 0; }
+        }
+        
+        @keyframes firework4 {
+          0% { transform: scale(0) translateY(0); opacity: 0; }
+          50% { transform: scale(1.5) translateY(40px); opacity: 1; }
+          100% { transform: scale(2) translateY(80px); opacity: 0; }
+        }
+        
+        @keyframes firework5 {
+          0% { transform: scale(0) translate(-30px, 0); opacity: 0; }
+          50% { transform: scale(1.3) translate(-60px, -20px); opacity: 1; }
+          100% { transform: scale(1.8) translate(-90px, -40px); opacity: 0; }
+        }
+        
+        @keyframes firework6 {
+          0% { transform: scale(0) translate(30px, 0); opacity: 0; }
+          50% { transform: scale(1.3) translate(60px, -20px); opacity: 1; }
+          100% { transform: scale(1.8) translate(90px, -40px); opacity: 0; }
+        }
+      </style>
     `;
     
     document.body.insertAdjacentHTML('beforeend', modalHtml);
   } catch (error) {
     alert('Erro ao carregar comissões pendentes: ' + error.message);
+  }
+};
+
+window.trocarAbaComissoes = function(aba) {
+  // Se está clicando em Premiações, mostra a animação primeiro
+  if (aba === 'premiacoes') {
+    const animacao = document.getElementById('caju-animation');
+    if (animacao) {
+      animacao.style.display = 'flex';
+      
+      // Após 2 segundos, esconde a animação e mostra o conteúdo
+      setTimeout(() => {
+        animacao.style.display = 'none';
+        trocarAbaComissoesReal(aba);
+      }, 2000);
+    } else {
+      trocarAbaComissoesReal(aba);
+    }
+  } else {
+    trocarAbaComissoesReal(aba);
+  }
+};
+
+window.trocarAbaComissoesReal = function(aba) {
+  // Atualizar botões
+  const btnComissoes = document.getElementById('btn-tab-comissoes');
+  const btnPremiacoes = document.getElementById('btn-tab-premiacoes');
+  
+  if (btnComissoes) {
+    if (aba === 'comissoes') {
+      btnComissoes.style.background = 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)';
+      btnComissoes.style.color = 'white';
+      btnComissoes.style.border = 'none';
+    } else {
+      btnComissoes.style.background = '#ffffff';
+      btnComissoes.style.color = '#4a5568';
+      btnComissoes.style.border = '2px solid #e2e8f0';
+    }
+  }
+  
+  if (btnPremiacoes) {
+    if (aba === 'premiacoes') {
+      btnPremiacoes.style.background = 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)';
+      btnPremiacoes.style.color = 'white';
+      btnPremiacoes.style.border = 'none';
+    } else {
+      btnPremiacoes.style.background = '#ffffff';
+      btnPremiacoes.style.color = '#4a5568';
+      btnPremiacoes.style.border = '2px solid #e2e8f0';
+    }
+  }
+  
+  // Atualizar conteúdo
+  const contentComissoes = document.getElementById('tab-content-comissoes');
+  const contentPremiacoes = document.getElementById('tab-content-premiacoes');
+  
+  if (contentComissoes) {
+    contentComissoes.style.display = aba === 'comissoes' ? 'block' : 'none';
+  }
+  
+  if (contentPremiacoes) {
+    contentPremiacoes.style.display = aba === 'premiacoes' ? 'block' : 'none';
   }
 };
 

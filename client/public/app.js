@@ -10628,6 +10628,7 @@ async function carregarWidgets() {
     
     document.getElementById('comissoes-pendentes-count').textContent = 
       `R$ ${parseFloat(data.comissoesPendentes || 0).toFixed(2).replace('.', ',')}`;
+    document.getElementById('proximas-viagens-count').textContent = data.proximasViagens || 0;
     document.getElementById('proximos-retornos-count').textContent = data.proximosRetornos || 0;
     document.getElementById('notificacoes-count').textContent = data.notificacoes || 0;
     

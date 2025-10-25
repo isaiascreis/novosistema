@@ -1073,15 +1073,18 @@ function aplicarPermissoesInterface() {
   const navFinanceiro = document.getElementById('nav-financeiro');
   const navRelatorios = document.getElementById('nav-relatorios');
   const navConfiguracoes = document.getElementById('nav-configuracoes');
+  const widgetAlertas = document.getElementById('widget-alertas');
   
   if (cargo === 'diretor') {
     if (navFinanceiro) navFinanceiro.style.display = 'block';
     if (navRelatorios) navRelatorios.style.display = 'block';
     if (navConfiguracoes) navConfiguracoes.style.display = 'block';
+    if (widgetAlertas) widgetAlertas.style.display = 'flex';
   } else {
     if (navFinanceiro) navFinanceiro.style.display = 'none';
     if (navRelatorios) navRelatorios.style.display = 'none';
     if (navConfiguracoes) navConfiguracoes.style.display = 'none';
+    if (widgetAlertas) widgetAlertas.style.display = 'none';
   }
 }
 

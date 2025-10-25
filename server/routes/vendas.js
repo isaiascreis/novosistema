@@ -1317,9 +1317,13 @@ router.get('/:id/contas-receber', async (req, res) => {
 router.get('/:id/contas-pagar', async (req, res) => {
   try {
     const result = await db.query(`
-      SELECT * FROM contas_pagar
-      WHERE venda_id = $1
-      ORDER BY data_vencimento ASC, created_at ASC
+      SELECT 
+        cp.*,
+        f.nome as fornecedor_nome
+      FROM contas_pagar cp
+      LEFT JOIN fornecedores f ON f.id = cp.fornecedor_id
+      WHERE cp.venda_id = $1
+      ORDER BY cp.data_vencimento ASC, cp.created_at ASC
     `, [req.params.id]);
     
     res.json(result.rows);

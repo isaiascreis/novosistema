@@ -6719,6 +6719,62 @@ window.carregarLancamentosVenda = async function() {
       tbody.innerHTML = '<tr><td colspan="9" style="padding: 24px; text-align: center; color: #718096;">Nenhum lançamento financeiro encontrado. Clique no botão "+ Novo Lançamento" para criar.</td></tr>';
     }
     
+    // Agrupar por fornecedor para mostrar saldo pendente
+    const saldoPorFornecedor = {};
+    pagar.forEach(p => {
+      if (p.fornecedor_id && p.fornecedor_nome) {
+        if (!saldoPorFornecedor[p.fornecedor_id]) {
+          saldoPorFornecedor[p.fornecedor_id] = {
+            nome: p.fornecedor_nome,
+            total: 0,
+            liquidado: 0,
+            aberto: 0
+          };
+        }
+        saldoPorFornecedor[p.fornecedor_id].total += parseFloat(p.valor || 0);
+        saldoPorFornecedor[p.fornecedor_id].liquidado += parseFloat(p.valor_liquidado || 0);
+        saldoPorFornecedor[p.fornecedor_id].aberto += parseFloat(p.valor_aberto || p.valor || 0);
+      }
+    });
+    
+    // Exibir resumo por fornecedor se houver fornecedores com saldo em aberto
+    const fornecedoresComSaldo = Object.values(saldoPorFornecedor).filter(f => f.aberto > 0.01);
+    const resumoFornecedorDiv = document.getElementById('resumo-fornecedor-container');
+    if (resumoFornecedorDiv) {
+      if (fornecedoresComSaldo.length > 0) {
+        resumoFornecedorDiv.innerHTML = `
+          <div style="background: #fffaf0; border: 1px solid #f97316; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+            <div style="font-weight: 600; color: #c2410c; margin-bottom: 12px; font-size: 14px;">
+              📊 Saldo com Fornecedores (Aguardando Quitação)
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              ${fornecedoresComSaldo.map(f => `
+                <div style="display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px 12px; border-radius: 6px; border-left: 3px solid #f97316;">
+                  <div style="font-weight: 500; color: #2d3748; font-size: 13px;">${f.nome}</div>
+                  <div style="display: flex; gap: 16px; align-items: center;">
+                    <div style="text-align: right;">
+                      <div style="font-size: 11px; color: #718096; margin-bottom: 2px;">Total</div>
+                      <div style="font-weight: 600; color: #2d3748; font-size: 13px;">R$ ${f.total.toFixed(2)}</div>
+                    </div>
+                    <div style="text-align: right;">
+                      <div style="font-size: 11px; color: #718096; margin-bottom: 2px;">Liquidado</div>
+                      <div style="font-weight: 600; color: #48bb78; font-size: 13px;">R$ ${f.liquidado.toFixed(2)}</div>
+                    </div>
+                    <div style="text-align: right;">
+                      <div style="font-size: 11px; color: #718096; margin-bottom: 2px;">Pendente</div>
+                      <div style="font-weight: 700; color: #f56565; font-size: 14px;">R$ ${f.aberto.toFixed(2)}</div>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        resumoFornecedorDiv.innerHTML = '';
+      }
+    }
+    
     const totalServicos = vendaData ? parseFloat(vendaData.total_venda || 0) : 0;
     const valorPendente = totalServicos - valorRecebidoCliente;
     

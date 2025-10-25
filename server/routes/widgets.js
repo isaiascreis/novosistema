@@ -166,12 +166,14 @@ router.get('/comissoes-pendentes', requireAuth, async (req, res) => {
         cp.id,
         cp.descricao,
         cp.valor,
+        cp.saldo_em_aberto,
         cp.data_vencimento,
         cp.id as conta_pagar_id,
         v.id as venda_id,
+        COALESCE(u.id, u2.id) as beneficiario_id,
         COALESCE(u.nome, u2.nome, p.nome, 'Beneficiário não identificado') as beneficiario_nome,
-        v.numero_venda as venda_numero,
-        vc.cargo
+        COALESCE(u.cargo, u2.cargo) as cargo,
+        v.numero_venda as venda_numero
        FROM contas_pagar cp
        LEFT JOIN usuarios u ON cp.vendedor_id = u.id
        LEFT JOIN venda_comissoes vc ON cp.id = vc.conta_pagar_id
@@ -181,7 +183,7 @@ router.get('/comissoes-pendentes', requireAuth, async (req, res) => {
        WHERE cp.tipo_origem = 'agencia_vendedor'
        AND cp.status IN ('pendente', 'parcial')
        ${filtroComissao}
-       ORDER BY cp.data_vencimento`,
+       ORDER BY COALESCE(u.nome, u2.nome, p.nome), cp.data_vencimento`,
       params
     );
 

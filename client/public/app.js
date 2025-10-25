@@ -7665,7 +7665,7 @@ async function carregarSupervisoresDisponiveis() {
     const usuarios = await response.json();
     
     const supervisores = usuarios.filter(u => 
-      u.cargo === 'Supervisor' || u.cargo === 'Diretor'
+      u.cargo === 'supervisor' || u.cargo === 'diretor'
     );
     
     const select = document.getElementById('usuario-supervisor');
@@ -7674,7 +7674,8 @@ async function carregarSupervisoresDisponiveis() {
     supervisores.forEach(sup => {
       const option = document.createElement('option');
       option.value = sup.id;
-      option.textContent = `${sup.nome} (${sup.cargo})`;
+      const cargoLabel = sup.cargo.charAt(0).toUpperCase() + sup.cargo.slice(1);
+      option.textContent = `${sup.nome} (${cargoLabel})`;
       select.appendChild(option);
     });
   } catch (error) {

@@ -7190,8 +7190,17 @@ window.abrirModalNovaComissao = async function() {
         
         <form id="form-comissao">
           <div class="form-group">
-            <label>Beneficiário (Funcionário) *</label>
-            <select id="comissao-beneficiario" onchange="carregarCargosUsuario()" required>
+            <label>Beneficiário *</label>
+            <select id="comissao-tipo-beneficiario" onchange="alternarTipoBeneficiario()" required>
+              <option value="">Selecione...</option>
+              <option value="funcionario">Funcionário</option>
+              <option value="outros">OUTROS (Parceiros/Indicadores)</option>
+            </select>
+          </div>
+          
+          <div class="form-group" id="comissao-funcionario-container" style="display: none;">
+            <label>Selecione o Funcionário *</label>
+            <select id="comissao-beneficiario" onchange="carregarCargosUsuario()">
               <option value="">Selecione...</option>
               ${usuarios.map(u => {
                 const cargosText = u.cargos && u.cargos.length > 0 
@@ -7200,6 +7209,19 @@ window.abrirModalNovaComissao = async function() {
                 return `<option value="${u.id}" data-cargos='${JSON.stringify(u.cargos || [])}'>${u.nome} (${cargosText})</option>`;
               }).join('')}
             </select>
+          </div>
+          
+          <div class="form-group" id="comissao-pessoa-container" style="display: none;">
+            <label>Buscar Pessoa (Parceiro/Indicador) *</label>
+            <input 
+              type="text" 
+              id="comissao-pessoa-busca" 
+              placeholder="Digite o nome da pessoa..." 
+              autocomplete="off"
+            />
+            <input type="hidden" id="comissao-pessoa-id" />
+            <div id="comissao-pessoa-resultados" style="position: relative;"></div>
+            <small style="color: #718096; font-size: 12px;">Digite para buscar no cadastro de pessoas</small>
           </div>
           
           <div class="form-group" id="comissao-cargo-container" style="display: none;">
@@ -7292,19 +7314,137 @@ function alternarTipoValorComissao() {
   }
 }
 
+window.alternarTipoBeneficiario = function() {
+  const tipoBeneficiario = document.getElementById('comissao-tipo-beneficiario').value;
+  const containerFuncionario = document.getElementById('comissao-funcionario-container');
+  const containerPessoa = document.getElementById('comissao-pessoa-container');
+  const containerCargo = document.getElementById('comissao-cargo-container');
+  
+  if (tipoBeneficiario === 'funcionario') {
+    containerFuncionario.style.display = 'block';
+    containerPessoa.style.display = 'none';
+    document.getElementById('comissao-beneficiario').required = true;
+    document.getElementById('comissao-pessoa-busca').required = false;
+    document.getElementById('comissao-pessoa-id').value = '';
+    document.getElementById('comissao-pessoa-busca').value = '';
+  } else if (tipoBeneficiario === 'outros') {
+    containerFuncionario.style.display = 'none';
+    containerPessoa.style.display = 'block';
+    containerCargo.style.display = 'none';
+    document.getElementById('comissao-beneficiario').required = false;
+    document.getElementById('comissao-beneficiario').value = '';
+    document.getElementById('comissao-pessoa-busca').required = true;
+    configurarAutocompletePessoas();
+  } else {
+    containerFuncionario.style.display = 'none';
+    containerPessoa.style.display = 'none';
+    containerCargo.style.display = 'none';
+  }
+};
+
+let pessoasAutocompleteCancelToken = null;
+
+function configurarAutocompletePessoas() {
+  const input = document.getElementById('comissao-pessoa-busca');
+  const resultadosDiv = document.getElementById('comissao-pessoa-resultados');
+  
+  input.addEventListener('input', async function() {
+    const query = this.value.trim();
+    
+    if (query.length < 2) {
+      resultadosDiv.innerHTML = '';
+      return;
+    }
+    
+    if (pessoasAutocompleteCancelToken) {
+      clearTimeout(pessoasAutocompleteCancelToken);
+    }
+    
+    pessoasAutocompleteCancelToken = setTimeout(async () => {
+      try {
+        const response = await fetch(`${API_URL}/pessoas?nome=${encodeURIComponent(query)}`, {
+          credentials: 'include'
+        });
+        const pessoas = await response.json();
+        
+        if (pessoas.length === 0) {
+          resultadosDiv.innerHTML = '<div style="padding: 8px; color: #718096; font-size: 13px;">Nenhuma pessoa encontrada</div>';
+          return;
+        }
+        
+        resultadosDiv.innerHTML = `
+          <div style="position: absolute; top: 0; left: 0; right: 0; background: white; border: 1px solid #e2e8f0; border-radius: 6px; max-height: 200px; overflow-y: auto; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            ${pessoas.map(p => `
+              <div 
+                onclick="selecionarPessoaComissao(${p.id}, '${p.nome.replace(/'/g, "\\'")}', '${(p.cpf_cnpj || '').replace(/'/g, "\\'")}', '${(p.telefone || '').replace(/'/g, "\\'")}')" 
+                style="padding: 10px; cursor: pointer; border-bottom: 1px solid #f7fafc; display: flex; flex-direction: column; gap: 2px;"
+                onmouseover="this.style.background='#f7fafc'"
+                onmouseout="this.style.background='white'"
+              >
+                <div style="font-weight: 500; color: #2d3748;">${p.nome}</div>
+                <div style="font-size: 12px; color: #718096;">
+                  ${p.cpf_cnpj ? 'CPF/CNPJ: ' + p.cpf_cnpj : ''}
+                  ${p.cpf_cnpj && p.telefone ? ' | ' : ''}
+                  ${p.telefone ? 'Tel: ' + p.telefone : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } catch (error) {
+        console.error('Erro ao buscar pessoas:', error);
+        resultadosDiv.innerHTML = '<div style="padding: 8px; color: #ef4444; font-size: 13px;">Erro ao buscar pessoas</div>';
+      }
+    }, 300);
+  });
+  
+  document.addEventListener('click', function(e) {
+    if (!resultadosDiv.contains(e.target) && e.target !== input) {
+      resultadosDiv.innerHTML = '';
+    }
+  });
+}
+
+window.selecionarPessoaComissao = function(id, nome, cpf, telefone) {
+  document.getElementById('comissao-pessoa-id').value = id;
+  document.getElementById('comissao-pessoa-busca').value = nome;
+  document.getElementById('comissao-pessoa-resultados').innerHTML = '';
+};
+
 async function salvarComissao(e) {
   e.preventDefault();
   
   const tipoValor = document.getElementById('comissao-tipo-valor').value;
+  const tipoBeneficiario = document.getElementById('comissao-tipo-beneficiario').value;
   const cargoSelect = document.getElementById('comissao-cargo');
   
+  if (!tipoBeneficiario) {
+    alert('Selecione o tipo de beneficiário');
+    return;
+  }
+  
   const data = {
-    usuario_id: parseInt(document.getElementById('comissao-beneficiario').value),
-    cargo: cargoSelect.value || null,
     tipo_valor: tipoValor,
     data_previsao_pagamento: document.getElementById('comissao-data-previsao').value,
     observacoes: document.getElementById('comissao-observacoes').value
   };
+  
+  if (tipoBeneficiario === 'funcionario') {
+    const usuarioId = parseInt(document.getElementById('comissao-beneficiario').value);
+    if (!usuarioId) {
+      alert('Selecione um funcionário');
+      return;
+    }
+    data.usuario_id = usuarioId;
+    data.cargo = cargoSelect.value || null;
+  } else if (tipoBeneficiario === 'outros') {
+    const pessoaId = parseInt(document.getElementById('comissao-pessoa-id').value);
+    if (!pessoaId) {
+      alert('Selecione uma pessoa da busca');
+      return;
+    }
+    data.pessoa_id = pessoaId;
+  }
   
   if (tipoValor === 'fixo') {
     data.valor_fixo = parseFloat(document.getElementById('comissao-valor-fixo').value);

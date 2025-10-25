@@ -7303,6 +7303,15 @@ window.abrirModalNovaComissao = async function() {
           </div>
           
           <div class="form-group">
+            <label>Tipo de Pagamento *</label>
+            <select id="comissao-tipo" required>
+              <option value="comissao">💰 Comissão</option>
+              <option value="premiacao">🎁 Premiação CAJU</option>
+            </select>
+            <small style="color: #718096; font-size: 12px;">Escolha entre comissão normal ou premiação via CAJU</small>
+          </div>
+          
+          <div class="form-group">
             <label>Tipo de Valor *</label>
             <select id="comissao-tipo-valor" onchange="alternarTipoValorComissao()" required>
               <option value="percentual">Percentual sobre Lucro</option>
@@ -7500,6 +7509,7 @@ async function salvarComissao(e) {
   }
   
   const data = {
+    tipo: document.getElementById('comissao-tipo').value,
     tipo_valor: tipoValor,
     data_previsao_pagamento: document.getElementById('comissao-data-previsao').value,
     observacoes: document.getElementById('comissao-observacoes').value
@@ -7579,6 +7589,7 @@ window.editarComissao = async function(id) {
     }, 100);
   }
   
+  document.getElementById('comissao-tipo').value = comissao.tipo || 'comissao';
   document.getElementById('comissao-tipo-valor').value = comissao.tipo_valor;
   document.getElementById('comissao-data-previsao').value = comissao.data_previsao_pagamento;
   document.getElementById('comissao-observacoes').value = comissao.observacoes || '';

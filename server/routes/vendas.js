@@ -2145,6 +2145,7 @@ router.post('/:vendaId/comissoes', async (req, res) => {
       usuario_id,
       pessoa_id,
       cargo,
+      tipo,
       tipo_valor,
       valor_fixo,
       valor_percentual,
@@ -2187,9 +2188,18 @@ router.post('/:vendaId/comissoes', async (req, res) => {
       tipoBeneficiario = 'parceiro';
     }
     
-    const descricaoComissao = tipoBeneficiario === 'parceiro' 
-      ? `Comissão por Indicação - ${beneficiarioNome} - Venda ${numeroVenda}`
-      : `Comissão ${cargoComissao} - ${beneficiarioNome} - Venda ${numeroVenda}`;
+    const tipoComissao = tipo || 'comissao';
+    let descricaoComissao;
+    
+    if (tipoBeneficiario === 'parceiro') {
+      descricaoComissao = tipoComissao === 'premiacao'
+        ? `Premiação CAJU por Indicação - ${beneficiarioNome} - Venda ${numeroVenda}`
+        : `Comissão por Indicação - ${beneficiarioNome} - Venda ${numeroVenda}`;
+    } else {
+      descricaoComissao = tipoComissao === 'premiacao'
+        ? `Premiação CAJU - ${beneficiarioNome} - Venda ${numeroVenda}`
+        : `Comissão ${cargoComissao} - ${beneficiarioNome} - Venda ${numeroVenda}`;
+    }
     
     const contaPagarResult = await client.query(`
       INSERT INTO contas_pagar (
@@ -2211,16 +2221,17 @@ router.post('/:vendaId/comissoes', async (req, res) => {
     
     const comissaoResult = await client.query(`
       INSERT INTO venda_comissoes (
-        venda_id, usuario_id, pessoa_id, cargo, tipo_valor,
+        venda_id, usuario_id, pessoa_id, cargo, tipo, tipo_valor,
         valor_fixo, valor_percentual, valor_calculado, base_calculo,
         data_previsao_pagamento, conta_pagar_id, observacoes
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
       RETURNING *
     `, [
       vendaId,
       usuario_id || null,
       pessoa_id || null,
       cargoComissao,
+      tipoComissao,
       tipo_valor,
       tipo_valor === 'fixo' ? valor_fixo : null,
       tipo_valor === 'percentual' ? valor_percentual : null,
@@ -2260,6 +2271,7 @@ router.put('/comissoes/:id', async (req, res) => {
       usuario_id,
       pessoa_id,
       cargo,
+      tipo,
       tipo_valor,
       valor_fixo,
       valor_percentual,
@@ -2303,9 +2315,18 @@ router.put('/comissoes/:id', async (req, res) => {
       tipoBeneficiario = 'parceiro';
     }
     
-    const descricaoComissao = tipoBeneficiario === 'parceiro' 
-      ? `Comissão por Indicação - ${beneficiarioNome} - Venda ${numeroVenda}`
-      : `Comissão ${cargoComissao} - ${beneficiarioNome} - Venda ${numeroVenda}`;
+    const tipoComissao = tipo || comissaoAtual.rows[0].tipo || 'comissao';
+    let descricaoComissao;
+    
+    if (tipoBeneficiario === 'parceiro') {
+      descricaoComissao = tipoComissao === 'premiacao'
+        ? `Premiação CAJU por Indicação - ${beneficiarioNome} - Venda ${numeroVenda}`
+        : `Comissão por Indicação - ${beneficiarioNome} - Venda ${numeroVenda}`;
+    } else {
+      descricaoComissao = tipoComissao === 'premiacao'
+        ? `Premiação CAJU - ${beneficiarioNome} - Venda ${numeroVenda}`
+        : `Comissão ${cargoComissao} - ${beneficiarioNome} - Venda ${numeroVenda}`;
+    }
     
     if (contaPagarId) {
       await client.query(`
@@ -2322,16 +2343,17 @@ router.put('/comissoes/:id', async (req, res) => {
     
     const result = await client.query(`
       UPDATE venda_comissoes 
-      SET usuario_id = $1, pessoa_id = $2, cargo = $3, tipo_valor = $4,
-          valor_fixo = $5, valor_percentual = $6, valor_calculado = $7,
-          base_calculo = $8, data_previsao_pagamento = $9, observacoes = $10,
+      SET usuario_id = $1, pessoa_id = $2, cargo = $3, tipo = $4, tipo_valor = $5,
+          valor_fixo = $6, valor_percentual = $7, valor_calculado = $8,
+          base_calculo = $9, data_previsao_pagamento = $10, observacoes = $11,
           updated_at = CURRENT_TIMESTAMP
-      WHERE id = $11
+      WHERE id = $12
       RETURNING *
     `, [
       usuario_id || null,
       pessoa_id || null,
       cargoComissao,
+      tipoComissao,
       tipo_valor,
       tipo_valor === 'fixo' ? valor_fixo : null,
       tipo_valor === 'percentual' ? valor_percentual : null,

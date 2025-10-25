@@ -12645,9 +12645,13 @@ window.marcarComoLiquidado = async function() {
       throw new Error(`Erro ao carregar plano de contas: ${categoriasRes.status}`);
     }
     
+    console.log('🔄 Fazendo parse de contas bancárias...');
     const contasBanc = await contasBancRes.json();
+    console.log('✅ Contas bancárias carregadas:', contasBanc.length);
+    
+    console.log('🔄 Fazendo parse de categorias...');
     const todasCategorias = await categoriasRes.json();
-    console.log('✅ Dados carregados:', { contasBanc: contasBanc.length, categorias: todasCategorias.length });
+    console.log('✅ Categorias carregadas:', todasCategorias.length);
     
     const categoriasDespesa = todasCategorias.filter(c => c.tipo === 'despesa');
     

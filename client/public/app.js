@@ -12617,7 +12617,7 @@ function toggleRecorrenciaPersonalizada() {
   }
 }
 
-async function marcarComoLiquidado() {
+window.marcarComoLiquidado = async function() {
   try {
     const [contasBancRes, categoriasRes] = await Promise.all([
       fetch(`${API_URL}/contas-bancarias`),
@@ -12910,7 +12910,7 @@ window.confirmarLiquidacao = async function() {
   }
 };
 
-async function excluirLancamentoDetalhes() {
+window.excluirLancamentoDetalhes = async function() {
   const motivo = prompt('Digite o motivo do cancelamento:');
   if (!motivo || motivo.trim() === '') {
     mostrarAlerta('Motivo do cancelamento é obrigatório', 'error');
@@ -12955,13 +12955,13 @@ function voltarParaListaLancamentos() {
   showPage('contas-receber-pagar');
 }
 
-async function imprimirRecibo() {
+window.imprimirRecibo = async function() {
   mostrarAlerta('Função de impressão de recibo em desenvolvimento', 'info');
-}
+};
 
-async function clonarLancamento() {
+window.clonarLancamento = async function() {
   mostrarAlerta('Função de clonar lançamento em desenvolvimento', 'info');
-}
+};
 
 async function carregarHistoricoLancamento(tipo, id) {
   try {

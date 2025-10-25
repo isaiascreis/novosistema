@@ -169,21 +169,26 @@ router.get('/comissoes-pendentes', requireAuth, async (req, res) => {
         cp.saldo_em_aberto,
         cp.data_vencimento,
         cp.id as conta_pagar_id,
-        v.id as venda_id,
-        COALESCE(u.id, u2.id) as beneficiario_id,
-        COALESCE(u.nome, u2.nome, p.nome, 'Beneficiário não identificado') as beneficiario_nome,
-        COALESCE(u.cargo, u2.cargo) as cargo,
+        cp.venda_id as venda_id,
+        CASE 
+          WHEN vc.usuario_id IS NOT NULL THEN CAST(vc.usuario_id AS TEXT)
+          WHEN cp.vendedor_id IS NOT NULL THEN CAST(cp.vendedor_id AS TEXT)
+          WHEN vc.pessoa_id IS NOT NULL THEN CONCAT('pessoa_', vc.pessoa_id)
+          ELSE 'sem_id'
+        END as beneficiario_id,
+        COALESCE(u2.nome, u.nome, p.nome, 'Beneficiário não identificado') as beneficiario_nome,
+        COALESCE(u2.cargo, u.cargo) as cargo,
         v.numero_venda as venda_numero
        FROM contas_pagar cp
-       LEFT JOIN usuarios u ON cp.vendedor_id = u.id
        LEFT JOIN venda_comissoes vc ON cp.id = vc.conta_pagar_id
+       LEFT JOIN usuarios u ON cp.vendedor_id = u.id
        LEFT JOIN usuarios u2 ON vc.usuario_id = u2.id
        LEFT JOIN pessoas p ON vc.pessoa_id = p.id
        LEFT JOIN vendas v ON cp.venda_id = v.id
        WHERE cp.tipo_origem = 'agencia_vendedor'
        AND cp.status IN ('pendente', 'parcial')
        ${filtroComissao}
-       ORDER BY COALESCE(u.nome, u2.nome, p.nome), cp.data_vencimento`,
+       ORDER BY COALESCE(u2.nome, u.nome, p.nome), cp.data_vencimento`,
       params
     );
 

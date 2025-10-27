@@ -109,9 +109,9 @@ router.get('/blackfriday/list', async (req, res) => {
 
     // Buscar todos os leads
     const leadsResult = await db.pool.query(
-      `SELECT id, nome, email, whatsapp, ip_address, user_agent, created_at
+      `SELECT id, nome, email, whatsapp, ip_address, user_agent, data_cadastro as created_at
        FROM leads_blackfriday
-       ORDER BY created_at DESC`
+       ORDER BY data_cadastro DESC`
     );
 
     // Buscar total de cliques

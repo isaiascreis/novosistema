@@ -20031,12 +20031,12 @@ async function carregarLeadsBlackFriday() {
 
     const data = await response.json();
     
-    document.getElementById('total-leads-bf').textContent = data.totalLeads;
+    document.getElementById('total-pageviews-bf').textContent = data.totalPageviews;
     document.getElementById('total-clicks-bf').textContent = data.totalClicks;
+    document.getElementById('total-leads-bf').textContent = data.totalLeads;
     
-    const totalInteractions = data.totalLeads + data.totalClicks;
-    const conversionRate = totalInteractions > 0 
-      ? ((data.totalLeads / totalInteractions) * 100).toFixed(1) + '%'
+    const conversionRate = data.totalPageviews > 0 
+      ? ((data.totalLeads / data.totalPageviews) * 100).toFixed(1) + '%'
       : '0%';
     document.getElementById('conversion-rate-bf').textContent = conversionRate;
 

@@ -19999,9 +19999,17 @@ window.salvarTarefaCustomizada = async function() {
 }
 
 async function carregarLeadsBlackFriday() {
+  console.log('[DEBUG] Iniciando carregamento de leads Black Friday...');
+  
   const loadingEl = document.getElementById('leads-bf-loading');
   const contentEl = document.getElementById('leads-bf-content');
   const noLeadsEl = document.getElementById('no-leads-bf');
+  
+  if (!loadingEl || !contentEl || !noLeadsEl) {
+    console.error('[ERRO] Elementos do DOM não encontrados:', { loadingEl, contentEl, noLeadsEl });
+    mostrarAlerta('Erro ao carregar página de leads.', 'error');
+    return;
+  }
   
   loadingEl.style.display = 'block';
   loadingEl.innerHTML = '⏳ Carregando leads...';

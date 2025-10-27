@@ -199,6 +199,45 @@ body {
   overflow: hidden;
 }
 
+.resort-with-image {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.resort-image {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  overflow: hidden;
+  border-radius: 20px 20px 0 0;
+}
+
+.resort-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.resort-card:hover .resort-image img {
+  transform: scale(1.1);
+}
+
+.resort-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.7) 100%);
+  pointer-events: none;
+}
+
+.resort-content {
+  padding: 30px 25px 35px;
+}
+
 .resort-card::before {
   content: '';
   position: absolute;

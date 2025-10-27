@@ -93,8 +93,15 @@ router.post('/blackfriday/click', async (req, res) => {
 // GET - Listar todos os leads da Black Friday (apenas diretores)
 router.get('/blackfriday/list', async (req, res) => {
   try {
+    console.log('📋 [LEADS BF] Requisição recebida');
+    console.log('📋 [LEADS BF] Session:', req.session);
+    console.log('📋 [LEADS BF] Session ID:', req.sessionID);
+    console.log('📋 [LEADS BF] User ID na sessão:', req.session?.userId);
+    console.log('📋 [LEADS BF] Cookie:', req.headers.cookie);
+    
     // Verificar se usuário está autenticado e é diretor
-    if (!req.session.userId) {
+    if (!req.session || !req.session.userId) {
+      console.log('❌ [LEADS BF] Sem sessão ou userId');
       return res.status(401).json({ error: 'Não autenticado' });
     }
 
@@ -103,7 +110,10 @@ router.get('/blackfriday/list', async (req, res) => {
       [req.session.userId]
     );
 
+    console.log('📋 [LEADS BF] Usuário encontrado:', userResult.rows[0]);
+
     if (!userResult.rows[0] || userResult.rows[0].cargo.toLowerCase() !== 'diretor') {
+      console.log('❌ [LEADS BF] Usuário não é diretor');
       return res.status(403).json({ error: 'Acesso negado. Apenas diretores.' });
     }
 

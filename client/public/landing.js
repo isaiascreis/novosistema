@@ -1,0 +1,90 @@
+document.addEventListener('DOMContentLoaded', function() {
+  const form = document.getElementById('lead-form');
+  const successMessage = document.getElementById('success-message');
+  const errorMessage = document.getElementById('error-message');
+  const whatsappInput = document.getElementById('whatsapp');
+
+  // Formatar WhatsApp enquanto digita
+  whatsappInput.addEventListener('input', function(e) {
+    let value = e.target.value.replace(/\D/g, '');
+    
+    if (value.length <= 11) {
+      value = value.replace(/^(\d{2})(\d{5})(\d{4}).*/, '($1) $2-$3');
+      value = value.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');
+      value = value.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
+      value = value.replace(/^(\d*)/, '($1');
+    }
+    
+    e.target.value = value;
+  });
+
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const formData = {
+      nome: document.getElementById('nome').value.trim(),
+      email: document.getElementById('email').value.trim(),
+      whatsapp: whatsappInput.value.replace(/\D/g, '')
+    };
+
+    // Validação simples
+    if (!formData.nome || !formData.email || !formData.whatsapp) {
+      showError('Por favor, preencha todos os campos.');
+      return;
+    }
+
+    if (formData.whatsapp.length < 10) {
+      showError('Por favor, digite um WhatsApp válido.');
+      return;
+    }
+
+    // Desabilitar botão de envio
+    const submitBtn = form.querySelector('.submit-btn');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="btn-icon">⏳</span> Enviando...';
+
+    try {
+      const response = await fetch('/api/leads/blackfriday', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        // Ocultar formulário
+        form.style.display = 'none';
+        errorMessage.style.display = 'none';
+        
+        // Mostrar mensagem de sucesso
+        successMessage.style.display = 'block';
+
+        // Redirecionar para grupo do WhatsApp após 2 segundos
+        setTimeout(() => {
+          // IMPORTANTE: Altere este link para o link real do seu grupo de ofertas do WhatsApp
+          window.location.href = 'https://chat.whatsapp.com/SEU_LINK_DO_GRUPO_AQUI';
+        }, 2000);
+      } else {
+        showError(data.error || 'Erro ao processar cadastro. Tente novamente.');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span class="btn-icon">🎁</span> Quero Receber as Ofertas!';
+      }
+    } catch (error) {
+      console.error('Erro ao enviar formulário:', error);
+      showError('Erro de conexão. Verifique sua internet e tente novamente.');
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<span class="btn-icon">🎁</span> Quero Receber as Ofertas!';
+    }
+  });
+
+  function showError(message) {
+    errorMessage.textContent = '❌ ' + message;
+    errorMessage.style.display = 'block';
+    setTimeout(() => {
+      errorMessage.style.display = 'none';
+    }, 5000);
+  }
+});

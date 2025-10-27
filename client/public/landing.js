@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Contador Regressivo
   function initCountdown() {
-    const endDate = new Date('2024-11-28T23:59:59').getTime();
+    const endDate = new Date('2025-11-28T23:59:59').getTime();
 
     function updateCountdown() {
       const now = new Date().getTime();

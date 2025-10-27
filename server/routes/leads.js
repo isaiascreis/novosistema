@@ -71,6 +71,25 @@ router.post('/blackfriday', [
   }
 });
 
+// POST - Registrar pageview (visita à página - sem autenticação - público)
+router.post('/blackfriday/pageview', async (req, res) => {
+  try {
+    const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+    const userAgent = req.headers['user-agent'];
+
+    await db.pool.query(
+      `INSERT INTO leads_blackfriday_pageviews (ip_address, user_agent)
+       VALUES ($1, $2)`,
+      [ipAddress, userAgent]
+    );
+
+    res.status(201).json({ success: true });
+  } catch (error) {
+    console.error('Erro ao registrar pageview Black Friday:', error);
+    res.status(500).json({ error: 'Erro ao registrar pageview' });
+  }
+});
+
 // POST - Registrar clique no botão flutuante (sem autenticação - público)
 router.post('/blackfriday/click', async (req, res) => {
   try {
@@ -119,11 +138,17 @@ router.get('/blackfriday/list', async (req, res) => {
       'SELECT COUNT(*) as total FROM leads_blackfriday_clicks'
     );
 
+    // Buscar total de pageviews (visitantes)
+    const pageviewsResult = await db.pool.query(
+      'SELECT COUNT(*) as total FROM leads_blackfriday_pageviews'
+    );
+
     res.json({
       success: true,
       leads: leadsResult.rows,
       totalLeads: leadsResult.rows.length,
-      totalClicks: parseInt(clicksResult.rows[0].total)
+      totalClicks: parseInt(clicksResult.rows[0].total),
+      totalPageviews: parseInt(pageviewsResult.rows[0].total)
     });
   } catch (error) {
     console.error('Erro ao listar leads Black Friday:', error);

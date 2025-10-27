@@ -364,6 +364,18 @@
     <span class="floating-btn-text">ENTRAR NO GRUPO DE OFERTAS ANTECIPADAS</span>
   </a>
 
+  <script>
+    // Registrar pageview automaticamente ao carregar a página
+    (function() {
+      fetch('/api/leads/blackfriday/pageview', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      }).catch(err => console.log('Pageview tracking error:', err));
+    })();
+  </script>
+
   <script src="/landing.js"></script>
 </body>
 </html>

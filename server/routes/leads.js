@@ -71,4 +71,64 @@ router.post('/blackfriday', [
   }
 });
 
+// POST - Registrar clique no botão flutuante (sem autenticação - público)
+router.post('/blackfriday/click', async (req, res) => {
+  try {
+    const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+    const userAgent = req.headers['user-agent'];
+
+    await db.pool.query(
+      `INSERT INTO leads_blackfriday_clicks (ip_address, user_agent)
+       VALUES ($1, $2)`,
+      [ipAddress, userAgent]
+    );
+
+    res.status(201).json({ success: true });
+  } catch (error) {
+    console.error('Erro ao registrar clique Black Friday:', error);
+    res.status(500).json({ error: 'Erro ao registrar clique' });
+  }
+});
+
+// GET - Listar todos os leads da Black Friday (apenas diretores)
+router.get('/blackfriday/list', async (req, res) => {
+  try {
+    // Verificar se usuário está autenticado e é diretor
+    if (!req.session.userId) {
+      return res.status(401).json({ error: 'Não autenticado' });
+    }
+
+    const userResult = await db.pool.query(
+      'SELECT role FROM users WHERE id = $1',
+      [req.session.userId]
+    );
+
+    if (!userResult.rows[0] || userResult.rows[0].role !== 'diretor') {
+      return res.status(403).json({ error: 'Acesso negado. Apenas diretores.' });
+    }
+
+    // Buscar todos os leads
+    const leadsResult = await db.pool.query(
+      `SELECT id, nome, email, whatsapp, ip_address, user_agent, created_at
+       FROM leads_blackfriday
+       ORDER BY created_at DESC`
+    );
+
+    // Buscar total de cliques
+    const clicksResult = await db.pool.query(
+      'SELECT COUNT(*) as total FROM leads_blackfriday_clicks'
+    );
+
+    res.json({
+      success: true,
+      leads: leadsResult.rows,
+      totalLeads: leadsResult.rows.length,
+      totalClicks: parseInt(clicksResult.rows[0].total)
+    });
+  } catch (error) {
+    console.error('Erro ao listar leads Black Friday:', error);
+    res.status(500).json({ error: 'Erro ao buscar leads' });
+  }
+});
+
 module.exports = router;

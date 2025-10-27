@@ -1160,6 +1160,12 @@ function formatarPeriodoViagem(venda) {
 }
 
 window.showPage = function(pageName) {
+  // Página especial: Leads Black Friday (página externa)
+  if (pageName === 'leads-blackfriday') {
+    window.location.href = '/leads-blackfriday.html';
+    return;
+  }
+
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
   const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'analise-despesas', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa', 'taxas-cartao', 'calendario-reservas'];
   

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leads Black Friday - Mondial Turismo</title>
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    .leads-container {
+      padding: 30px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .leads-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .leads-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .stats-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      padding: 25px;
+      border-radius: 12px;
+      color: white;
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
+    }
+
+    .stat-card.warning {
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+    }
+
+    .stat-card.success {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+
+    .stat-label {
+      font-size: 14px;
+      opacity: 0.9;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 36px;
+      font-weight: 900;
+      margin-bottom: 5px;
+    }
+
+    .stat-detail {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    .leads-table-container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+
+    .leads-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .leads-table thead {
+      background: #f8fafc;
+    }
+
+    .leads-table th {
+      padding: 15px;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    .leads-table td {
+      padding: 15px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #334155;
+      font-size: 14px;
+    }
+
+    .leads-table tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .whatsapp-link {
+      color: #10b981;
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .whatsapp-link:hover {
+      color: #059669;
+      text-decoration: underline;
+    }
+
+    .no-leads {
+      text-align: center;
+      padding: 60px 20px;
+      color: #94a3b8;
+    }
+
+    .no-leads-icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #64748b;
+    }
+
+    .date-badge {
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #475569;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="leads-container">
+    <div class="leads-header">
+      <h1 class="leads-title">📋 Leads Black Friday</h1>
+    </div>
+
+    <!-- Cards de Estatísticas -->
+    <div class="stats-cards" id="stats-cards">
+      <div class="stat-card">
+        <div class="stat-label">📝 Total de Formulários</div>
+        <div class="stat-value" id="total-leads">-</div>
+        <div class="stat-detail">Cadastros completos com WhatsApp</div>
+      </div>
+
+      <div class="stat-card warning">
+        <div class="stat-label">👆 Cliques no Botão</div>
+        <div class="stat-value" id="total-clicks">-</div>
+        <div class="stat-detail">Pessoas que clicaram sem preencher</div>
+      </div>
+
+      <div class="stat-card success">
+        <div class="stat-label">📊 Taxa de Conversão</div>
+        <div class="stat-value" id="conversion-rate">-</div>
+        <div class="stat-detail">Formulários / Total de interações</div>
+      </div>
+    </div>
+
+    <!-- Tabela de Leads -->
+    <div class="leads-table-container">
+      <div id="loading" class="loading">
+        <p>⏳ Carregando leads...</p>
+      </div>
+
+      <div id="leads-content" style="display: none;">
+        <table class="leads-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nome</th>
+              <th>Email</th>
+              <th>WhatsApp</th>
+              <th>Data/Hora</th>
+              <th>IP</th>
+            </tr>
+          </thead>
+          <tbody id="leads-tbody">
+          </tbody>
+        </table>
+
+        <div id="no-leads" class="no-leads" style="display: none;">
+          <div class="no-leads-icon">📭</div>
+          <h3>Nenhum lead cadastrado ainda</h3>
+          <p>Os leads capturados pela landing page aparecerão aqui.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function carregarLeads() {
+      try {
+        const response = await fetch('/api/leads/blackfriday/list');
+        
+        if (!response.ok) {
+          if (response.status === 401) {
+            window.location.href = '/';
+            return;
+          }
+          if (response.status === 403) {
+            alert('Acesso negado. Apenas diretores podem acessar esta página.');
+            window.location.href = '/';
+            return;
+          }
+          throw new Error('Erro ao carregar leads');
+        }
+
+        const data = await response.json();
+        
+        // Atualizar estatísticas
+        document.getElementById('total-leads').textContent = data.totalLeads;
+        document.getElementById('total-clicks').textContent = data.totalClicks;
+        
+        const totalInteractions = data.totalLeads + data.totalClicks;
+        const conversionRate = totalInteractions > 0 
+          ? ((data.totalLeads / totalInteractions) * 100).toFixed(1) + '%'
+          : '0%';
+        document.getElementById('conversion-rate').textContent = conversionRate;
+
+        // Renderizar tabela
+        const tbody = document.getElementById('leads-tbody');
+        tbody.innerHTML = '';
+
+        if (data.leads.length === 0) {
+          document.getElementById('no-leads').style.display = 'block';
+        } else {
+          data.leads.forEach((lead, index) => {
+            const tr = document.createElement('tr');
+            
+            const dataFormatada = new Date(lead.created_at).toLocaleString('pt-BR', {
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit'
+            });
+
+            const whatsappClean = lead.whatsapp.replace(/\D/g, '');
+            
+            tr.innerHTML = `
+              <td>${data.leads.length - index}</td>
+              <td><strong>${lead.nome}</strong></td>
+              <td>${lead.email}</td>
+              <td>
+                <a href="https://wa.me/55${whatsappClean}" target="_blank" class="whatsapp-link">
+                  📱 ${lead.whatsapp}
+                </a>
+              </td>
+              <td><span class="date-badge">${dataFormatada}</span></td>
+              <td style="font-size: 12px; color: #94a3b8;">${lead.ip_address || '-'}</td>
+            `;
+            
+            tbody.appendChild(tr);
+          });
+        }
+
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('leads-content').style.display = 'block';
+
+      } catch (error) {
+        console.error('Erro ao carregar leads:', error);
+        document.getElementById('loading').innerHTML = '<p style="color: #ef4444;">❌ Erro ao carregar leads. Tente novamente.</p>';
+      }
+    }
+
+    // Carregar leads ao abrir a página
+    carregarLeads();
+
+    // Auto-refresh a cada 30 segundos
+    setInterval(carregarLeads, 30000);
+  </script>
+</body>
+</html>

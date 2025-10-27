@@ -99,11 +99,11 @@ router.get('/blackfriday/list', async (req, res) => {
     }
 
     const userResult = await db.pool.query(
-      'SELECT role FROM users WHERE id = $1',
+      'SELECT cargo FROM usuarios WHERE id = $1',
       [req.session.userId]
     );
 
-    if (!userResult.rows[0] || userResult.rows[0].role !== 'diretor') {
+    if (!userResult.rows[0] || userResult.rows[0].cargo.toLowerCase() !== 'diretor') {
       return res.status(403).json({ error: 'Acesso negado. Apenas diretores.' });
     }
 

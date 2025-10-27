@@ -64,8 +64,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Redirecionar para grupo do WhatsApp após 2 segundos
         setTimeout(() => {
-          // IMPORTANTE: Altere este link para o link real do seu grupo de ofertas do WhatsApp
-          window.location.href = 'https://chat.whatsapp.com/SEU_LINK_DO_GRUPO_AQUI';
+          window.location.href = 'https://chat.whatsapp.com/JCayBs28mn3AKJeZEn6dWq';
         }, 2000);
       } else {
         showError(data.error || 'Erro ao processar cadastro. Tente novamente.');

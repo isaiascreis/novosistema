@@ -780,6 +780,238 @@ body {
   font-size: 13px;
 }
 
+/* Contador Regressivo */
+.countdown-section {
+  background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+  padding: 30px 0;
+  border-top: 3px solid #fbbf24;
+  border-bottom: 3px solid #fbbf24;
+}
+
+.countdown-content {
+  text-align: center;
+}
+
+.countdown-label {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 20px;
+  animation: pulse-text 1.5s ease-in-out infinite;
+}
+
+.countdown-timer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.countdown-item {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 15px 20px;
+  border-radius: 10px;
+  min-width: 90px;
+  border: 2px solid rgba(251, 191, 36, 0.3);
+}
+
+.countdown-number {
+  display: block;
+  font-size: 36px;
+  font-weight: 900;
+  color: #fbbf24;
+  line-height: 1;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
+}
+
+.countdown-text {
+  display: block;
+  font-size: 12px;
+  color: #fff;
+  margin-top: 5px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.countdown-separator {
+  font-size: 32px;
+  color: #fbbf24;
+  font-weight: 900;
+}
+
+.countdown-date {
+  color: #fbbf24;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 15px;
+}
+
+@keyframes pulse-text {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* Prova Social em Tempo Real */
+.social-proof-live {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  padding: 40px 0;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.2);
+}
+
+.social-proof-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 30px;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 20px;
+  border-radius: 15px;
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  transition: all 0.3s ease;
+}
+
+.stat-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(251, 191, 36, 0.4);
+  transform: translateY(-3px);
+}
+
+.stat-item.pulse .stat-icon {
+  animation: pulse-icon 2s ease-in-out infinite;
+}
+
+.stat-icon {
+  font-size: 42px;
+  flex-shrink: 0;
+}
+
+.stat-content {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.stat-number {
+  font-size: 28px;
+  font-weight: 900;
+  color: #fbbf24;
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: #e5e7eb;
+  line-height: 1.4;
+}
+
+@keyframes pulse-icon {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+/* Selos de Confiança */
+.trust-badges {
+  background: #1a1a1a;
+  padding: 60px 0;
+}
+
+.badges-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 25px;
+  margin-top: 40px;
+}
+
+.badge-card {
+  background: rgba(255, 255, 255, 0.05);
+  padding: 30px 20px;
+  border-radius: 15px;
+  text-align: center;
+  border: 2px solid rgba(251, 191, 36, 0.2);
+  transition: all 0.3s ease;
+}
+
+.badge-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(251, 191, 36, 0.5);
+  transform: translateY(-5px);
+  box-shadow: 0 10px 30px rgba(251, 191, 36, 0.2);
+}
+
+.badge-card.highlight-badge {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  border-color: #f59e0b;
+}
+
+.badge-card.highlight-badge .badge-icon {
+  font-size: 56px;
+  margin-bottom: 15px;
+}
+
+.badge-card.highlight-badge .badge-title {
+  color: #1a1a1a;
+  font-size: 32px;
+}
+
+.badge-card.highlight-badge .badge-description {
+  color: #1a1a1a;
+}
+
+.badge-card.highlight-badge .badge-year {
+  color: #1a1a1a;
+  font-weight: 700;
+}
+
+.badge-icon {
+  font-size: 48px;
+  margin-bottom: 15px;
+}
+
+.badge-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: #fbbf24;
+  margin-bottom: 8px;
+}
+
+.badge-description {
+  font-size: 14px;
+  color: #9ca3af;
+  margin-bottom: 10px;
+}
+
+.badge-number,
+.badge-year,
+.badge-detail {
+  display: block;
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 10px;
+  font-weight: 600;
+}
+
+.badge-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #fbbf24;
+  text-decoration: none;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.badge-link:hover {
+  color: #fcd34d;
+  text-decoration: underline;
+}
+
 /* Instagram Info Styling */
 .instagram-info {
   display: flex;
@@ -961,5 +1193,40 @@ body {
 
   .floating-btn-text {
     font-size: 12px;
+  }
+
+  .countdown-timer {
+    gap: 8px;
+  }
+
+  .countdown-item {
+    min-width: 70px;
+    padding: 10px 12px;
+  }
+
+  .countdown-number {
+    font-size: 28px;
+  }
+
+  .countdown-separator {
+    font-size: 24px;
+  }
+
+  .countdown-label {
+    font-size: 14px;
+  }
+
+  .social-proof-stats {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .stat-number {
+    font-size: 24px;
+  }
+
+  .badges-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
   }
 }

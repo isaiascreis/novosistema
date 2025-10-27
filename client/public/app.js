@@ -1160,14 +1160,8 @@ function formatarPeriodoViagem(venda) {
 }
 
 window.showPage = function(pageName) {
-  // Página especial: Leads Black Friday (página externa)
-  if (pageName === 'leads-blackfriday') {
-    window.location.href = '/leads-blackfriday.html';
-    return;
-  }
-
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'analise-despesas', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa', 'taxas-cartao', 'calendario-reservas'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'analise-despesas', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa', 'taxas-cartao', 'calendario-reservas', 'leads-blackfriday'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -1237,6 +1231,8 @@ window.showPage = function(pageName) {
   } else if (pageName === 'calendario-reservas') {
     carregarVendedoresCalendario();
     carregarCalendarioReservas();
+  } else if (pageName === 'leads-blackfriday') {
+    carregarLeadsBlackFriday();
   }
 }
 
@@ -19999,6 +19995,89 @@ window.salvarTarefaCustomizada = async function() {
   } catch (error) {
     console.error('Erro ao salvar tarefa customizada:', error);
     mostrarAlerta('Erro ao criar tarefa: ' + error.message, 'error');
+  }
+}
+
+async function carregarLeadsBlackFriday() {
+  const loadingEl = document.getElementById('leads-bf-loading');
+  const contentEl = document.getElementById('leads-bf-content');
+  const noLeadsEl = document.getElementById('no-leads-bf');
+  
+  loadingEl.style.display = 'block';
+  loadingEl.innerHTML = '⏳ Carregando leads...';
+  contentEl.style.display = 'none';
+  
+  try {
+    const response = await fetch('/api/leads/blackfriday/list', {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        mostrarAlerta('Acesso negado. Apenas diretores podem acessar esta página.', 'error');
+        showPage('dashboard');
+        return;
+      }
+      throw new Error('Erro ao carregar leads');
+    }
+
+    const data = await response.json();
+    
+    document.getElementById('total-leads-bf').textContent = data.totalLeads;
+    document.getElementById('total-clicks-bf').textContent = data.totalClicks;
+    
+    const totalInteractions = data.totalLeads + data.totalClicks;
+    const conversionRate = totalInteractions > 0 
+      ? ((data.totalLeads / totalInteractions) * 100).toFixed(1) + '%'
+      : '0%';
+    document.getElementById('conversion-rate-bf').textContent = conversionRate;
+
+    const tbody = document.getElementById('leads-bf-tbody');
+    tbody.innerHTML = '';
+
+    if (data.leads.length === 0) {
+      noLeadsEl.style.display = 'block';
+    } else {
+      noLeadsEl.style.display = 'none';
+      
+      data.leads.forEach((lead, index) => {
+        const tr = document.createElement('tr');
+        
+        const dataFormatada = new Date(lead.created_at).toLocaleString('pt-BR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        const whatsappClean = lead.whatsapp.replace(/\D/g, '');
+        
+        tr.innerHTML = `
+          <td>${data.leads.length - index}</td>
+          <td><strong>${lead.nome}</strong></td>
+          <td>${lead.email}</td>
+          <td>
+            <a href="https://wa.me/55${whatsappClean}" target="_blank" class="whatsapp-link">
+              📱 ${lead.whatsapp}
+            </a>
+          </td>
+          <td><span class="date-badge">${dataFormatada}</span></td>
+          <td style="font-size: 12px; color: #94a3b8;">${lead.ip_address || '-'}</td>
+        `;
+        
+        tbody.appendChild(tr);
+      });
+    }
+
+    loadingEl.style.display = 'none';
+    contentEl.style.display = 'block';
+
+  } catch (error) {
+    console.error('Erro ao carregar leads:', error);
+    loadingEl.innerHTML = '<p style="color: #ef4444;">❌ Erro ao carregar leads. Tente novamente.</p>';
+    loadingEl.style.display = 'block';
+    contentEl.style.display = 'none';
   }
 }
 

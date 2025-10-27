@@ -95,10 +95,10 @@ document.addEventListener('DOMContentLoaded', function() {
         // Mostrar mensagem de sucesso
         successMessage.style.display = 'block';
 
-        // Redirecionar para grupo do WhatsApp após 2 segundos
+        // Redirecionar para grupo do WhatsApp após 1 segundo
         setTimeout(() => {
           window.location.href = 'https://chat.whatsapp.com/JCayBs28mn3AKJeZEn6dWq';
-        }, 2000);
+        }, 1000);
       } else {
         showError(data.error || 'Erro ao processar cadastro. Tente novamente.');
         submitBtn.disabled = false;

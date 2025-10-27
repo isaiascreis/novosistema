@@ -780,6 +780,34 @@ body {
   font-size: 13px;
 }
 
+/* Instagram Info Styling */
+.instagram-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.instagram-icon {
+  font-size: 28px;
+}
+
+.instagram-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.instagram-details strong {
+  font-size: 16px;
+  color: #f9a8d4;
+}
+
+.followers {
+  font-size: 13px;
+  color: #d1d5db;
+  font-weight: 400;
+}
+
 /* Responsividade */
 @media (max-width: 768px) {
   .headline {

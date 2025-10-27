@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Pré Black Friday de Viagens - Ofertas Exclusivas Imperdíveis! Resorts All Inclusive, Pacotes Nacionais e Internacionais com até 70% OFF.">
+  <meta name="description" content="Pré Black Friday de Viagens - Ofertas Exclusivas Imperdíveis! Resorts All Inclusive, Pacotes Nacionais e Internacionais com Condições Exclusivas.">
   <meta name="keywords" content="black friday viagens, pacotes turísticos, resorts all inclusive, passagens aéreas, ofertas de viagem">
   <title>Pré Black Friday de Viagens - Mondial Turismo</title>
   <link rel="stylesheet" href="/landing.css">
@@ -41,6 +41,50 @@
       </div>
     </div>
   </header>
+
+  <!-- CTA Principal - Formulário de Captura -->
+  <section class="cta-section">
+    <div class="container">
+      <div class="cta-content">
+        <h3 class="cta-title">Garanta Acesso Antecipado às Ofertas da Black Friday!</h3>
+        <p class="cta-description">Cadastre-se agora e seja o primeiro a receber nossas ofertas exclusivas direto no WhatsApp!</p>
+        
+        <form id="lead-form" class="lead-form">
+          <div class="form-group">
+            <label for="nome">Nome Completo</label>
+            <input type="text" id="nome" name="nome" placeholder="Digite seu nome completo" required>
+          </div>
+
+          <div class="form-group">
+            <label for="email">E-mail</label>
+            <input type="email" id="email" name="email" placeholder="seuemail@exemplo.com" required>
+          </div>
+
+          <div class="form-group">
+            <label for="whatsapp">WhatsApp</label>
+            <input type="tel" id="whatsapp" name="whatsapp" placeholder="(00) 00000-0000" required>
+          </div>
+
+          <button type="submit" class="submit-btn">
+            <span class="btn-icon">🎁</span>
+            Quero Receber as Ofertas!
+          </button>
+
+          <p class="form-note">✅ Seus dados estão seguros e protegidos. Não compartilhamos com terceiros.</p>
+        </form>
+
+        <div id="success-message" class="success-message" style="display: none;">
+          <div class="success-icon">🎉</div>
+          <h4>Cadastro realizado com sucesso!</h4>
+          <p>Você está sendo redirecionado para nosso grupo exclusivo de ofertas...</p>
+        </div>
+
+        <div id="error-message" class="error-message" style="display: none;">
+          <p>❌ Ops! Algo deu errado. Por favor, tente novamente.</p>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- Resorts All Inclusive em Destaque -->
   <section class="featured-resorts">
@@ -145,50 +189,6 @@
     </div>
   </section>
 
-  <!-- CTA Principal -->
-  <section class="cta-section">
-    <div class="container">
-      <div class="cta-content">
-        <h3 class="cta-title">Garanta Acesso Antecipado às Ofertas da Black Friday!</h3>
-        <p class="cta-description">Cadastre-se agora e seja o primeiro a receber nossas ofertas exclusivas direto no WhatsApp!</p>
-        
-        <form id="lead-form" class="lead-form">
-          <div class="form-group">
-            <label for="nome">Nome Completo</label>
-            <input type="text" id="nome" name="nome" placeholder="Digite seu nome completo" required>
-          </div>
-
-          <div class="form-group">
-            <label for="email">E-mail</label>
-            <input type="email" id="email" name="email" placeholder="seuemail@exemplo.com" required>
-          </div>
-
-          <div class="form-group">
-            <label for="whatsapp">WhatsApp</label>
-            <input type="tel" id="whatsapp" name="whatsapp" placeholder="(00) 00000-0000" required>
-          </div>
-
-          <button type="submit" class="submit-btn">
-            <span class="btn-icon">🎁</span>
-            Quero Receber as Ofertas!
-          </button>
-
-          <p class="form-note">✅ Seus dados estão seguros e protegidos. Não compartilhamos com terceiros.</p>
-        </form>
-
-        <div id="success-message" class="success-message" style="display: none;">
-          <div class="success-icon">🎉</div>
-          <h4>Cadastro realizado com sucesso!</h4>
-          <p>Você está sendo redirecionado para nosso grupo exclusivo de ofertas...</p>
-        </div>
-
-        <div id="error-message" class="error-message" style="display: none;">
-          <p>❌ Ops! Algo deu errado. Por favor, tente novamente.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- Prova Social -->
   <section class="social-proof">
     <div class="container">
@@ -231,14 +231,20 @@
       <div class="footer-content">
         <div class="footer-brand">
           <h4>🌍 MONDIAL TURISMO</h4>
-          <p>Realizando sonhos através de viagens desde 2010</p>
+          <p>Desde 2017 realizando sonhos</p>
         </div>
         
         <div class="footer-social">
           <h5>Siga-nos nas Redes Sociais</h5>
           <div class="social-links">
             <a href="https://www.instagram.com/mondialturismo" target="_blank" rel="noopener noreferrer" class="social-link instagram">
-              📸 @mondialturismo
+              <div class="instagram-info">
+                <span class="instagram-icon">📸</span>
+                <div class="instagram-details">
+                  <strong>@mondialturismo</strong>
+                  <span class="followers">8.500+ seguidores</span>
+                </div>
+              </div>
             </a>
           </div>
         </div>

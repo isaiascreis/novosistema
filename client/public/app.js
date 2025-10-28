@@ -7661,6 +7661,8 @@ async function carregarUsuarios() {
       'diretor': '👑'
     };
     
+    const isDiretor = window.usuarioCargo && window.usuarioCargo.toLowerCase() === 'diretor';
+    
     container.innerHTML = `
       <table class="data-table">
         <thead>
@@ -7669,6 +7671,7 @@ async function carregarUsuarios() {
             <th>Cargos</th>
             <th>Email</th>
             <th>Telefone</th>
+            ${isDiretor ? '<th>Status</th>' : ''}
             <th>Ações</th>
           </tr>
         </thead>
@@ -7684,16 +7687,40 @@ async function carregarUsuarios() {
               cargosDisplay = `${cargoEmojis[u.cargo] || '👤'} ${u.cargo.charAt(0).toUpperCase() + u.cargo.slice(1)}`;
             }
             
+            const statusBadge = u.ativo 
+              ? '<span style="background: #10b981; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">✓ Ativo</span>'
+              : '<span style="background: #ef4444; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">✗ Desativado</span>';
+            
+            const rowStyle = !u.ativo ? 'style="opacity: 0.6; background-color: #fef2f2;"' : '';
+            
+            let acoesHtml = `
+              <button class="btn btn-sm btn-secondary" onclick="editarUsuario(${u.id})" ${!u.ativo ? 'disabled' : ''}>Editar</button>
+            `;
+            
+            if (isDiretor) {
+              if (u.ativo) {
+                acoesHtml += `
+                  <button class="btn btn-sm btn-danger" onclick="desativarUsuario(${u.id}, '${u.nome.replace(/'/g, "\\'")}')">🔒 Desativar</button>
+                `;
+              } else {
+                acoesHtml += `
+                  <button class="btn btn-sm btn-success" onclick="ativarUsuario(${u.id}, '${u.nome.replace(/'/g, "\\'")}')">✓ Ativar</button>
+                `;
+              }
+            } else {
+              acoesHtml += `
+                <button class="btn btn-sm btn-danger" onclick="excluirUsuario(${u.id})" ${!u.ativo ? 'disabled' : ''}>Excluir</button>
+              `;
+            }
+            
             return `
-              <tr>
+              <tr ${rowStyle}>
                 <td>${u.nome}</td>
                 <td>${cargosDisplay}</td>
                 <td>${u.email || '-'}</td>
                 <td>${u.telefone || '-'}</td>
-                <td>
-                  <button class="btn btn-sm btn-secondary" onclick="editarUsuario(${u.id})">Editar</button>
-                  <button class="btn btn-sm btn-danger" onclick="excluirUsuario(${u.id})">Excluir</button>
-                </td>
+                ${isDiretor ? `<td>${statusBadge}</td>` : ''}
+                <td>${acoesHtml}</td>
               </tr>
             `;
           }).join('')}
@@ -7940,6 +7967,64 @@ async function excluirUsuario(id) {
     alert('Erro ao desativar usuário: ' + error.message);
   }
 }
+
+// Desativar usuário (apenas diretores)
+window.desativarUsuario = async function(id, nome) {
+  if (!confirm(`Deseja realmente DESATIVAR o usuário "${nome}"?\n\n⚠️ Ao desativar, o usuário não poderá mais acessar o sistema.`)) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/usuarios/${id}/desativar`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    const data = await response.json();
+    
+    if (response.ok && data.success) {
+      mostrarAlerta('Usuário desativado com sucesso! Ele não poderá mais acessar o sistema.', 'success');
+      carregarUsuarios();
+    } else {
+      mostrarAlerta(data.error || 'Erro ao desativar usuário', 'error');
+    }
+  } catch (error) {
+    console.error('Erro ao desativar usuário:', error);
+    mostrarAlerta('Erro ao desativar usuário: ' + error.message, 'error');
+  }
+};
+
+// Ativar usuário (apenas diretores)
+window.ativarUsuario = async function(id, nome) {
+  if (!confirm(`Deseja realmente ATIVAR o usuário "${nome}"?\n\n✓ Ao ativar, o usuário poderá acessar o sistema novamente.`)) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/usuarios/${id}/ativar`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    const data = await response.json();
+    
+    if (response.ok && data.success) {
+      mostrarAlerta('Usuário ativado com sucesso! Ele já pode acessar o sistema.', 'success');
+      carregarUsuarios();
+    } else {
+      mostrarAlerta(data.error || 'Erro ao ativar usuário', 'error');
+    }
+  } catch (error) {
+    console.error('Erro ao ativar usuário:', error);
+    mostrarAlerta('Erro ao ativar usuário: ' + error.message, 'error');
+  }
+};
 
 async function carregarContasBancarias() {
   try {

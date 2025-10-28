@@ -6,9 +6,14 @@ const db = require('../db');
 
 router.get('/', async (req, res) => {
   try {
-    const usuarios = await db.query(
-      'SELECT * FROM usuarios WHERE ativo = true ORDER BY nome'
-    );
+    // Diretores veem todos os usuários (ativos e inativos)
+    // Outros usuários veem apenas ativos
+    const isDiretor = req.usuarioCargo && req.usuarioCargo.toLowerCase() === 'diretor';
+    const query = isDiretor 
+      ? 'SELECT * FROM usuarios ORDER BY ativo DESC, nome'
+      : 'SELECT * FROM usuarios WHERE ativo = true ORDER BY nome';
+    
+    const usuarios = await db.query(query);
     
     for (let usuario of usuarios.rows) {
       try {
@@ -196,6 +201,71 @@ router.delete('/:id', async (req, res) => {
     
     res.json({ message: 'Usuário desativado com sucesso' });
   } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST - Desativar usuário (apenas diretores)
+router.post('/:id/desativar', async (req, res) => {
+  try {
+    // Verificar se usuário logado é diretor
+    if (!req.usuarioCargo || req.usuarioCargo.toLowerCase() !== 'diretor') {
+      return res.status(403).json({ error: 'Apenas diretores podem desativar usuários' });
+    }
+
+    const { id } = req.params;
+    
+    // Não permitir auto-desativação
+    if (parseInt(id) === req.usuarioId) {
+      return res.status(400).json({ error: 'Você não pode desativar sua própria conta' });
+    }
+    
+    const result = await db.query(
+      'UPDATE usuarios SET ativo = false, updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING id, nome, ativo',
+      [id]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Usuário não encontrado' });
+    }
+    
+    res.json({ 
+      success: true,
+      message: 'Usuário desativado com sucesso',
+      usuario: result.rows[0]
+    });
+  } catch (error) {
+    console.error('Erro ao desativar usuário:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST - Ativar usuário (apenas diretores)
+router.post('/:id/ativar', async (req, res) => {
+  try {
+    // Verificar se usuário logado é diretor
+    if (!req.usuarioCargo || req.usuarioCargo.toLowerCase() !== 'diretor') {
+      return res.status(403).json({ error: 'Apenas diretores podem ativar usuários' });
+    }
+
+    const { id } = req.params;
+    
+    const result = await db.query(
+      'UPDATE usuarios SET ativo = true, updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING id, nome, ativo',
+      [id]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Usuário não encontrado' });
+    }
+    
+    res.json({ 
+      success: true,
+      message: 'Usuário ativado com sucesso',
+      usuario: result.rows[0]
+    });
+  } catch (error) {
+    console.error('Erro ao ativar usuário:', error);
     res.status(500).json({ error: error.message });
   }
 });

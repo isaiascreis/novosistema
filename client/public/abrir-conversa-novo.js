@@ -550,12 +550,12 @@ function mostrarPreviewResposta(conteudo) {
   
   // Criar preview
   const previewHtml = `
-    <div id="preview-resposta" style="background: #e3f2fd; border-left: 3px solid #2196f3; padding: 8px 12px; margin-bottom: 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
-      <div style="flex: 1;">
-        <div style="font-weight: 600; color: #2196f3; margin-bottom: 2px; font-size: 11px;">↩️ Respondendo:</div>
+    <div id="preview-resposta" style="background: #e3f2fd; border-left: 3px solid #2196f3; padding: 8px 12px; margin-bottom: 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='#bbdefb'" onmouseout="this.style.background='#e3f2fd'" title="Clique para ver a mensagem original">
+      <div style="flex: 1; pointer-events: none;">
+        <div style="font-weight: 600; color: #2196f3; margin-bottom: 2px; font-size: 11px;">↩️ Respondendo (clique para ver):</div>
         <div style="color: #546e7a; line-height: 1.3;">${escapeHtml(conteudoTruncado)}</div>
       </div>
-      <button onclick="cancelarResposta()" style="background: transparent; border: none; color: #78909c; cursor: pointer; font-size: 18px; padding: 4px; margin-left: 8px;" title="Cancelar resposta">
+      <button onclick="event.stopPropagation(); cancelarResposta();" style="background: transparent; border: none; color: #78909c; cursor: pointer; font-size: 18px; padding: 4px; margin-left: 8px;" title="Cancelar resposta">
         ✕
       </button>
     </div>
@@ -565,6 +565,25 @@ function mostrarPreviewResposta(conteudo) {
   const inputContainer = document.querySelector('.chat-input');
   if (inputContainer) {
     inputContainer.insertAdjacentHTML('afterbegin', previewHtml);
+    
+    // Adicionar event listener para scroll até mensagem original
+    const preview = document.getElementById('preview-resposta');
+    if (preview && window.mensagemSendoRespondida && window.mensagemSendoRespondida.bubbleElement) {
+      preview.addEventListener('click', () => {
+        const bubble = window.mensagemSendoRespondida.bubbleElement;
+        if (bubble) {
+          // Fazer scroll até a mensagem
+          bubble.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          
+          // Piscar a mensagem para destacar
+          const originalBorder = bubble.style.border;
+          bubble.style.border = '2px solid #ff9800';
+          setTimeout(() => {
+            bubble.style.border = originalBorder;
+          }, 500);
+        }
+      });
+    }
   }
 }
 

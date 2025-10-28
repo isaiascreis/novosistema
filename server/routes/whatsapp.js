@@ -2045,9 +2045,15 @@ router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
       `SELECT 
         m.*,
         u.nome as usuario_nome,
-        m.enviado_por_usuario_id as usuario_id
+        m.enviado_por_usuario_id as usuario_id,
+        mc.conteudo as mensagem_citada_conteudo,
+        mc.tipo as mensagem_citada_tipo,
+        mc.enviado_por_usuario_id as mensagem_citada_usuario_id,
+        uc.nome as mensagem_citada_usuario_nome
        FROM mensagens m
        LEFT JOIN usuarios u ON m.enviado_por_usuario_id = u.id
+       LEFT JOIN mensagens mc ON m.mensagem_citada_id = mc.id
+       LEFT JOIN usuarios uc ON mc.enviado_por_usuario_id = uc.id
        WHERE m.conversa_id = $1
        ORDER BY m.enviado_em ASC`,
       [id]

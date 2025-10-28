@@ -8027,9 +8027,15 @@ async function excluirUsuario(id) {
 
 // Desativar usuário (apenas diretores)
 window.desativarUsuario = async function(id, nome) {
+  console.log('🔴 [desativarUsuario] CHAMADA:', id, nome);
+  console.log('🔴 [desativarUsuario] API_URL:', API_URL);
+  
   if (!confirm(`Deseja realmente DESATIVAR o usuário "${nome}"?\n\n⚠️ Ao desativar, o usuário não poderá mais acessar o sistema.`)) {
+    console.log('🔴 [desativarUsuario] Usuário cancelou');
     return;
   }
+  
+  console.log('🔴 [desativarUsuario] Usuário confirmou, fazendo requisição...');
   
   try {
     const response = await fetch(`${API_URL}/usuarios/${id}/desativar`, {

@@ -16002,6 +16002,9 @@ async function abrirTransferirConversa() {
       credentials: 'include'
     });
     const usuarios = await response.json();
+    
+    // Filtrar apenas usuários ativos
+    const usuariosAtivos = usuarios.filter(u => u.ativo === true);
 
     const dialogHtml = `
       <div id="transferir-conversa-dialog" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 9999; backdrop-filter: blur(2px);">
@@ -16011,7 +16014,7 @@ async function abrirTransferirConversa() {
           
           <select id="atendente-destino-select" style="width: 100%; padding: 12px 14px; background: white; border: 1.5px solid #d1d5db; border-radius: 8px; color: #1f2937; margin-bottom: 24px; font-size: 14px; cursor: pointer; transition: all 0.2s;">
             <option value="" style="color: #9ca3af;">✓ Selecione um atendente...</option>
-            ${usuarios.map(u => `<option value="${u.id}">${u.nome} - ${u.cargo}</option>`).join('')}
+            ${usuariosAtivos.map(u => `<option value="${u.id}">${u.nome} - ${u.cargo}</option>`).join('')}
           </select>
 
           <div style="display: flex; gap: 12px; justify-content: flex-end;">

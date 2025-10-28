@@ -7642,6 +7642,13 @@ window.fecharModalComissao = function() {
   comissaoEditandoId = null;
 };
 
+function escaparHTML(texto) {
+  if (!texto) return '';
+  const div = document.createElement('div');
+  div.textContent = texto;
+  return div.innerHTML;
+}
+
 async function carregarUsuarios() {
   try {
     const response = await fetch(`${API_URL}/usuarios`, {
@@ -7668,65 +7675,118 @@ async function carregarUsuarios() {
     
     const isDiretor = window.usuarioCargo && window.usuarioCargo.toLowerCase() === 'diretor';
     
-    container.innerHTML = `
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>Cargos</th>
-            <th>Email</th>
-            <th>Telefone</th>
-            ${isDiretor ? '<th>Status</th>' : ''}
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${usuarios.map(u => {
-            let cargosDisplay = '-';
-            if (u.cargos && u.cargos.length > 0) {
-              cargosDisplay = u.cargos
-                .filter(c => c.cargo)
-                .map(c => `${cargoEmojis[c.cargo] || '👤'} ${c.cargo.charAt(0).toUpperCase() + c.cargo.slice(1)} (${c.comissao_percentual}%)`).join('<br>');
-              if (!cargosDisplay) cargosDisplay = '-';
-            } else if (u.cargo) {
-              cargosDisplay = `${cargoEmojis[u.cargo] || '👤'} ${u.cargo.charAt(0).toUpperCase() + u.cargo.slice(1)}`;
-            }
-            
-            let statusBadge = u.ativo 
-              ? '<span style="background: #10b981; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">✓ Ativo</span>'
-              : '<span style="background: #ef4444; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">✗ Desativado</span>';
-            
-            let rowStyle = !u.ativo ? 'style="opacity: 0.6; background-color: #fef2f2;"' : '';
-            
-            let acoesHtml = `<button class="btn btn-sm btn-secondary" onclick="editarUsuario(${u.id})" ${!u.ativo ? 'disabled' : ''}>Editar</button>`;
-            
-            if (isDiretor) {
-              if (u.ativo) {
-                acoesHtml += `<button class="btn btn-sm btn-danger" data-uid="${u.id}" data-unome="${u.nome}" onclick="desativarUsuario(this.dataset.uid, this.dataset.unome)">🔒 Desativar</button>`;
-              } else {
-                acoesHtml += `<button class="btn btn-sm btn-success" data-uid="${u.id}" data-unome="${u.nome}" onclick="ativarUsuario(this.dataset.uid, this.dataset.unome)">✓ Ativar</button>`;
-              }
-            } else {
-              acoesHtml += `<button class="btn btn-sm btn-danger" onclick="excluirUsuario(${u.id})" ${!u.ativo ? 'disabled' : ''}>Excluir</button>`;
-            }
-            
-            return `
-              <tr ${rowStyle}>
-                <td>${u.nome}</td>
-                <td>${cargosDisplay}</td>
-                <td>${u.email || '-'}</td>
-                <td>${u.telefone || '-'}</td>
-                ${isDiretor ? `<td>${statusBadge}</td>` : ''}
-                <td>${acoesHtml}</td>
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
-    `;
+    const tabela = document.createElement('table');
+    tabela.className = 'data-table';
+    
+    const thead = document.createElement('thead');
+    const headerRow = document.createElement('tr');
+    ['Nome', 'Cargos', 'Email', 'Telefone', isDiretor && 'Status', 'Ações']
+      .filter(Boolean)
+      .forEach(header => {
+        const th = document.createElement('th');
+        th.textContent = header;
+        headerRow.appendChild(th);
+      });
+    thead.appendChild(headerRow);
+    tabela.appendChild(thead);
+    
+    const tbody = document.createElement('tbody');
+    usuarios.forEach(u => {
+      const tr = document.createElement('tr');
+      if (!u.ativo) {
+        tr.style.opacity = '0.6';
+        tr.style.backgroundColor = '#fef2f2';
+      }
+      
+      const tdNome = document.createElement('td');
+      tdNome.textContent = u.nome;
+      tr.appendChild(tdNome);
+      
+      const tdCargos = document.createElement('td');
+      let cargosDisplay = '-';
+      if (u.cargos && u.cargos.length > 0) {
+        const cargosArray = u.cargos
+          .filter(c => c.cargo)
+          .map(c => `${cargoEmojis[c.cargo] || '👤'} ${c.cargo.charAt(0).toUpperCase() + c.cargo.slice(1)} (${c.comissao_percentual}%)`);
+        if (cargosArray.length > 0) {
+          tdCargos.innerHTML = cargosArray.join('<br>');
+        } else {
+          tdCargos.textContent = '-';
+        }
+      } else if (u.cargo) {
+        tdCargos.textContent = `${cargoEmojis[u.cargo] || '👤'} ${u.cargo.charAt(0).toUpperCase() + u.cargo.slice(1)}`;
+      } else {
+        tdCargos.textContent = '-';
+      }
+      tr.appendChild(tdCargos);
+      
+      const tdEmail = document.createElement('td');
+      tdEmail.textContent = u.email || '-';
+      tr.appendChild(tdEmail);
+      
+      const tdTelefone = document.createElement('td');
+      tdTelefone.textContent = u.telefone || '-';
+      tr.appendChild(tdTelefone);
+      
+      if (isDiretor) {
+        const tdStatus = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.style.cssText = 'padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; color: white;';
+        if (u.ativo) {
+          badge.style.background = '#10b981';
+          badge.textContent = '✓ Ativo';
+        } else {
+          badge.style.background = '#ef4444';
+          badge.textContent = '✗ Desativado';
+        }
+        tdStatus.appendChild(badge);
+        tr.appendChild(tdStatus);
+      }
+      
+      const tdAcoes = document.createElement('td');
+      const btnEditar = document.createElement('button');
+      btnEditar.className = 'btn btn-sm btn-secondary';
+      btnEditar.textContent = 'Editar';
+      btnEditar.disabled = !u.ativo;
+      btnEditar.onclick = () => editarUsuario(u.id);
+      tdAcoes.appendChild(btnEditar);
+      
+      if (isDiretor) {
+        if (u.ativo) {
+          const btnDesativar = document.createElement('button');
+          btnDesativar.className = 'btn btn-sm btn-danger';
+          btnDesativar.textContent = '🔒 Desativar';
+          btnDesativar.onclick = () => desativarUsuario(u.id, u.nome);
+          tdAcoes.appendChild(btnDesativar);
+        } else {
+          const btnAtivar = document.createElement('button');
+          btnAtivar.className = 'btn btn-sm btn-success';
+          btnAtivar.textContent = '✓ Ativar';
+          btnAtivar.onclick = () => ativarUsuario(u.id, u.nome);
+          tdAcoes.appendChild(btnAtivar);
+        }
+      } else {
+        const btnExcluir = document.createElement('button');
+        btnExcluir.className = 'btn btn-sm btn-danger';
+        btnExcluir.textContent = 'Excluir';
+        btnExcluir.disabled = !u.ativo;
+        btnExcluir.onclick = () => excluirUsuario(u.id);
+        tdAcoes.appendChild(btnExcluir);
+      }
+      
+      tr.appendChild(tdAcoes);
+      tbody.appendChild(tr);
+    });
+    
+    tabela.appendChild(tbody);
+    container.innerHTML = '';
+    container.appendChild(tabela);
   } catch (error) {
     console.error('Erro ao carregar usuários:', error);
-    document.getElementById('usuarios-list').innerHTML = '<p style="color: red;">Erro ao carregar usuários</p>';
+    const container = document.getElementById('usuarios-list');
+    if (container) {
+      container.innerHTML = '<p style="color: red; text-align: center; padding: 20px;">Erro ao carregar usuários. Por favor, tente novamente.</p>';
+    }
   }
 }
 

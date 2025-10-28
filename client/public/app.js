@@ -7673,7 +7673,7 @@ async function carregarUsuarios() {
       'diretor': '👑'
     };
     
-    const isDiretor = window.usuarioCargo && window.usuarioCargo.toLowerCase() === 'diretor';
+    const isDiretor = usuarioLogado && usuarioLogado.cargo && usuarioLogado.cargo.toLowerCase() === 'diretor';
     
     const tabela = document.createElement('table');
     tabela.className = 'data-table';

@@ -15,8 +15,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   
   <!-- Scripts principais - defer garante execução após DOM -->
-  <script defer src="/app.js?v=20251028195000"></script>
-  <script defer src="/abrir-conversa-novo.js?v=20251028195000"></script>
+  <script defer src="/app.js?v=20251028201000"></script>
+  <script defer src="/abrir-conversa-novo.js?v=20251028201000"></script>
   
   <style>
     * {
@@ -6529,9 +6529,14 @@
           <div class="info-section-title">
             <span class="info-icon">📱</span>
             <h4>Contato</h4>
-            <button id="btn-cadastrar-cliente-chat" onclick="abrirCadastroRapidoCliente()" style="background: #48bb78; color: white; border: none; border-radius: 6px; width: 32px; height: 32px; font-size: 14px; cursor: pointer; display: none;" title="Cadastrar cliente">
-              +
-            </button>
+            <div style="display: flex; gap: 6px;">
+              <button id="btn-cadastrar-cliente-chat" onclick="abrirCadastroRapidoCliente()" style="background: #48bb78; color: white; border: none; border-radius: 6px; width: 32px; height: 32px; font-size: 14px; cursor: pointer; display: none;" title="Cadastrar cliente">
+                +
+              </button>
+              <button id="btn-editar-cliente-chat" onclick="abrirEdicaoCliente()" style="background: #2563eb; color: white; border: none; border-radius: 6px; width: 32px; height: 32px; font-size: 14px; cursor: pointer; display: none;" title="Editar dados do cliente">
+                ✏️
+              </button>
+            </div>
           </div>
           <div class="info-item-clean">
             <label>Celular</label>
@@ -7635,6 +7640,174 @@
       margin-left: 32px;
     }
   </style>
+
+  <!-- Modal Edição de Cliente -->
+  <div id="modal-edicao-cliente" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 800px; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; padding: 20px 24px; border-radius: 16px 16px 0 0; margin: -32px -32px 24px -32px;">
+        <h2 class="modal-title" style="margin: 0; color: white; font-size: 16px; font-weight: 700;">✏️ Editar Dados do Cliente</h2>
+        <span class="close" onclick="fecharModalEdicaoCliente()" style="color: white; opacity: 0.9;">&times;</span>
+      </div>
+
+      <!-- Abas -->
+      <div style="display: flex; border-bottom: 2px solid #e2e8f0; margin-bottom: 20px; gap: 4px;">
+        <button class="tab-btn-edit" data-tab="dados-principais" onclick="mudarAbaEdicao('dados-principais')" style="flex: 1; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 8px 8px 0 0; font-size: 12px; font-weight: 600; cursor: pointer;">
+          📋 Dados Principais
+        </button>
+        <button class="tab-btn-edit" data-tab="documentos" onclick="mudarAbaEdicao('documentos')" style="flex: 1; padding: 12px; background: #f7fafc; color: #4a5568; border: none; border-radius: 8px 8px 0 0; font-size: 12px; font-weight: 600; cursor: pointer;">
+          🛂 Documentos
+        </button>
+        <button class="tab-btn-edit" data-tab="preferencias" onclick="mudarAbaEdicao('preferencias')" style="flex: 1; padding: 12px; background: #f7fafc; color: #4a5568; border: none; border-radius: 8px 8px 0 0; font-size: 12px; font-weight: 600; cursor: pointer;">
+          ⭐ Preferências
+        </button>
+        <button class="tab-btn-edit" data-tab="corporativo" onclick="mudarAbaEdicao('corporativo')" style="flex: 1; padding: 12px; background: #f7fafc; color: #4a5568; border: none; border-radius: 8px 8px 0 0; font-size: 12px; font-weight: 600; cursor: pointer;">
+          🏢 Corporativo
+        </button>
+        <button class="tab-btn-edit" data-tab="observacoes" onclick="mudarAbaEdicao('observacoes')" style="flex: 1; padding: 12px; background: #f7fafc; color: #4a5568; border: none; border-radius: 8px 8px 0 0; font-size: 12px; font-weight: 600; cursor: pointer;">
+          📝 Observações
+        </button>
+      </div>
+
+      <!-- Conteúdo das Abas -->
+      <div style="flex: 1; overflow-y: auto; padding: 0 4px;">
+        <!-- Aba: Dados Principais -->
+        <div id="tab-dados-principais" class="tab-content-edit" style="display: block;">
+          <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Nome Completo *</label>
+              <input type="text" id="edit-nome" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">CPF/CNPJ</label>
+              <input type="text" id="edit-cpf-cnpj" placeholder="000.000.000-00" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">RG</label>
+              <input type="text" id="edit-rg" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Data de Nascimento</label>
+              <input type="date" id="edit-data-nascimento" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Sexo</label>
+              <select id="edit-sexo" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px;">
+                <option value="">Selecione...</option>
+                <option value="Masculino">Masculino</option>
+                <option value="Feminino">Feminino</option>
+                <option value="Outro">Outro</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Telefone</label>
+              <input type="text" id="edit-telefone" placeholder="(00) 00000-0000" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">E-mail</label>
+              <input type="email" id="edit-email" placeholder="cliente@email.com" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Endereço Completo</label>
+              <textarea id="edit-endereco" rows="3" placeholder="Rua, número, complemento, bairro, cidade - UF, CEP" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; resize: vertical;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba: Documentos -->
+        <div id="tab-documentos" class="tab-content-edit" style="display: none;">
+          <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Número do Passaporte</label>
+              <input type="text" id="edit-passaporte-numero" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Validade do Passaporte</label>
+              <input type="date" id="edit-passaporte-validade" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">País de Emissão</label>
+              <input type="text" id="edit-passaporte-pais" placeholder="Brasil" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Vistos (países, datas, etc)</label>
+              <textarea id="edit-vistos" rows="4" placeholder="EUA - válido até 2025&#10;Canadá - válido até 2026" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; resize: vertical;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba: Preferências -->
+        <div id="tab-preferencias" class="tab-content-edit" style="display: none;">
+          <div class="form-grid" style="display: grid; grid-template-columns: 1fr; gap: 16px;">
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Preferências de Bagagem</label>
+              <textarea id="edit-preferencias-bagagem" rows="2" placeholder="Ex: 1 mala de 23kg, 1 bagagem de mão" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; resize: vertical;"></textarea>
+            </div>
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Preferências de Assento</label>
+              <textarea id="edit-preferencias-assento" rows="2" placeholder="Ex: Janela, corredor, saída de emergência" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; resize: vertical;"></textarea>
+            </div>
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Preferências Alimentares</label>
+              <textarea id="edit-preferencias-alimentacao" rows="2" placeholder="Ex: Vegetariano, sem glúten, alérgico a frutos do mar" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; resize: vertical;"></textarea>
+            </div>
+            <div class="form-group">
+              <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Necessidades de Assistência</label>
+              <textarea id="edit-preferencias-assistencia" rows="2" placeholder="Ex: Cadeira de rodas, mobilidade reduzida" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; resize: vertical;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba: Corporativo -->
+        <div id="tab-corporativo" class="tab-content-edit" style="display: none;">
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="edit-is-corporativo" onchange="toggleCamposCorporativos()">
+              <span style="font-weight: 600; font-size: 13px; color: #2d3748;">Cliente Corporativo</span>
+            </label>
+          </div>
+
+          <div id="campos-corporativos" style="display: none;">
+            <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Razão Social</label>
+                <input type="text" id="edit-razao-social" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px;">
+              </div>
+              <div class="form-group">
+                <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">CNPJ</label>
+                <input type="text" id="edit-cnpj-empresa" placeholder="00.000.000/0000-00" style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px;">
+              </div>
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Informações do Contrato</label>
+                <textarea id="edit-contrato" rows="3" placeholder="Detalhes do contrato corporativo..." style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; resize: vertical;"></textarea>
+              </div>
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Aprovadores</label>
+                <textarea id="edit-aprovadores" rows="3" placeholder="Lista de aprovadores autorizados..." style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; resize: vertical;"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba: Observações -->
+        <div id="tab-observacoes" class="tab-content-edit" style="display: none;">
+          <div class="form-group">
+            <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 12px; color: #2d3748;">Observações Gerais</label>
+            <textarea id="edit-observacoes" rows="10" placeholder="Observações, notas importantes, histórico..." style="width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; resize: vertical;"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rodapé com botões -->
+      <div style="display: flex; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 2px solid #e2e8f0;">
+        <button onclick="salvarEdicaoCliente()" class="btn btn-primary" style="flex: 1; padding: 14px; font-size: 14px; font-weight: 600; background: #2563eb; color: white; border: none; border-radius: 8px; cursor: pointer;">
+          💾 Salvar Alterações
+        </button>
+        <button onclick="fecharModalEdicaoCliente()" class="btn btn-secondary" style="flex: 1; padding: 14px; font-size: 14px; font-weight: 600; background: #e2e8f0; color: #4a5568; border: none; border-radius: 8px; cursor: pointer;">
+          ❌ Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
   
 </body>
 </html>

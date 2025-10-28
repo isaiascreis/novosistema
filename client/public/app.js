@@ -20281,3 +20281,193 @@ window.salvarConfiguracoesWhatsApp = salvarConfiguracoesWhatsApp;
 window.atualizarNumerosWhatsApp = atualizarNumerosWhatsApp;
 window.corrigirConversasSemNumero = corrigirConversasSemNumero;
 window.unificarConversasDuplicadas = unificarConversasDuplicadas;
+
+// ========== FUNÇÕES DE EDIÇÃO DE CLIENTE ==========
+
+let clienteEmEdicao = null;
+
+function abrirEdicaoCliente() {
+  console.log('🟢 Abrindo edição de cliente');
+  
+  if (!window.conversaAtiva || !window.conversaAtiva.pessoaId) {
+    mostrarToast('warning', 'Atenção', 'Nenhum cliente vinculado a esta conversa');
+    return;
+  }
+  
+  const pessoaId = window.conversaAtiva.pessoaId;
+  console.log('📋 ID da pessoa:', pessoaId);
+  
+  // Buscar dados completos da pessoa
+  fetch(`/api/pessoas/${pessoaId}`, {
+    method: 'GET',
+    credentials: 'include'
+  })
+  .then(res => res.json())
+  .then(pessoa => {
+    console.log('✅ Dados do cliente carregados:', pessoa);
+    clienteEmEdicao = pessoa;
+    
+    // Preencher formulário
+    document.getElementById('edit-nome').value = pessoa.nome || '';
+    document.getElementById('edit-cpf-cnpj').value = pessoa.cpf_cnpj || '';
+    document.getElementById('edit-rg').value = pessoa.rg || '';
+    document.getElementById('edit-data-nascimento').value = pessoa.data_nascimento ? pessoa.data_nascimento.split('T')[0] : '';
+    document.getElementById('edit-sexo').value = pessoa.sexo || '';
+    document.getElementById('edit-telefone').value = pessoa.telefone || '';
+    document.getElementById('edit-email').value = pessoa.email || '';
+    document.getElementById('edit-endereco').value = pessoa.endereco || '';
+    
+    // Documentos
+    document.getElementById('edit-passaporte-numero').value = pessoa.passaporte_numero || '';
+    document.getElementById('edit-passaporte-validade').value = pessoa.passaporte_validade ? pessoa.passaporte_validade.split('T')[0] : '';
+    document.getElementById('edit-passaporte-pais').value = pessoa.passaporte_pais || '';
+    document.getElementById('edit-vistos').value = pessoa.vistos || '';
+    
+    // Preferências
+    document.getElementById('edit-preferencias-bagagem').value = pessoa.preferencias_bagagem || '';
+    document.getElementById('edit-preferencias-assento').value = pessoa.preferencias_assento || '';
+    document.getElementById('edit-preferencias-alimentacao').value = pessoa.preferencias_alimentacao || '';
+    document.getElementById('edit-preferencias-assistencia').value = pessoa.preferencias_assistencia || '';
+    
+    // Corporativo
+    const isCorporativo = pessoa.is_corporativo || false;
+    document.getElementById('edit-is-corporativo').checked = isCorporativo;
+    document.getElementById('campos-corporativos').style.display = isCorporativo ? 'block' : 'none';
+    document.getElementById('edit-razao-social').value = pessoa.razao_social || '';
+    document.getElementById('edit-cnpj-empresa').value = pessoa.cnpj_empresa || '';
+    document.getElementById('edit-contrato').value = pessoa.contrato || '';
+    document.getElementById('edit-aprovadores').value = pessoa.aprovadores || '';
+    
+    // Observações
+    document.getElementById('edit-observacoes').value = pessoa.observacoes || '';
+    
+    // Abrir modal
+    document.getElementById('modal-edicao-cliente').style.display = 'flex';
+    mudarAbaEdicao('dados-principais');
+  })
+  .catch(error => {
+    console.error('❌ Erro ao carregar dados do cliente:', error);
+    mostrarToast('error', 'Erro', 'Não foi possível carregar os dados do cliente');
+  });
+}
+
+function fecharModalEdicaoCliente() {
+  document.getElementById('modal-edicao-cliente').style.display = 'none';
+  clienteEmEdicao = null;
+}
+
+function mudarAbaEdicao(aba) {
+  // Ocultar todas as abas
+  document.querySelectorAll('.tab-content-edit').forEach(tab => {
+    tab.style.display = 'none';
+  });
+  
+  // Resetar estilos dos botões
+  document.querySelectorAll('.tab-btn-edit').forEach(btn => {
+    btn.style.background = '#f7fafc';
+    btn.style.color = '#4a5568';
+  });
+  
+  // Mostrar aba selecionada
+  document.getElementById(`tab-${aba}`).style.display = 'block';
+  
+  // Destacar botão ativo
+  const btnAtivo = document.querySelector(`.tab-btn-edit[data-tab="${aba}"]`);
+  if (btnAtivo) {
+    btnAtivo.style.background = '#2563eb';
+    btnAtivo.style.color = 'white';
+  }
+}
+
+function toggleCamposCorporativos() {
+  const checkbox = document.getElementById('edit-is-corporativo');
+  const campos = document.getElementById('campos-corporativos');
+  campos.style.display = checkbox.checked ? 'block' : 'none';
+}
+
+async function salvarEdicaoCliente() {
+  console.log('💾 Salvando edição de cliente');
+  
+  if (!clienteEmEdicao) {
+    mostrarToast('error', 'Erro', 'Nenhum cliente em edição');
+    return;
+  }
+  
+  const nome = document.getElementById('edit-nome').value.trim();
+  
+  if (!nome) {
+    mostrarToast('warning', 'Atenção', 'O nome é obrigatório');
+    document.getElementById('edit-nome').focus();
+    mudarAbaEdicao('dados-principais');
+    return;
+  }
+  
+  const dadosAtualizados = {
+    nome,
+    cpf_cnpj: document.getElementById('edit-cpf-cnpj').value.trim() || null,
+    rg: document.getElementById('edit-rg').value.trim() || null,
+    data_nascimento: document.getElementById('edit-data-nascimento').value || null,
+    sexo: document.getElementById('edit-sexo').value || null,
+    telefone: document.getElementById('edit-telefone').value.trim() || null,
+    email: document.getElementById('edit-email').value.trim() || null,
+    endereco: document.getElementById('edit-endereco').value.trim() || null,
+    
+    passaporte_numero: document.getElementById('edit-passaporte-numero').value.trim() || null,
+    passaporte_validade: document.getElementById('edit-passaporte-validade').value || null,
+    passaporte_pais: document.getElementById('edit-passaporte-pais').value.trim() || null,
+    vistos: document.getElementById('edit-vistos').value.trim() || null,
+    
+    preferencias_bagagem: document.getElementById('edit-preferencias-bagagem').value.trim() || null,
+    preferencias_assento: document.getElementById('edit-preferencias-assento').value.trim() || null,
+    preferencias_alimentacao: document.getElementById('edit-preferencias-alimentacao').value.trim() || null,
+    preferencias_assistencia: document.getElementById('edit-preferencias-assistencia').value.trim() || null,
+    
+    is_corporativo: document.getElementById('edit-is-corporativo').checked,
+    razao_social: document.getElementById('edit-razao-social').value.trim() || null,
+    cnpj_empresa: document.getElementById('edit-cnpj-empresa').value.trim() || null,
+    contrato: document.getElementById('edit-contrato').value.trim() || null,
+    aprovadores: document.getElementById('edit-aprovadores').value.trim() || null,
+    
+    observacoes: document.getElementById('edit-observacoes').value.trim() || null
+  };
+  
+  console.log('📤 Dados a serem enviados:', dadosAtualizados);
+  
+  try {
+    const response = await fetch(`/api/pessoas/${clienteEmEdicao.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(dadosAtualizados)
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao salvar cliente');
+    }
+    
+    const pessoaAtualizada = await response.json();
+    console.log('✅ Cliente atualizado:', pessoaAtualizada);
+    
+    mostrarToast('success', 'Sucesso', 'Dados do cliente atualizados com sucesso!');
+    fecharModalEdicaoCliente();
+    
+    // Atualizar painel lateral se estiver aberto
+    if (window.conversaAtiva && window.conversaAtiva.pessoaId === pessoaAtualizada.id) {
+      const infoNome = document.getElementById('info-nome');
+      if (infoNome) {
+        infoNome.textContent = pessoaAtualizada.nome;
+      }
+    }
+    
+  } catch (error) {
+    console.error('❌ Erro ao salvar cliente:', error);
+    mostrarToast('error', 'Erro', error.message);
+  }
+}
+
+window.abrirEdicaoCliente = abrirEdicaoCliente;
+window.fecharModalEdicaoCliente = fecharModalEdicaoCliente;
+window.mudarAbaEdicao = mudarAbaEdicao;
+window.toggleCamposCorporativos = toggleCamposCorporativos;
+window.salvarEdicaoCliente = salvarEdicaoCliente;

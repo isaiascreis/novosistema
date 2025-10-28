@@ -48,7 +48,9 @@ async function abrirConversaNovo(conversaId) {
     const conversaAtivaObj = {
       id: conversa.id,
       numeroWhatsapp: conversa.numero_whatsapp,
-      conversa: conversa
+      conversa: conversa,
+      pessoaId: conversa.pessoa_id,
+      janela24hExpirada: !conversa.janela24h_ativa
     };
     
     // Atualizar a variável global definida no app.js
@@ -333,13 +335,17 @@ async function abrirConversaNovo(conversaId) {
         }
       }
       
-      // Mostrar/ocultar botão de cadastrar cliente
+      // Mostrar/ocultar botões de cadastrar e editar cliente
       const btnCadastrar = document.getElementById('btn-cadastrar-cliente-chat');
-      if (btnCadastrar) {
+      const btnEditar = document.getElementById('btn-editar-cliente-chat');
+      
+      if (btnCadastrar && btnEditar) {
         if (conversa.pessoa_id) {
           btnCadastrar.style.display = 'none';
+          btnEditar.style.display = 'inline-block';
         } else {
           btnCadastrar.style.display = 'inline-block';
+          btnEditar.style.display = 'none';
         }
       }
       

@@ -176,6 +176,28 @@ async function abrirConversaNovo(conversaId) {
       const color = isRecebida ? '#2d3748' : 'white';
       const hora = new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       
+      // Mensagem citada (reply)
+      let mensagemCitadaHtml = '';
+      if (m.mensagem_citada_conteudo) {
+        const nomeRemetente = m.mensagem_citada_usuario_nome || (m.mensagem_citada_usuario_id ? 'Atendente' : 'Cliente');
+        const corBorda = isRecebida ? '#4a90e2' : '#ffffff50';
+        const corTexto = isRecebida ? '#64748b' : '#ffffffcc';
+        const corNome = isRecebida ? '#4a90e2' : '#ffffff';
+        
+        // Truncar conteúdo citado se for muito longo
+        let conteudoCitado = m.mensagem_citada_conteudo;
+        if (conteudoCitado.length > 80) {
+          conteudoCitado = conteudoCitado.substring(0, 80) + '...';
+        }
+        
+        mensagemCitadaHtml = `
+          <div style="border-left: 3px solid ${corBorda}; padding: 6px 10px; margin-bottom: 8px; background: ${isRecebida ? '#e2e8f0' : '#ffffff15'}; border-radius: 6px;">
+            <div style="font-size: 11px; font-weight: 600; color: ${corNome}; margin-bottom: 2px;">${escapeHtml(nomeRemetente)}</div>
+            <div style="font-size: 12px; color: ${corTexto}; opacity: 0.9; line-height: 1.3;">${escapeHtml(conteudoCitado)}</div>
+          </div>
+        `;
+      }
+      
       let conteudo = '';
       
       // Mensagem removida
@@ -232,6 +254,7 @@ async function abrirConversaNovo(conversaId) {
       return `
         <div style="display: flex; justify-content: ${align}; margin-bottom: 12px;" data-message-id="${messageId}">
           <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+            ${mensagemCitadaHtml}
             ${conteudo}
             <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">
               ${hora}

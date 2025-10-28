@@ -208,11 +208,20 @@ router.delete('/:id', async (req, res) => {
 // POST - Desativar usuário (apenas diretores)
 router.post('/:id/desativar', async (req, res) => {
   try {
+    console.log('🔴 [DESATIVAR] Requisição recebida');
+    console.log('🔴 [DESATIVAR] req.usuarioId:', req.usuarioId);
+    console.log('🔴 [DESATIVAR] req.usuarioNome:', req.usuarioNome);
+    console.log('🔴 [DESATIVAR] req.usuarioCargo:', req.usuarioCargo);
+    console.log('🔴 [DESATIVAR] req.session?.usuarioCargo:', req.session?.usuarioCargo);
+    console.log('🔴 [DESATIVAR] Alvo ID:', req.params.id);
+    
     // Verificar se usuário logado é diretor
     if (!req.usuarioCargo || req.usuarioCargo.toLowerCase() !== 'diretor') {
+      console.log('🔴 [DESATIVAR] BLOQUEADO: Usuário não é diretor');
       return res.status(403).json({ error: 'Apenas diretores podem desativar usuários' });
     }
 
+    console.log('🔴 [DESATIVAR] Autorizado! Processando...');
     const { id } = req.params;
     
     // Não permitir auto-desativação

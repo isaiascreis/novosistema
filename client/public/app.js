@@ -16860,14 +16860,23 @@ async function enviarMensagem() {
       console.log(`🎉 Todos os ${anexosSelecionados.length} anexos foram enviados!`);
       
       if (mensagem) {
+        const payload = {
+          numeroWhatsapp: conversaAtiva.numeroWhatsapp,
+          mensagem
+        };
+        
+        // Adicionar contexto se estiver respondendo uma mensagem
+        if (window.mensagemSendoRespondida && window.mensagemSendoRespondida.whatsappMessageId) {
+          payload.context = {
+            message_id: window.mensagemSendoRespondida.whatsappMessageId
+          };
+        }
+        
         const response = await fetch('/api/whatsapp/enviar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({
-            numeroWhatsapp: conversaAtiva.numeroWhatsapp,
-            mensagem
-          })
+          body: JSON.stringify(payload)
         });
         
         if (!response.ok) {
@@ -16881,17 +16890,32 @@ async function enviarMensagem() {
       textarea.value = '';
       anexosSelecionados = [];
       mostrarPreviewAnexos();
+      
+      // Limpar preview de resposta se existir
+      if (window.cancelarResposta) {
+        window.cancelarResposta();
+      }
     } else {
       console.log('💬 Enviando mensagem de texto...');
+      
+      const payload = {
+        numeroWhatsapp: conversaAtiva.numeroWhatsapp,
+        mensagem
+      };
+      
+      // Adicionar contexto se estiver respondendo uma mensagem
+      if (window.mensagemSendoRespondida && window.mensagemSendoRespondida.whatsappMessageId) {
+        payload.context = {
+          message_id: window.mensagemSendoRespondida.whatsappMessageId
+        };
+        console.log('↩️ Enviando resposta citando mensagem:', window.mensagemSendoRespondida.whatsappMessageId);
+      }
       
       const response = await fetch('/api/whatsapp/enviar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({
-          numeroWhatsapp: conversaAtiva.numeroWhatsapp,
-          mensagem
-        })
+        body: JSON.stringify(payload)
       });
       
       if (!response.ok) {
@@ -16914,6 +16938,11 @@ async function enviarMensagem() {
       });
       
       textarea.value = '';
+      
+      // Limpar preview de resposta se existir
+      if (window.cancelarResposta) {
+        window.cancelarResposta();
+      }
     }
   } catch (error) {
     console.error('❌ Erro ao enviar:', error);

@@ -1090,7 +1090,7 @@ async function buscarOuCriarPessoa(numeroWhatsapp, value) {
   }
 }
 
-async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
+async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io, context = null) {
   const timestampInicio = new Date().toISOString();
   
   try {
@@ -1103,6 +1103,9 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
     console.log('📞 WhatsApp ID (wa_id):', numeroWhatsapp);
     console.log('💬 Mensagem:', mensagem);
     console.log('📏 Tamanho mensagem:', mensagem.length, 'caracteres');
+    if (context) {
+      console.log('↩️ Contexto (mensagem citada):', context.message_id);
+    }
     
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
     const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
@@ -1124,6 +1127,13 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
         type: 'text',
         text: { body: mensagem }
       };
+      
+      // Adicionar context se estiver respondendo uma mensagem
+      if (context && context.message_id) {
+        payloadEnvio.context = {
+          message_id: context.message_id
+        };
+      }
       
       console.log('📤 Payload de envio:', JSON.stringify(payloadEnvio, null, 2));
       console.log('🔗 URL da API:', url);
@@ -1185,11 +1195,24 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io) {
     if (conversa.rows.length > 0) {
       const conteudoMensagem = tipoMensagem === 'template' ? '[Template: Hello World]' : mensagem;
       
+      // Buscar ID da mensagem citada se houver context
+      let mensagemCitadaId = null;
+      if (context && context.message_id) {
+        const mensagemCitadaResult = await db.query(
+          'SELECT id FROM mensagens WHERE whatsapp_message_id = $1',
+          [context.message_id]
+        );
+        if (mensagemCitadaResult.rows.length > 0) {
+          mensagemCitadaId = mensagemCitadaResult.rows[0].id;
+          console.log('↩️ Mensagem citada encontrada no banco:', mensagemCitadaId);
+        }
+      }
+      
       const mensagemResult = await db.query(
-        `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_por_usuario_id, status, enviado_em) 
-         VALUES ($1, $2, $3, $4, $5, $6, NOW())
+        `INSERT INTO mensagens (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_por_usuario_id, status, enviado_em, mensagem_citada_id) 
+         VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7)
          RETURNING *`,
-        [conversa.rows[0].id, 'enviada', conteudoMensagem, response.data.messages[0].id, usuarioId, 'sent']
+        [conversa.rows[0].id, 'enviada', conteudoMensagem, response.data.messages[0].id, usuarioId, 'sent', mensagemCitadaId]
       );
 
       // Buscar nome do usuário para incluir na mensagem
@@ -1340,7 +1363,7 @@ async function aplicarAtribuicaoAutomatica(conversaId, usuarioId) {
 
 router.post('/enviar', requireAuth, async (req, res) => {
   try {
-    const { numeroWhatsapp, mensagem } = req.body;
+    const { numeroWhatsapp, mensagem, context } = req.body;
     // 🔴 IMPORTANTE: Usar número exato do banco (wa_id), sem normalizar!
     const usuarioId = req.usuario?.id;
     const io = req.app.get('io');
@@ -1364,7 +1387,7 @@ router.post('/enviar', requireAuth, async (req, res) => {
     // Aplicar atribuição automática se configurado
     await aplicarAtribuicaoAutomatica(conversa.rows[0].id, usuarioId);
 
-    const resultado = await enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io);
+    const resultado = await enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io, context);
     res.json({ success: true, data: resultado });
   } catch (error) {
     console.error('❌ Erro ao enviar mensagem:', error.message);

@@ -7823,7 +7823,7 @@ async function carregarSupervisoresDisponiveis() {
     const usuarios = await response.json();
     
     const supervisores = usuarios.filter(u => 
-      u.cargo === 'supervisor' || u.cargo === 'diretor'
+      (u.cargo === 'supervisor' || u.cargo === 'diretor') && u.ativo === true
     );
     
     const select = document.getElementById('usuario-supervisor');

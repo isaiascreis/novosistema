@@ -251,9 +251,25 @@ async function abrirConversaNovo(conversaId) {
       // ID único da mensagem para evitar duplicação
       const messageId = m.whatsapp_message_id || m.id;
       
+      // Botão de responder apenas para mensagens recebidas
+      const botaoResponder = isRecebida ? `
+        <button 
+          class="btn-responder-msg" 
+          data-msg-id="${m.id}" 
+          data-msg-whatsapp-id="${m.whatsapp_message_id || ''}"
+          data-msg-conteudo="${escapeHtml(m.conteudo || '').replace(/"/g, '&quot;')}"
+          style="position: absolute; top: 4px; right: 4px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer; display: none; transition: all 0.2s; color: #4a90e2; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"
+          onmouseover="this.style.background='#f7fafc'"
+          onmouseout="this.style.background='#fff'"
+        >
+          ↩️ Responder
+        </button>
+      ` : '';
+      
       return `
         <div style="display: flex; justify-content: ${align}; margin-bottom: 12px;" data-message-id="${messageId}">
-          <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+          <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); position: relative;" class="msg-bubble">
+            ${botaoResponder}
             ${mensagemCitadaHtml}
             ${conteudo}
             <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">
@@ -436,7 +452,44 @@ async function abrirConversaNovo(conversaId) {
       }
     }
     
-    // 12. Scroll para o final (respeitando a área protegida de 180px)
+    // 12. Adicionar event listeners para botões de responder
+    const msgBubbles = document.querySelectorAll('.msg-bubble');
+    msgBubbles.forEach(bubble => {
+      const btnResponder = bubble.querySelector('.btn-responder-msg');
+      if (btnResponder) {
+        // Mostrar botão no hover
+        bubble.addEventListener('mouseenter', () => {
+          btnResponder.style.display = 'block';
+        });
+        bubble.addEventListener('mouseleave', () => {
+          btnResponder.style.display = 'none';
+        });
+        
+        // Click no botão de responder
+        btnResponder.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const msgId = btnResponder.getAttribute('data-msg-id');
+          const msgWhatsappId = btnResponder.getAttribute('data-msg-whatsapp-id');
+          const msgConteudo = btnResponder.getAttribute('data-msg-conteudo');
+          
+          // Armazenar mensagem sendo respondida
+          window.mensagemSendoRespondida = {
+            id: msgId,
+            whatsappMessageId: msgWhatsappId,
+            conteudo: msgConteudo
+          };
+          
+          // Mostrar preview
+          mostrarPreviewResposta(msgConteudo);
+          
+          // Focar no campo de texto
+          const textarea = document.getElementById('mensagem-texto');
+          if (textarea) textarea.focus();
+        });
+      }
+    });
+    
+    // 13. Scroll para o final (respeitando a área protegida de 180px)
     setTimeout(() => {
       const AREA_PROTEGIDA = 180; // Espaço reservado para input + alerta
       chatEl.scrollTop = chatEl.scrollHeight - chatEl.clientHeight - AREA_PROTEGIDA;
@@ -466,6 +519,49 @@ async function abrirConversaNovo(conversaId) {
     }
   }
 }
+
+// Função para mostrar preview da mensagem sendo respondida
+function mostrarPreviewResposta(conteudo) {
+  // Remover preview anterior se existir
+  const previewExistente = document.getElementById('preview-resposta');
+  if (previewExistente) {
+    previewExistente.remove();
+  }
+  
+  // Truncar conteúdo se muito longo
+  let conteudoTruncado = conteudo;
+  if (conteudoTruncado.length > 50) {
+    conteudoTruncado = conteudoTruncado.substring(0, 50) + '...';
+  }
+  
+  // Criar preview
+  const previewHtml = `
+    <div id="preview-resposta" style="background: #e3f2fd; border-left: 3px solid #2196f3; padding: 8px 12px; margin-bottom: 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
+      <div style="flex: 1;">
+        <div style="font-weight: 600; color: #2196f3; margin-bottom: 2px; font-size: 11px;">↩️ Respondendo:</div>
+        <div style="color: #546e7a; line-height: 1.3;">${escapeHtml(conteudoTruncado)}</div>
+      </div>
+      <button onclick="cancelarResposta()" style="background: transparent; border: none; color: #78909c; cursor: pointer; font-size: 18px; padding: 4px; margin-left: 8px;" title="Cancelar resposta">
+        ✕
+      </button>
+    </div>
+  `;
+  
+  // Inserir preview antes do textarea
+  const inputContainer = document.querySelector('.chat-input');
+  if (inputContainer) {
+    inputContainer.insertAdjacentHTML('afterbegin', previewHtml);
+  }
+}
+
+// Função para cancelar resposta
+window.cancelarResposta = function() {
+  window.mensagemSendoRespondida = null;
+  const preview = document.getElementById('preview-resposta');
+  if (preview) {
+    preview.remove();
+  }
+};
 
 // Exportar para uso global
 window.abrirConversaNovo = abrirConversaNovo;

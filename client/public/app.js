@@ -7687,32 +7687,22 @@ async function carregarUsuarios() {
               cargosDisplay = `${cargoEmojis[u.cargo] || '👤'} ${u.cargo.charAt(0).toUpperCase() + u.cargo.slice(1)}`;
             }
             
-            const statusBadge = u.ativo 
+            let statusBadge = u.ativo 
               ? '<span style="background: #10b981; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">✓ Ativo</span>'
               : '<span style="background: #ef4444; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">✗ Desativado</span>';
             
-            const rowStyle = !u.ativo ? 'style="opacity: 0.6; background-color: #fef2f2;"' : '';
+            let rowStyle = !u.ativo ? 'style="opacity: 0.6; background-color: #fef2f2;"' : '';
             
-            let acoesHtml = `
-              <button class="btn btn-sm btn-secondary" onclick="editarUsuario(${u.id})" ${!u.ativo ? 'disabled' : ''}>Editar</button>
-            `;
+            let acoesHtml = `<button class="btn btn-sm btn-secondary" onclick="editarUsuario(${u.id})" ${!u.ativo ? 'disabled' : ''}>Editar</button>`;
             
             if (isDiretor) {
               if (u.ativo) {
-                const nomeHtml = u.nome.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-                acoesHtml += `
-                  <button class="btn btn-sm btn-danger" data-usuario-id="${u.id}" data-usuario-nome="${nomeHtml}" onclick="desativarUsuario(this.dataset.usuarioId, this.dataset.usuarioNome)">🔒 Desativar</button>
-                `;
+                acoesHtml += `<button class="btn btn-sm btn-danger" data-uid="${u.id}" data-unome="${u.nome}" onclick="desativarUsuario(this.dataset.uid, this.dataset.unome)">🔒 Desativar</button>`;
               } else {
-                const nomeHtml = u.nome.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-                acoesHtml += `
-                  <button class="btn btn-sm btn-success" data-usuario-id="${u.id}" data-usuario-nome="${nomeHtml}" onclick="ativarUsuario(this.dataset.usuarioId, this.dataset.usuarioNome)">✓ Ativar</button>
-                `;
+                acoesHtml += `<button class="btn btn-sm btn-success" data-uid="${u.id}" data-unome="${u.nome}" onclick="ativarUsuario(this.dataset.uid, this.dataset.unome)">✓ Ativar</button>`;
               }
             } else {
-              acoesHtml += `
-                <button class="btn btn-sm btn-danger" onclick="excluirUsuario(${u.id})" ${!u.ativo ? 'disabled' : ''}>Excluir</button>
-              `;
+              acoesHtml += `<button class="btn btn-sm btn-danger" onclick="excluirUsuario(${u.id})" ${!u.ativo ? 'disabled' : ''}>Excluir</button>`;
             }
             
             return `

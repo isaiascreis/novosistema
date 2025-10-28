@@ -882,11 +882,33 @@ async function processarMensagemRecebida(message, value, io) {
       midiaTipo = 'video';
     }
 
+    // Capturar contexto de mensagem citada (reply)
+    let contextoMensagemWhatsappId = null;
+    let mensagemCitadaId = null;
+    
+    if (message.context && message.context.id) {
+      contextoMensagemWhatsappId = message.context.id;
+      console.log(`💬 Mensagem é uma resposta! Contexto WhatsApp ID: ${contextoMensagemWhatsappId}`);
+      
+      // Buscar a mensagem original no banco pelo whatsapp_message_id
+      const mensagemOriginal = await db.query(
+        'SELECT id FROM mensagens WHERE whatsapp_message_id = $1 AND conversa_id = $2',
+        [contextoMensagemWhatsappId, conversaId]
+      );
+      
+      if (mensagemOriginal.rows.length > 0) {
+        mensagemCitadaId = mensagemOriginal.rows[0].id;
+        console.log(`✅ Mensagem original encontrada! ID: ${mensagemCitadaId}`);
+      } else {
+        console.log(`⚠️ Mensagem original não encontrada no banco`);
+      }
+    }
+
     const mensagemResult = await db.query(
-      `INSERT INTO mensagens (conversa_id, tipo, conteudo, midia_url, midia_tipo, whatsapp_message_id, enviado_em, phone_number_id) 
-       VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7), $8)
+      `INSERT INTO mensagens (conversa_id, tipo, conteudo, midia_url, midia_tipo, whatsapp_message_id, enviado_em, phone_number_id, contexto_mensagem_whatsapp_id, mensagem_citada_id) 
+       VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7), $8, $9, $10)
        RETURNING *`,
-      [conversaId, 'recebida', conteudo, midiaUrl, midiaTipo, whatsappMessageId, timestampWhatsApp, phoneNumberId]
+      [conversaId, 'recebida', conteudo, midiaUrl, midiaTipo, whatsappMessageId, timestampWhatsApp, phoneNumberId, contextoMensagemWhatsappId, mensagemCitadaId]
     );
 
     console.log(`Mensagem salva: Conversa ${conversaId}, De: ${numeroWhatsapp}`);

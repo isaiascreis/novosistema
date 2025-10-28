@@ -7647,6 +7647,11 @@ async function carregarUsuarios() {
     const response = await fetch(`${API_URL}/usuarios`, {
       credentials: 'include'
     });
+    
+    if (!response.ok) {
+      throw new Error(`Erro HTTP: ${response.status}`);
+    }
+    
     const usuarios = await response.json();
     
     const container = document.getElementById('usuarios-list');

@@ -7289,15 +7289,9 @@
     </div>
   </div>
 
-  <script>
-    // Força reload sem cache
-    const scriptUrl = '/app.js?t=' + Date.now();
-    document.write('<script src="' + scriptUrl + '"><\/script>');
-    
-    // Carregar nova função de abrir conversas (simplificada)
-    const scriptNovo = '/abrir-conversa-novo.js?t=' + Date.now();
-    document.write('<script src="' + scriptNovo + '"><\/script>');
-  </script>
+  <!-- Scripts principais -->
+  <script src="/app.js?v=2.0.1"></script>
+  <script src="/abrir-conversa-novo.js?v=2.0.1"></script>
 
   <script>
     // Sistema de Notificações - Conversas Não Atribuídas

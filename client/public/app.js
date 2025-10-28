@@ -8046,16 +8046,22 @@ window.desativarUsuario = async function(id, nome) {
       }
     });
     
+    console.log('🔴 [desativarUsuario] Response status:', response.status);
+    console.log('🔴 [desativarUsuario] Response ok:', response.ok);
+    
     const data = await response.json();
+    console.log('🔴 [desativarUsuario] Response data:', data);
     
     if (response.ok && data.success) {
+      console.log('🔴 [desativarUsuario] SUCESSO! Mostrando alerta e recarregando...');
       mostrarAlerta('Usuário desativado com sucesso! Ele não poderá mais acessar o sistema.', 'success');
       carregarUsuarios();
     } else {
+      console.log('🔴 [desativarUsuario] FALHA:', data.error);
       mostrarAlerta(data.error || 'Erro ao desativar usuário', 'error');
     }
   } catch (error) {
-    console.error('Erro ao desativar usuário:', error);
+    console.error('🔴 [desativarUsuario] ERRO CATCH:', error);
     mostrarAlerta('Erro ao desativar usuário: ' + error.message, 'error');
   }
 };

@@ -36,15 +36,38 @@ async function requireAuth(req, res, next) {
   }
 
   if (req.session && req.session.usuarioId) {
-    req.usuarioId = req.session.usuarioId;
-    req.usuarioNome = req.session.usuarioNome;
-    req.usuarioCargo = req.session.usuarioCargo;
-    req.usuario = {
-      id: req.session.usuarioId,
-      nome: req.session.usuarioNome,
-      cargo: req.session.usuarioCargo
-    };
-    return next();
+    // Verificar se o usuário ainda está ativo no banco
+    try {
+      const result = await pool.query(
+        'SELECT id, nome, cargo, ativo FROM usuarios WHERE id = $1',
+        [req.session.usuarioId]
+      );
+
+      if (result.rows.length === 0) {
+        req.session.destroy();
+        return res.status(401).json({ error: 'Usuário não encontrado' });
+      }
+
+      const usuario = result.rows[0];
+
+      if (!usuario.ativo) {
+        req.session.destroy();
+        return res.status(403).json({ error: 'Sua conta foi desativada. Entre em contato com o administrador.' });
+      }
+
+      req.usuarioId = req.session.usuarioId;
+      req.usuarioNome = req.session.usuarioNome;
+      req.usuarioCargo = req.session.usuarioCargo;
+      req.usuario = {
+        id: req.session.usuarioId,
+        nome: req.session.usuarioNome,
+        cargo: req.session.usuarioCargo
+      };
+      return next();
+    } catch (error) {
+      console.error('Erro ao verificar usuário ativo:', error);
+      return res.status(500).json({ error: 'Erro ao verificar autenticação' });
+    }
   }
 
   return res.status(401).json({ error: 'Não autenticado' });

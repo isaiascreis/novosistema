@@ -7699,12 +7699,14 @@ async function carregarUsuarios() {
             
             if (isDiretor) {
               if (u.ativo) {
+                const nomeHtml = u.nome.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
                 acoesHtml += `
-                  <button class="btn btn-sm btn-danger" onclick="desativarUsuario(${u.id}, '${u.nome.replace(/'/g, "\\'")}')">🔒 Desativar</button>
+                  <button class="btn btn-sm btn-danger" data-usuario-id="${u.id}" data-usuario-nome="${nomeHtml}" onclick="desativarUsuario(this.dataset.usuarioId, this.dataset.usuarioNome)">🔒 Desativar</button>
                 `;
               } else {
+                const nomeHtml = u.nome.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
                 acoesHtml += `
-                  <button class="btn btn-sm btn-success" onclick="ativarUsuario(${u.id}, '${u.nome.replace(/'/g, "\\'")}')">✓ Ativar</button>
+                  <button class="btn btn-sm btn-success" data-usuario-id="${u.id}" data-usuario-nome="${nomeHtml}" onclick="ativarUsuario(this.dataset.usuarioId, this.dataset.usuarioNome)">✓ Ativar</button>
                 `;
               }
             } else {

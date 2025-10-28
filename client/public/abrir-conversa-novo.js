@@ -459,10 +459,10 @@ async function abrirConversaNovo(conversaId) {
       if (btnResponder) {
         // Mostrar botão no hover
         bubble.addEventListener('mouseenter', () => {
-          btnResponder.style.display = 'block';
+          btnResponder.style.setProperty('display', 'block', 'important');
         });
         bubble.addEventListener('mouseleave', () => {
-          btnResponder.style.display = 'none';
+          btnResponder.style.setProperty('display', 'none', 'important');
         });
         
         // Click no botão de responder

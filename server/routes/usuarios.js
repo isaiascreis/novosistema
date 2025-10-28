@@ -3,6 +3,10 @@ const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const argon2 = require('argon2');
 const db = require('../db');
+const { requireAuth } = require('../middleware/auth');
+
+// Aplicar autenticação a todas as rotas de usuários
+router.use(requireAuth);
 
 router.get('/', async (req, res) => {
   try {

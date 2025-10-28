@@ -472,11 +472,25 @@ async function abrirConversaNovo(conversaId) {
           const msgWhatsappId = btnResponder.getAttribute('data-msg-whatsapp-id');
           const msgConteudo = btnResponder.getAttribute('data-msg-conteudo');
           
+          // Remover destaque de qualquer mensagem anteriormente selecionada
+          document.querySelectorAll('.msg-bubble').forEach(b => {
+            b.style.border = '';
+            b.style.boxShadow = '';
+            b.style.transform = '';
+          });
+          
+          // Destacar a mensagem selecionada
+          bubble.style.border = '2px solid #2196f3';
+          bubble.style.boxShadow = '0 0 0 3px rgba(33, 150, 243, 0.1)';
+          bubble.style.transform = 'scale(1.02)';
+          bubble.style.transition = 'all 0.2s ease';
+          
           // Armazenar mensagem sendo respondida
           window.mensagemSendoRespondida = {
             id: msgId,
             whatsappMessageId: msgWhatsappId,
-            conteudo: msgConteudo
+            conteudo: msgConteudo,
+            bubbleElement: bubble
           };
           
           // Mostrar preview
@@ -556,7 +570,18 @@ function mostrarPreviewResposta(conteudo) {
 
 // Função para cancelar resposta
 window.cancelarResposta = function() {
+  // Remover destaque visual da mensagem selecionada
+  if (window.mensagemSendoRespondida && window.mensagemSendoRespondida.bubbleElement) {
+    const bubble = window.mensagemSendoRespondida.bubbleElement;
+    bubble.style.border = '';
+    bubble.style.boxShadow = '';
+    bubble.style.transform = '';
+  }
+  
+  // Limpar estado
   window.mensagemSendoRespondida = null;
+  
+  // Remover preview
   const preview = document.getElementById('preview-resposta');
   if (preview) {
     preview.remove();

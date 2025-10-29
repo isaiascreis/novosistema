@@ -2305,8 +2305,14 @@ router.get('/media/:mediaId', requireAuth, async (req, res) => {
       console.error('❌ [MÍDIA] Status:', error.response.status);
       console.error('❌ [MÍDIA] Dados:', error.response.data);
       
-      // Link expirado ou mídia não encontrada
-      if (error.response.status === 404 || error.response.status === 410) {
+      // Link expirado ou mídia não encontrada (404, 410, ou 400 com subcode 33)
+      const isExpiredMedia = 
+        error.response.status === 404 || 
+        error.response.status === 410 ||
+        (error.response.status === 400 && 
+         error.response.data?.error?.error_subcode === 33);
+      
+      if (isExpiredMedia) {
         return res.status(410).json({ 
           error: 'Mídia expirada',
           message: 'Esta mídia não está mais disponível no WhatsApp. Arquivos de mídia expiram após 30 dias.'

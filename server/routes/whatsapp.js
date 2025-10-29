@@ -2301,21 +2301,30 @@ router.get('/media/:mediaId', requireAuth, async (req, res) => {
     res.send(fileResponse.data);
   } catch (error) {
     console.error('❌ [MÍDIA] Erro ao buscar mídia:', error.message);
+    console.error('❌ [MÍDIA] Media ID:', mediaId);
+    
     if (error.response) {
       console.error('❌ [MÍDIA] Status:', error.response.status);
-      console.error('❌ [MÍDIA] Dados:', error.response.data);
+      console.error('❌ [MÍDIA] Dados:', JSON.stringify(error.response.data, null, 2));
       
-      // Link expirado ou mídia não encontrada (404, 410, ou 400 com subcode 33)
-      const isExpiredMedia = 
-        error.response.status === 404 || 
-        error.response.status === 410 ||
-        (error.response.status === 400 && 
-         error.response.data?.error?.error_subcode === 33);
-      
-      if (isExpiredMedia) {
+      // Erro 400 com subcode 33: Permissões ou mídia não encontrada
+      if (error.response.status === 400 && error.response.data?.error?.error_subcode === 33) {
+        console.error('⚠️ [MÍDIA] Possíveis causas:');
+        console.error('   1. Mídia expirada (WhatsApp apaga após 30 dias)');
+        console.error('   2. Token sem permissão para acessar esta mídia');
+        console.error('   3. Mídia foi enviada para outro número/linha do WhatsApp');
+        
         return res.status(410).json({ 
-          error: 'Mídia expirada',
-          message: 'Esta mídia não está mais disponível no WhatsApp. Arquivos de mídia expiram após 30 dias.'
+          error: 'Mídia indisponível',
+          message: 'Esta mídia não pode ser acessada. Possíveis causas: arquivo expirado (WhatsApp apaga após 30 dias), falta de permissões, ou mídia de outra linha telefônica.'
+        });
+      }
+      
+      // Erro 404 ou 410: Mídia definitivamente não existe mais
+      if (error.response.status === 404 || error.response.status === 410) {
+        return res.status(410).json({ 
+          error: 'Mídia não encontrada',
+          message: 'Esta mídia não está mais disponível no WhatsApp. Arquivos são apagados após 30 dias.'
         });
       }
     }

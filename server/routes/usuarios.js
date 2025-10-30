@@ -68,7 +68,7 @@ router.get('/:id', async (req, res) => {
 
 router.post('/', [
   body('nome').notEmpty().withMessage('Nome é obrigatório'),
-  body('cargo').notEmpty().isIn(['Vendedor', 'Supervisor', 'Diretor']).withMessage('Cargo principal inválido'),
+  body('cargo').notEmpty().isIn(['Vendedor', 'Supervisor', 'Diretor', 'vendedor', 'supervisor', 'diretor']).withMessage('Cargo principal inválido'),
 ], async (req, res) => {
   const client = await db.pool.connect();
   try {

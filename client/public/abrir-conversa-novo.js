@@ -561,14 +561,38 @@ async function abrirConversaNovo(conversaId) {
           e.stopPropagation();
           const msgId = btnApagar.getAttribute('data-msg-id');
           
+          // 🛡️ VALIDAÇÃO DEFENSIVA: Verificar se msgId existe
+          console.log('🗑️ [DELETE] Tentativa de deletar mensagem. ID obtido:', msgId);
+          
+          if (!msgId || msgId === 'undefined' || msgId === 'null') {
+            console.error('❌ [DELETE] ID da mensagem inválido:', {
+              msgId: msgId,
+              tipo: typeof msgId,
+              bubble: bubble,
+              dataAttribute: btnApagar.getAttribute('data-msg-id')
+            });
+            
+            const errorMsg = 'Erro: ID da mensagem não encontrado. Tente recarregar a conversa (Cmd+Shift+R).';
+            
+            if (typeof mostrarAlerta === 'function') {
+              mostrarAlerta(errorMsg, 'error');
+            } else {
+              alert(errorMsg);
+            }
+            return;
+          }
+          
           // Confirmar antes de apagar
           const confirmacao = confirm('Tem certeza que deseja apagar esta mensagem? Esta ação não pode ser desfeita.');
           
           if (!confirmacao) {
+            console.log('🗑️ [DELETE] Usuário cancelou a operação');
             return;
           }
           
           try {
+            console.log('🗑️ [DELETE] Iniciando processo de deleção para mensagem ID:', msgId);
+            
             // Desabilitar botão durante a requisição
             btnApagar.disabled = true;
             btnApagar.style.opacity = '0.5';
@@ -576,15 +600,24 @@ async function abrirConversaNovo(conversaId) {
             btnApagar.textContent = '⏳ Apagando...';
             
             // Chamar endpoint para deletar mensagem
-            const response = await fetch(`/api/whatsapp/mensagens/${msgId}`, {
+            const url = `/api/whatsapp/mensagens/${msgId}`;
+            console.log('🗑️ [DELETE] Chamando endpoint:', url);
+            
+            const response = await fetch(url, {
               method: 'DELETE',
               credentials: 'include'
             });
             
+            console.log('🗑️ [DELETE] Resposta HTTP:', response.status, response.statusText);
+            
             if (!response.ok) {
               const errorData = await response.json();
+              console.error('❌ [DELETE] Erro retornado pelo servidor:', errorData);
               throw new Error(errorData.error || 'Erro ao apagar mensagem');
             }
+            
+            const successData = await response.json();
+            console.log('✅ [DELETE] Mensagem deletada com sucesso:', successData);
             
             // Sucesso - atualizar a mensagem no frontend
             const conteudoDiv = bubble.querySelector('div[style*="word-wrap"]') || bubble.querySelector('div:not([style*="position"])');
@@ -601,7 +634,12 @@ async function abrirConversaNovo(conversaId) {
             }
             
           } catch (error) {
-            console.error('❌ Erro ao apagar mensagem:', error);
+            console.error('❌ [DELETE] Erro ao apagar mensagem:', {
+              mensagem: error.message,
+              stack: error.stack,
+              msgId: msgId,
+              erro: error
+            });
             
             // Restaurar botão
             btnApagar.disabled = false;

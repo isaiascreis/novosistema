@@ -36,7 +36,8 @@ Preferred communication style: Simple, everyday language.
     - **Unanswered Messages System:** Automatic detection and manual override for conversations awaiting agent response.
     - **Media Caching System:** Intelligent cache system for WhatsApp media to prevent redundant API calls.
     - **Notifications Bar:** Inline notification system for unassigned conversations with auto-refresh.
-    - **Multi-Line Phone Identification:** Visual system to identify the WhatsApp business line that received each message.
+    - **Multi-Line Phone Identification:** Visual system to identify the WhatsApp business line that received each message. Blue badge (5472) for phone_number_id 837596492770358, Orange badge (1106) for phone_number_id 823281037535923.
+    - **Multi-Line Support:** Database constraint `UNIQUE(numero_whatsapp, phone_number_id)` allows same client to have separate conversations on different company lines. Automatic migration of legacy conversations (phone_number_id = NULL) occurs when new messages arrive.
 - **Goals and Rewards System:** Comprehensive goal management system for sales targets.
 - **Commissions Report:** Comprehensive reporting for sales commissions with accurate status tracking (considers both liquidation status and zero balance for determining paid commissions). Features organized display grouped by salesperson with visual separators, detailed breakdown of partial payments showing total value, amount paid, and outstanding balance, and intelligent navigation from financial entries back to associated sales.
 - **Expense Analysis Dashboard:** Visual dashboard for expense tracking.

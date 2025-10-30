@@ -289,24 +289,10 @@ async function abrirConversaNovo(conversaId) {
         </button>
       ` : '';
       
-      // Botão de apagar apenas para mensagens enviadas e não deletadas
-      const botaoApagar = (!isRecebida && !m.deletada) ? `
-        <button 
-          class="btn-apagar-msg" 
-          data-msg-id="${m.id}"
-          style="position: absolute; top: 4px; right: 4px; background: #fff; border: 1px solid #fee2e2; border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer; display: none; transition: all 0.2s; color: #dc2626; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"
-          onmouseover="this.style.background='#fef2f2'"
-          onmouseout="this.style.background='#fff'"
-        >
-          🗑️ Apagar
-        </button>
-      ` : '';
-      
       return `
         <div style="display: flex; justify-content: ${align}; margin-bottom: 12px;" data-message-id="${messageId}">
           <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); position: relative;" class="msg-bubble">
             ${botaoResponder}
-            ${botaoApagar}
             ${mensagemCitadaHtml}
             ${conteudo}
             <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">
@@ -493,11 +479,10 @@ async function abrirConversaNovo(conversaId) {
       }
     }
     
-    // 12. Adicionar event listeners para botões de responder e apagar
+    // 12. Adicionar event listeners para botão de responder
     const msgBubbles = document.querySelectorAll('.msg-bubble');
     msgBubbles.forEach(bubble => {
       const btnResponder = bubble.querySelector('.btn-responder-msg');
-      const btnApagar = bubble.querySelector('.btn-apagar-msg');
       
       // Event listeners para botão de responder
       if (btnResponder) {
@@ -543,117 +528,6 @@ async function abrirConversaNovo(conversaId) {
           // Focar no campo de texto
           const textarea = document.getElementById('mensagem-texto');
           if (textarea) textarea.focus();
-        });
-      }
-      
-      // Event listeners para botão de apagar
-      if (btnApagar) {
-        // Mostrar botão no hover
-        bubble.addEventListener('mouseenter', () => {
-          btnApagar.style.setProperty('display', 'block', 'important');
-        });
-        bubble.addEventListener('mouseleave', () => {
-          btnApagar.style.setProperty('display', 'none', 'important');
-        });
-        
-        // Click no botão de apagar
-        btnApagar.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          const msgId = btnApagar.getAttribute('data-msg-id');
-          
-          // 🛡️ VALIDAÇÃO DEFENSIVA: Verificar se msgId existe
-          console.log('🗑️ [DELETE] Tentativa de deletar mensagem. ID obtido:', msgId);
-          
-          if (!msgId || msgId === 'undefined' || msgId === 'null') {
-            console.error('❌ [DELETE] ID da mensagem inválido:', {
-              msgId: msgId,
-              tipo: typeof msgId,
-              bubble: bubble,
-              dataAttribute: btnApagar.getAttribute('data-msg-id')
-            });
-            
-            const errorMsg = 'Erro: ID da mensagem não encontrado. Tente recarregar a conversa (Cmd+Shift+R).';
-            
-            if (typeof mostrarAlerta === 'function') {
-              mostrarAlerta(errorMsg, 'error');
-            } else {
-              alert(errorMsg);
-            }
-            return;
-          }
-          
-          // Confirmar antes de apagar
-          const confirmacao = confirm('Tem certeza que deseja apagar esta mensagem? Esta ação não pode ser desfeita.');
-          
-          if (!confirmacao) {
-            console.log('🗑️ [DELETE] Usuário cancelou a operação');
-            return;
-          }
-          
-          try {
-            console.log('🗑️ [DELETE] Iniciando processo de deleção para mensagem ID:', msgId);
-            
-            // Desabilitar botão durante a requisição
-            btnApagar.disabled = true;
-            btnApagar.style.opacity = '0.5';
-            btnApagar.style.cursor = 'not-allowed';
-            btnApagar.textContent = '⏳ Apagando...';
-            
-            // Chamar endpoint para deletar mensagem
-            const url = `/api/whatsapp/mensagens/${msgId}`;
-            console.log('🗑️ [DELETE] Chamando endpoint:', url);
-            
-            const response = await fetch(url, {
-              method: 'DELETE',
-              credentials: 'include'
-            });
-            
-            console.log('🗑️ [DELETE] Resposta HTTP:', response.status, response.statusText);
-            
-            if (!response.ok) {
-              const errorData = await response.json();
-              console.error('❌ [DELETE] Erro retornado pelo servidor:', errorData);
-              throw new Error(errorData.error || 'Erro ao apagar mensagem');
-            }
-            
-            const successData = await response.json();
-            console.log('✅ [DELETE] Mensagem deletada com sucesso:', successData);
-            
-            // Sucesso - atualizar a mensagem no frontend
-            const conteudoDiv = bubble.querySelector('div[style*="word-wrap"]') || bubble.querySelector('div:not([style*="position"])');
-            if (conteudoDiv) {
-              conteudoDiv.innerHTML = '<div style="font-style: italic; opacity: 0.7; color: #ffffff99;">🗑️ Mensagem apagada</div>';
-            }
-            
-            // Remover o botão de apagar
-            btnApagar.remove();
-            
-            // Notificar sucesso
-            if (typeof mostrarAlerta === 'function') {
-              mostrarAlerta('Mensagem apagada com sucesso', 'success');
-            }
-            
-          } catch (error) {
-            console.error('❌ [DELETE] Erro ao apagar mensagem:', {
-              mensagem: error.message,
-              stack: error.stack,
-              msgId: msgId,
-              erro: error
-            });
-            
-            // Restaurar botão
-            btnApagar.disabled = false;
-            btnApagar.style.opacity = '1';
-            btnApagar.style.cursor = 'pointer';
-            btnApagar.textContent = '🗑️ Apagar';
-            
-            // Notificar erro
-            if (typeof mostrarAlerta === 'function') {
-              mostrarAlerta(`Erro ao apagar mensagem: ${error.message}`, 'error');
-            } else {
-              alert(`Erro ao apagar mensagem: ${error.message}`);
-            }
-          }
         });
       }
     });

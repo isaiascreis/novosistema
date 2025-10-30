@@ -182,15 +182,6 @@ function inicializarAtendimento() {
       }
     });
 
-    socket.on('mensagem_deletada', (data) => {
-      console.log('🗑️ Mensagem deletada:', data);
-      
-      // Atualizar UI se for da conversa ativa (normalizar IDs para string)
-      if (conversaAtiva && String(conversaAtiva.id) === String(data.conversaId)) {
-        atualizarMensagemDeletada(data.mensagemId);
-      }
-    });
-
     socket.on('atendente_digitando', (data) => {
       if (conversaAtiva && conversaAtiva.id === data.conversaId) {
         mostrarIndicadorDigitando(data.usuarioNome, data.digitando);
@@ -17014,57 +17005,6 @@ async function enviarMensagem() {
       btnEnviar.style.opacity = '';
       btnEnviar.style.cursor = '';
     }
-  }
-}
-
-async function apagarMensagem(mensagemId) {
-  if (!confirm('Tem certeza que deseja apagar esta mensagem para todos?')) {
-    return;
-  }
-  
-  try {
-    const response = await fetch(`/api/whatsapp/mensagens/${mensagemId}`, {
-      method: 'DELETE',
-      credentials: 'include'
-    });
-    
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Erro ao apagar mensagem');
-    }
-    
-    const data = await response.json();
-    
-    // Encontrar e atualizar a mensagem específica no chat
-    atualizarMensagemDeletada(mensagemId);
-    
-    mostrarToast('success', 'Mensagem Apagada', 'A mensagem foi apagada para todos');
-    
-  } catch (error) {
-    console.error('❌ Erro ao apagar mensagem:', error);
-    mostrarToast('error', 'Erro ao Apagar', error.message);
-  }
-}
-
-function atualizarMensagemDeletada(mensagemId) {
-  const chatEl = document.getElementById('area-chat');
-  
-  // Procurar pelo ID exato do banco de dados
-  const mensagemEl = chatEl.querySelector(`[data-db-id="${mensagemId}"]`);
-  
-  if (mensagemEl) {
-    const conteudoDiv = mensagemEl.querySelector('div > div');
-    if (conteudoDiv) {
-      conteudoDiv.style.opacity = '0.5';
-      conteudoDiv.style.fontStyle = 'italic';
-      conteudoDiv.innerHTML = '<div style="font-size: 14px;">🚫 Mensagem apagada</div>';
-      
-      // Remover botão de apagar
-      const btnApagar = mensagemEl.querySelector('.btn-apagar-msg');
-      if (btnApagar) btnApagar.remove();
-    }
-  } else {
-    console.warn('⚠️ Mensagem não encontrada para deletar:', mensagemId);
   }
 }
 

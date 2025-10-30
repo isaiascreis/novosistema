@@ -219,12 +219,8 @@ async function abrirConversaNovo(conversaId) {
       
       let conteudo = '';
       
-      // Mensagem deletada (apagada pelo usuário)
-      if (m.deletada) {
-        conteudo = `<div style="font-style: italic; opacity: 0.7; color: ${isRecebida ? '#94a3b8' : '#ffffff99'};">🗑️ Mensagem apagada</div>`;
-      }
       // Mensagem removida
-      else if (m.removida) {
+      if (m.removida) {
         conteudo = `<div style="font-style: italic; opacity: 0.7;">🚫 Mensagem removida</div>`;
       }
       // Áudio
@@ -281,7 +277,7 @@ async function abrirConversaNovo(conversaId) {
           data-msg-id="${m.id}" 
           data-msg-whatsapp-id="${m.whatsapp_message_id || ''}"
           data-msg-conteudo="${escapeHtml(m.conteudo || '').replace(/"/g, '&quot;')}"
-          style="position: absolute; top: 4px; right: 4px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer; display: none; transition: all 0.2s; color: #4a90e2; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"
+          style="position: absolute; top: 4px; right: 4px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer; display: none; transition: all 0.2s; color: #4a90e2; box-shadow: 0 2px 4px rgba(0,0,0,0.1); z-index: 10;"
           onmouseover="this.style.background='#f7fafc'"
           onmouseout="this.style.background='#fff'"
         >

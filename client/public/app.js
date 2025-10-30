@@ -16195,6 +16195,11 @@ async function confirmarTransferenciaConversa() {
 
     await carregarConversas();
     
+    // Recarregar histórico de transferências
+    if (typeof window.carregarHistoricoTransferencias === 'function') {
+      await window.carregarHistoricoTransferencias(conversaAtiva.id);
+    }
+    
     mostrarToastTransferencia(atendenteAnteriorNome, atendenteDestinoNome, clienteNome);
     fecharTransferirConversaDialog();
   } catch (error) {

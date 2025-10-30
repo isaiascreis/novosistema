@@ -371,6 +371,9 @@ async function abrirConversaNovo(conversaId) {
       console.warn('⚠️ Elemento painel-info não encontrado');
     }
     
+    // 9. Carregar histórico de transferências
+    carregarHistoricoTransferencias(conversaId);
+    
     // 10. Mostrar botões de ação (resolver/transferir/desmarcar pendência)
     const statusConversa = conversa.status || 'ativa';
     const btnResolver = document.getElementById('btn-resolver');
@@ -632,5 +635,72 @@ window.cancelarResposta = function() {
   }
 };
 
+// Função para carregar histórico de transferências
+async function carregarHistoricoTransferencias(conversaId) {
+  const historicoEl = document.getElementById('historico-transferencias');
+  
+  if (!historicoEl) {
+    console.warn('⚠️ Elemento historico-transferencias não encontrado');
+    return;
+  }
+  
+  try {
+    const response = await fetch(`/api/whatsapp/conversas/${conversaId}/transferencias`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao carregar histórico');
+    }
+    
+    const transferencias = await response.json();
+    
+    if (transferencias.length === 0) {
+      historicoEl.innerHTML = `
+        <div style="padding: 12px; text-align: center; color: #718096; font-size: 12px;">
+          Nenhuma transferência registrada
+        </div>
+      `;
+      return;
+    }
+    
+    const html = transferencias.map(t => {
+      const data = new Date(t.created_at);
+      const dataFormatada = `${data.getDate().toString().padStart(2, '0')}/${(data.getMonth() + 1).toString().padStart(2, '0')}/${data.getFullYear()}`;
+      const horaFormatada = `${data.getHours().toString().padStart(2, '0')}:${data.getMinutes().toString().padStart(2, '0')}`;
+      
+      const atendenteAnterior = t.atendente_anterior_nome || 'Não atribuído';
+      const atendenteNovo = t.atendente_novo_nome || 'Não atribuído';
+      const transferidoPor = t.transferido_por_nome || 'Sistema';
+      
+      return `
+        <div style="padding: 10px; border-left: 3px solid #2563eb; background: #f7fafc; border-radius: 6px; margin-bottom: 8px;">
+          <div style="font-size: 11px; color: #2d3748; margin-bottom: 4px;">
+            <strong>${atendenteAnterior}</strong> → <strong style="color: #2563eb;">${atendenteNovo}</strong>
+          </div>
+          <div style="font-size: 10px; color: #718096;">
+            Por: ${transferidoPor}
+          </div>
+          <div style="font-size: 10px; color: #a0aec0; margin-top: 2px;">
+            ${dataFormatada} às ${horaFormatada}
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    historicoEl.innerHTML = html;
+    console.log(`✅ Carregado histórico de ${transferencias.length} transferência(s)`);
+    
+  } catch (error) {
+    console.error('❌ Erro ao carregar histórico de transferências:', error);
+    historicoEl.innerHTML = `
+      <div style="padding: 12px; text-align: center; color: #e53e3e; font-size: 12px;">
+        Erro ao carregar histórico
+      </div>
+    `;
+  }
+}
+
 // Exportar para uso global
 window.abrirConversaNovo = abrirConversaNovo;
+window.carregarHistoricoTransferencias = carregarHistoricoTransferencias;

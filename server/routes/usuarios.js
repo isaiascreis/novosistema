@@ -72,8 +72,21 @@ router.post('/', [
 ], async (req, res) => {
   const client = await db.pool.connect();
   try {
+    console.log('🆕 [USUÁRIO] Tentativa de cadastro de novo usuário');
+    console.log('📋 [USUÁRIO] Dados recebidos:', {
+      nome: req.body.nome,
+      cargo: req.body.cargo,
+      email: req.body.email,
+      telefone: req.body.telefone,
+      cpf: req.body.cpf,
+      supervisor_id: req.body.supervisor_id,
+      tem_senha: !!req.body.senha,
+      cargos_adicionais: req.body.cargos
+    });
+    
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
+      console.error('❌ [USUÁRIO] Erro de validação:', errors.array());
       return res.status(400).json({ errors: errors.array() });
     }
 
@@ -83,9 +96,14 @@ router.post('/', [
     
     let senhaHash = null;
     if (senha) {
+      console.log('🔐 [USUÁRIO] Gerando hash de senha...');
       senhaHash = await argon2.hash(senha);
+      console.log('✅ [USUÁRIO] Hash de senha gerado');
+    } else {
+      console.log('⚠️ [USUÁRIO] Nenhuma senha fornecida');
     }
     
+    console.log('💾 [USUÁRIO] Inserindo usuário na tabela usuarios...');
     const result = await client.query(
       `INSERT INTO usuarios (nome, cargo, email, telefone, cpf, comissao_percentual, supervisor_id, senha_hash) 
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) 
@@ -94,9 +112,12 @@ router.post('/', [
     );
     
     const usuario = result.rows[0];
+    console.log('✅ [USUÁRIO] Usuário criado com ID:', usuario.id);
     
     if (cargos && Array.isArray(cargos) && cargos.length > 0) {
+      console.log(`📊 [USUÁRIO] Processando ${cargos.length} cargo(s) adicional(is)...`);
       for (let cargoItem of cargos) {
+        console.log(`   - Inserindo cargo: ${cargoItem.cargo} com comissão ${cargoItem.comissao_percentual}%`);
         await client.query(
           `INSERT INTO usuario_cargos (usuario_id, cargo, comissao_percentual) 
            VALUES ($1, $2, $3)
@@ -104,6 +125,9 @@ router.post('/', [
           [usuario.id, cargoItem.cargo.toLowerCase(), cargoItem.comissao_percentual || 0]
         );
       }
+      console.log('✅ [USUÁRIO] Cargos adicionais inseridos');
+    } else {
+      console.log('ℹ️ [USUÁRIO] Nenhum cargo adicional para processar');
     }
     
     const cargosResult = await client.query(
@@ -113,9 +137,16 @@ router.post('/', [
     usuario.cargos = cargosResult.rows;
     
     await client.query('COMMIT');
+    console.log('✅ [USUÁRIO] Cadastro concluído com sucesso! ID:', usuario.id, 'Nome:', usuario.nome);
     res.status(201).json(usuario);
   } catch (error) {
     await client.query('ROLLBACK');
+    console.error('❌ [USUÁRIO] Erro ao cadastrar usuário:', error.message);
+    console.error('❌ [USUÁRIO] Stack trace:', error.stack);
+    console.error('❌ [USUÁRIO] Tipo do erro:', error.constructor.name);
+    if (error.code) {
+      console.error('❌ [USUÁRIO] Código do erro PostgreSQL:', error.code);
+    }
     res.status(500).json({ error: error.message });
   } finally {
     client.release();
@@ -128,18 +159,32 @@ router.put('/:id', [
 ], async (req, res) => {
   const client = await db.pool.connect();
   try {
+    const { id } = req.params;
+    console.log('✏️ [USUÁRIO] Tentativa de edição do usuário ID:', id);
+    console.log('📋 [USUÁRIO] Dados recebidos para atualização:', {
+      nome: req.body.nome,
+      cargo: req.body.cargo,
+      email: req.body.email,
+      telefone: req.body.telefone,
+      cpf: req.body.cpf,
+      ativo: req.body.ativo,
+      supervisor_id: req.body.supervisor_id,
+      cargos_adicionais: req.body.cargos
+    });
+    
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
+      console.error('❌ [USUÁRIO] Erro de validação:', errors.array());
       return res.status(400).json({ errors: errors.array() });
     }
 
     await client.query('BEGIN');
 
-    const { id } = req.params;
     const { nome, cargo, cargos, email, telefone, cpf, ativo, supervisor_id } = req.body;
     
     let updateData = { nome, cargo, email, telefone, cpf, ativo, supervisor_id };
     
+    console.log('💾 [USUÁRIO] Atualizando dados na tabela usuarios...');
     const result = await client.query(
       `UPDATE usuarios 
        SET nome = COALESCE($1, nome),
@@ -157,15 +202,20 @@ router.put('/:id', [
     
     if (result.rows.length === 0) {
       await client.query('ROLLBACK');
+      console.error('❌ [USUÁRIO] Usuário não encontrado para edição. ID:', id);
       return res.status(404).json({ error: 'Usuário não encontrado' });
     }
     
     const usuario = result.rows[0];
+    console.log('✅ [USUÁRIO] Dados básicos atualizados');
     
     if (cargos && Array.isArray(cargos) && cargos.length > 0) {
+      console.log(`📊 [USUÁRIO] Atualizando ${cargos.length} cargo(s) adicional(is)...`);
+      console.log('🗑️ [USUÁRIO] Removendo cargos antigos...');
       await client.query('DELETE FROM usuario_cargos WHERE usuario_id = $1', [id]);
       
       for (let cargoItem of cargos) {
+        console.log(`   - Inserindo cargo: ${cargoItem.cargo} com comissão ${cargoItem.comissao_percentual}%`);
         await client.query(
           `INSERT INTO usuario_cargos (usuario_id, cargo, comissao_percentual) 
            VALUES ($1, $2, $3)
@@ -174,6 +224,9 @@ router.put('/:id', [
           [id, cargoItem.cargo.toLowerCase(), cargoItem.comissao_percentual || 0]
         );
       }
+      console.log('✅ [USUÁRIO] Cargos adicionais atualizados');
+    } else {
+      console.log('ℹ️ [USUÁRIO] Nenhum cargo adicional para atualizar');
     }
     
     const cargosResult = await client.query(
@@ -183,9 +236,16 @@ router.put('/:id', [
     usuario.cargos = cargosResult.rows;
     
     await client.query('COMMIT');
+    console.log('✅ [USUÁRIO] Edição concluída com sucesso! ID:', usuario.id, 'Nome:', usuario.nome);
     res.json(usuario);
   } catch (error) {
     await client.query('ROLLBACK');
+    console.error('❌ [USUÁRIO] Erro ao editar usuário:', error.message);
+    console.error('❌ [USUÁRIO] Stack trace:', error.stack);
+    console.error('❌ [USUÁRIO] Tipo do erro:', error.constructor.name);
+    if (error.code) {
+      console.error('❌ [USUÁRIO] Código do erro PostgreSQL:', error.code);
+    }
     res.status(500).json({ error: error.message });
   } finally {
     client.release();

@@ -9,6 +9,42 @@ let mensagensProntas = []; // Mensagens prontas para autocomplete
 let enviandoMensagem = false; // Flag para bloquear polling durante envio
 let audioTocando = false; // Flag para pausar polling quando áudio está tocando
 
+// Função para escapar HTML e prevenir XSS
+function escapeHtml(unsafe) {
+  if (!unsafe) return '';
+  return String(unsafe)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+// Mapeamento de phone_number_ids para informações das linhas
+function obterInfoLinha(phoneNumberId) {
+  const linhas = {
+    '837596492770358': {
+      numeroCompleto: '+55 64 9 8103-5472',
+      numeroExibicao: '5472',
+      classe: 'linha-5472',
+      cor: '#2563eb' // Azul
+    },
+    '823281037535923': {
+      numeroCompleto: '+55 64 9 9291-1106',
+      numeroExibicao: '1106',
+      classe: 'linha-1106',
+      cor: '#f97316' // Laranja
+    }
+  };
+  
+  return linhas[phoneNumberId] || {
+    numeroCompleto: 'Desconhecido',
+    numeroExibicao: '????',
+    classe: 'linha-desconhecida',
+    cor: '#718096'
+  };
+}
+
 window.toggleMode360 = function() {
   console.log('🎬 toggleMode360 chamado. Modo atual:', modoAtual);
   const body = document.body;
@@ -13749,18 +13785,20 @@ function renderizarListaConversas() {
     
     listaEl.innerHTML = conversasFiltradas.map(c => {
       const nomeExibicao = c.pessoa_nome || c.numero_whatsapp;
+      const nomeExibicaoSafe = escapeHtml(nomeExibicao); // Escapar para prevenir XSS
       const iniciais = nomeExibicao.substring(0, 2).toUpperCase();
       const isActive = conversaAtiva && conversaAtiva.id === c.id ? 'active' : '';
       const isFixada = c.fixada ? 'fixada' : '';
       
-      // Avatar
+      // Avatar (escapar URL de foto de perfil)
+      const fotoPerfilSafe = escapeHtml(c.foto_perfil_url || '');
       const avatar = c.foto_perfil_url 
-        ? `<div class="conversa-avatar"><img src="${c.foto_perfil_url}"></div>`
+        ? `<div class="conversa-avatar"><img src="${fotoPerfilSafe}"></div>`
         : `<div class="conversa-avatar">${iniciais}</div>`;
       
-      // Informação do atendente
+      // Informação do atendente (escapar nome do atendente)
       const atendenteClass = c.atendente_nome ? '' : 'sem-atendente';
-      const atendenteTexto = c.atendente_nome || 'Sem atendente';
+      const atendenteTexto = escapeHtml(c.atendente_nome || 'Sem atendente');
       
       // ✅ CALCULAR SLA (tempo desde última mensagem)
       const agora = Date.now();
@@ -13812,6 +13850,13 @@ function renderizarListaConversas() {
       
       slaBadge = `<span class="conversa-sla ${slaClass}">${slaTexto}</span>`;
       
+      // Badge de linha telefônica
+      let linhaBadge = '';
+      if (c.phone_number_id) {
+        const linhaInfo = obterInfoLinha(c.phone_number_id);
+        linhaBadge = `<span class="linha-badge ${linhaInfo.classe}" title="${linhaInfo.numeroCompleto}">${linhaInfo.numeroExibicao}</span>`;
+      }
+      
       // Badge de status resolvida
       const statusBadge = c.status === 'resolvida' ? '<span style="background: #48bb78; color: white; padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: 600; margin-left: 6px;">✓ RESOLVIDA</span>' : '';
       
@@ -13820,12 +13865,15 @@ function renderizarListaConversas() {
       const btnFixar = `<button class="conversa-action-btn" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada})" title="${c.fixada ? 'Desfixar' : 'Fixar'}">${c.fixada ? '📍' : '📌'}</button>`;
       const btnExcluir = isDiretor ? `<button class="conversa-action-btn danger" onclick="event.stopPropagation(); excluirConversa(${c.id})" title="Excluir conversa">🗑️</button>` : '';
       
+      // Escapar última mensagem
+      const ultimaMensagemSafe = escapeHtml(c.ultima_mensagem || 'Sem mensagens');
+      
       return `
         <div class="conversa-item ${isActive} ${isFixada}" data-conversa-id="${c.id}" onclick="window.abrirConversaNovo ? window.abrirConversaNovo(${c.id}) : abrirConversa(${c.id})">
           ${avatar}
           <div class="conversa-content">
-            <p class="conversa-nome">${nomeExibicao} ${slaBadge} ${statusBadge}</p>
-            <p class="conversa-ultima-mensagem">${c.ultima_mensagem || 'Sem mensagens'}</p>
+            <p class="conversa-nome">${nomeExibicaoSafe} ${linhaBadge} ${slaBadge} ${statusBadge}</p>
+            <p class="conversa-ultima-mensagem">${ultimaMensagemSafe}</p>
             <div class="conversa-atendente ${atendenteClass}">
               <span>👤</span>
               <span>${atendenteTexto}</span>

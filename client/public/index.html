@@ -15,8 +15,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   
   <!-- Scripts principais - defer garante execução após DOM -->
-  <script defer src="/app.js?v=20251028202000"></script>
-  <script defer src="/abrir-conversa-novo.js?v=20251028201000"></script>
+  <script defer src="/app.js?v=20251030151617"></script>
+  <script defer src="/abrir-conversa-novo.js?v=20251030151617"></script>
   
   <style>
     * {
@@ -2486,6 +2486,31 @@
         opacity: 0.7;
       }
     }
+
+    /* ========== BADGES DE LINHA TELEFÔNICA ========== */
+    .linha-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 600;
+      margin-left: 6px;
+      color: white;
+      letter-spacing: 0.3px;
+    }
+
+    .linha-5472 {
+      background: #2563eb; /* Azul Mondial */
+    }
+
+    .linha-1106 {
+      background: #f97316; /* Laranja Mondial */
+    }
+
+    .linha-desconhecida {
+      background: #718096; /* Cinza */
+    }
+
     @keyframes pulse {
       0% {
         transform: scale(1);

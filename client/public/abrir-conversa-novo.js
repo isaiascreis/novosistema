@@ -77,7 +77,24 @@ async function abrirConversaNovo(conversaId) {
     const chatAvatar = document.getElementById('chat-avatar-header');
     const chatSubtitulo = document.getElementById('chat-subtitulo');
     
-    if (chatTitulo) chatTitulo.textContent = nomeExibicao;
+    // Atualizar título de forma segura (prevenir XSS)
+    if (chatTitulo) {
+      chatTitulo.textContent = nomeExibicao; // Seguro contra XSS
+      
+      // Adicionar badge da linha telefônica (se houver)
+      if (conversa.phone_number_id) {
+        const linhaInfo = obterInfoLinha(conversa.phone_number_id);
+        const badgeElement = document.createElement('span');
+        badgeElement.className = `linha-badge ${linhaInfo.classe}`;
+        badgeElement.title = linhaInfo.numeroCompleto;
+        badgeElement.textContent = linhaInfo.numeroExibicao;
+        badgeElement.style.fontSize = '11px';
+        badgeElement.style.padding = '3px 10px';
+        badgeElement.style.marginLeft = '10px';
+        chatTitulo.appendChild(badgeElement);
+      }
+    }
+    
     if (chatAvatar) chatAvatar.textContent = iniciais;
     if (chatSubtitulo) chatSubtitulo.textContent = `💬 ${mensagens.length} mensagens`;
     

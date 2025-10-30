@@ -4735,4 +4735,121 @@ router.post('/consolidar-duplicatas', requireAuth, async (req, res) => {
   }
 });
 
+// ========================================
+// 🗑️ DELETAR MENSAGEM
+// ========================================
+router.delete('/mensagens/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const usuarioId = req.usuario?.id;
+    const io = req.app.get('io');
+
+    console.log(`🗑️ [DELETE] Tentando deletar mensagem ID: ${id} pelo usuário ${usuarioId}`);
+
+    // Buscar mensagem no banco
+    const mensagemResult = await db.query(
+      `SELECT m.*, c.phone_number_id 
+       FROM mensagens m
+       JOIN conversas c ON m.conversa_id = c.id
+       WHERE m.id = $1`,
+      [id]
+    );
+
+    if (mensagemResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Mensagem não encontrada' });
+    }
+
+    const mensagem = mensagemResult.rows[0];
+
+    // Verificar se a mensagem já foi deletada
+    if (mensagem.deletada) {
+      return res.status(400).json({ error: 'Esta mensagem já foi deletada' });
+    }
+
+    // Verificar se é uma mensagem enviada (só pode deletar mensagens enviadas)
+    if (mensagem.tipo !== 'enviada') {
+      return res.status(403).json({ error: 'Apenas mensagens enviadas podem ser deletadas' });
+    }
+
+    // Verificar se tem whatsapp_message_id
+    if (!mensagem.whatsapp_message_id) {
+      return res.status(400).json({ error: 'Mensagem não possui ID do WhatsApp' });
+    }
+
+    // Verificar se tem phone_number_id
+    if (!mensagem.phone_number_id) {
+      return res.status(400).json({ error: 'Linha telefônica não identificada para esta mensagem' });
+    }
+
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+
+    if (!WHATSAPP_TOKEN) {
+      return res.status(500).json({ error: 'Credenciais do WhatsApp não configuradas' });
+    }
+
+    // Chamar API do WhatsApp para deletar a mensagem
+    // A API do WhatsApp usa POST com status=deleted, não DELETE
+    const url = `https://graph.facebook.com/v18.0/${mensagem.phone_number_id}/messages`;
+    
+    console.log(`📤 [DELETE] Chamando API WhatsApp para deletar mensagem: ${mensagem.whatsapp_message_id}`);
+    
+    try {
+      await axios.post(url, {
+        messaging_product: 'whatsapp',
+        status: 'deleted',
+        message_id: mensagem.whatsapp_message_id
+      }, {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      console.log('✅ [DELETE] Mensagem deletada com sucesso na API do WhatsApp');
+    } catch (apiError) {
+      console.error('❌ [DELETE] Erro ao deletar mensagem na API do WhatsApp:', apiError.response?.data || apiError.message);
+      
+      // Se o erro for 404, a mensagem já não existe no WhatsApp (pode ter sido deletada manualmente)
+      // Continuar com a marcação no banco
+      if (apiError.response?.status !== 404) {
+        return res.status(500).json({ 
+          error: 'Falha ao deletar mensagem no WhatsApp',
+          detalhes: apiError.response?.data || apiError.message
+        });
+      }
+      
+      console.log('⚠️ [DELETE] Mensagem não encontrada no WhatsApp (404), continuando com marcação no banco...');
+    }
+
+    // Marcar mensagem como deletada no banco
+    await db.query(
+      `UPDATE mensagens 
+       SET deletada = true, 
+           deletada_em = NOW(), 
+           deletada_por_usuario_id = $1 
+       WHERE id = $2`,
+      [usuarioId, id]
+    );
+
+    console.log(`✅ [DELETE] Mensagem ${id} marcada como deletada no banco`);
+
+    // Notificar via Socket.IO
+    if (io) {
+      io.emit('mensagem-deletada', {
+        mensagemId: id,
+        conversaId: mensagem.conversa_id
+      });
+    }
+
+    res.json({ 
+      success: true, 
+      message: 'Mensagem deletada com sucesso' 
+    });
+
+  } catch (error) {
+    console.error('❌ [DELETE] Erro ao deletar mensagem:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

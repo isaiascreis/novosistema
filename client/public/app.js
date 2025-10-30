@@ -17457,6 +17457,19 @@ async function abrirNovaConversa() {
           </div>
           
           <div>
+            <label style="display: block; margin-bottom: 6px; font-size: 13px; color: #2d3748; font-weight: 500;">Linha Telefônica *</label>
+            <select id="nova-conversa-phone-number-id" required style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; box-sizing: border-box; background: white; cursor: pointer;">
+              <option value="837596492770358">📞 5472 - +55 64 9 8103-5472</option>
+              <option value="823281037535923">📞 1106 - +55 64 9 9291-1106</option>
+            </select>
+            <div style="background: #edf2f7; padding: 8px 12px; border-radius: 6px; border-left: 3px solid #f97316; margin-top: 8px;">
+              <p style="margin: 0; font-size: 11px; color: #4a5568; line-height: 1.5;">
+                <strong>🔔 Importante:</strong> Escolha de qual linha telefônica você vai enviar a mensagem.
+              </p>
+            </div>
+          </div>
+          
+          <div>
             <label style="display: block; margin-bottom: 6px; font-size: 13px; color: #2d3748; font-weight: 500;">Mensagem Pronta (opcional)</label>
             <select id="nova-mensagem-pronta-id" style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; box-sizing: border-box; background: white; cursor: pointer;" onchange="visualizarMensagemProntaSelecionada()">
             </select>
@@ -17559,6 +17572,7 @@ async function criarNovaConversa(event) {
   const nome = document.getElementById('novo-cliente-nome').value.trim();
   const ddi = document.getElementById('novo-cliente-ddi').value;
   const telefone = document.getElementById('novo-cliente-telefone').value.trim();
+  const phoneNumberId = document.getElementById('nova-conversa-phone-number-id').value;
   const templateName = document.getElementById('nova-mensagem-pronta-id')?.value || '';
   
   // Montar número completo com DDI (ex: +55 11 99999-9999)
@@ -17574,9 +17588,9 @@ async function criarNovaConversa(event) {
     }
   }
   
-  console.log('📝 [DEBUG] Dados do formulário:', { nome, ddi, telefone, telefoneCompleto, templateName, templateSelecionado });
+  console.log('📝 [DEBUG] Dados do formulário:', { nome, ddi, telefone, telefoneCompleto, phoneNumberId, templateName, templateSelecionado });
   
-  if (!nome || !telefone) {
+  if (!nome || !telefone || !phoneNumberId) {
     alert('Por favor, preencha todos os campos');
     return;
   }
@@ -17588,13 +17602,13 @@ async function criarNovaConversa(event) {
     btnSubmit.disabled = true;
     btnSubmit.innerHTML = '⏳ Criando conversa...';
     
-    console.log('📞 Criando nova conversa:', { nome, telefone: telefoneCompleto, mensagemInicial });
+    console.log('📞 Criando nova conversa:', { nome, telefone: telefoneCompleto, phoneNumberId, mensagemInicial });
     
     const response = await fetch('/api/whatsapp/nova-conversa', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ nome, telefone: telefoneCompleto, mensagemInicial })
+      body: JSON.stringify({ nome, telefone: telefoneCompleto, phoneNumberId, mensagemInicial })
     });
     
     const data = await response.json();

@@ -362,36 +362,82 @@ function gerarVariantesNumero(numero) {
 }
 
 /**
- * Busca conversa de forma inteligente por qualquer variante do número
+ * Busca conversa de forma inteligente por qualquer variante do número + linha telefônica
  * Detecta automaticamente conversas duplicadas com números com/sem o 9º dígito
+ * Permite múltiplas conversas do mesmo cliente em diferentes linhas
  * 
  * @param {string} numeroWhatsapp - Número WhatsApp recebido do webhook
+ * @param {string} phoneNumberId - ID da linha telefônica que recebeu a mensagem (opcional)
  * @returns {Object} Resultado da query com a conversa encontrada ou vazio
  */
-async function buscarConversaPorVariantes(numeroWhatsapp) {
-  console.log(`🔍 [BUSCA INTELIGENTE] Procurando conversa para: ${numeroWhatsapp}`);
+async function buscarConversaPorVariantes(numeroWhatsapp, phoneNumberId = null) {
+  console.log(`🔍 [BUSCA INTELIGENTE] Procurando conversa para: ${numeroWhatsapp} | Linha: ${phoneNumberId || 'qualquer'}`);
   
   // Gerar variantes do número (com/sem o 9)
   const variantes = gerarVariantesNumero(numeroWhatsapp);
   console.log(`📋 [BUSCA INTELIGENTE] Variantes geradas:`, variantes);
   
-  // Buscar por qualquer uma das variantes, priorizando a mais ANTIGA (ASC)
-  // Isso garante que sempre reutilizamos a conversa original, não a duplicada
-  const resultado = await db.query(
-    'SELECT * FROM conversas WHERE numero_whatsapp = ANY($1::varchar[]) ORDER BY criado_em ASC LIMIT 1',
-    [variantes]
-  );
+  let resultado;
+  
+  if (phoneNumberId) {
+    // Primeiro: tentar buscar conversa com phone_number_id específico
+    console.log(`🎯 [BUSCA PASSO 1] Buscando na linha específica: ${phoneNumberId}`);
+    resultado = await db.query(
+      `SELECT * FROM conversas 
+       WHERE numero_whatsapp = ANY($1::varchar[]) 
+       AND phone_number_id = $2
+       ORDER BY criado_em ASC LIMIT 1`,
+      [variantes, phoneNumberId]
+    );
+    
+    // Fallback: se não encontrou, buscar conversas antigas (phone_number_id = NULL)
+    if (resultado.rows.length === 0) {
+      console.log(`⚠️ [BUSCA PASSO 2] Não encontrado na linha específica. Buscando conversas antigas (phone_number_id = NULL)...`);
+      resultado = await db.query(
+        `SELECT * FROM conversas 
+         WHERE numero_whatsapp = ANY($1::varchar[]) 
+         AND phone_number_id IS NULL
+         ORDER BY criado_em ASC LIMIT 1`,
+        [variantes]
+      );
+      
+      // Se encontrou uma conversa antiga, atualizar o phone_number_id dela
+      if (resultado.rows.length > 0) {
+        const conversaAntiga = resultado.rows[0];
+        console.log(`🔄 [MIGRAÇÃO] Conversa antiga encontrada (ID: ${conversaAntiga.id}). Atualizando phone_number_id para ${phoneNumberId}...`);
+        
+        await db.query(
+          `UPDATE conversas SET phone_number_id = $1 WHERE id = $2`,
+          [phoneNumberId, conversaAntiga.id]
+        );
+        
+        // Atualizar o objeto resultado para refletir a mudança
+        resultado.rows[0].phone_number_id = phoneNumberId;
+        console.log(`✅ [MIGRAÇÃO] phone_number_id atualizado com sucesso!`);
+      }
+    }
+  } else {
+    // Se phoneNumberId não foi fornecido, buscar conversas antigas
+    console.log(`🎯 [BUSCA] Buscando em conversas sem linha definida (antigas)`);
+    resultado = await db.query(
+      `SELECT * FROM conversas 
+       WHERE numero_whatsapp = ANY($1::varchar[]) 
+       AND phone_number_id IS NULL
+       ORDER BY criado_em ASC LIMIT 1`,
+      [variantes]
+    );
+  }
   
   if (resultado.rows.length > 0) {
     const conversa = resultado.rows[0];
-    console.log(`✅ [BUSCA INTELIGENTE] Conversa encontrada! ID: ${conversa.id}, Número salvo: ${conversa.numero_whatsapp}`);
+    console.log(`✅ [BUSCA INTELIGENTE] Conversa encontrada! ID: ${conversa.id}, Número: ${conversa.numero_whatsapp}, Linha: ${conversa.phone_number_id || 'N/A'}`);
     
     // Se o número salvo for diferente do recebido, logar para informação
     if (conversa.numero_whatsapp !== numeroWhatsapp) {
       console.log(`📌 [BUSCA INTELIGENTE] Variante detectada! Salvo: ${conversa.numero_whatsapp}, Recebido: ${numeroWhatsapp}`);
     }
   } else {
-    console.log(`❌ [BUSCA INTELIGENTE] Nenhuma conversa encontrada para as variantes`);
+    console.log(`❌ [BUSCA INTELIGENTE] Nenhuma conversa encontrada para as variantes ${phoneNumberId ? `na linha ${phoneNumberId}` : 'sem linha'}`);
   }
   
   return resultado;
@@ -775,8 +821,8 @@ async function processarMensagemRecebida(message, value, io) {
     console.log(`📝 Conteúdo: "${conteudo}"`);
     console.log(`⏰ Timestamp WhatsApp (epoch): ${timestampWhatsApp}`);
 
-    // 🔍 Buscar conversa de forma inteligente (detecta variantes com/sem 9º dígito)
-    let conversa = await buscarConversaPorVariantes(numeroWhatsapp);
+    // 🔍 Buscar conversa de forma inteligente (detecta variantes com/sem 9º dígito + linha telefônica)
+    let conversa = await buscarConversaPorVariantes(numeroWhatsapp, phoneNumberId);
 
     const fotoPerfil = value.contacts?.[0]?.profile?.photo_url || null;
     
@@ -1090,7 +1136,7 @@ async function buscarOuCriarPessoa(numeroWhatsapp, value) {
   }
 }
 
-async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io, context = null) {
+async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io, context = null, phoneNumberId = null) {
   const timestampInicio = new Date().toISOString();
   
   try {
@@ -1101,6 +1147,7 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io, context =
     console.log('📅 Timestamp:', timestampInicio);
     console.log('👤 Usuário ID:', usuarioId);
     console.log('📞 WhatsApp ID (wa_id):', numeroWhatsapp);
+    console.log('📱 Phone Number ID:', phoneNumberId);
     console.log('💬 Mensagem:', mensagem);
     console.log('📏 Tamanho mensagem:', mensagem.length, 'caracteres');
     if (context) {
@@ -1108,14 +1155,16 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io, context =
     }
     
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
-    const WHATSAPP_PHONE_CERT = process.env.WHATSAPP_PHONE_CERT;
 
-    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID || !WHATSAPP_PHONE_CERT) {
-      throw new Error('Credenciais do WhatsApp incompletas. Verifique WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e WHATSAPP_PHONE_CERT');
+    if (!WHATSAPP_TOKEN) {
+      throw new Error('Credenciais do WhatsApp incompletas. Verifique WHATSAPP_TOKEN');
     }
 
-    const url = `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`;
+    if (!phoneNumberId) {
+      throw new Error('Phone Number ID não fornecido');
+    }
+
+    const url = `https://graph.facebook.com/v18.0/${phoneNumberId}/messages`;
     
     let response;
     let tipoMensagem = 'texto';
@@ -1372,9 +1421,9 @@ router.post('/enviar', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Número e mensagem são obrigatórios' });
     }
 
-    // Verificar se a conversa existe
+    // Verificar se a conversa existe e obter o phone_number_id
     const conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1 ORDER BY criado_em DESC LIMIT 1',
       [numeroWhatsapp]
     );
 
@@ -1384,10 +1433,18 @@ router.post('/enviar', requireAuth, async (req, res) => {
       });
     }
 
+    const phoneNumberId = conversa.rows[0].phone_number_id;
+
+    if (!phoneNumberId) {
+      return res.status(400).json({ 
+        error: 'Linha telefônica não identificada para esta conversa' 
+      });
+    }
+
     // Aplicar atribuição automática se configurado
     await aplicarAtribuicaoAutomatica(conversa.rows[0].id, usuarioId);
 
-    const resultado = await enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io, context);
+    const resultado = await enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io, context, phoneNumberId);
     res.json({ success: true, data: resultado });
   } catch (error) {
     console.error('❌ Erro ao enviar mensagem:', error.message);
@@ -1429,12 +1486,26 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
       return res.status(400).json({ error: 'Número e áudio são obrigatórios' });
     }
 
-    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
-    const WHATSAPP_PHONE_CERT = process.env.WHATSAPP_PHONE_CERT;
+    // Buscar conversa para obter phone_number_id
+    const conversa = await db.query(
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1 ORDER BY criado_em DESC LIMIT 1',
+      [numeroWhatsapp]
+    );
 
-    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID || !WHATSAPP_PHONE_CERT) {
-      throw new Error('Credenciais do WhatsApp incompletas. Verifique WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e WHATSAPP_PHONE_CERT');
+    if (conversa.rows.length === 0) {
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+
+    const phoneNumberId = conversa.rows[0].phone_number_id;
+
+    if (!phoneNumberId) {
+      return res.status(400).json({ error: 'Linha telefônica não identificada para esta conversa' });
+    }
+
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+
+    if (!WHATSAPP_TOKEN) {
+      throw new Error('Credenciais do WhatsApp incompletas. Verifique WHATSAPP_TOKEN');
     }
 
     console.log('🔄 [ÁUDIO] Convertendo OGG para MP3...');
@@ -1455,7 +1526,7 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
     
     console.log('🎤 [ÁUDIO] Fazendo upload do MP3...');
     const uploadResponse = await axios.post(
-      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/media`,
+      `https://graph.facebook.com/v18.0/${phoneNumberId}/media`,
       formData,
       {
         headers: {
@@ -1470,7 +1541,7 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
 
     console.log('📤 [ÁUDIO] Enviando nota de voz MP3 para:', numeroWhatsapp);
     const sendResponse = await axios.post(
-      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
+      `https://graph.facebook.com/v18.0/${phoneNumberId}/messages`,
       {
         messaging_product: 'whatsapp',
         to: numeroWhatsapp,
@@ -1488,11 +1559,6 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
     );
 
     console.log('✅ [ÁUDIO] Nota de voz enviada com sucesso!', sendResponse.data);
-
-    const conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
-      [numeroWhatsapp]
-    );
 
     if (conversa.rows.length > 0) {
       const mensagemResult = await db.query(
@@ -1575,12 +1641,26 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
       return res.status(400).json({ error: 'Número e arquivo são obrigatórios' });
     }
 
-    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
-    const WHATSAPP_PHONE_CERT = process.env.WHATSAPP_PHONE_CERT;
+    // Buscar conversa para obter phone_number_id
+    const conversa = await db.query(
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1 ORDER BY criado_em DESC LIMIT 1',
+      [numeroWhatsapp]
+    );
 
-    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID || !WHATSAPP_PHONE_CERT) {
-      throw new Error('Credenciais do WhatsApp incompletas. Verifique WHATSAPP_TOKEN, WHATSAPP_PHONE_ID e WHATSAPP_PHONE_CERT');
+    if (conversa.rows.length === 0) {
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+
+    const phoneNumberId = conversa.rows[0].phone_number_id;
+
+    if (!phoneNumberId) {
+      return res.status(400).json({ error: 'Linha telefônica não identificada para esta conversa' });
+    }
+
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+
+    if (!WHATSAPP_TOKEN) {
+      throw new Error('Credenciais do WhatsApp incompletas. Verifique WHATSAPP_TOKEN');
     }
 
     console.log(`📎 [ANEXO] Enviando arquivo: ${req.file.originalname} (${req.file.mimetype})`);
@@ -1593,7 +1673,7 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
     formData.append('messaging_product', 'whatsapp');
     
     const uploadResponse = await axios.post(
-      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/media`,
+      `https://graph.facebook.com/v18.0/${phoneNumberId}/media`,
       formData,
       {
         headers: {
@@ -1616,7 +1696,7 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
     }
 
     const sendResponse = await axios.post(
-      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
+      `https://graph.facebook.com/v18.0/${phoneNumberId}/messages`,
       {
         messaging_product: 'whatsapp',
         to: numeroWhatsapp,
@@ -1635,11 +1715,6 @@ router.post('/enviar-anexo', requireAuth, upload.single('arquivo'), async (req, 
     );
 
     console.log(`✅ [ANEXO] Mensagem enviada com sucesso!`);
-
-    const conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
-      [numeroWhatsapp]
-    );
 
     if (conversa.rows.length > 0) {
       const iconeArquivo = mediaType === 'image' ? '🖼️' : mediaType === 'video' ? '🎥' : '📄';
@@ -2692,28 +2767,29 @@ router.post('/conversas/:id/atribuir', requireAuth, async (req, res) => {
 
 router.post('/nova-conversa', requireAuth, async (req, res) => {
   try {
-    const { nome, telefone, mensagemInicial } = req.body;
+    const { nome, telefone, phoneNumberId, mensagemInicial } = req.body;
     const usuarioId = req.session.usuarioId;
 
-    if (!nome || !telefone) {
-      return res.status(400).json({ error: 'Nome e telefone são obrigatórios' });
+    if (!nome || !telefone || !phoneNumberId) {
+      return res.status(400).json({ error: 'Nome, telefone e linha telefônica são obrigatórios' });
     }
 
     const numeroFormatado = normalizarNumeroWhatsApp(telefone);
-    console.log(`📞 Nova conversa - Telefone original: ${telefone} -> Normalizado: ${numeroFormatado}`);
+    console.log(`📞 Nova conversa - Telefone: ${telefone} -> Normalizado: ${numeroFormatado} | Linha: ${phoneNumberId}`);
     
     if (!numeroFormatado || numeroFormatado.length < 10) {
       return res.status(400).json({ error: 'Número de telefone inválido' });
     }
 
+    // Verificar se já existe conversa com este número NESTA LINHA telefônica
     const conversaExistente = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
-      [numeroFormatado]
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1 AND phone_number_id = $2',
+      [numeroFormatado, phoneNumberId]
     );
 
     if (conversaExistente.rows.length > 0) {
       return res.status(400).json({ 
-        error: 'Já existe uma conversa com este número',
+        error: 'Já existe uma conversa com este número nesta linha telefônica',
         conversaId: conversaExistente.rows[0].id 
       });
     }
@@ -2740,10 +2816,10 @@ router.post('/nova-conversa', requireAuth, async (req, res) => {
 
     // Criar conversa sem atendente (será atribuída apenas se configurado)
     const novaConversa = await db.query(
-      `INSERT INTO conversas (pessoa_id, numero_whatsapp, status, ultima_mensagem) 
-       VALUES ($1, $2, 'aguardando', $3) 
+      `INSERT INTO conversas (pessoa_id, numero_whatsapp, phone_number_id, status, ultima_mensagem) 
+       VALUES ($1, $2, $3, 'aguardando', $4) 
        RETURNING *`,
-      [pessoaId, numeroFormatado, mensagemInicial || 'Nova conversa iniciada']
+      [pessoaId, numeroFormatado, phoneNumberId, mensagemInicial || 'Nova conversa iniciada']
     );
 
     // Aplicar atribuição automática se configurado
@@ -2751,14 +2827,14 @@ router.post('/nova-conversa', requireAuth, async (req, res) => {
 
     if (mensagemInicial) {
       const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-      const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
 
-      if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+      if (!WHATSAPP_TOKEN || !phoneNumberId) {
         throw new Error('Credenciais do WhatsApp não configuradas');
       }
 
+      // Usar o phone_number_id correto (linha selecionada pelo usuário)
       const sendResponse = await axios.post(
-        `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
+        `https://graph.facebook.com/v18.0/${phoneNumberId}/messages`,
         {
           messaging_product: 'whatsapp',
           to: numeroFormatado,
@@ -2879,10 +2955,25 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
     console.log(`✅ Número validado com sucesso: ${numeroWhatsapp}`);
 
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
 
-    if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+    if (!WHATSAPP_TOKEN) {
       return res.status(400).json({ error: 'Credenciais do WhatsApp não configuradas' });
+    }
+
+    // Buscar conversa para obter o phone_number_id
+    let conversa = await db.query(
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1 ORDER BY criado_em DESC LIMIT 1',
+      [numeroWhatsapp]
+    );
+
+    if (conversa.rows.length === 0) {
+      return res.status(404).json({ error: 'Conversa não encontrada. Crie uma nova conversa antes de enviar templates.' });
+    }
+
+    const phoneNumberId = conversa.rows[0].phone_number_id;
+    
+    if (!phoneNumberId) {
+      return res.status(400).json({ error: 'Linha telefônica não identificada para esta conversa' });
     }
 
     const templateMessage = {
@@ -2901,8 +2992,10 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
       templateMessage.template.components = components;
     }
 
+    console.log(`📤 Enviando template pela linha: ${phoneNumberId}`);
+
     const response = await axios.post(
-      `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
+      `https://graph.facebook.com/v18.0/${phoneNumberId}/messages`,
       templateMessage,
       {
         headers: {
@@ -2912,28 +3005,8 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
       }
     );
 
-    // Buscar ou criar conversa
-    let conversa = await db.query(
-      'SELECT * FROM conversas WHERE numero_whatsapp = $1',
-      [numeroWhatsapp]
-    );
-
-    if (conversa.rows.length === 0) {
-      // Criar conversa sem atendente (será atribuída apenas se configurado)
-      const novaConversa = await db.query(
-        `INSERT INTO conversas (numero_whatsapp, status, ultima_mensagem) 
-         VALUES ($1, 'aguardando', $2) 
-         RETURNING *`,
-        [numeroWhatsapp, templateBody || `Template: ${templateName}`]
-      );
-      conversa = novaConversa;
-      
-      // Aplicar atribuição automática se configurado
-      await aplicarAtribuicaoAutomatica(conversa.rows[0].id, usuarioId);
-    } else {
-      // Se conversa já existe, aplicar atribuição automática se configurado
-      await aplicarAtribuicaoAutomatica(conversa.rows[0].id, usuarioId);
-    }
+    // Aplicar atribuição automática se configurado
+    await aplicarAtribuicaoAutomatica(conversa.rows[0].id, usuarioId);
 
     const conversaId = conversa.rows[0].id;
 

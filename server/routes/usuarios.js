@@ -95,13 +95,15 @@ router.post('/', [
     
     const usuario = result.rows[0];
     
-    for (let cargoItem of cargos) {
-      await client.query(
-        `INSERT INTO usuario_cargos (usuario_id, cargo, comissao_percentual) 
-         VALUES ($1, $2, $3)
-         ON CONFLICT (usuario_id, cargo) DO NOTHING`,
-        [usuario.id, cargoItem.cargo.toLowerCase(), cargoItem.comissao_percentual || 0]
-      );
+    if (cargos && Array.isArray(cargos) && cargos.length > 0) {
+      for (let cargoItem of cargos) {
+        await client.query(
+          `INSERT INTO usuario_cargos (usuario_id, cargo, comissao_percentual) 
+           VALUES ($1, $2, $3)
+           ON CONFLICT (usuario_id, cargo) DO NOTHING`,
+          [usuario.id, cargoItem.cargo.toLowerCase(), cargoItem.comissao_percentual || 0]
+        );
+      }
     }
     
     const cargosResult = await client.query(
@@ -160,7 +162,7 @@ router.put('/:id', [
     
     const usuario = result.rows[0];
     
-    if (cargos && cargos.length > 0) {
+    if (cargos && Array.isArray(cargos) && cargos.length > 0) {
       await client.query('DELETE FROM usuario_cargos WHERE usuario_id = $1', [id]);
       
       for (let cargoItem of cargos) {

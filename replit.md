@@ -24,7 +24,7 @@ Preferred communication style: Simple, everyday language.
 - **Document Generation:** Server-side PDF generation for contracts using PDFKit, with dynamic content and print-optimized CSS.
 - **Data Management:** Transactional item deletion and reordering, consolidated passenger logic, and robust deletion safety.
 - **User Interface & Experience:** Standardized typography, age display with icons for passengers, comprehensive client/passenger profile views, advanced filtering, and a dedicated full-screen financial launch page. A modern login page features a travel agency theme with glassmorphism design, tropical background, and floating travel icons.
-- **System Robustness:** Defensive null checks, safe form reset functions, clear separation of concerns, and robust error handling.
+- **System Robustness:** Defensive null checks, safe form reset functions, clear separation of concerns, robust error handling, and array validation before iteration in critical endpoints.
 - **Financial Projection (Cash Flow):** Visualizes daily bank balance evolution with customizable filters and a Chart.js line graph, including Lucro Necessário/Lucro Ideal Analysis.
 - **Recurring Transactions:** Supports automated recurrence for receivables and payables.
 - **Liquidation System:** Dedicated modal for total and partial liquidation.

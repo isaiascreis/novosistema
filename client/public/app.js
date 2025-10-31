@@ -118,9 +118,6 @@ function inicializarAtendimento() {
   // Atualizar informações do usuário no CRM
   atualizarInfoUsuarioCRM();
   
-  // Solicitar permissão para notificações
-  solicitarPermissaoNotificacoes();
-  
   if (!socket) {
     socket = io();
     
@@ -163,9 +160,8 @@ function inicializarAtendimento() {
         console.log('⚠️ Mensagem de conversa diferente - não adicionando ao chat');
       }
       
-      // ✅ SEMPRE notificar se for mensagem recebida (conversa ativa OU inativa)
+      // ✅ Tocar som se for mensagem recebida (conversa ativa OU inativa)
       if (data.mensagem && !data.mensagem.enviada_por_usuario) {
-        mostrarNotificacaoMensagem(data.conversaId, data.clienteNome, data.mensagem.conteudo || data.mensagem.texto);
         tocarSomNotificacao();
       }
       
@@ -886,10 +882,8 @@ async function atualizarMensagensConversaAtiva() {
       mensagensNovas.forEach(mensagem => {
         adicionarMensagemNoChat(mensagem);
         
-        // Tocar som e mostrar notificação se for mensagem recebida
+        // Tocar som se for mensagem recebida
         if (mensagem.tipo === 'recebida') {
-          const nomeContato = conversaAtiva.conversa?.pessoa_nome || conversaAtiva.numeroWhatsapp || 'Cliente';
-          mostrarNotificacaoMensagem(conversaAtiva.id, nomeContato, mensagem.conteudo || mensagem.texto);
           tocarSomNotificacao();
         }
       });
@@ -916,59 +910,7 @@ async function atualizarMensagensConversaAtiva() {
   }
 }
 
-// ========== SISTEMA DE NOTIFICAÇÕES ==========
-
-function solicitarPermissaoNotificacoes() {
-  if (!("Notification" in window)) {
-    console.log("Este navegador não suporta notificações desktop");
-    return;
-  }
-  
-  if (Notification.permission === "default") {
-    Notification.requestPermission().then(permission => {
-      if (permission === "granted") {
-        console.log("✅ Permissão de notificações concedida");
-      } else {
-        console.log("❌ Permissão de notificações negada");
-      }
-    });
-  }
-}
-
-function mostrarNotificacaoMensagem(conversaId, clienteNome, mensagemTexto) {
-  if (!("Notification" in window) || Notification.permission !== "granted") {
-    return;
-  }
-  
-  // Preparar título e corpo da notificação
-  const titulo = clienteNome || "Cliente";
-  let corpo = mensagemTexto || "Nova mensagem";
-  
-  // Limitar prévia a 100 caracteres
-  if (corpo.length > 100) {
-    corpo = corpo.substring(0, 97) + "...";
-  }
-  
-  // Criar notificação
-  const notificacao = new Notification(titulo, {
-    body: corpo,
-    icon: '/favicon.ico',
-    badge: '/favicon.ico',
-    tag: `conversa-${conversaId}`,
-    requireInteraction: false,
-    silent: false
-  });
-  
-  // Ao clicar na notificação
-  notificacao.onclick = function() {
-    window.focus();
-    abrirConversaPorId(conversaId);
-    notificacao.close();
-  };
-  
-  // Auto-fechar após 5 segundos
-  setTimeout(() => notificacao.close(), 5000);
-}
+// ========== SISTEMA DE NOTIFICAÇÕES (REMOVIDO - AGORA USA MODAL) ==========
 
 function abrirConversaPorId(conversaId) {
   console.log('🔵 [DEBUG] abrirConversaPorId chamada com ID:', conversaId);

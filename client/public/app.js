@@ -1519,12 +1519,20 @@ async function carregarRankingVendedores() {
     const widgetRanking = document.getElementById('widget-ranking-vendedores');
     const container = document.getElementById('ranking-vendedores-list');
     
+    widgetRanking.style.display = 'block';
+    
     if (ranking.length === 0) {
-      widgetRanking.style.display = 'none';
+      container.innerHTML = `
+        <div style="text-align: center; padding: 40px 20px;">
+          <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcjN0bXV6bnFxYzJkdWt5ajBzZWt0MXBscWw0bGI0dGM2Y3FndmhtZiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3o7btPCcdNniyf0ArS/giphy.gif" 
+               alt="Bora Vender" 
+               style="max-width: 300px; width: 100%; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+          <h3 style="color: #2d3748; font-size: 24px; font-weight: 700; margin-bottom: 8px;">🚀 Bora Vender!</h3>
+          <p style="color: #718096; font-size: 16px;">Nenhuma venda registrada neste mês ainda. Vamos começar!</p>
+        </div>
+      `;
       return;
     }
-    
-    widgetRanking.style.display = 'block';
 
     const medalhas = ['🥇', '🥈', '🥉'];
     

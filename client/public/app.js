@@ -1047,6 +1047,8 @@ function tocarSomNotificacao() {
 
 let alertasJaExibidos = new Set();
 let intervaloAlerta = null;
+let timestampInicioMonitoramento = null;
+let alertasAtuais = [];
 
 function tocarSomAlerta30Min() {
   try {
@@ -1103,69 +1105,108 @@ function tocarSomAlerta60Min() {
   }
 }
 
-function mostrarNotificacaoAlerta(conversa, minutos) {
-  if (!("Notification" in window) || Notification.permission !== "granted") {
-    return;
-  }
+function mostrarModalAlerta() {
+  if (alertasAtuais.length === 0) return;
   
-  const clienteNome = conversa.pessoa_nome || conversa.numero_whatsapp || 'Cliente';
-  const titulo = minutos >= 60 ? '🔴 URGENTE: Cliente aguardando' : '⚠️ Cliente aguardando resposta';
-  const tempo = minutos >= 60 
-    ? `há ${Math.floor(minutos / 60)}h${minutos % 60 > 0 ? minutos % 60 + 'min' : ''}` 
-    : `há ${minutos} minutos`;
-  const corpo = `${clienteNome} - ${tempo}`;
+  const modal = document.getElementById('modal-alertas-tempo');
+  const lista = document.getElementById('lista-alertas-tempo');
   
-  const notificacao = new Notification(titulo, {
-    body: corpo,
-    icon: '/favicon.ico',
-    badge: '/favicon.ico',
-    tag: `alerta-tempo-${conversa.id}`,
-    requireInteraction: minutos >= 60,
-    silent: false
+  if (!modal || !lista) return;
+  
+  lista.innerHTML = '';
+  
+  alertasAtuais.forEach(alerta => {
+    const item = document.createElement('div');
+    item.className = 'alerta-item';
+    item.setAttribute('data-urgencia', alerta.urgencia);
+    
+    const clienteNome = alerta.conversa.pessoa_nome || alerta.conversa.numero_whatsapp || 'Cliente';
+    const tempo = alerta.minutos >= 60 
+      ? `${Math.floor(alerta.minutos / 60)}h${alerta.minutos % 60 > 0 ? ' ' + (alerta.minutos % 60) + 'min' : ''}` 
+      : `${alerta.minutos} min`;
+    
+    item.innerHTML = `
+      <div class="alerta-icone">${alerta.urgencia === 'urgente' ? '🔴' : '⚠️'}</div>
+      <div class="alerta-info">
+        <div class="alerta-cliente">${clienteNome}</div>
+        <div class="alerta-tempo">Aguardando há ${tempo}</div>
+      </div>
+      <button class="alerta-btn-ver" onclick="abrirConversaAlerta(${alerta.conversa.id})">
+        Ver conversa
+      </button>
+    `;
+    
+    lista.appendChild(item);
   });
   
-  notificacao.onclick = function() {
-    window.focus();
-    abrirConversaPorId(conversa.id);
-    notificacao.close();
-  };
-  
-  setTimeout(() => notificacao.close(), minutos >= 60 ? 10000 : 7000);
+  modal.style.display = 'flex';
+}
+
+function fecharModalAlerta() {
+  const modal = document.getElementById('modal-alertas-tempo');
+  if (modal) {
+    modal.style.display = 'none';
+  }
+  alertasAtuais = [];
+}
+
+function abrirConversaAlerta(conversaId) {
+  fecharModalAlerta();
+  abrirConversaPorId(conversaId);
 }
 
 function verificarTempoResposta() {
   if (!todasConversas || todasConversas.length === 0) return;
   if (modoAtual !== 'atendimento') return;
+  if (!timestampInicioMonitoramento) return;
   
   const agora = new Date();
+  const inicioMonitoramento = new Date(timestampInicioMonitoramento);
+  alertasAtuais = [];
   
   todasConversas.forEach(conversa => {
     if (conversa.nao_requer_resposta) return;
     if (!conversa.ultima_mensagem_em) return;
     
     const ultimaMensagemEm = new Date(conversa.ultima_mensagem_em);
-    const minutosPassados = Math.floor((agora - ultimaMensagemEm) / 1000 / 60);
     
-    const chaveAlerta = `${conversa.id}-${Math.floor(minutosPassados / 30)}`;
+    // Só alertar se a mensagem foi recebida ANTES do início do monitoramento
+    // E continua sem resposta
+    if (ultimaMensagemEm < inicioMonitoramento) {
+      return;
+    }
+    
+    const minutosPassados = Math.floor((agora - ultimaMensagemEm) / 1000 / 60);
     
     if (minutosPassados >= 60 && !alertasJaExibidos.has(`${conversa.id}-60`)) {
       tocarSomAlerta60Min();
-      mostrarNotificacaoAlerta(conversa, minutosPassados);
+      alertasAtuais.push({ conversa, minutos: minutosPassados, urgencia: 'urgente' });
       alertasJaExibidos.add(`${conversa.id}-60`);
-      console.log(`🔴 Alerta URGENTE exibido para conversa ${conversa.id} (${minutosPassados} min)`);
+      console.log(`🔴 Alerta URGENTE para conversa ${conversa.id} (${minutosPassados} min)`);
     } else if (minutosPassados >= 30 && minutosPassados < 60 && !alertasJaExibidos.has(`${conversa.id}-30`)) {
       tocarSomAlerta30Min();
-      mostrarNotificacaoAlerta(conversa, minutosPassados);
+      alertasAtuais.push({ conversa, minutos: minutosPassados, urgencia: 'normal' });
       alertasJaExibidos.add(`${conversa.id}-30`);
-      console.log(`⚠️ Alerta exibido para conversa ${conversa.id} (${minutosPassados} min)`);
+      console.log(`⚠️ Alerta para conversa ${conversa.id} (${minutosPassados} min)`);
     }
   });
+  
+  if (alertasAtuais.length > 0) {
+    mostrarModalAlerta();
+  }
 }
 
 function iniciarVerificacaoAlertas() {
   if (intervaloAlerta) {
     clearInterval(intervaloAlerta);
   }
+  
+  // Definir timestamp de início do monitoramento
+  timestampInicioMonitoramento = new Date().toISOString();
+  alertasJaExibidos.clear();
+  
+  console.log('✅ Monitoramento de alertas iniciado em:', timestampInicioMonitoramento);
+  console.log('ℹ️ Apenas mensagens recebidas APÓS este horário gerarão alertas');
   
   verificarTempoResposta();
   intervaloAlerta = setInterval(verificarTempoResposta, 60000);

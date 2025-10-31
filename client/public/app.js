@@ -13841,6 +13841,15 @@ function renderizarListaConversas() {
       
       slaBadge = `<span class="conversa-sla ${slaClass}">${slaTexto}</span>`;
       
+      // Hora da última mensagem (UHT Brasília - UTC-3)
+      const horaUltimaMensagem = new Date(c.ultima_mensagem_em || c.criado_em);
+      const horaFormatada = horaUltimaMensagem.toLocaleTimeString('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      const horaBadge = `<span class="conversa-hora" style="color: #718096; font-size: 10px; margin-left: 6px;">${horaFormatada}</span>`;
+      
       // Badge de linha telefônica
       let linhaBadge = '';
       if (c.phone_number_id) {
@@ -13863,7 +13872,7 @@ function renderizarListaConversas() {
         <div class="conversa-item ${isActive} ${isFixada}" data-conversa-id="${c.id}" onclick="window.abrirConversaNovo ? window.abrirConversaNovo(${c.id}) : abrirConversa(${c.id})">
           ${avatar}
           <div class="conversa-content">
-            <p class="conversa-nome">${nomeExibicaoSafe} ${linhaBadge} ${slaBadge} ${statusBadge}</p>
+            <p class="conversa-nome">${nomeExibicaoSafe} ${linhaBadge} ${slaBadge} ${horaBadge} ${statusBadge}</p>
             <p class="conversa-ultima-mensagem">${ultimaMensagemSafe}</p>
             <div class="conversa-atendente ${atendenteClass}">
               <span>👤</span>

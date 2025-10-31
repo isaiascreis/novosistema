@@ -18520,9 +18520,15 @@ function mostrarAutocompleteMensagens(atalhoDigitado, inputElement) {
   }
   
   const rect = inputElement.getBoundingClientRect();
+  
+  const alturaMaxima = Math.min(300, sugestoes.length * 80);
+  
   dropdown.style.left = rect.left + 'px';
-  dropdown.style.top = (rect.bottom + 5) + 'px';
+  dropdown.style.bottom = (window.innerHeight - rect.top + 5) + 'px';
+  dropdown.style.top = 'auto';
   dropdown.style.width = Math.max(450, rect.width) + 'px';
+  dropdown.style.maxHeight = alturaMaxima + 'px';
+  dropdown.style.overflowY = 'auto';
   dropdown.style.display = 'block';
   
   // Cores e ícones das categorias

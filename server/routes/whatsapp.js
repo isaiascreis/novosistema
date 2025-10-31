@@ -559,18 +559,23 @@ function interpretarErroWhatsApp(errorCode, errorMessage) {
       acao: 'marcar_invalido'
     },
     131049: {
-      titulo: 'Limite de Mensagens Marketing',
-      mensagem: 'Cliente atingiu limite de mensagens marketing.',
+      titulo: 'Mensagem Bloqueada - Engajamento Saudável',
+      mensagem: 'Mensagem não entregue para manter engajamento saudável do ecossistema WhatsApp.',
       causas: [
-        'Cliente recebeu muitas mensagens marketing recentemente',
-        'Limite do WhatsApp para mensagens promocionais'
+        'Janela de 24 horas expirada (última resposta do cliente foi há mais de 24h)',
+        'Cliente nunca iniciou conversa com sua empresa',
+        'Cliente bloqueou sua empresa ou número inválido',
+        'Padrão de spam detectado pelo WhatsApp',
+        'Cliente atingiu limite de mensagens marketing/promocionais'
       ],
       sugestoes: [
-        'Aguarde algumas horas antes de tentar novamente',
-        'Use mensagens de serviço ao invés de marketing',
-        'Reduza frequência de envio para este contato'
+        '🔑 Use templates aprovados para mensagens fora da janela de 24h',
+        '⏰ Aguarde o cliente iniciar conversa ou responder',
+        '📋 Verifique se o número está correto e ativo',
+        '🚫 Evite envio excessivo ou padrões de spam',
+        '✅ Use mensagens de serviço ao invés de marketing quando possível'
       ],
-      acao: 'aguardar'
+      acao: 'usar_template_ou_aguardar'
     }
   };
 
@@ -1042,6 +1047,15 @@ async function processarStatusMensagem(status, io) {
           if (err.code === 131047 || err.code === 131030) {
             console.error(`   ⚠️  DIAGNÓSTICO: Janela de 24h expirada`);
             console.error(`   💡 SOLUÇÃO: Use um template aprovado para reengajar`);
+          }
+          if (err.code === 131049) {
+            console.error(`   ⚠️  DIAGNÓSTICO: Engajamento bloqueado (Janela 24h / Spam / Limite Marketing)`);
+            console.error(`   💡 SOLUÇÃO: Use templates aprovados OU aguarde cliente responder`);
+            console.error(`   📋 CAUSAS POSSÍVEIS:`);
+            console.error(`       • Cliente não respondeu há mais de 24 horas`);
+            console.error(`       • Cliente nunca iniciou conversa`);
+            console.error(`       • Padrão de spam detectado`);
+            console.error(`       • Limite de mensagens marketing atingido`);
           }
         });
       }
@@ -3039,6 +3053,47 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
     });
   } catch (error) {
     console.error('❌ Erro ao enviar template:', error.response?.data || error.message);
+    
+    // Tratamento específico para erro 131049 em templates
+    const errorCode = error.response?.data?.error?.error_data?.details || error.response?.data?.error?.code;
+    const errorMessage = error.response?.data?.error?.message;
+    
+    if (errorCode === 131049 || (errorMessage && errorMessage.includes('healthy ecosystem'))) {
+      console.error('\n🚨 ========== ERRO 131049 EM TEMPLATE ==========');
+      console.error('📋 Template:', templateName);
+      console.error('📞 Destinatário:', numeroWhatsapp);
+      console.error('\n⚠️  CAUSAS ESPECÍFICAS PARA TEMPLATES:');
+      console.error('   1️⃣ Template categoria MARKETING → Cliente precisa ter iniciado conversa (opt-in)');
+      console.error('   2️⃣ Cliente NUNCA respondeu sua empresa → WhatsApp não permite primeiro contato');
+      console.error('   3️⃣ Cliente BLOQUEOU sua empresa → Número inválido ou bloqueado');
+      console.error('   4️⃣ LIMITE de templates marketing atingido para este cliente');
+      console.error('\n💡 SOLUÇÕES:');
+      console.error('   ✅ Use templates categoria UTILITY ao invés de MARKETING');
+      console.error('   ✅ Aguarde cliente iniciar conversa organicamente');
+      console.error('   ✅ Verifique se número está correto e ativo');
+      console.error('   ✅ Reduza frequência de envio de templates marketing');
+      console.error('=================================================\n');
+      
+      return res.status(400).json({ 
+        error: 'Template bloqueado - Erro 131049',
+        codigo: 131049,
+        detalhes: 'Cliente precisa ter iniciado conversa com sua empresa para receber templates de marketing. Use templates de categoria UTILITY ou aguarde cliente responder.',
+        causas: [
+          'Template de categoria MARKETING requer opt-in do cliente',
+          'Cliente nunca iniciou conversa com sua empresa',
+          'Cliente bloqueou sua empresa ou número inválido',
+          'Limite de mensagens marketing atingido'
+        ],
+        sugestoes: [
+          'Crie templates categoria UTILITY ao invés de MARKETING',
+          'Aguarde cliente iniciar conversa organicamente',
+          'Verifique se o número está correto',
+          'Reduza frequência de envio para este cliente'
+        ],
+        rawError: error.response?.data 
+      });
+    }
+    
     res.status(500).json({ 
       error: 'Erro ao enviar template',
       detalhes: error.response?.data || error.message 

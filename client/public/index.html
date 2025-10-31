@@ -1803,6 +1803,96 @@
       background: #cbd5e0;
     }
 
+    /* Toast Notifications (canto superior direito) */
+    #toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 100001;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 360px;
+    }
+
+    .toast-notification {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      padding: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      animation: slideInRight 0.3s ease-out;
+      border-left: 4px solid #2563eb;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .toast-notification:hover {
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+      transform: translateY(-2px);
+    }
+
+    @keyframes slideInRight {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .toast-icon {
+      font-size: 24px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .toast-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .toast-cliente {
+      font-weight: 600;
+      font-size: 14px;
+      color: #1a202c;
+      margin-bottom: 4px;
+    }
+
+    .toast-mensagem {
+      font-size: 13px;
+      color: #4a5568;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .toast-close {
+      background: none;
+      border: none;
+      font-size: 18px;
+      color: #718096;
+      cursor: pointer;
+      padding: 0;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toast-close:hover {
+      background: #f7fafc;
+      color: #2d3748;
+    }
+
     .conversa-actions {
       position: absolute;
       right: 8px;
@@ -8085,6 +8175,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Container de Toast Notifications (canto superior direito) -->
+  <div id="toast-container"></div>
   
 </body>
 </html>

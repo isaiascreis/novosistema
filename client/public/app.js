@@ -158,6 +158,13 @@ function inicializarAtendimento() {
         }
       } else {
         console.log('⚠️ Mensagem de conversa diferente - não adicionando ao chat');
+        
+        // Mostrar toast para mensagens de outras conversas
+        if (data.mensagem && !data.mensagem.enviada_por_usuario) {
+          const clienteNome = data.clienteNome || 'Cliente';
+          const mensagemTexto = data.mensagem.conteudo || data.mensagem.texto || 'Nova mensagem';
+          mostrarToastMensagem(data.conversaId, clienteNome, mensagemTexto);
+        }
       }
       
       // ✅ Tocar som se for mensagem recebida (conversa ativa OU inativa)
@@ -1152,8 +1159,58 @@ function iniciarVerificacaoAlertas() {
   
   verificarTempoResposta();
   intervaloAlerta = setInterval(verificarTempoResposta, 60000);
+}
+
+// ========== SISTEMA DE TOAST NOTIFICATIONS ==========
+
+function mostrarToastMensagem(conversaId, clienteNome, mensagem) {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
   
-  console.log('✅ Verificação de alertas de tempo iniciada (a cada 60s)');
+  const toastId = `toast-${Date.now()}`;
+  const toast = document.createElement('div');
+  toast.className = 'toast-notification';
+  toast.id = toastId;
+  
+  const mensagemTexto = mensagem || 'Nova mensagem';
+  const textoLimpo = mensagemTexto.length > 40 
+    ? mensagemTexto.substring(0, 40) + '...' 
+    : mensagemTexto;
+  
+  const clienteNomeSafe = escapeHtml(clienteNome);
+  const mensagemSafe = escapeHtml(textoLimpo);
+  
+  toast.innerHTML = `
+    <div class="toast-icon">💬</div>
+    <div class="toast-content">
+      <div class="toast-cliente">${clienteNomeSafe}</div>
+      <div class="toast-mensagem">${mensagemSafe}</div>
+    </div>
+    <button class="toast-close" onclick="fecharToast('${toastId}')">✕</button>
+  `;
+  
+  toast.onclick = (e) => {
+    if (e.target.className !== 'toast-close') {
+      fecharToast(toastId);
+      abrirConversaPorId(conversaId);
+    }
+  };
+  
+  container.appendChild(toast);
+  
+  setTimeout(() => {
+    fecharToast(toastId);
+  }, 5000);
+}
+
+function fecharToast(toastId) {
+  const toast = document.getElementById(toastId);
+  if (toast) {
+    toast.style.animation = 'slideInRight 0.3s ease-out reverse';
+    setTimeout(() => {
+      toast.remove();
+    }, 300);
+  }
 }
 
 function pararVerificacaoAlertas() {

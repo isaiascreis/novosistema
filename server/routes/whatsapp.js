@@ -3694,6 +3694,51 @@ router.post('/conversas/:id/desmarcar-pendencia', requireAuth, async (req, res) 
   }
 });
 
+// POST: Toggle "Não requer resposta"
+router.post('/conversas/:id/nao-requer-resposta', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const conversaAtual = await db.query(
+      'SELECT nao_requer_resposta FROM conversas WHERE id = $1',
+      [id]
+    );
+    
+    if (conversaAtual.rows.length === 0) {
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+    
+    const novoValor = !conversaAtual.rows[0].nao_requer_resposta;
+    
+    await db.query(
+      'UPDATE conversas SET nao_requer_resposta = $1 WHERE id = $2',
+      [novoValor, id]
+    );
+    
+    const conversaAtualizada = await db.query(
+      `SELECT c.*, p.nome as pessoa_nome, u.nome as atendente_nome
+       FROM conversas c
+       LEFT JOIN pessoas p ON c.pessoa_id = p.id
+       LEFT JOIN usuarios u ON c.atendente_id = u.id
+       WHERE c.id = $1`,
+      [id]
+    );
+    
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('conversa_atualizada', {
+        conversaId: id,
+        conversa: conversaAtualizada.rows[0]
+      });
+    }
+    
+    res.json({ success: true, nao_requer_resposta: novoValor, conversa: conversaAtualizada.rows[0] });
+  } catch (error) {
+    console.error('Erro ao alternar não requer resposta:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // POST: Reabrir conversa
 router.post('/conversas/:id/reabrir', requireAuth, async (req, res) => {
   try {

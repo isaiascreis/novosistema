@@ -325,11 +325,25 @@ router.get('/notificacoes', async (req, res) => {
   }
 });
 
-router.get('/ranking-vendedores', async (req, res) => {
+router.get('/ranking-vendedores', requireAuth, async (req, res) => {
   try {
+    const usuarioId = req.usuario.id;
+    const usuarioCargo = req.usuario.cargo ? req.usuario.cargo.toLowerCase() : '';
+    
     const hoje = new Date();
     const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
     const inicioProximoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1);
+
+    let filtroUsuarios = '';
+    let params = [inicioMes, inicioProximoMes];
+    
+    if (usuarioCargo === 'vendedor') {
+      filtroUsuarios = 'AND u.id = $3';
+      params.push(usuarioId);
+    } else if (usuarioCargo === 'supervisor') {
+      filtroUsuarios = 'AND (u.supervisor_id = $3 OR u.id = $3)';
+      params.push(usuarioId);
+    }
 
     const result = await db.pool.query(
       `SELECT 
@@ -344,11 +358,12 @@ router.get('/ranking-vendedores', async (req, res) => {
          AND v.data_venda < $2
          AND v.status NOT IN ('cancelada', 'reembolsada')
        WHERE u.cargo IS NOT NULL
+       ${filtroUsuarios}
        GROUP BY u.id, u.nome
        HAVING COUNT(v.id) > 0
        ORDER BY total_lucro DESC
        LIMIT 10`,
-      [inicioMes, inicioProximoMes]
+      params
     );
 
     res.json(result.rows);

@@ -36,7 +36,10 @@ router.get('/', requireAuth, async (req, res) => {
 
 router.get('/ativas-com-progresso', requireAuth, async (req, res) => {
   try {
-    const metasResult = await db.pool.query(`
+    const usuarioId = req.usuarioId;
+    const usuarioCargo = req.usuarioCargo ? req.usuarioCargo.toLowerCase() : '';
+    
+    let query = `
       SELECT m.*, 
         COALESCE(
           json_agg(
@@ -48,9 +51,20 @@ router.get('/ativas-com-progresso', requireAuth, async (req, res) => {
       LEFT JOIN usuarios u ON mp.usuario_id = u.id
       WHERE m.ativa = true 
       AND CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim
-      GROUP BY m.id
-      ORDER BY m.data_inicio DESC
-    `);
+    `;
+    
+    if (usuarioCargo !== 'diretor') {
+      query += `
+        AND m.id IN (
+          SELECT meta_id FROM meta_participantes WHERE usuario_id = $1
+        )
+      `;
+    }
+    
+    query += ' GROUP BY m.id ORDER BY m.data_inicio DESC';
+    
+    const params = usuarioCargo !== 'diretor' ? [usuarioId] : [];
+    const metasResult = await db.pool.query(query, params);
     
     const metas = metasResult.rows;
     

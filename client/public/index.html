@@ -1602,6 +1602,33 @@
       margin-top: 4px;
     }
 
+    .alerta-badge {
+      display: inline-block;
+      font-size: 14px;
+      margin-left: 4px;
+      line-height: 1;
+    }
+
+    .alerta-moderado {
+      filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.5));
+    }
+
+    .alerta-urgente {
+      animation: pulse-alert 1.5s infinite;
+      filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.6));
+    }
+
+    @keyframes pulse-alert {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.2);
+        opacity: 0.8;
+      }
+    }
+
     .conversa-actions {
       position: absolute;
       right: 8px;
@@ -2084,6 +2111,28 @@
     .chat-btn-clean.pending:hover {
       background: #059669;
       border-color: #059669;
+    }
+
+    .chat-btn-clean.muted {
+      background: #f3f4f6;
+      border-color: #d1d5db;
+      color: #6b7280;
+    }
+
+    .chat-btn-clean.muted:hover {
+      background: #e5e7eb;
+      border-color: #9ca3af;
+    }
+
+    .chat-btn-clean.active {
+      background: #3b82f6;
+      border-color: #3b82f6;
+      color: white;
+    }
+
+    .chat-btn-clean.active:hover {
+      background: #2563eb;
+      border-color: #2563eb;
     }
 
     /* Área de Chat Clean */
@@ -6503,6 +6552,9 @@
             </button>
             <button id="btn-transferir" class="chat-btn-clean" onclick="abrirTransferirConversa()" style="display: none;" title="Transferir conversa">
               👤 Transferir
+            </button>
+            <button id="btn-nao-requer-resposta" class="chat-btn-clean muted" onclick="toggleNaoRequerResposta()" style="display: none;" title="Marcar/desmarcar como 'não requer resposta'">
+              🔕 Não requer resposta
             </button>
           </div>
         </div>

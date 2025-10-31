@@ -108,6 +108,7 @@ window.toggleMode360 = function() {
     iconEl.textContent = '📞';
     modoAtual = 'erp';
     pararPolling(); // Parar polling ao sair do modo atendimento
+    pararVerificacaoAlertas(); // Parar verificação de alertas
   }
 }
 
@@ -233,6 +234,7 @@ function inicializarAtendimento() {
   carregarConversasCriticasJanela24h(); // Carregar alertas urgentes (janela 24h)
   iniciarPolling(); // Iniciar polling de 5 em 5 segundos
   carregarMetricasSLA(); // Carregar métricas SLA
+  iniciarVerificacaoAlertas(); // Iniciar verificação de alertas de tempo de resposta
   
   // Atualizar métricas a cada 30 segundos
   setInterval(carregarMetricasSLA, 30000);
@@ -1040,6 +1042,146 @@ function tocarSomNotificacao() {
 }
 
 // ========== FIM DO SISTEMA DE SOM DE NOTIFICAÇÃO ==========
+
+// ========== SISTEMA DE ALERTAS DE TEMPO DE RESPOSTA ==========
+
+let alertasJaExibidos = new Set();
+let intervaloAlerta = null;
+
+function tocarSomAlerta30Min() {
+  try {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.frequency.setValueAtTime(600, audioContext.currentTime);
+    oscillator.type = 'sine';
+    
+    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.3);
+    
+    console.log('⚠️ Som de alerta 30min tocado');
+    
+    setTimeout(() => audioContext.close(), 400);
+  } catch (error) {
+    console.error('Erro ao tocar som de alerta 30min:', error);
+  }
+}
+
+function tocarSomAlerta60Min() {
+  try {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    
+    [0, 0.2, 0.4].forEach((delay) => {
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      oscillator.frequency.setValueAtTime(900, audioContext.currentTime + delay);
+      oscillator.type = 'square';
+      
+      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime + delay);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + delay + 0.15);
+      
+      oscillator.start(audioContext.currentTime + delay);
+      oscillator.stop(audioContext.currentTime + delay + 0.15);
+    });
+    
+    console.log('🔴 Som de alerta URGENTE (60min) tocado');
+    
+    setTimeout(() => audioContext.close(), 700);
+  } catch (error) {
+    console.error('Erro ao tocar som de alerta 60min:', error);
+  }
+}
+
+function mostrarNotificacaoAlerta(conversa, minutos) {
+  if (!("Notification" in window) || Notification.permission !== "granted") {
+    return;
+  }
+  
+  const clienteNome = conversa.pessoa_nome || conversa.numero_whatsapp || 'Cliente';
+  const titulo = minutos >= 60 ? '🔴 URGENTE: Cliente aguardando' : '⚠️ Cliente aguardando resposta';
+  const tempo = minutos >= 60 
+    ? `há ${Math.floor(minutos / 60)}h${minutos % 60 > 0 ? minutos % 60 + 'min' : ''}` 
+    : `há ${minutos} minutos`;
+  const corpo = `${clienteNome} - ${tempo}`;
+  
+  const notificacao = new Notification(titulo, {
+    body: corpo,
+    icon: '/favicon.ico',
+    badge: '/favicon.ico',
+    tag: `alerta-tempo-${conversa.id}`,
+    requireInteraction: minutos >= 60,
+    silent: false
+  });
+  
+  notificacao.onclick = function() {
+    window.focus();
+    abrirConversaPorId(conversa.id);
+    notificacao.close();
+  };
+  
+  setTimeout(() => notificacao.close(), minutos >= 60 ? 10000 : 7000);
+}
+
+function verificarTempoResposta() {
+  if (!todasConversas || todasConversas.length === 0) return;
+  if (modoAtual !== 'atendimento') return;
+  
+  const agora = new Date();
+  
+  todasConversas.forEach(conversa => {
+    if (conversa.nao_requer_resposta) return;
+    if (!conversa.ultima_mensagem_em) return;
+    
+    const ultimaMensagemEm = new Date(conversa.ultima_mensagem_em);
+    const minutosPassados = Math.floor((agora - ultimaMensagemEm) / 1000 / 60);
+    
+    const chaveAlerta = `${conversa.id}-${Math.floor(minutosPassados / 30)}`;
+    
+    if (minutosPassados >= 60 && !alertasJaExibidos.has(`${conversa.id}-60`)) {
+      tocarSomAlerta60Min();
+      mostrarNotificacaoAlerta(conversa, minutosPassados);
+      alertasJaExibidos.add(`${conversa.id}-60`);
+      console.log(`🔴 Alerta URGENTE exibido para conversa ${conversa.id} (${minutosPassados} min)`);
+    } else if (minutosPassados >= 30 && minutosPassados < 60 && !alertasJaExibidos.has(`${conversa.id}-30`)) {
+      tocarSomAlerta30Min();
+      mostrarNotificacaoAlerta(conversa, minutosPassados);
+      alertasJaExibidos.add(`${conversa.id}-30`);
+      console.log(`⚠️ Alerta exibido para conversa ${conversa.id} (${minutosPassados} min)`);
+    }
+  });
+}
+
+function iniciarVerificacaoAlertas() {
+  if (intervaloAlerta) {
+    clearInterval(intervaloAlerta);
+  }
+  
+  verificarTempoResposta();
+  intervaloAlerta = setInterval(verificarTempoResposta, 60000);
+  
+  console.log('✅ Verificação de alertas de tempo iniciada (a cada 60s)');
+}
+
+function pararVerificacaoAlertas() {
+  if (intervaloAlerta) {
+    clearInterval(intervaloAlerta);
+    intervaloAlerta = null;
+    console.log('🛑 Verificação de alertas de tempo parada');
+  }
+}
+
+// ========== FIM DO SISTEMA DE ALERTAS DE TEMPO DE RESPOSTA ==========
 
 // ========== FIM DO SISTEMA DE NOTIFICAÇÕES ==========
 
@@ -13871,6 +14013,17 @@ function renderizarListaConversas() {
       // Badge de status resolvida
       const statusBadge = c.status === 'resolvida' ? '<span style="background: #48bb78; color: white; padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: 600; margin-left: 6px;">✓ RESOLVIDA</span>' : '';
       
+      // Badge de alerta de tempo de resposta
+      let alertaBadge = '';
+      if (!c.nao_requer_resposta && c.ultima_mensagem_em) {
+        const minutosPassados = Math.floor((agora - ultimaMensagemData.getTime()) / 1000 / 60);
+        if (minutosPassados >= 60) {
+          alertaBadge = '<span class="alerta-badge alerta-urgente" title="Cliente aguardando há mais de 1 hora">🔴</span>';
+        } else if (minutosPassados >= 30) {
+          alertaBadge = '<span class="alerta-badge alerta-moderado" title="Cliente aguardando há mais de 30 minutos">⚠️</span>';
+        }
+      }
+      
       // Botões de ação
       const isDiretor = usuarioLogado?.cargo === 'diretor';
       const btnFixar = `<button class="conversa-action-btn" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada})" title="${c.fixada ? 'Desfixar' : 'Fixar'}">${c.fixada ? '📍' : '📌'}</button>`;
@@ -13883,7 +14036,7 @@ function renderizarListaConversas() {
         <div class="conversa-item ${isActive} ${isFixada}" data-conversa-id="${c.id}" onclick="window.abrirConversaNovo ? window.abrirConversaNovo(${c.id}) : abrirConversa(${c.id})">
           ${avatar}
           <div class="conversa-content">
-            <p class="conversa-nome">${nomeExibicaoSafe} ${linhaBadge} ${slaBadge} ${horaBadge} ${statusBadge}</p>
+            <p class="conversa-nome">${nomeExibicaoSafe} ${linhaBadge} ${slaBadge} ${horaBadge} ${statusBadge} ${alertaBadge}</p>
             <p class="conversa-ultima-mensagem">${ultimaMensagemSafe}</p>
             <div class="conversa-atendente ${atendenteClass}">
               <span>👤</span>
@@ -14140,6 +14293,21 @@ async function abrirConversa(conversaId) {
       document.getElementById('btn-reabrir').style.display = 'none';
     }
     document.getElementById('btn-transferir').style.display = 'flex';
+    
+    // Mostrar botão "Não requer resposta"
+    const btnNaoRequerResposta = document.getElementById('btn-nao-requer-resposta');
+    if (btnNaoRequerResposta) {
+      btnNaoRequerResposta.style.display = 'flex';
+      if (conversa?.nao_requer_resposta === true) {
+        btnNaoRequerResposta.innerHTML = '🔔 Requer resposta';
+        btnNaoRequerResposta.classList.remove('muted');
+        btnNaoRequerResposta.classList.add('active');
+      } else {
+        btnNaoRequerResposta.innerHTML = '🔕 Não requer resposta';
+        btnNaoRequerResposta.classList.remove('active');
+        btnNaoRequerResposta.classList.add('muted');
+      }
+    }
     
     // Mostrar botão de desmarcar pendência se conversa estiver pendente
     const btnDesmarcarPendencia = document.getElementById('btn-desmarcar-pendencia');
@@ -16301,6 +16469,54 @@ async function reabrirConversa() {
   } catch (error) {
     console.error('Erro ao reabrir conversa:', error);
     alert('❌ Erro ao reabrir conversa: ' + error.message);
+  }
+}
+
+async function toggleNaoRequerResposta() {
+  if (!conversaAtiva) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/nao-requer-resposta`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao alternar flag');
+    }
+
+    const data = await response.json();
+    const naoRequer = data.nao_requer_resposta;
+    
+    const btn = document.getElementById('btn-nao-requer-resposta');
+    if (btn) {
+      if (naoRequer) {
+        btn.innerHTML = '🔔 Requer resposta';
+        btn.classList.remove('muted');
+        btn.classList.add('active');
+        mostrarToast('info', 'Alerta desativado', 'Esta conversa não gerará mais alertas de tempo');
+      } else {
+        btn.innerHTML = '🔕 Não requer resposta';
+        btn.classList.remove('active');
+        btn.classList.add('muted');
+        mostrarToast('success', 'Alerta ativado', 'Esta conversa voltará a gerar alertas de tempo');
+      }
+    }
+    
+    conversaAtiva.nao_requer_resposta = naoRequer;
+    
+    if (naoRequer) {
+      alertasJaExibidos.delete(`${conversaAtiva.id}-30`);
+      alertasJaExibidos.delete(`${conversaAtiva.id}-60`);
+    }
+    
+    await carregarConversas();
+    
+  } catch (error) {
+    console.error('Erro ao alternar flag nao_requer_resposta:', error);
+    mostrarToast('error', 'Erro', error.message);
   }
 }
 

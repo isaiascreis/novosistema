@@ -18273,7 +18273,15 @@ async function carregarMensagensProntas() {
     });
     
     if (response.ok) {
-      mensagensProntas = await response.json();
+      const agrupado = await response.json();
+      
+      // Converter objeto agrupado em array plano para compatibilidade
+      mensagensProntas = [
+        ...agrupado.geral,
+        ...agrupado['follow-up'],
+        ...agrupado.cobranca
+      ];
+      
       console.log('✅ Mensagens prontas carregadas:', mensagensProntas.length);
     }
   } catch (error) {
@@ -18302,27 +18310,59 @@ async function carregarListaMensagensProntas() {
     return;
   }
   
-  lista.innerHTML = mensagensProntas.map(mp => `
-    <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px;">
-      <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
-        <div>
-          <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 4px;">
-            <code style="background: #edf2f7; padding: 2px 8px; border-radius: 4px; color: #4a90e2; font-weight: 600;">${mp.atalho}</code>
-            <span style="color: #2d3748; font-weight: 600;">${mp.titulo}</span>
-          </div>
-          <p style="margin: 8px 0; color: #4a5568; font-size: 14px;">${mp.mensagem.substring(0, 100)}${mp.mensagem.length > 100 ? '...' : ''}</p>
-          <div style="display: flex; gap: 12px; font-size: 12px; color: #718096;">
-            <span>👁️ ${mp.visibilidade === 'todos' ? 'Todos' : mp.visibilidade === 'diretor' ? 'Diretores' : mp.usuario_nome || 'Específico'}</span>
-            <span>👤 ${mp.criador_nome || 'Sistema'}</span>
-          </div>
+  // Agrupar mensagens por categoria
+  const categorias = {
+    'geral': { nome: '📝 Geral', cor: '#718096', mensagens: [] },
+    'follow-up': { nome: '📢 Follow-up', cor: '#3b82f6', mensagens: [] },
+    'cobranca': { nome: '💰 Cobrança', cor: '#f59e0b', mensagens: [] }
+  };
+  
+  mensagensProntas.forEach(mp => {
+    const cat = mp.categoria || 'geral';
+    if (categorias[cat]) {
+      categorias[cat].mensagens.push(mp);
+    }
+  });
+  
+  // Renderizar por categoria
+  let html = '';
+  
+  Object.keys(categorias).forEach(catKey => {
+    const cat = categorias[catKey];
+    if (cat.mensagens.length === 0) return;
+    
+    html += `
+      <div style="margin-bottom: 24px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid ${cat.cor};">
+          <h3 style="margin: 0; color: ${cat.cor}; font-size: 14px; font-weight: 600;">${cat.nome}</h3>
+          <span style="background: ${cat.cor}20; color: ${cat.cor}; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">${cat.mensagens.length}</span>
         </div>
-        <div style="display: flex; gap: 8px;">
-          <button onclick="editarMensagemPronta(${mp.id})" class="btn btn-sm" style="padding: 6px 12px;">✏️</button>
-          <button onclick="deletarMensagemPronta(${mp.id})" class="btn btn-sm" style="padding: 6px 12px; background: #f56565; color: white;">🗑️</button>
-        </div>
+        ${cat.mensagens.map(mp => `
+          <div style="background: white; border: 1px solid #e2e8f0; border-left: 3px solid ${cat.cor}; border-radius: 8px; padding: 16px; margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+              <div style="flex: 1;">
+                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 4px;">
+                  <code style="background: #edf2f7; padding: 2px 8px; border-radius: 4px; color: #4a90e2; font-weight: 600; font-size: 11px;">${mp.atalho}</code>
+                  <span style="color: #2d3748; font-weight: 600; font-size: 13px;">${mp.titulo}</span>
+                </div>
+                <p style="margin: 8px 0; color: #4a5568; font-size: 12px; line-height: 1.5; background: #f7fafc; padding: 8px; border-radius: 4px;">${mp.mensagem.substring(0, 150)}${mp.mensagem.length > 150 ? '...' : ''}</p>
+                <div style="display: flex; gap: 12px; font-size: 11px; color: #718096;">
+                  <span>👁️ ${mp.visibilidade === 'todos' ? 'Todos' : mp.visibilidade === 'diretor' ? 'Diretores' : mp.usuario_nome || 'Específico'}</span>
+                  <span>👤 ${mp.criador_nome || 'Sistema'}</span>
+                </div>
+              </div>
+              <div style="display: flex; gap: 8px; margin-left: 12px;">
+                <button onclick="editarMensagemPronta(${mp.id})" class="btn btn-sm" style="padding: 6px 12px; font-size: 12px;">✏️</button>
+                <button onclick="deletarMensagemPronta(${mp.id})" class="btn btn-sm" style="padding: 6px 12px; background: #f56565; color: white; font-size: 12px;">🗑️</button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
       </div>
-    </div>
-  `).join('');
+    `;
+  });
+  
+  lista.innerHTML = html;
 }
 
 function abrirFormularioMensagemPronta() {
@@ -18336,6 +18376,7 @@ function limparFormularioMP() {
   document.getElementById('mp-atalho').value = '';
   document.getElementById('mp-titulo').value = '';
   document.getElementById('mp-mensagem').value = '';
+  document.getElementById('mp-categoria').value = 'geral';
   document.getElementById('mp-visibilidade').value = 'todos';
   document.getElementById('mp-usuario-id').value = '';
   toggleUsuarioEspecificoMP();
@@ -18370,10 +18411,11 @@ async function salvarMensagemPronta() {
   const atalho = document.getElementById('mp-atalho').value.trim();
   const titulo = document.getElementById('mp-titulo').value.trim();
   const mensagem = document.getElementById('mp-mensagem').value.trim();
+  const categoria = document.getElementById('mp-categoria').value;
   const visibilidade = document.getElementById('mp-visibilidade').value;
   const usuarioId = document.getElementById('mp-usuario-id').value;
   
-  if (!atalho || !titulo || !mensagem || !visibilidade) {
+  if (!atalho || !titulo || !mensagem || !categoria || !visibilidade) {
     alert('Preencha todos os campos obrigatórios');
     return;
   }
@@ -18396,7 +18438,7 @@ async function salvarMensagemPronta() {
       method,
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ atalho, titulo, mensagem, visibilidade, usuarioId: usuarioId || null })
+      body: JSON.stringify({ atalho, titulo, mensagem, categoria, visibilidade, usuarioId: usuarioId || null })
     });
     
     if (!response.ok) {
@@ -18422,6 +18464,7 @@ async function editarMensagemPronta(id) {
   document.getElementById('mp-atalho').value = mp.atalho;
   document.getElementById('mp-titulo').value = mp.titulo;
   document.getElementById('mp-mensagem').value = mp.mensagem;
+  document.getElementById('mp-categoria').value = mp.categoria || 'geral';
   document.getElementById('mp-visibilidade').value = mp.visibilidade;
   document.getElementById('mp-usuario-id').value = mp.usuario_id || '';
   toggleUsuarioEspecificoMP();
@@ -18468,25 +18511,35 @@ function mostrarAutocompleteMensagens(atalhoDigitado, inputElement) {
   const rect = inputElement.getBoundingClientRect();
   dropdown.style.left = rect.left + 'px';
   dropdown.style.top = (rect.bottom + 5) + 'px';
-  dropdown.style.width = rect.width + 'px';
+  dropdown.style.width = Math.max(450, rect.width) + 'px';
   dropdown.style.display = 'block';
   
-  dropdown.innerHTML = sugestoes.map((mp, index) => `
+  // Cores e ícones das categorias
+  const categoriasInfo = {
+    'geral': { icone: '📝', nome: 'Geral', cor: '#718096' },
+    'follow-up': { icone: '📢', nome: 'Follow-up', cor: '#3b82f6' },
+    'cobranca': { icone: '💰', nome: 'Cobrança', cor: '#f59e0b' }
+  };
+  
+  dropdown.innerHTML = sugestoes.map((mp, index) => {
+    const mensagemPreview = mp.mensagem.substring(0, 120) + (mp.mensagem.length > 120 ? '...' : '');
+    const catInfo = categoriasInfo[mp.categoria || 'geral'];
+    
+    return `
     <div 
       onclick="selecionarMensagemPronta('${mp.atalho}', \`${mp.mensagem.replace(/`/g, '\\`')}\`)"
-      style="padding: 12px; cursor: pointer; border-bottom: 1px solid #e2e8f0; transition: background 0.2s;"
+      style="padding: 12px; cursor: pointer; border-bottom: 1px solid #e2e8f0; border-left: 3px solid ${catInfo.cor}; transition: all 0.2s;"
       onmouseover="this.style.background='#f7fafc'"
       onmouseout="this.style.background='white'">
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div>
-          <code style="color: #4a90e2; font-weight: 600;">${mp.atalho}</code>
-          <span style="color: #2d3748; margin-left: 8px;">${mp.titulo}</span>
-        </div>
-        <span style="color: #a0aec0; font-size: 12px;">Enter ↵</span>
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+        <code style="background: #4a90e2; color: white; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600;">${mp.atalho}</code>
+        <span style="color: #2d3748; font-weight: 600; font-size: 12px;">${mp.titulo}</span>
+        <span style="background: ${catInfo.cor}20; color: ${catInfo.cor}; padding: 2px 6px; border-radius: 8px; font-size: 10px; font-weight: 600;">${catInfo.icone} ${catInfo.nome}</span>
       </div>
-      <p style="margin: 4px 0 0 0; color: #718096; font-size: 12px;">${mp.mensagem.substring(0, 60)}...</p>
+      <p style="margin: 0; color: #4a5568; font-size: 11px; line-height: 1.5; background: #fafafa; padding: 6px 8px; border-radius: 4px;">${mensagemPreview}</p>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 function esconderAutocompleteMensagens() {

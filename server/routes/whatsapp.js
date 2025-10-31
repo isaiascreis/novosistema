@@ -3243,11 +3243,26 @@ router.get('/mensagens-prontas', requireAuth, async (req, res) => {
         mp.visibilidade = 'todos'
         OR (mp.visibilidade = 'especifico' AND mp.usuario_id = $1)
         OR (mp.visibilidade = 'diretor' AND $2 = 'Diretor')
-      ORDER BY mp.atalho ASC
+      ORDER BY mp.categoria ASC, mp.atalho ASC
     `;
     
     const result = await db.query(query, [usuarioId, cargo]);
-    res.json(result.rows);
+    
+    // Agrupar mensagens por categoria
+    const agrupado = {
+      geral: [],
+      'follow-up': [],
+      cobranca: []
+    };
+    
+    result.rows.forEach(msg => {
+      const cat = msg.categoria || 'geral';
+      if (agrupado[cat]) {
+        agrupado[cat].push(msg);
+      }
+    });
+    
+    res.json(agrupado);
     
   } catch (error) {
     console.error('Erro ao listar mensagens prontas:', error);
@@ -3258,7 +3273,7 @@ router.get('/mensagens-prontas', requireAuth, async (req, res) => {
 // POST: Criar mensagem pronta
 router.post('/mensagens-prontas', requireAuth, async (req, res) => {
   try {
-    const { atalho, titulo, mensagem, visibilidade, usuarioId } = req.body;
+    const { atalho, titulo, mensagem, categoria, visibilidade, usuarioId } = req.body;
     const criadoPor = req.usuario.id;
     
     // Validações
@@ -3279,10 +3294,10 @@ router.post('/mensagens-prontas', requireAuth, async (req, res) => {
     // Inserir mensagem pronta
     const result = await db.query(
       `INSERT INTO mensagens_prontas 
-       (atalho, titulo, mensagem, visibilidade, usuario_id, criado_por) 
-       VALUES ($1, $2, $3, $4, $5, $6) 
+       (atalho, titulo, mensagem, categoria, visibilidade, usuario_id, criado_por) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7) 
        RETURNING *`,
-      [atalho, titulo, mensagem, visibilidade, usuarioId || null, criadoPor]
+      [atalho, titulo, mensagem, categoria || 'geral', visibilidade, usuarioId || null, criadoPor]
     );
     
     res.json(result.rows[0]);
@@ -3297,7 +3312,7 @@ router.post('/mensagens-prontas', requireAuth, async (req, res) => {
 router.put('/mensagens-prontas/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const { atalho, titulo, mensagem, visibilidade, usuarioId } = req.body;
+    const { atalho, titulo, mensagem, categoria, visibilidade, usuarioId } = req.body;
     
     // Validações
     if (!atalho || !titulo || !mensagem || !visibilidade) {
@@ -3316,11 +3331,11 @@ router.put('/mensagens-prontas/:id', requireAuth, async (req, res) => {
     
     const result = await db.query(
       `UPDATE mensagens_prontas 
-       SET atalho = $1, titulo = $2, mensagem = $3, visibilidade = $4, 
-           usuario_id = $5, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $6
+       SET atalho = $1, titulo = $2, mensagem = $3, categoria = $4, visibilidade = $5, 
+           usuario_id = $6, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $7
        RETURNING *`,
-      [atalho, titulo, mensagem, visibilidade, usuarioId || null, id]
+      [atalho, titulo, mensagem, categoria || 'geral', visibilidade, usuarioId || null, id]
     );
     
     if (result.rows.length === 0) {

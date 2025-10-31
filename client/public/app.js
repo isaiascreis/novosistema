@@ -1516,12 +1516,15 @@ async function carregarRankingVendedores() {
     if (!response.ok) return;
     const ranking = await response.json();
     
+    const widgetRanking = document.getElementById('widget-ranking-vendedores');
     const container = document.getElementById('ranking-vendedores-list');
     
     if (ranking.length === 0) {
-      container.innerHTML = '<p style="color: #a0aec0; padding: 20px; text-align: center;">Nenhuma venda no mês atual.</p>';
+      widgetRanking.style.display = 'none';
       return;
     }
+    
+    widgetRanking.style.display = 'block';
 
     const medalhas = ['🥇', '🥈', '🥉'];
     

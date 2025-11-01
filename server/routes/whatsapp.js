@@ -11,6 +11,9 @@ const { spawn } = require('child_process');
 
 const upload = multer({ dest: '/tmp/uploads/' });
 
+// 🚫 Phone Number IDs bloqueados (números de teste que causam problemas)
+const BLOCKED_PHONE_NUMBER_IDS = ['823281037535923']; // 9291-1106
+
 // 🗂️ Diretório para cache de mídias do WhatsApp
 const MEDIA_CACHE_DIR = '/tmp/whatsapp_media';
 if (!fs.existsSync(MEDIA_CACHE_DIR)) {

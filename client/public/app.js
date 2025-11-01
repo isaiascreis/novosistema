@@ -14877,14 +14877,17 @@ function adicionarMensagemNoChat(mensagem) {
     const idadeMensagem = mensagem.enviado_em ? Math.floor((Date.now() - new Date(mensagem.enviado_em).getTime()) / (1000 * 60 * 60 * 24)) : 0;
     const avisoExpiracao = idadeMensagem > 25 ? '<div style="font-size: 10px; color: #f6ad55; margin-top: 2px;">⚠️ Áudio pode expirar em breve (30 dias)</div>' : '';
     
+    // Determinar mensagem de erro baseada na idade real do áudio
+    const idadeEmDias = idadeMensagem;
+    
     conteudoHtml = `
       <div style="display: flex; flex-direction: column; gap: 4px;">
         <div style="display: flex; align-items: center; gap: 8px;">
           <span>🎤</span>
-          <audio controls preload="metadata" style="max-width: 250px;" 
+          <audio controls preload="metadata" style="max-width: 250px;" data-idade-dias="${idadeEmDias}"
             onloadstart="console.log('🔄 Carregando áudio...')"
             oncanplay="console.log('✅ Áudio pronto')"
-            onerror="console.error('❌ Erro ao carregar áudio'); this.parentElement.parentElement.innerHTML='<div style=\\'display: flex; flex-direction: column; gap: 4px;\\'><span style=\\'color: #f56565;\\'>⏱️ Áudio expirado</span><span style=\\'font-size: 11px; color: #a0aec0;\\'>Áudios do WhatsApp expiram após 30 dias</span></div>'">
+            onerror="(function(elem){console.error('❌ Erro ao carregar áudio'); var dias=parseInt(elem.getAttribute('data-idade-dias')||'0'); var msg = dias > 30 ? '<div style=&quot;display: flex; flex-direction: column; gap: 4px;&quot;><span style=&quot;color: #f56565;&quot;>⏱️ Áudio expirado</span><span style=&quot;font-size: 11px; color: #a0aec0;&quot;>Áudios do WhatsApp expiram após 30 dias</span></div>' : '<div style=&quot;display: flex; flex-direction: column; gap: 4px;&quot;><span style=&quot;color: #f59e0b;&quot;>⚠️ Erro ao carregar áudio</span><span style=&quot;font-size: 11px; color: #a0aec0;&quot;>Tente recarregar a página ou verifique sua conexão</span></div>'; elem.parentElement.parentElement.innerHTML=msg;})(this)">
             <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/ogg; codecs=opus">
             <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/mpeg">
             <source src="/api/whatsapp/media/${mensagem.midia_url}" type="audio/mp4">

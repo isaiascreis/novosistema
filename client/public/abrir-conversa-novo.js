@@ -125,181 +125,44 @@ async function abrirConversaNovo(conversaId) {
     // Ordenar mensagens (mais antigas primeiro)
     mensagens.sort((a, b) => new Date(a.enviado_em) - new Date(b.enviado_em));
     
-    // 🔥 AGRUPAR MENSAGENS POR DATA (para adicionar separadores HOJE, ONTEM, etc)
-    const mensagensAgrupadas = [];
-    let dataAtual = null;
+    // 🔥 LIMPAR CHAT e usar função consistente de renderização
+    chatEl.innerHTML = '';
     
-    mensagens.forEach((msg) => {
-      const msgData = new Date(msg.enviado_em);
-      msgData.setHours(0, 0, 0, 0);
-      const msgDataStr = msgData.toISOString();
-      
-      // Adicionar separador de data quando mudar o dia
-      if (msgDataStr !== dataAtual) {
-        dataAtual = msgDataStr;
-        
-        // Formatar data do separador
-        const hoje = new Date();
-        hoje.setHours(0, 0, 0, 0);
-        const ontem = new Date(hoje);
-        ontem.setDate(ontem.getDate() - 1);
-        
-        let textoData = '';
-        if (msgData.getTime() === hoje.getTime()) {
-          textoData = 'HOJE';
-        } else if (msgData.getTime() === ontem.getTime()) {
-          textoData = 'ONTEM';
-        } else {
-          const diffDias = Math.floor((hoje - msgData) / (1000 * 60 * 60 * 24));
-          if (diffDias < 7) {
-            const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-            textoData = diasSemana[msgData.getDay()].toUpperCase();
-          } else {
-            textoData = msgData.toLocaleDateString('pt-BR', {
-              day: '2-digit',
-              month: 'long',
-              year: msgData.getFullYear() !== hoje.getFullYear() ? 'numeric' : undefined
-            }).toUpperCase();
-          }
-        }
-        
-        mensagensAgrupadas.push({
-          tipo: 'separador_data',
-          data: msgDataStr,
-          id: `date-sep-${msgDataStr}`,
-          texto: textoData
-        });
-      }
-      
-      // Adicionar mensagem
-      mensagensAgrupadas.push(msg);
-    });
+    // Agrupar mensagens por data (usando função do app.js se disponível)
+    const mensagensAgrupadas = typeof agruparMensagensPorData === 'function' 
+      ? agruparMensagensPorData(mensagens)
+      : agruparMensagensPorDataLocal(mensagens);
     
-    // Renderizar HTML das mensagens agrupadas
-    const html = mensagensAgrupadas.map(m => {
+    // Renderizar cada mensagem usando a mesma função que Socket.IO usa
+    mensagensAgrupadas.forEach(m => {
       // Separador de data
       if (m.tipo === 'separador_data') {
-        return `
-          <div id="${m.id}" style="display: flex; justify-content: center; margin: 24px 0 16px 0;" data-separador-data="${m.data}">
+        const msgData = new Date(m.data);
+        msgData.setHours(0, 0, 0, 0);
+        const msgDataStr = msgData.toISOString();
+        const separadorId = `date-sep-${msgDataStr}`;
+        
+        // Verificar se separador já existe
+        if (!chatEl.querySelector(`#${CSS.escape(separadorId)}`)) {
+          const separador = document.createElement('div');
+          separador.id = separadorId;
+          separador.style.cssText = 'display: flex; justify-content: center; margin: 24px 0 16px 0;';
+          separador.setAttribute('data-separador-data', msgDataStr);
+          separador.innerHTML = `
             <div style="background: #e2e8f0; color: #4a5568; padding: 6px 16px; border-radius: 16px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
               ${m.texto}
             </div>
-          </div>
-        `;
-      }
-      
-      // Mensagem normal
-      const isRecebida = m.tipo === 'recebida';
-      const align = isRecebida ? 'flex-start' : 'flex-end';
-      const bg = isRecebida ? '#f7fafc' : '#4a90e2';
-      const color = isRecebida ? '#2d3748' : 'white';
-      const hora = new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      
-      // Mensagem citada (reply)
-      let mensagemCitadaHtml = '';
-      if (m.mensagem_citada_conteudo) {
-        const nomeRemetente = m.mensagem_citada_usuario_nome || (m.mensagem_citada_usuario_id ? 'Atendente' : 'Cliente');
-        const corBorda = isRecebida ? '#4a90e2' : '#ffffff50';
-        const corTexto = isRecebida ? '#64748b' : '#ffffffcc';
-        const corNome = isRecebida ? '#4a90e2' : '#ffffff';
-        
-        // Truncar conteúdo citado se for muito longo
-        let conteudoCitado = m.mensagem_citada_conteudo;
-        if (conteudoCitado.length > 80) {
-          conteudoCitado = conteudoCitado.substring(0, 80) + '...';
+          `;
+          chatEl.appendChild(separador);
         }
-        
-        mensagemCitadaHtml = `
-          <div style="border-left: 3px solid ${corBorda}; padding: 6px 10px; margin-bottom: 8px; background: ${isRecebida ? '#e2e8f0' : '#ffffff15'}; border-radius: 6px;">
-            <div style="font-size: 11px; font-weight: 600; color: ${corNome}; margin-bottom: 2px;">${escapeHtml(nomeRemetente)}</div>
-            <div style="font-size: 12px; color: ${corTexto}; opacity: 0.9; line-height: 1.3;">${escapeHtml(conteudoCitado)}</div>
-          </div>
-        `;
+        return;
       }
       
-      let conteudo = '';
-      
-      // Mensagem removida
-      if (m.removida) {
-        conteudo = `<div style="font-style: italic; opacity: 0.7;">🚫 Mensagem removida</div>`;
+      // ✅ Usar a mesma função que Socket.IO usa para mensagens normais
+      if (typeof adicionarMensagemNoChat === 'function') {
+        adicionarMensagemNoChat(m);
       }
-      // Áudio
-      else if (m.midia_tipo === 'audio' && m.midia_url) {
-        conteudo = `
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span>🎤</span>
-            <audio controls preload="metadata" style="max-width: 250px;">
-              <source src="/api/whatsapp/media/${m.midia_url}" type="audio/mpeg">
-              Áudio
-            </audio>
-          </div>
-        `;
-      }
-      // Imagem
-      else if (m.midia_tipo === 'image' && m.midia_url) {
-        conteudo = `
-          <img src="/api/whatsapp/media/${m.midia_url}" 
-            alt="Imagem" 
-            style="max-width: 280px; max-height: 280px; border-radius: 8px; cursor: pointer;"
-            onclick="window.open('/api/whatsapp/media/${m.midia_url}', '_blank')"
-          />
-        `;
-        if (m.conteudo && m.conteudo !== '📷 Imagem') {
-          conteudo += `<div style="margin-top: 8px;">${escapeHtml(m.conteudo)}</div>`;
-        }
-      }
-      // Documento
-      else if (m.midia_tipo === 'document' && m.midia_url) {
-        conteudo = `
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 24px;">📄</span>
-            <div>
-              <div style="font-size: 13px;">${escapeHtml(m.conteudo || 'Documento')}</div>
-              <a href="/api/whatsapp/media/${m.midia_url}" download target="_blank" style="font-size: 12px; color: #4a90e2;">
-                Baixar
-              </a>
-            </div>
-          </div>
-        `;
-      }
-      // Texto
-      else {
-        conteudo = `<div style="word-wrap: break-word;">${escapeHtml(m.conteudo || '')}</div>`;
-      }
-      
-      // ID único da mensagem para evitar duplicação
-      const messageId = m.whatsapp_message_id || m.id;
-      
-      // Botão de responder apenas para mensagens recebidas
-      const botaoResponder = isRecebida ? `
-        <button 
-          class="btn-responder-msg" 
-          data-msg-id="${m.id}" 
-          data-msg-whatsapp-id="${m.whatsapp_message_id || ''}"
-          data-msg-conteudo="${escapeHtml(m.conteudo || '').replace(/"/g, '&quot;')}"
-          style="position: absolute; top: 4px; right: 4px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer; display: none; transition: all 0.2s; color: #4a90e2; box-shadow: 0 2px 4px rgba(0,0,0,0.1); z-index: 10;"
-          onmouseover="this.style.background='#f7fafc'"
-          onmouseout="this.style.background='#fff'"
-        >
-          ↩️ Responder
-        </button>
-      ` : '';
-      
-      return `
-        <div style="display: flex; justify-content: ${align}; margin-bottom: 12px;" data-message-id="${messageId}">
-          <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); position: relative;" class="msg-bubble">
-            ${botaoResponder}
-            ${mensagemCitadaHtml}
-            ${conteudo}
-            <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right;">
-              ${hora}
-            </div>
-          </div>
-        </div>
-      `;
-    }).join('');
-    
-    chatEl.innerHTML = html;
+    });
     
     // 8. Exibir e preencher painel lateral direito
     const painelInfo = document.getElementById('painel-info');
@@ -699,6 +562,59 @@ async function carregarHistoricoTransferencias(conversaId) {
       </div>
     `;
   }
+}
+
+// Função fallback local para agrupar mensagens por data
+function agruparMensagensPorDataLocal(mensagens) {
+  const grupos = [];
+  let dataAtual = null;
+  
+  mensagens.forEach((msg) => {
+    const msgData = new Date(msg.enviado_em);
+    msgData.setHours(0, 0, 0, 0);
+    const msgDataStr = msgData.toISOString();
+    
+    // Adicionar separador de data quando mudar o dia
+    if (msgDataStr !== dataAtual) {
+      dataAtual = msgDataStr;
+      
+      // Formatar data do separador
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+      const ontem = new Date(hoje);
+      ontem.setDate(ontem.getDate() - 1);
+      
+      let textoData = '';
+      if (msgData.getTime() === hoje.getTime()) {
+        textoData = 'HOJE';
+      } else if (msgData.getTime() === ontem.getTime()) {
+        textoData = 'ONTEM';
+      } else {
+        const diffDias = Math.floor((hoje - msgData) / (1000 * 60 * 60 * 24));
+        if (diffDias < 7) {
+          const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+          textoData = diasSemana[msgData.getDay()].toUpperCase();
+        } else {
+          textoData = msgData.toLocaleDateString('pt-BR', {
+            day: '2-digit',
+            month: 'long',
+            year: msgData.getFullYear() !== hoje.getFullYear() ? 'numeric' : undefined
+          }).toUpperCase();
+        }
+      }
+      
+      grupos.push({
+        tipo: 'separador_data',
+        data: msg.enviado_em,
+        texto: textoData
+      });
+    }
+    
+    // Adicionar mensagem individual
+    grupos.push(msg);
+  });
+  
+  return grupos;
 }
 
 // Exportar para uso global

@@ -1342,6 +1342,26 @@ async function processarStatusMensagem(status, io) {
   }
 }
 
+// 🔄 Função auxiliar para mapear status do WhatsApp para status do sistema
+function mapearStatusChamada(whatsappStatus) {
+  const mapeamento = {
+    'connect': 'ringing',       // Chamada chegando
+    'ringing': 'ringing',        // Tocando
+    'accepted': 'accepted',      // Aceita
+    'in_progress': 'accepted',   // Em andamento
+    'rejected': 'rejected',      // Rejeitada
+    'declined': 'rejected',      // Recusada
+    'ended': 'ended',            // Encerrada
+    'terminate': 'ended',        // Terminada (mapeado para ended)
+    'completed': 'ended',        // Completada
+    'failed': 'failed',          // Falhou
+    'busy': 'rejected',          // Ocupado
+    'no_answer': 'rejected'      // Sem resposta
+  };
+  
+  return mapeamento[whatsappStatus] || whatsappStatus;
+}
+
 async function processarEventoChamada(call, value, io) {
   try {
     const callId = call.id;
@@ -1354,7 +1374,7 @@ async function processarEventoChamada(call, value, io) {
     
     console.log(`📞 ========== EVENTO DE CHAMADA ==========`);
     console.log(`📞 Call ID: ${callId}`);
-    console.log(`📞 Status/Event: ${callStatus}`);
+    console.log(`📞 Status/Event (original): ${callStatus}`);
     console.log(`📞 From: ${from}`);
     console.log(`📞 Direction: ${direction}`);
     console.log(`📞 Phone Number ID: ${phoneNumberId}`);
@@ -1393,10 +1413,9 @@ async function processarEventoChamada(call, value, io) {
     if (chamadaExistente.rows.length === 0) {
       // Chamada nova (incoming)
       // Mapear eventos do WhatsApp para status do sistema
-      let statusSistema = callStatus;
-      if (callStatus === 'connect') {
-        statusSistema = 'ringing'; // Mapear "connect" para "ringing"
-      }
+      let statusSistema = mapearStatusChamada(callStatus);
+      
+      console.log(`📞 [STATUS] Mapeando "${callStatus}" → "${statusSistema}"`);
       
       await db.query(
         `INSERT INTO whatsapp_chamadas 
@@ -1442,14 +1461,17 @@ async function processarEventoChamada(call, value, io) {
       }
     } else {
       // Atualizar chamada existente
+      const statusMapeado = mapearStatusChamada(callStatus);
+      console.log(`📞 [STATUS UPDATE] Mapeando "${callStatus}" → "${statusMapeado}"`);
+      
       const agora = new Date();
       let query = 'UPDATE whatsapp_chamadas SET status = $1';
-      const params = [callStatus, callId];
+      const params = [statusMapeado, callId];
       
-      if (callStatus === 'accepted') {
+      if (statusMapeado === 'accepted') {
         query += ', aceita_em = $3';
         params.push(agora);
-      } else if (callStatus === 'ended') {
+      } else if (statusMapeado === 'ended') {
         query += ', encerrada_em = $3';
         params.push(agora);
         
@@ -1465,7 +1487,7 @@ async function processarEventoChamada(call, value, io) {
       query += ' WHERE call_id = $2 RETURNING *';
       const result = await db.query(query, params);
       
-      console.log(`✅ Chamada atualizada: ${callId} -> ${callStatus}`);
+      console.log(`✅ Chamada atualizada: ${callId} - "${callStatus}" → "${statusMapeado}"`);
       
       // Emitir atualização via Socket.IO
       if (io && result.rows.length > 0) {

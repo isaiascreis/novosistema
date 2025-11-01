@@ -776,6 +776,16 @@ async function processarMensagemRecebida(message, value, io) {
     console.log(`📞 Phone Number ID: ${phoneNumberId}`);
     console.log(`📱 Display Phone: ${displayPhoneNumber}`);
     
+    // 🚫 BLOQUEIO: Descartar mensagens de números bloqueados
+    if (phoneNumberId && BLOCKED_PHONE_NUMBER_IDS.includes(phoneNumberId)) {
+      console.log(`🚫 ========== MENSAGEM BLOQUEADA ==========`);
+      console.log(`❌ Phone Number ID ${phoneNumberId} está na lista de bloqueados`);
+      console.log(`📱 Número de teste: ${displayPhoneNumber}`);
+      console.log(`✅ Mensagem descartada sem processar`);
+      console.log(`==========================================`);
+      return; // Sai da função sem processar
+    }
+    
     // 🔴 IMPORTANTE: Usar EXATAMENTE o número que o WhatsApp enviou (wa_id)
     // NÃO normalizar! O WhatsApp já envia o ID correto da conta
     const numeroWhatsapp = message.from;

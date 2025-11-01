@@ -227,6 +227,53 @@ function inicializarAtendimento() {
       renderizarListaConversas();
     });
     
+    socket.on('chamada_recebida', (data) => {
+      console.log('📞 Chamada recebida:', data);
+      tocarSomNotificacao();
+      
+      mostrarToast('info', 'Chamada Recebida', `${data.cliente || data.from} está ligando...`);
+      
+      // Se for a conversa ativa, exibir modal
+      if (conversaAtiva && conversaAtiva.id === data.conversaId) {
+        exibirModalChamada({
+          status: 'ringing',
+          cliente: data.cliente || data.from,
+          callId: data.callId
+        });
+      }
+    });
+    
+    socket.on('chamada_atualizada', (data) => {
+      console.log('📞 Chamada atualizada:', data);
+      
+      // Se for a conversa ativa, atualizar modal
+      if (conversaAtiva && conversaAtiva.id === data.conversaId) {
+        const chamada = data.chamada;
+        const nomeCliente = conversaAtiva.pessoaNome || conversaAtiva.numero_whatsapp || 'Cliente';
+        
+        let duracao = null;
+        if (chamada.status === 'ended' && chamada.duracao_segundos) {
+          const minutos = Math.floor(chamada.duracao_segundos / 60);
+          const segundos = chamada.duracao_segundos % 60;
+          duracao = `${minutos}:${segundos.toString().padStart(2, '0')}`;
+        }
+        
+        exibirModalChamada({
+          status: chamada.status,
+          cliente: nomeCliente,
+          callId: chamada.call_id,
+          duracao: duracao
+        });
+        
+        // Auto-fechar modal após 2 segundos se chamada encerrada
+        if (chamada.status === 'ended' || chamada.status === 'rejected') {
+          setTimeout(() => {
+            fecharModalChamada();
+          }, 2000);
+        }
+      }
+    });
+    
     socket.on('disconnect', () => {
       console.log('Socket.IO desconectado');
     });

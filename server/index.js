@@ -162,6 +162,33 @@ io.on('connection', (socket) => {
     });
   });
 
+  // 🎙️ Receber áudio do microfone do agente (navegador → WhatsApp)
+  socket.on('browser_audio_outgoing', (data) => {
+    const { callId, samples, sampleRate } = data;
+    
+    // Importar activeCalls do whatsapp.js
+    const whatsappRoutes = require('./routes/whatsapp');
+    const call = whatsappRoutes.getActiveCall(callId);
+    
+    if (call && call.audioSource) {
+      try {
+        // Converter array para Int16Array
+        const samplesInt16 = new Int16Array(samples);
+        
+        // Enviar para WhatsApp via RTCAudioSource
+        call.audioSource.onData({
+          samples: samplesInt16,
+          sampleRate,
+          bitsPerSample: 16,
+          channelCount: 1,
+          numberOfFrames: samplesInt16.length
+        });
+      } catch (err) {
+        console.error('❌ [AUDIO] Erro ao enviar áudio para WhatsApp:', err.message);
+      }
+    }
+  });
+
   socket.on('disconnect', () => {
     console.log('Cliente desconectado:', socket.id);
   });

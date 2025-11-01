@@ -30,7 +30,7 @@ if (!fs.existsSync(MEDIA_CACHE_DIR)) {
 const activeCalls = new Map();
 
 // ========== FUNÇÃO PARA GERAR SDP ANSWER COM WebRTC REAL ==========
-async function gerarSDPAnswerComWebRTC(sdpOffer, callId) {
+async function gerarSDPAnswerComWebRTC(sdpOffer, callId, io) {
   console.log('📞 [WebRTC] Criando RTCPeerConnection...');
   
   // Criar peer connection
@@ -41,50 +41,49 @@ async function gerarSDPAnswerComWebRTC(sdpOffer, callId) {
     ]
   });
   
-  // Armazenar conexão
-  activeCalls.set(callId, { pc, audioSource: null, audioInterval: null });
-  
-  // 🎵 Criar fonte de áudio
+  // 🎵 Criar fonte de áudio para enviar para WhatsApp
   const audioSource = new RTCAudioSource();
   const track = audioSource.createTrack();
   pc.addTrack(track);
   
+  // Armazenar conexão
+  activeCalls.set(callId, { 
+    pc, 
+    audioSource,
+    audioSink: null,
+    io
+  });
+  
   console.log('📞 [WebRTC] Audio track adicionado');
   
-  // 🎼 Gerar tom de teste contínuo (440Hz - nota Lá)
-  const sampleRate = 48000; // 48kHz (padrão WhatsApp/Opus)
-  const frequency = 440; // Nota Lá
-  const samplesPerFrame = sampleRate / 100; // 10ms de áudio por frame
-  const samples = new Int16Array(samplesPerFrame);
-  let sampleIndex = 0;
-  
-  // Gerar e enviar áudio continuamente
-  const audioInterval = setInterval(() => {
-    // Gerar onda senoidal
-    for (let i = 0; i < samples.length; i++) {
-      const t = sampleIndex / sampleRate;
-      samples[i] = Math.floor(Math.sin(2 * Math.PI * frequency * t) * 16384); // Volume 50%
-      sampleIndex++;
+  // 🔊 Capturar áudio RECEBIDO do WhatsApp e enviar para navegador
+  pc.ontrack = (event) => {
+    console.log('📞 [WebRTC] Audio track recebido do WhatsApp - iniciando ponte para navegador');
+    const receivedTrack = event.track;
+    
+    // Criar sink para capturar áudio
+    const audioSink = new RTCAudioSink(receivedTrack);
+    const callData = activeCalls.get(callId);
+    if (callData) {
+      callData.audioSink = audioSink;
     }
     
-    // Enviar samples
-    try {
-      audioSource.onData({
-        samples,
-        sampleRate,
-        bitsPerSample: 16,
-        channelCount: 1,
-        numberOfFrames: samples.length
-      });
-    } catch (err) {
-      console.error('❌ [WebRTC] Erro ao enviar áudio:', err.message);
-    }
-  }, 10); // A cada 10ms
-  
-  // Armazenar interval para limpeza posterior
-  activeCalls.get(callId).audioInterval = audioInterval;
-  
-  console.log('📞 [WebRTC] Tom de teste (440Hz) configurado e gerando áudio contínuo');
+    // Enviar áudio do WhatsApp para o navegador via Socket.IO
+    audioSink.ondata = (data) => {
+      if (io) {
+        // Converter Int16Array para array normal para transmissão
+        const samplesArray = Array.from(data.samples);
+        
+        io.emit('whatsapp_audio_incoming', {
+          callId,
+          samples: samplesArray,
+          sampleRate: data.sampleRate
+        });
+      }
+    };
+    
+    console.log('📞 [WebRTC] Ponte de áudio WhatsApp → Navegador configurada');
+  };
   
   // Log de eventos ICE
   pc.onicecandidate = (event) => {
@@ -102,11 +101,7 @@ async function gerarSDPAnswerComWebRTC(sdpOffer, callId) {
     
     if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
       // Limpar recursos
-      const call = activeCalls.get(callId);
-      if (call?.audioInterval) {
-        clearInterval(call.audioInterval);
-        console.log('📞 [WebRTC] Geração de áudio interrompida');
-      }
+      console.log('📞 [WebRTC] Limpando recursos da chamada', callId);
       activeCalls.delete(callId);
     }
   };
@@ -132,9 +127,7 @@ async function gerarSDPAnswerComWebRTC(sdpOffer, callId) {
   sdpAnswer = sdpAnswer.replace(/a=setup:actpass/g, 'a=setup:active');
   
   console.log('📞 [SDP] Modificações aplicadas: a=setup:actpass → a=setup:active');
-  
-  // Armazenar audioSource para uso futuro
-  activeCalls.get(callId).audioSource = audioSource;
+  console.log('📞 [WebRTC] Ponte bidirecional configurada - pronta para receber áudio do navegador');
   
   return sdpAnswer;
 }
@@ -5634,8 +5627,11 @@ router.post('/atualizar-chamada/:call_id', requireAuth, async (req, res) => {
       console.log(`📞 [CALL] Phone Number ID: ${phoneNumberId}`);
       console.log(`📞 [CALL] SDP Offer recebido:`, sessionOffer.sdp.substring(0, 100) + '...');
       
+      // Obter Socket.IO instance
+      const io = req.app.get('io');
+      
       // Gerar SDP de resposta (answer) com WebRTC real
-      const sdpAnswer = await gerarSDPAnswerComWebRTC(sessionOffer.sdp, call_id);
+      const sdpAnswer = await gerarSDPAnswerComWebRTC(sessionOffer.sdp, call_id, io);
       
       console.log(`📞 [CALL] SDP Answer gerado:`, sdpAnswer.substring(0, 100) + '...');
       
@@ -5755,5 +5751,10 @@ router.get('/conversas/:id/chamadas', requireAuth, async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
+// 📞 Exportar função para acessar chamadas ativas
+router.getActiveCall = (callId) => {
+  return activeCalls.get(callId);
+};
 
 module.exports = router;

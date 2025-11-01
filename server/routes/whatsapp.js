@@ -11,6 +11,11 @@ const { spawn } = require('child_process');
 
 const upload = multer({ dest: '/tmp/uploads/' });
 
+// 📞 WebRTC para chamadas VoIP
+const wrtc = require('@roamhq/wrtc');
+const { RTCPeerConnection, RTCSessionDescription, nonstandard } = wrtc;
+const { RTCAudioSource, RTCAudioSink } = nonstandard;
+
 // 🚫 Phone Number IDs bloqueados (números de teste que causam problemas)
 const BLOCKED_PHONE_NUMBER_IDS = ['823281037535923']; // 9291-1106
 
@@ -21,39 +26,101 @@ if (!fs.existsSync(MEDIA_CACHE_DIR)) {
   console.log('📁 [CACHE] Diretório de cache de mídias criado:', MEDIA_CACHE_DIR);
 }
 
-// ========== FUNÇÃO PARA GERAR SDP ANSWER (ACEITAR CHAMADA VoIP) ==========
-function gerarSDPAnswer(sdpOffer) {
-  // O SDP offer vem do cliente (WhatsApp)
-  // Precisamos gerar um answer que aceita a conexão
+// 🎙️ Armazenar conexões WebRTC ativas
+const activeCalls = new Map();
+
+// ========== FUNÇÃO PARA GERAR SDP ANSWER COM WebRTC REAL ==========
+async function gerarSDPAnswerComWebRTC(sdpOffer, callId) {
+  console.log('📞 [WebRTC] Criando RTCPeerConnection...');
   
-  // IMPORTANTE: WhatsApp requer modificações específicas no SDP answer:
-  // 1. Trocar "a=setup:actpass" por "a=setup:active" 
-  // 2. Remover "a=ice-lite" (somente no offer)
+  // Criar peer connection
+  const pc = new RTCPeerConnection({
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+  });
   
-  const lines = sdpOffer.split('\r\n');
-  const answerLines = [];
+  // Armazenar conexão
+  activeCalls.set(callId, { pc, audioSource: null, audioSink: null });
   
-  for (const line of lines) {
-    if (line.startsWith('a=ice-lite')) {
-      // Remover ice-lite do answer (somente no offer)
-      continue;
-    }
+  // 🎵 Criar fonte de áudio (gerar tom de teste ou silêncio)
+  const audioSource = new RTCAudioSource();
+  const track = audioSource.createTrack();
+  pc.addTrack(track);
+  
+  console.log('📞 [WebRTC] Audio track adicionado');
+  
+  // 🔊 Processar áudio recebido (echo/loopback)
+  pc.ontrack = (event) => {
+    console.log('📞 [WebRTC] Audio track recebido do WhatsApp');
+    const receivedTrack = event.track;
     
-    // Trocar actpass para active (OBRIGATÓRIO para WhatsApp)
-    if (line.includes('a=setup:actpass')) {
-      answerLines.push(line.replace('a=setup:actpass', 'a=setup:active'));
-      continue;
-    }
+    // Criar sink para capturar áudio
+    const audioSink = new RTCAudioSink(receivedTrack);
+    activeCalls.get(callId).audioSink = audioSink;
     
-    answerLines.push(line);
-  }
+    // Echo: enviar áudio de volta
+    audioSink.ondata = (data) => {
+      // Simplesmente reenviar os samples de volta
+      audioSource.onData({
+        samples: data.samples,
+        sampleRate: data.sampleRate,
+        bitsPerSample: 16,
+        channelCount: 1,
+        numberOfFrames: data.samples.length
+      });
+    };
+    
+    console.log('📞 [WebRTC] Echo (loopback) configurado');
+  };
   
-  const answer = answerLines.join('\r\n');
+  // Log de eventos ICE
+  pc.onicecandidate = (event) => {
+    if (event.candidate) {
+      console.log('📞 [ICE] Candidate:', event.candidate.candidate.substring(0, 50) + '...');
+    }
+  };
+  
+  pc.oniceconnectionstatechange = () => {
+    console.log('📞 [ICE] Connection state:', pc.iceConnectionState);
+  };
+  
+  pc.onconnectionstatechange = () => {
+    console.log('📞 [WebRTC] Connection state:', pc.connectionState);
+    
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      // Limpar recursos
+      activeCalls.delete(callId);
+    }
+  };
+  
+  // Definir remote description (SDP offer do WhatsApp)
+  await pc.setRemoteDescription(new RTCSessionDescription({
+    type: 'offer',
+    sdp: sdpOffer
+  }));
+  
+  console.log('📞 [WebRTC] Remote description definida');
+  
+  // Criar answer
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  
+  console.log('📞 [WebRTC] Local description (answer) criada');
+  
+  // Modificar SDP para compatibilidade com WhatsApp
+  let sdpAnswer = answer.sdp;
+  
+  // Trocar a=setup:actpass para a=setup:active (OBRIGATÓRIO)
+  sdpAnswer = sdpAnswer.replace(/a=setup:actpass/g, 'a=setup:active');
   
   console.log('📞 [SDP] Modificações aplicadas: a=setup:actpass → a=setup:active');
   
-  // Retornar o SDP answer
-  return answer;
+  // Armazenar audioSource para uso futuro
+  activeCalls.get(callId).audioSource = audioSource;
+  
+  return sdpAnswer;
 }
 
 function converterOggParaMp3(inputPath, outputPath) {
@@ -5551,8 +5618,8 @@ router.post('/atualizar-chamada/:call_id', requireAuth, async (req, res) => {
       console.log(`📞 [CALL] Phone Number ID: ${phoneNumberId}`);
       console.log(`📞 [CALL] SDP Offer recebido:`, sessionOffer.sdp.substring(0, 100) + '...');
       
-      // Gerar SDP de resposta (answer)
-      const sdpAnswer = gerarSDPAnswer(sessionOffer.sdp);
+      // Gerar SDP de resposta (answer) com WebRTC real
+      const sdpAnswer = await gerarSDPAnswerComWebRTC(sessionOffer.sdp, call_id);
       
       console.log(`📞 [CALL] SDP Answer gerado:`, sdpAnswer.substring(0, 100) + '...');
       

@@ -20953,17 +20953,29 @@ async function carregarTemplates() {
       credentials: 'include'
     });
 
-    if (!response.ok) throw new Error('Erro ao carregar templates');
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || 'Erro ao carregar templates');
+    }
 
     templatesDisponiveis = await response.json();
-    const categorias = Object.keys(templatesDisponiveis);
+    const categorias = Object.keys(templatesDisponiveis || {});
 
     if (categorias.length === 0) {
       listaEl.innerHTML = `
-        <div style="text-align: center; padding: 40px; color: #a0aec0;">
-          <div style="font-size: 48px; margin-bottom: 12px;">📋</div>
-          <div style="font-size: 13px; margin-bottom: 8px;">Nenhum template encontrado</div>
-          <div style="font-size: 11px; color: #cbd5e0;">Sincronize os templates do WABA primeiro</div>
+        <div style="text-align: center; padding: 40px;">
+          <div style="font-size: 48px; margin-bottom: 16px;">📋</div>
+          <div style="font-size: 14px; color: #2d3748; margin-bottom: 8px; font-weight: 600;">Nenhum template encontrado</div>
+          <div style="font-size: 12px; color: #718096; margin-bottom: 20px;">Você precisa sincronizar os templates do WhatsApp Business primeiro</div>
+          ${window.usuarioLogado?.cargo === 'diretor' ? `
+            <button onclick="sincronizarTemplates()" class="btn btn-primary" style="padding: 12px 24px;">
+              🔄 Sincronizar Templates do WABA
+            </button>
+          ` : `
+            <div style="font-size: 11px; color: #a0aec0;">
+              Solicite a um diretor para sincronizar os templates
+            </div>
+          `}
         </div>
       `;
       return;
@@ -21189,7 +21201,42 @@ function fecharModalTemplates() {
   templateSelecionado = null;
 }
 
+async function sincronizarTemplates() {
+  try {
+    const btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '⏳ Sincronizando...';
+    
+    const response = await fetch(`${API_URL}/whatsapp/templates/sincronizar`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao sincronizar templates');
+    }
+    
+    const data = await response.json();
+    console.log('✅ Sincronização concluída:', data);
+    
+    mostrarToast('success', 'Sucesso', `Templates sincronizados! ${data.novos} novos, ${data.atualizados} atualizados`);
+    
+    // Recarregar templates
+    await carregarTemplates();
+    
+  } catch (error) {
+    console.error('❌ Erro ao sincronizar templates:', error);
+    mostrarToast('error', 'Erro', error.message);
+    
+    // Restaurar botão
+    const btn = event.target;
+    btn.disabled = false;
+    btn.textContent = '🔄 Sincronizar Templates do WABA';
+  }
+}
+
 window.abrirSeletorTemplates = abrirSeletorTemplates;
 window.fecharModalTemplates = fecharModalTemplates;
 window.enviarTemplateSelecionado = enviarTemplateSelecionado;
 window.voltarParaListaTemplates = voltarParaListaTemplates;
+window.sincronizarTemplates = sincronizarTemplates;

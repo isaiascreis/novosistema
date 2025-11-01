@@ -964,6 +964,43 @@ async function atualizarMensagensConversaAtiva() {
   }
 }
 
+// ========== ATUALIZAÇÃO MANUAL DE MENSAGENS ==========
+
+async function atualizarMensagensManual() {
+  const btn = document.getElementById('btn-atualizar-mensagens');
+  const textoOriginal = btn.innerHTML;
+  
+  try {
+    // Feedback visual
+    btn.innerHTML = '⏳ Atualizando...';
+    btn.disabled = true;
+    
+    console.log('🔄 [MANUAL] Atualização manual solicitada');
+    
+    // Atualizar lista de conversas
+    await carregarConversas();
+    
+    // Atualizar mensagens da conversa ativa
+    await atualizarMensagensConversaAtiva();
+    
+    // Feedback de sucesso
+    btn.innerHTML = '✅ Atualizado!';
+    setTimeout(() => {
+      btn.innerHTML = textoOriginal;
+      btn.disabled = false;
+    }, 1500);
+    
+    console.log('✅ [MANUAL] Atualização concluída');
+  } catch (error) {
+    console.error('❌ [MANUAL] Erro ao atualizar:', error);
+    btn.innerHTML = '❌ Erro';
+    setTimeout(() => {
+      btn.innerHTML = textoOriginal;
+      btn.disabled = false;
+    }, 2000);
+  }
+}
+
 // ========== SISTEMA DE NOTIFICAÇÕES (REMOVIDO - AGORA USA MODAL) ==========
 
 function abrirConversaPorId(conversaId) {

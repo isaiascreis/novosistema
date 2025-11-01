@@ -14523,23 +14523,35 @@ async function abrirConversa(conversaId) {
       return dataA - dataB; // ASC: mais antigas PRIMEIRO (10:16 antes de 12:00)
     });
     
+    // 🔥 LIMPAR CHAT e usar função consistente para renderizar
+    chatEl.innerHTML = '';
+    
     // Agrupar mensagens por data
     const mensagensAgrupadas = agruparMensagensPorData(mensagens);
     
-    chatEl.innerHTML = mensagensAgrupadas.map(m => {
+    // Renderizar cada mensagem usando a mesma função que Socket.IO usa
+    mensagensAgrupadas.forEach(m => {
       // Separador de data
       if (m.tipo === 'separador_data') {
         const msgData = new Date(m.data);
         msgData.setHours(0, 0, 0, 0);
         const msgDataStr = msgData.toISOString();
+        const separadorId = `date-sep-${msgDataStr}`;
         
-        return `
-          <div style="display: flex; justify-content: center; margin: 24px 0 16px 0;" data-separador-data="${msgDataStr}">
+        // Verificar se separador já existe
+        if (!chatEl.querySelector(`#${CSS.escape(separadorId)}`)) {
+          const separador = document.createElement('div');
+          separador.id = separadorId;
+          separador.style.cssText = 'display: flex; justify-content: center; margin: 24px 0 16px 0;';
+          separador.setAttribute('data-separador-data', msgDataStr);
+          separador.innerHTML = `
             <div style="background: #e2e8f0; color: #4a5568; padding: 6px 16px; border-radius: 16px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
               ${m.texto}
             </div>
-          </div>
-        `;
+          `;
+          chatEl.appendChild(separador);
+        }
+        return;
       }
       
       // Mensagens de sistema
@@ -14552,116 +14564,21 @@ async function abrirConversa(conversaId) {
           minute: '2-digit'
         });
         
-        return `
-          <div style="display: flex; justify-content: center; margin: 16px 0;">
-            <div style="background: #edf2f7; color: #4a5568; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-style: italic; text-align: center; max-width: 80%;">
-              ${m.conteudo}
-              <div style="font-size: 11px; color: #a0aec0; margin-top: 4px;">${dataHora}</div>
-            </div>
+        const sistemaMsgEl = document.createElement('div');
+        sistemaMsgEl.style.cssText = 'display: flex; justify-content: center; margin: 16px 0;';
+        sistemaMsgEl.innerHTML = `
+          <div style="background: #edf2f7; color: #4a5568; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-style: italic; text-align: center; max-width: 80%;">
+            ${m.conteudo}
+            <div style="font-size: 11px; color: #a0aec0; margin-top: 4px;">${dataHora}</div>
           </div>
         `;
+        chatEl.appendChild(sistemaMsgEl);
+        return;
       }
       
-      const isRecebida = m.tipo === 'recebida';
-      const align = isRecebida ? 'flex-start' : 'flex-end';
-      const bg = isRecebida ? '#f7fafc' : '#4a90e2';
-      const color = isRecebida ? '#2d3748' : 'white';
-      
-      let conteudoHtml = '';
-      
-      // Verificar se a mensagem foi removida
-      if (m.removida) {
-        conteudoHtml = `
-          <div style="background: rgba(0,0,0,0.05); padding: 8px 12px; border-radius: 8px; font-style: italic; color: #718096;">
-            <span style="color: #ef4444; font-size: 16px;">🚫</span> Mensagem removida
-          </div>
-        `;
-      }
-      // Áudio
-      else if (m.midia_tipo === 'audio' && m.midia_url && m.midia_url.trim() !== '') {
-        conteudoHtml = `
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span>🎤</span>
-            <audio controls preload="metadata" style="max-width: 250px;" 
-              onloadstart="console.log('🔄 Carregando áudio...')"
-              oncanplay="console.log('✅ Áudio pronto')"
-              onerror="console.error('❌ Erro ao carregar áudio'); this.parentElement.innerHTML='<span style=\\'color: #f56565;\\'>⚠️ Erro ao carregar áudio</span>'">
-              <source src="/api/whatsapp/media/${m.midia_url}" type="audio/ogg; codecs=opus">
-              <source src="/api/whatsapp/media/${m.midia_url}" type="audio/mpeg">
-              <source src="/api/whatsapp/media/${m.midia_url}" type="audio/mp4">
-              Seu navegador não suporta áudio.
-            </audio>
-          </div>
-        `;
-      } 
-      // Imagem
-      else if (m.midia_tipo === 'image' && m.midia_url && m.midia_url.trim() !== '') {
-        // Filtrar captions que são apenas nomes de arquivo (ex: "1.jpg", "foto.png", etc)
-        const isNomeArquivo = m.conteudo && /^[^\/]+\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(m.conteudo.trim());
-        const caption = m.conteudo && m.conteudo !== '📷 Imagem' && !isNomeArquivo ? `<div style="margin-top: 8px; font-size: 14px;">${m.conteudo}</div>` : '';
-        conteudoHtml = `
-          <div style="display: flex; flex-direction: column; gap: 8px;">
-            <img src="/api/whatsapp/media/${m.midia_url}" 
-              alt="Imagem" 
-              style="max-width: 280px; max-height: 280px; border-radius: 8px; cursor: pointer;"
-              onclick="abrirGaleriaImagens('/api/whatsapp/media/${m.midia_url}')"
-              onerror="this.parentElement.innerHTML='<span style=\\'color: #f56565;\\'>📷 Erro ao carregar imagem</span>'"
-            />
-            ${caption}
-          </div>
-        `;
-      }
-      // Documento/Arquivo
-      else if (m.midia_tipo === 'document' && m.midia_url && m.midia_url.trim() !== '') {
-        const fileName = m.conteudo || 'Documento';
-        conteudoHtml = `
-          <div style="display: flex; align-items: center; gap: 10px; padding: 8px; background: rgba(0,0,0,0.05); border-radius: 8px;">
-            <span style="font-size: 24px;">📄</span>
-            <div style="flex: 1;">
-              <div style="font-size: 13px; font-weight: 500;">${fileName}</div>
-              <a href="/api/whatsapp/media/${m.midia_url}" download target="_blank" style="font-size: 12px; color: #4a90e2; text-decoration: none;">
-                Baixar arquivo
-              </a>
-            </div>
-          </div>
-        `;
-      }
-      // Áudio indisponível
-      else if (m.midia_tipo === 'audio') {
-        conteudoHtml = `<div style="font-size: 14px; color: #f56565;">🎤 Áudio indisponível</div>`;
-      } 
-      // Texto
-      else {
-        conteudoHtml = `<div style="font-size: 14px; word-wrap: break-word;">${m.conteudo || ''}</div>`;
-      }
-      
-      // Indicador de status (checks) para mensagens enviadas
-      let statusIcon = '';
-      if (!isRecebida) {
-        const status = m.status || 'sent';
-        if (status === 'sent') {
-          statusIcon = '<span style="margin-left: 4px;">✓</span>'; // 1 check cinza
-        } else if (status === 'delivered') {
-          statusIcon = '<span style="margin-left: 4px;">✓✓</span>'; // 2 checks cinza
-        } else if (status === 'read') {
-          statusIcon = '<span style="margin-left: 4px; color: #53bdeb;">✓✓</span>'; // 2 checks azul
-        } else if (status === 'failed') {
-          statusIcon = '<span style="margin-left: 4px; color: #f56565;">⚠</span>'; // Erro
-        }
-      }
-      
-      return `
-        <div data-message-id="${m.whatsapp_message_id || m.id}" style="display: flex; justify-content: ${align}; margin-bottom: 12px;">
-          <div style="max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
-            ${conteudoHtml}
-            <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right; display: flex; align-items: center; justify-content: flex-end;">
-              ${new Date(m.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-              ${statusIcon}
-            </div>
-          </div>
-        </div>
-      `;
-    }).join('');
+      // ✅ Usar a mesma função que Socket.IO usa para mensagens normais
+      adicionarMensagemNoChat(m);
+    });
     
     // 🎵 Adicionar event listeners para controlar reprodução de áudio
     const todosAudios = chatEl.querySelectorAll('audio');

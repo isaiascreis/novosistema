@@ -747,6 +747,17 @@ router.post('/webhook', async (req, res) => {
               console.log(`📊 Processando status ${status.id}: ${status.status}`);
               await processarStatusMensagem(status, io);
             }
+          } else if (change.field === 'calls') {
+            console.log('📞 Campo "calls" detectado');
+            const value = change.value;
+            const calls = value.calls || [];
+            
+            console.log(`📞 ${calls.length} evento(s) de chamada`);
+            
+            for (const call of calls) {
+              console.log(`📞 Processando chamada ${call.id}: ${call.status}`);
+              await processarEventoChamada(call, value, io);
+            }
           } else {
             console.log(`⚠️ Campo ignorado: ${change.field}`);
           }
@@ -1171,6 +1182,126 @@ async function processarStatusMensagem(status, io) {
     }
   } catch (error) {
     console.error('Erro ao processar status:', error);
+  }
+}
+
+async function processarEventoChamada(call, value, io) {
+  try {
+    const callId = call.id;
+    const callStatus = call.status; // ringing, accepted, rejected, ended
+    const from = call.from || call.to; // Número do cliente
+    const phoneNumberId = value.metadata?.phone_number_id;
+    
+    console.log(`📞 Evento de chamada: ${callId} -> ${callStatus} (${from})`);
+    
+    // Buscar conversa pelo número do cliente
+    const conversaResult = await db.query(
+      'SELECT * FROM conversas WHERE numero_whatsapp = $1 AND phone_number_id = $2',
+      [from, phoneNumberId]
+    );
+    
+    let conversaId = null;
+    
+    if (conversaResult.rows.length > 0) {
+      conversaId = conversaResult.rows[0].id;
+    } else {
+      // Se não encontrou conversa, criar uma nova
+      const pessoa = await buscarOuCriarPessoa(from, value);
+      
+      const novaConversa = await db.query(
+        `INSERT INTO conversas (numero_whatsapp, pessoa_id, phone_number_id, criado_em)
+         VALUES ($1, $2, $3, NOW())
+         RETURNING *`,
+        [from, pessoa.id, phoneNumberId]
+      );
+      
+      conversaId = novaConversa.rows[0].id;
+    }
+    
+    // Verificar se a chamada já existe no banco
+    const chamadaExistente = await db.query(
+      'SELECT * FROM whatsapp_chamadas WHERE call_id = $1',
+      [callId]
+    );
+    
+    if (chamadaExistente.rows.length === 0) {
+      // Chamada nova (incoming)
+      await db.query(
+        `INSERT INTO whatsapp_chamadas 
+         (call_id, conversa_id, tipo, status, numero_whatsapp, iniciada_em, metadata)
+         VALUES ($1, $2, 'incoming', $3, $4, NOW(), $5)`,
+        [
+          callId,
+          conversaId,
+          callStatus,
+          from,
+          JSON.stringify(call)
+        ]
+      );
+      
+      console.log(`✅ Nova chamada incoming registrada: ${callId}`);
+      
+      // Emitir notificação via Socket.IO
+      if (io) {
+        const conversa = await db.query(
+          `SELECT c.*, p.nome as pessoa_nome
+           FROM conversas c
+           LEFT JOIN pessoas p ON c.pessoa_id = p.id
+           WHERE c.id = $1`,
+          [conversaId]
+        );
+        
+        if (conversa.rows.length > 0) {
+          const usuariosNotificacao = await obterUsuariosParaNotificacao(conversa.rows[0]);
+          
+          usuariosNotificacao.forEach(usuarioId => {
+            io.to(`usuario_${usuarioId}`).emit('chamada_recebida', {
+              conversaId: conversaId,
+              callId: callId,
+              from: from,
+              cliente: conversa.rows[0].pessoa_nome || from
+            });
+          });
+        }
+      }
+    } else {
+      // Atualizar chamada existente
+      const agora = new Date();
+      let query = 'UPDATE whatsapp_chamadas SET status = $1';
+      const params = [callStatus, callId];
+      
+      if (callStatus === 'accepted') {
+        query += ', aceita_em = $3';
+        params.push(agora);
+      } else if (callStatus === 'ended') {
+        query += ', encerrada_em = $3';
+        params.push(agora);
+        
+        // Calcular duração se foi aceita
+        if (chamadaExistente.rows[0].aceita_em) {
+          const aceitaEm = new Date(chamadaExistente.rows[0].aceita_em);
+          const duracaoSegundos = Math.floor((agora - aceitaEm) / 1000);
+          query += ', duracao_segundos = $4';
+          params.push(duracaoSegundos);
+        }
+      }
+      
+      query += ' WHERE call_id = $2 RETURNING *';
+      const result = await db.query(query, params);
+      
+      console.log(`✅ Chamada atualizada: ${callId} -> ${callStatus}`);
+      
+      // Emitir atualização via Socket.IO
+      if (io && result.rows.length > 0) {
+        io.emit('chamada_atualizada', {
+          conversaId: conversaId,
+          chamada: result.rows[0]
+        });
+      }
+    }
+    
+  } catch (error) {
+    console.error('❌ Erro ao processar evento de chamada:', error);
   }
 }
 

@@ -22421,6 +22421,172 @@ async function encerrarChamadaAtiva() {
   }
 }
 
+// ========== 🔧 FERRAMENTAS DE DIAGNÓSTICO (CONSOLE DO NAVEGADOR) ==========
+
+// Testar Socket.IO
+window.testarSocket = function() {
+  console.log('🔌 ========== DIAGNÓSTICO SOCKET.IO ==========');
+  console.log('Socket exists:', typeof socket !== 'undefined');
+  console.log('Socket connected:', socket ? socket.connected : 'N/A');
+  console.log('Socket ID:', socket ? socket.id : 'N/A');
+  console.log('Usuário logado:', usuarioLogado);
+  console.log('==========================================');
+  
+  if (socket && socket.connected) {
+    return '✅ Socket.IO está conectado!';
+  } else {
+    return '❌ Socket.IO NÃO está conectado!';
+  }
+};
+
+// Testar ringtone
+window.testarRingtone = async function() {
+  console.log('🔔 ========== TESTANDO RINGTONE ==========');
+  try {
+    await tocarRingtone();
+    console.log('✅ Ringtone iniciado!');
+    console.log('⏱️ Vai parar automaticamente em 30 segundos');
+    console.log('⏸️ Para parar antes, digite: window.pararRingtone()');
+    return '✅ Ringtone tocando! Você deve ouvir um som ALTO agora.';
+  } catch (error) {
+    console.error('❌ Erro ao tocar ringtone:', error);
+    return '❌ Erro: ' + error.message;
+  }
+};
+
+// Parar ringtone manualmente
+window.pararRingtone = function() {
+  pararRingtone();
+  pararPiscarTitulo();
+  return '🔇 Ringtone parado!';
+};
+
+// Simular chamada recebida
+window.simularChamada = async function() {
+  console.log('📞 ========== SIMULANDO CHAMADA ==========');
+  
+  const dadosSimulados = {
+    callId: 'teste-' + Date.now(),
+    conversaId: null,
+    from: '+5564999999999',
+    cliente: 'TESTE - Cliente Simulado',
+    status: 'ringing'
+  };
+  
+  console.log('Dados da chamada simulada:', dadosSimulados);
+  
+  // Disparar evento manualmente
+  console.log('📞 Chamada recebida:', dadosSimulados);
+  
+  const nomeCliente = dadosSimulados.cliente || dadosSimulados.from;
+  
+  // 🔔 TOCAR RINGTONE EM LOOP
+  await tocarRingtone();
+  
+  // ✨ PISCAR TÍTULO DA ABA
+  piscarTitulo(`📞 ${nomeCliente} ligando!`);
+  
+  // 🎯 FOCAR JANELA
+  focarJanela();
+  
+  // 📢 EXIBIR NOTIFICAÇÃO DESKTOP
+  exibirNotificacaoDesktop(
+    'Chamada WhatsApp Recebida',
+    `${nomeCliente} está ligando agora!`,
+    '/favicon.ico'
+  );
+  
+  // Som de notificação curto
+  tocarSomNotificacao();
+  
+  mostrarToast('info', 'Chamada TESTE Recebida', `${nomeCliente} está ligando...`);
+  
+  // Armazenar dados da chamada recebida
+  window.chamadaRecebida = dadosSimulados;
+  
+  // Exibir modal de chamada recebida
+  mostrarModalChamadaRecebida(nomeCliente, dadosSimulados.from);
+  
+  return '✅ Chamada simulada! Você deve ver o modal e ouvir o ringtone.';
+};
+
+// Testar AudioContext
+window.testarAudio = async function() {
+  console.log('🎵 ========== DIAGNÓSTICO AUDIOCONTEXT ==========');
+  
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    console.log('✅ AudioContext criado');
+    console.log('   - Sample rate:', ctx.sampleRate, 'Hz');
+    console.log('   - Estado:', ctx.state);
+    
+    if (ctx.state === 'suspended') {
+      console.log('⚠️ AudioContext está SUSPENSO (autoplay bloqueado)');
+      console.log('🔄 Tentando resumir...');
+      await ctx.resume();
+      console.log('✅ AudioContext resumido! Estado:', ctx.state);
+    }
+    
+    // Tocar um beep simples
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = 440;
+    gain.gain.value = 0.3;
+    osc.start();
+    osc.stop(ctx.currentTime + 0.5);
+    
+    console.log('✅ Beep de teste tocado (440Hz por 0.5s)');
+    console.log('================================================');
+    
+    return '✅ AudioContext funcionando! Você deve ter ouvido um beep.';
+  } catch (error) {
+    console.error('❌ Erro no AudioContext:', error);
+    return '❌ Erro: ' + error.message;
+  }
+};
+
+// Status completo
+window.diagnosticoCompleto = async function() {
+  console.log('');
+  console.log('═══════════════════════════════════════════════════');
+  console.log('           🔧 DIAGNÓSTICO COMPLETO 🔧              ');
+  console.log('═══════════════════════════════════════════════════');
+  console.log('');
+  
+  // 1. Socket.IO
+  const resultSocket = window.testarSocket();
+  console.log('');
+  
+  // 2. AudioContext
+  const resultAudio = await window.testarAudio();
+  console.log('');
+  
+  console.log('═══════════════════════════════════════════════════');
+  console.log('                   RESULTADOS                       ');
+  console.log('═══════════════════════════════════════════════════');
+  console.log('Socket.IO:', resultSocket);
+  console.log('AudioContext:', resultAudio);
+  console.log('═══════════════════════════════════════════════════');
+  console.log('');
+  console.log('📋 COMANDOS DISPONÍVEIS:');
+  console.log('  • window.testarSocket()    - Testar Socket.IO');
+  console.log('  • window.testarAudio()     - Testar AudioContext');
+  console.log('  • window.testarRingtone()  - Testar som de notificação');
+  console.log('  • window.simularChamada()  - Simular chamada recebida');
+  console.log('  • window.pararRingtone()   - Parar ringtone');
+  console.log('');
+  
+  return '✅ Diagnóstico completo - veja os resultados acima';
+};
+
+console.log('');
+console.log('🔧 ===== FERRAMENTAS DE DIAGNÓSTICO CARREGADAS =====');
+console.log('Digite no console: window.diagnosticoCompleto()');
+console.log('====================================================');
+console.log('');
+
 // Exportar funções globalmente
 window.mostrarModalChamadaRecebida = mostrarModalChamadaRecebida;
 window.atenderChamada = atenderChamada;

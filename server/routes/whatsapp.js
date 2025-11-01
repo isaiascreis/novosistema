@@ -1518,6 +1518,15 @@ router.post('/enviar', requireAuth, async (req, res) => {
         error: 'Linha telefônica não identificada para esta conversa' 
       });
     }
+    
+    // 🚫 BLOQUEIO: Impedir envio por números bloqueados
+    if (BLOCKED_PHONE_NUMBER_IDS.includes(phoneNumberId)) {
+      console.log(`🚫 Tentativa de envio bloqueada para phone_number_id: ${phoneNumberId}`);
+      return res.status(403).json({ 
+        error: 'Este número está bloqueado para envio de mensagens',
+        detalhes: 'Número de teste não pode ser usado para enviar mensagens'
+      });
+    }
 
     // Aplicar atribuição automática se configurado
     await aplicarAtribuicaoAutomatica(conversa.rows[0].id, usuarioId);
@@ -1578,6 +1587,15 @@ router.post('/enviar-audio', requireAuth, upload.single('audio'), async (req, re
 
     if (!phoneNumberId) {
       return res.status(400).json({ error: 'Linha telefônica não identificada para esta conversa' });
+    }
+    
+    // 🚫 BLOQUEIO: Impedir envio por números bloqueados
+    if (BLOCKED_PHONE_NUMBER_IDS.includes(phoneNumberId)) {
+      console.log(`🚫 Tentativa de envio de áudio bloqueada para phone_number_id: ${phoneNumberId}`);
+      return res.status(403).json({ 
+        error: 'Este número está bloqueado para envio de mensagens',
+        detalhes: 'Número de teste não pode ser usado para enviar áudios'
+      });
     }
 
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
@@ -4960,6 +4978,15 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
     const conversa = conversaResult.rows[0];
     const numeroWhatsapp = conversa.numero_whatsapp;
     const phoneNumberId = conversa.phone_number_id || '837596492770358';
+    
+    // 🚫 BLOQUEIO: Impedir envio por números bloqueados
+    if (BLOCKED_PHONE_NUMBER_IDS.includes(phoneNumberId)) {
+      console.log(`🚫 Tentativa de envio de template bloqueada para phone_number_id: ${phoneNumberId}`);
+      return res.status(403).json({ 
+        error: 'Este número está bloqueado para envio de mensagens',
+        detalhes: 'Número de teste não pode ser usado para enviar templates'
+      });
+    }
     
     // Buscar template
     const templateResult = await db.query(

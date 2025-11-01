@@ -1,0 +1,36 @@
+window.diagnosticoCompleto()
+app.js?v=20251101202950:22552 
+app.js?v=20251101202950:22553 ═══════════════════════════════════════════════════
+app.js?v=20251101202950:22554            🔧 DIAGNÓSTICO COMPLETO 🔧              
+app.js?v=20251101202950:22555 ═══════════════════════════════════════════════════
+app.js?v=20251101202950:22556 
+app.js?v=20251101202950:22428 🔌 ========== DIAGNÓSTICO SOCKET.IO ==========
+app.js?v=20251101202950:22429 Socket exists: true
+app.js?v=20251101202950:22430 Socket connected: true
+app.js?v=20251101202950:22431 Socket ID: 9S-OZQ0R-nd2VDJVAAAB
+app.js?v=20251101202950:22432 Usuário logado: {id: 7, nome: 'Isaias Carvalho', email: 'master@mondialturismo.com.br', cargo: 'diretor', cpf: '00000000000', …}
+app.js?v=20251101202950:22433 ==========================================
+app.js?v=20251101202950:22560 
+app.js?v=20251101202950:22515 🎵 ========== DIAGNÓSTICO AUDIOCONTEXT ==========
+app.js?v=20251101202950:22519 ✅ AudioContext criado
+app.js?v=20251101202950:22520    - Sample rate: 48000 Hz
+app.js?v=20251101202950:22521    - Estado: running
+app.js?v=20251101202950:22540 ✅ Beep de teste tocado (440Hz por 0.5s)
+app.js?v=20251101202950:22541 ================================================
+app.js?v=20251101202950:22564 
+app.js?v=20251101202950:22566 ═══════════════════════════════════════════════════
+app.js?v=20251101202950:22567                    RESULTADOS                       
+app.js?v=20251101202950:22568 ═══════════════════════════════════════════════════
+app.js?v=20251101202950:22569 Socket.IO: ✅ Socket.IO está conectado!
+app.js?v=20251101202950:22570 AudioContext: ✅ AudioContext funcionando! Você deve ter ouvido um beep.
+app.js?v=20251101202950:22571 ═══════════════════════════════════════════════════
+app.js?v=20251101202950:22572 
+app.js?v=20251101202950:22573 📋 COMANDOS DISPONÍVEIS:
+app.js?v=20251101202950:22574   • window.testarSocket()    - Testar Socket.IO
+app.js?v=20251101202950:22575   • window.testarAudio()     - Testar AudioContext
+app.js?v=20251101202950:22576   • window.testarRingtone()  - Testar som de notificação
+app.js?v=20251101202950:22577   • window.simularChamada()  - Simular chamada recebida
+app.js?v=20251101202950:22578   • window.pararRingtone()   - Parar ringtone
+app.js?v=20251101202950:22579 
+Promise {<fulfilled>: '✅ Diagnóstico completo - veja os resultados acima'}
+(índice):1 The AudioContext encountered an error from the audio device or the WebAudio renderer.

@@ -22446,19 +22446,12 @@ window.testarRingtone = async function() {
     await tocarRingtone();
     console.log('✅ Ringtone iniciado!');
     console.log('⏱️ Vai parar automaticamente em 30 segundos');
-    console.log('⏸️ Para parar antes, digite: window.pararRingtone()');
+    console.log('⏸️ Para parar antes, atualize a página');
     return '✅ Ringtone tocando! Você deve ouvir um som ALTO agora.';
   } catch (error) {
     console.error('❌ Erro ao tocar ringtone:', error);
     return '❌ Erro: ' + error.message;
   }
-};
-
-// Parar ringtone manualmente
-window.pararRingtone = function() {
-  pararRingtone();
-  pararPiscarTitulo();
-  return '🔇 Ringtone parado!';
 };
 
 // Simular chamada recebida
@@ -22575,7 +22568,6 @@ window.diagnosticoCompleto = async function() {
   console.log('  • window.testarAudio()     - Testar AudioContext');
   console.log('  • window.testarRingtone()  - Testar som de notificação');
   console.log('  • window.simularChamada()  - Simular chamada recebida');
-  console.log('  • window.pararRingtone()   - Parar ringtone');
   console.log('');
   
   return '✅ Diagnóstico completo - veja os resultados acima';

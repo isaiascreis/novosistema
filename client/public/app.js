@@ -14067,6 +14067,7 @@ function renderizarListaConversas() {
       // Botões de ação
       const isDiretor = usuarioLogado?.cargo === 'diretor';
       const btnFixar = `<button class="conversa-action-btn" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada})" title="${c.fixada ? 'Desfixar' : 'Fixar'}">${c.fixada ? '📍' : '📌'}</button>`;
+      const btnMarcarNaoLida = `<button class="conversa-action-btn" onclick="event.stopPropagation(); toggleMarcarNaoLida(${c.id})" title="${c.marcada_nao_lida ? 'Desmarcar como não lida' : 'Marcar como não lida'}">${c.marcada_nao_lida ? '✅' : '🔴'}</button>`;
       const btnExcluir = isDiretor ? `<button class="conversa-action-btn danger" onclick="event.stopPropagation(); excluirConversa(${c.id})" title="Excluir conversa">🗑️</button>` : '';
       
       // Escapar última mensagem
@@ -14103,8 +14104,9 @@ function renderizarListaConversas() {
               <span>${atendenteTexto}</span>
             </div>
           </div>
-          ${c.mensagens_nao_lidas > 0 ? `<span class="conversa-badge">${c.mensagens_nao_lidas}</span>` : ''}
+          ${c.mensagens_nao_lidas > 0 || c.marcada_nao_lida ? `<span class="conversa-badge ${c.marcada_nao_lida ? 'manual' : ''}">${c.marcada_nao_lida ? '🔴' : c.mensagens_nao_lidas}</span>` : ''}
           <div class="conversa-actions">
+            ${btnMarcarNaoLida}
             ${btnFixar}
             ${btnExcluir}
           </div>
@@ -17040,6 +17042,34 @@ async function toggleFixarConversa(conversaId, fixar) {
   } catch (error) {
     console.error('Erro ao fixar conversa:', error);
     alert('Erro ao fixar conversa: ' + error.message);
+  }
+}
+
+// ✅ FUNÇÃO: Marcar/desmarcar conversa como não lida
+async function toggleMarcarNaoLida(conversaId) {
+  try {
+    const response = await fetch(`/api/whatsapp/conversas/${conversaId}/marcar-nao-lida`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao marcar como não lida');
+    
+    const data = await response.json();
+    
+    // Atualizar em memória
+    const index = todasConversas.findIndex(c => c.id === conversaId);
+    if (index !== -1) {
+      todasConversas[index].marcada_nao_lida = data.marcada_nao_lida;
+    }
+    
+    // Re-renderizar
+    renderizarListaConversas();
+    
+  } catch (error) {
+    console.error('Erro ao marcar como não lida:', error);
+    alert('Erro ao marcar conversa: ' + error.message);
   }
 }
 

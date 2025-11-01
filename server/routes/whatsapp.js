@@ -5362,6 +5362,7 @@ router.post('/iniciar-chamada', requireAuth, async (req, res) => {
     const response = await axios.post(
       `https://graph.facebook.com/v21.0/${phoneNumberId}/calls`,
       {
+        messaging_product: 'whatsapp',
         to: numeroCliente,
         type: 'voice'
       },

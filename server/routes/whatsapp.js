@@ -1154,19 +1154,29 @@ async function enviarMensagem(numeroWhatsapp, mensagem, usuarioId, io, context =
   const timestampInicio = new Date().toISOString();
   
   try {
-    // 🔴 IMPORTANTE: Usar número exato do banco (wa_id), sem normalizar!
+    // ✅ NORMALIZAR número antes de enviar para garantir formato Meta correto
+    const numeroOriginal = numeroWhatsapp;
+    const numeroNormalizado = normalizarNumeroWhatsApp(numeroWhatsapp);
+    
+    if (!numeroNormalizado) {
+      throw new Error('Número WhatsApp inválido após normalização');
+    }
     
     // 📋 LOG DETALHADO - INÍCIO
     console.log('\n🚀 ========== TENTATIVA DE ENVIO ==========');
     console.log('📅 Timestamp:', timestampInicio);
     console.log('👤 Usuário ID:', usuarioId);
-    console.log('📞 WhatsApp ID (wa_id):', numeroWhatsapp);
+    console.log('📞 WhatsApp ID (original):', numeroOriginal);
+    console.log('📞 WhatsApp ID (normalizado):', numeroNormalizado);
     console.log('📱 Phone Number ID:', phoneNumberId);
     console.log('💬 Mensagem:', mensagem);
     console.log('📏 Tamanho mensagem:', mensagem.length, 'caracteres');
     if (context) {
       console.log('↩️ Contexto (mensagem citada):', context.message_id);
     }
+    
+    // Usar número normalizado para envio
+    numeroWhatsapp = numeroNormalizado;
     
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 

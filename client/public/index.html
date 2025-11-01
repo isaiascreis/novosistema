@@ -6823,6 +6823,28 @@
           </div>
         </div>
 
+        <!-- Painel Informativo da Conversa -->
+        <div id="painel-info-conversa" style="display: none; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 12px 20px; border-bottom: 3px solid rgba(255,255,255,0.2); box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+            <!-- Linha atendimento -->
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.5px;">Linha:</span>
+              <span id="badge-linha-numero" style="background: rgba(255,255,255,0.25); color: white; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; backdrop-filter: blur(10px);">
+                📞 5472
+              </span>
+            </div>
+            
+            <!-- Janela 24h -->
+            <div style="display: flex; align-items: center; gap: 8px; flex: 1;">
+              <span style="font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.5px;">Janela 24h:</span>
+              <div id="badge-janela-24h" style="background: rgba(255,255,255,0.25); color: white; padding: 6px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; backdrop-filter: blur(10px); flex: 1; max-width: 300px;">
+                <span id="icone-janela-status">🟢</span>
+                <span id="texto-janela-status">Carregando...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Área de Mensagens -->
         <div id="area-chat" class="area-chat-clean">
           <div class="chat-empty-state">

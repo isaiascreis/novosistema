@@ -14150,6 +14150,77 @@ function filtrarConversasPorBusca(termo) {
   renderizarListaConversas();
 }
 
+function atualizarPainelInformativoConversa(conversa) {
+  const painel = document.getElementById('painel-info-conversa');
+  if (!painel) return;
+  
+  // Mostrar painel
+  painel.style.display = 'block';
+  
+  // 📞 DETECTAR LINHA baseada no phone_number_id
+  const phoneNumberId = conversa?.phone_number_id;
+  const badgeLinha = document.getElementById('badge-linha-numero');
+  
+  if (phoneNumberId === '837596492770358') {
+    badgeLinha.innerHTML = '📞 5472';
+    badgeLinha.style.background = 'rgba(37, 99, 235, 0.4)'; // Azul
+  } else if (phoneNumberId === '823281037535923') {
+    badgeLinha.innerHTML = '📞 1106';
+    badgeLinha.style.background = 'rgba(249, 115, 22, 0.4)'; // Laranja
+  } else {
+    badgeLinha.innerHTML = '📞 Linha Desconhecida';
+    badgeLinha.style.background = 'rgba(255, 255, 255, 0.25)';
+  }
+  
+  // 🕐 CALCULAR TEMPO RESTANTE DA JANELA 24H
+  // A janela é de 24h a partir da ÚLTIMA MENSAGEM RECEBIDA do cliente
+  const ultimaMsgRecebidaEm = conversa?.ultima_mensagem_recebida_em || conversa?.criado_em;
+  
+  if (!ultimaMsgRecebidaEm) {
+    // Sem mensagem recebida ainda
+    document.getElementById('icone-janela-status').textContent = '⚪';
+    document.getElementById('texto-janela-status').textContent = 'Aguardando primeira mensagem do cliente';
+    return;
+  }
+  
+  const agora = Date.now();
+  const dataUltimaMsgRecebida = new Date(ultimaMsgRecebidaEm).getTime();
+  const tempoDecorrido = agora - dataUltimaMsgRecebida; // em ms
+  const JANELA_24H_MS = 24 * 60 * 60 * 1000; // 24 horas em ms
+  const tempoRestante = JANELA_24H_MS - tempoDecorrido;
+  
+  const iconeStatus = document.getElementById('icone-janela-status');
+  const textoStatus = document.getElementById('texto-janela-status');
+  
+  if (tempoRestante <= 0) {
+    // ❌ JANELA EXPIRADA
+    iconeStatus.textContent = '🔴';
+    const horasPassadas = Math.floor(Math.abs(tempoRestante) / (1000 * 60 * 60));
+    textoStatus.textContent = `Expirada há ${horasPassadas}h - Use Templates`;
+    textoStatus.style.fontWeight = '700';
+  } else {
+    const horasRestantes = Math.floor(tempoRestante / (1000 * 60 * 60));
+    const minutosRestantes = Math.floor((tempoRestante % (1000 * 60 * 60)) / (1000 * 60));
+    
+    if (horasRestantes >= 2) {
+      // ✅ JANELA ABERTA (mais de 2h)
+      iconeStatus.textContent = '🟢';
+      textoStatus.textContent = `Aberta - ${horasRestantes}h ${minutosRestantes}min restantes`;
+      textoStatus.style.fontWeight = '600';
+    } else if (horasRestantes >= 1) {
+      // ⚠️ ATENÇÃO (1-2h)
+      iconeStatus.textContent = '🟡';
+      textoStatus.textContent = `Atenção - ${horasRestantes}h ${minutosRestantes}min restantes`;
+      textoStatus.style.fontWeight = '700';
+    } else {
+      // 🔴 CRÍTICO (menos de 1h)
+      iconeStatus.textContent = '🔴';
+      textoStatus.textContent = `Crítico - ${minutosRestantes} minutos restantes`;
+      textoStatus.style.fontWeight = '700';
+    }
+  }
+}
+
 async function abrirConversa(conversaId) {
   console.log('🔵 [DEBUG] abrirConversa CHAMADA com ID:', conversaId);
   try {
@@ -14187,6 +14258,9 @@ async function abrirConversa(conversaId) {
     };
     
     console.log('✅ [DEBUG] conversaAtiva configurada:', conversaAtiva);
+    
+    // 📊 ATUALIZAR PAINEL INFORMATIVO DA CONVERSA
+    atualizarPainelInformativoConversa(conversa);
     
     // ✅ CORREÇÃO: Zerar mensagens não lidas em memória e re-renderizar
     const index = todasConversas.findIndex(c => c.id === conversaId);

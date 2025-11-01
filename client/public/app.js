@@ -14932,55 +14932,20 @@ function adicionarMensagemNoChat(mensagem) {
   }
   
   const div = document.createElement('div');
-  div.style.cssText = `display: flex; justify-content: ${align}; margin-bottom: 12px; position: relative; group`;
+  div.style.cssText = `display: flex; justify-content: ${align}; margin-bottom: 12px;`;
   
-  // 🔑 CRÍTICO: Atributos serão setados DEPOIS do innerHTML para não serem sobrescritos
-  
-  // Botão de apagar (apenas para mensagens enviadas pelo próprio usuário ou se for diretor)
-  const usuarioAtual = JSON.parse(localStorage.getItem('usuario') || '{}');
-  const isDiretor = usuarioAtual.cargo === 'Diretor' || usuarioAtual.cargo === 'diretor';
-  const isAutor = mensagem.usuario_id === usuarioAtual.id;
-  const podeApagar = !isRecebida && (isDiretor || isAutor);
-  
-  const botaoApagarHtml = podeApagar ? `
-    <button 
-      onclick="apagarMensagem(${mensagem.id})"
-      style="
-        position: absolute;
-        right: -8px;
-        top: -8px;
-        background: #f56565;
-        color: white;
-        border: none;
-        border-radius: 50%;
-        width: 22px;
-        height: 22px;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        font-size: 12px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        transition: all 0.2s;
-        z-index: 10;
-      "
-      onmouseover="this.style.background='#e53e3e'"
-      onmouseout="this.style.background='#f56565'"
-      title="Apagar mensagem para todos"
-      class="btn-apagar-msg"
-    >🗑️</button>
-  ` : '';
-  
-  // Nome, avatar e layout para mensagens enviadas com usuário
-  if (!isRecebida && mensagem.usuario_nome) {
-    const iniciais = gerarIniciaisNome(mensagem.usuario_nome);
-    const corAvatar = gerarCorAvatar(mensagem.usuario_nome);
+  // Para mensagens enviadas - SEMPRE mostrar nome do usuário e status
+  if (!isRecebida) {
+    // Buscar nome do usuário (do objeto mensagem ou nome neutro para mensagens antigas)
+    const nomeUsuario = mensagem.usuario_nome || 'Equipe';
+    const iniciais = gerarIniciaisNome(nomeUsuario);
+    const corAvatar = gerarCorAvatar(nomeUsuario);
     
     div.innerHTML = `
       <div style="display: flex; flex-direction: column; align-items: flex-end; max-width: 75%;">
         <!-- Nome e horário acima -->
         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-          <span style="font-size: 12px; font-weight: 500; color: #4a5568;">${mensagem.usuario_nome}</span>
+          <span style="font-size: 12px; font-weight: 500; color: #4a5568;">${nomeUsuario}</span>
           <span style="font-size: 11px; color: #a0aec0;">
             ${new Date(mensagem.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
           </span>
@@ -14989,8 +14954,7 @@ function adicionarMensagemNoChat(mensagem) {
         
         <!-- Mensagem + Avatar -->
         <div style="display: flex; align-items: flex-end; gap: 8px;">
-          <div style="position: relative; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
-            ${botaoApagarHtml}
+          <div style="background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
             ${conteudoHtml}
           </div>
           
@@ -15013,8 +14977,8 @@ function adicionarMensagemNoChat(mensagem) {
         </div>
       </div>
     `;
-  } else if (isRecebida) {
-    // Mensagens recebidas - com cabeçalho do cliente
+  } else {
+    // Mensagens recebidas - SEMPRE mostrar nome do cliente
     const conversaSelecionada = window.conversaSelecionadaAtual || {};
     const nomeCliente = conversaSelecionada.nome_cliente || mensagem.nome_cliente || 'Cliente';
     const iniciais = gerarIniciaisNome(nomeCliente);
@@ -15049,36 +15013,13 @@ function adicionarMensagemNoChat(mensagem) {
             ${iniciais}
           </div>
           
-          <div style="position: relative; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+          <div style="background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
             ${conteudoHtml}
           </div>
         </div>
       </div>
     `;
-  } else {
-    // Mensagens sem usuario_nome (fallback - layout antigo)
-    div.innerHTML = `
-      <div style="position: relative; max-width: 70%; background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
-        ${botaoApagarHtml}
-        ${conteudoHtml}
-        <div style="font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right; display: flex; align-items: center; justify-content: flex-end;">
-          ${new Date(mensagem.enviado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-          ${statusIcon}
-        </div>
-      </div>
-    `;
   }
-  
-  // Mostrar botão ao passar o mouse
-  div.addEventListener('mouseenter', () => {
-    const btn = div.querySelector('.btn-apagar-msg');
-    if (btn) btn.style.display = 'flex';
-  });
-  
-  div.addEventListener('mouseleave', () => {
-    const btn = div.querySelector('.btn-apagar-msg');
-    if (btn) btn.style.display = 'none';
-  });
   
   // 🔑 SETAR ATRIBUTOS DEPOIS DO innerHTML (crítico para detecção de duplicatas no auto-refresh)
   if (messageId) {

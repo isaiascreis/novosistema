@@ -1465,18 +1465,54 @@ async function processarEventoChamada(call, value, io) {
     
     if (conversaResult.rows.length > 0) {
       conversaId = conversaResult.rows[0].id;
+      console.log(`✅ Conversa existente encontrada: ID ${conversaId}`);
     } else {
-      // Se não encontrou conversa, criar uma nova
+      // 📞 Se não encontrou conversa, criar uma nova (primeira ligação do cliente)
+      console.log(`📞 Cliente novo ligando - criando conversa automaticamente...`);
       const pessoa = await buscarOuCriarPessoa(from, value);
       
+      // Verificar se distribuição automática está habilitada
+      const configDistribuicao = await db.query(
+        'SELECT valor FROM config_sistema WHERE chave = $1',
+        ['distribuicao_automatica']
+      );
+      
+      let atendenteId = null;
+      
+      if (configDistribuicao.rows[0]?.valor === 'true') {
+        // Buscar próximo atendente disponível (round-robin)
+        atendenteId = await atribuirAtendenteAutomatico();
+        console.log('🤖 Distribuição automática: atendente', atendenteId, 'atribuído para chamada');
+      } else {
+        console.log('⚠️ Sem distribuição automática - conversa criada sem atendente');
+      }
+      
+      const fotoPerfil = value.contacts?.[0]?.profile?.photo_url || null;
+      
       const novaConversa = await db.query(
-        `INSERT INTO conversas (numero_whatsapp, pessoa_id, phone_number_id, criado_em)
-         VALUES ($1, $2, $3, NOW())
+        `INSERT INTO conversas (
+          numero_whatsapp, 
+          pessoa_id, 
+          phone_number_id, 
+          status, 
+          ultima_mensagem, 
+          ultima_mensagem_em, 
+          mensagens_nao_lidas, 
+          foto_perfil_url, 
+          atendente_id,
+          pendente_resposta,
+          pendente_resposta_em
+        )
+         VALUES ($1, $2, $3, 'ativa', '📞 Chamada recebida', NOW(), 0, $4, $5, false, NOW())
          RETURNING *`,
-        [from, pessoa.id, phoneNumberId]
+        [from, pessoa?.id || null, phoneNumberId, fotoPerfil, atendenteId]
       );
       
       conversaId = novaConversa.rows[0].id;
+      console.log(`✅ Nova conversa criada para chamada: ID ${conversaId}`);
+      console.log(`   - Número: ${from}`);
+      console.log(`   - Pessoa ID: ${pessoa?.id || 'null'}`);
+      console.log(`   - Atendente: ${atendenteId || 'nenhum (diretores serão notificados)'}`);
     }
     
     // Verificar se a chamada já existe no banco

@@ -811,7 +811,9 @@ async function processarMensagemRecebida(message, value, io) {
       conteudo = name ? `📍 ${name}` : `📍 Localização (${lat}, ${lon})`;
     } else if (message.type === 'contacts') {
       const numContacts = message.contacts?.length || 1;
-      conteudo = `👤 ${numContacts} contato(s)`;
+      const primeiroContato = message.contacts?.[0];
+      const nomeContato = primeiroContato?.name?.formatted_name || primeiroContato?.name?.first_name || 'Sem nome';
+      conteudo = numContacts > 1 ? `👤 ${numContacts} contato(s)` : `👤 ${nomeContato}`;
     } else if (message.type === 'reaction') {
       conteudo = `${message.reaction?.emoji || '❤️'} (reação)`;
     } else {

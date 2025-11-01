@@ -21077,6 +21077,16 @@ async function carregarTemplates() {
 
     templatesDisponiveis = await response.json();
     const categorias = Object.keys(templatesDisponiveis || {});
+    
+    // 🔍 LOG DETALHADO: Mostrar templates carregados do banco
+    console.log('🔍 [FRONTEND DEBUG] Templates carregados do banco de dados:');
+    console.log(`   📊 Total de categorias: ${categorias.length}`);
+    categorias.forEach(cat => {
+      console.log(`   📂 ${cat}: ${templatesDisponiveis[cat].length} templates`);
+      templatesDisponiveis[cat].forEach((t, i) => {
+        console.log(`      ${i+1}. ${t.template_name} (${t.idioma})`);
+      });
+    });
 
     if (categorias.length === 0) {
       listaEl.innerHTML = `
@@ -21312,11 +21322,13 @@ function fecharModalTemplates() {
   templateSelecionado = null;
 }
 
-async function sincronizarTemplates() {
+async function sincronizarTemplates(event) {
   try {
     const btn = event.target;
     btn.disabled = true;
     btn.textContent = '⏳ Sincronizando...';
+    
+    console.log('🔄 [FRONTEND] Iniciando sincronização de templates...');
     
     const response = await fetch(`${API_URL}/whatsapp/templates/sincronizar`, {
       credentials: 'include'
@@ -21328,21 +21340,29 @@ async function sincronizarTemplates() {
     }
     
     const data = await response.json();
-    console.log('✅ Sincronização concluída:', data);
+    console.log('✅ [FRONTEND] Sincronização concluída:', data);
+    console.log(`   📊 Total: ${data.total} templates`);
+    console.log(`   ✨ Novos: ${data.novos}`);
+    console.log(`   🔄 Atualizados: ${data.atualizados}`);
     
     mostrarToast('success', 'Sucesso', `Templates sincronizados! ${data.novos} novos, ${data.atualizados} atualizados`);
     
-    // Recarregar templates
+    // Recarregar templates e mostrar o que foi carregado
+    console.log('📥 [FRONTEND] Recarregando lista de templates...');
     await carregarTemplates();
     
+    // Restaurar botão
+    btn.disabled = false;
+    btn.innerHTML = '<span>🔄</span><span>Atualizar</span>';
+    
   } catch (error) {
-    console.error('❌ Erro ao sincronizar templates:', error);
+    console.error('❌ [FRONTEND] Erro ao sincronizar templates:', error);
     mostrarToast('error', 'Erro', error.message);
     
     // Restaurar botão
     const btn = event.target;
     btn.disabled = false;
-    btn.textContent = '🔄 Sincronizar Templates do WABA';
+    btn.innerHTML = '<span>🔄</span><span>Atualizar</span>';
   }
 }
 

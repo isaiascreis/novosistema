@@ -5068,6 +5068,12 @@ router.get('/templates/sincronizar', requireAuth, async (req, res) => {
     const templates = response.data.data || [];
     console.log(`📥 [TEMPLATES] ${templates.length} templates encontrados`);
     
+    // 🔍 LOG DETALHADO: Mostrar TODOS os templates retornados pela API
+    console.log('🔍 [TEMPLATES DEBUG] Lista completa de templates retornados pela API:');
+    templates.forEach((t, index) => {
+      console.log(`   ${index + 1}. Nome: "${t.name}" | Categoria: ${t.category} | Status: ${t.status} | Idioma: ${t.language}`);
+    });
+    
     let novos = 0;
     let atualizados = 0;
     

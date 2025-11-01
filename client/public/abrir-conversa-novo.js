@@ -270,6 +270,7 @@ async function abrirConversaNovo(conversaId) {
     const btnResolver = document.getElementById('btn-resolver');
     const btnReabrir = document.getElementById('btn-reabrir');
     const btnTransferir = document.getElementById('btn-transferir');
+    const btnLigar = document.getElementById('btn-ligar');
     const btnDesmarcarPendencia = document.getElementById('btn-desmarcar-pendencia');
     
     if (statusConversa === 'resolvida') {
@@ -281,6 +282,7 @@ async function abrirConversaNovo(conversaId) {
     }
     
     if (btnTransferir) btnTransferir.style.display = 'flex';
+    if (btnLigar) btnLigar.style.display = 'flex';
     
     // Mostrar botão de desmarcar pendência se conversa estiver pendente
     if (btnDesmarcarPendencia) {

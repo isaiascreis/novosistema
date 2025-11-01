@@ -21267,3 +21267,217 @@ window.fecharModalTemplates = fecharModalTemplates;
 window.enviarTemplateSelecionado = enviarTemplateSelecionado;
 window.voltarParaListaTemplates = voltarParaListaTemplates;
 window.sincronizarTemplates = sincronizarTemplates;
+
+// ========================================
+// WHATSAPP BUSINESS CALLING
+// ========================================
+
+let chamadaAtiva = null;
+
+async function iniciarChamada() {
+  if (!conversaAtiva) {
+    mostrarToast('warning', 'Atenção', 'Selecione uma conversa primeiro');
+    return;
+  }
+  
+  try {
+    const nomeCliente = conversaAtiva.pessoaNome || conversaAtiva.numero_whatsapp || 'Cliente';
+    
+    // Exibir modal de chamada em estado "discando"
+    exibirModalChamada({
+      status: 'discando',
+      cliente: nomeCliente,
+      callId: null
+    });
+    
+    const response = await fetch(`${API_URL}/whatsapp/iniciar-chamada`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        conversa_id: conversaAtiva.id
+      })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao iniciar chamada');
+    }
+    
+    const data = await response.json();
+    chamadaAtiva = data.chamada;
+    
+    console.log('✅ Chamada iniciada:', chamadaAtiva);
+    
+    // Atualizar modal para status "tocando"
+    exibirModalChamada({
+      status: 'ringing',
+      cliente: nomeCliente,
+      callId: chamadaAtiva.call_id,
+      iniciadaEm: chamadaAtiva.iniciada_em
+    });
+    
+  } catch (error) {
+    console.error('❌ Erro ao iniciar chamada:', error);
+    mostrarToast('error', 'Erro', error.message);
+    fecharModalChamada();
+  }
+}
+
+function exibirModalChamada(info) {
+  let modal = document.getElementById('modal-chamada-whatsapp');
+  
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'modal-chamada-whatsapp';
+    modal.style.cssText = `
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+    `;
+    document.body.appendChild(modal);
+  }
+  
+  const statusInfo = {
+    discando: { icone: '📞', texto: 'Discando...', cor: '#3b82f6' },
+    ringing: { icone: '📞', texto: 'Chamando...', cor: '#3b82f6', pulsar: true },
+    accepted: { icone: '📞', texto: 'Em chamada', cor: '#10b981' },
+    rejected: { icone: '📵', texto: 'Chamada recusada', cor: '#ef4444' },
+    ended: { icone: '📴', texto: 'Chamada encerrada', cor: '#6b7280' }
+  };
+  
+  const status = statusInfo[info.status] || statusInfo.discando;
+  
+  let botoesHTML = '';
+  if (info.status === 'ringing' || info.status === 'accepted') {
+    botoesHTML = `
+      <button onclick="encerrarChamada()" style="
+        background: #ef4444;
+        color: white;
+        border: none;
+        padding: 14px 28px;
+        border-radius: 50px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+      ">
+        📴 Encerrar
+      </button>
+    `;
+  } else if (info.status === 'ended' || info.status === 'rejected') {
+    botoesHTML = `
+      <button onclick="fecharModalChamada()" style="
+        background: #6b7280;
+        color: white;
+        border: none;
+        padding: 14px 28px;
+        border-radius: 50px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+      ">
+        Fechar
+      </button>
+    `;
+  }
+  
+  const pulsarStyle = status.pulsar ? `
+    @keyframes pulsar {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.1); opacity: 0.8; }
+    }
+    animation: pulsar 1.5s ease-in-out infinite;
+  ` : '';
+  
+  modal.innerHTML = `
+    <style>${pulsarStyle}</style>
+    <div style="
+      background: white;
+      border-radius: 20px;
+      padding: 40px;
+      min-width: 400px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    ">
+      <div style="
+        font-size: 80px;
+        margin-bottom: 20px;
+        ${status.pulsar ? 'animation: pulsar 1.5s ease-in-out infinite;' : ''}
+      ">${status.icone}</div>
+      
+      <div style="font-size: 24px; font-weight: 600; color: #2d3748; margin-bottom: 8px;">
+        ${escapeHtml(info.cliente)}
+      </div>
+      
+      <div style="font-size: 16px; color: ${status.cor}; margin-bottom: 24px; font-weight: 500;">
+        ${status.texto}
+      </div>
+      
+      ${info.duracao ? `<div style="font-size: 14px; color: #718096; margin-bottom: 20px;">Duração: ${info.duracao}</div>` : ''}
+      
+      <div style="display: flex; gap: 12px; justify-content: center; margin-top: 24px;">
+        ${botoesHTML}
+      </div>
+    </div>
+  `;
+  
+  modal.style.display = 'flex';
+}
+
+async function encerrarChamada() {
+  if (!chamadaAtiva) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/whatsapp/atualizar-chamada/${chamadaAtiva.call_id}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ status: 'ended' })
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao encerrar chamada');
+    }
+    
+    const nomeCliente = conversaAtiva?.pessoaNome || conversaAtiva?.numero_whatsapp || 'Cliente';
+    
+    exibirModalChamada({
+      status: 'ended',
+      cliente: nomeCliente,
+      callId: chamadaAtiva.call_id
+    });
+    
+    chamadaAtiva = null;
+    
+    setTimeout(() => {
+      fecharModalChamada();
+    }, 2000);
+    
+  } catch (error) {
+    console.error('❌ Erro ao encerrar chamada:', error);
+    mostrarToast('error', 'Erro', error.message);
+  }
+}
+
+function fecharModalChamada() {
+  const modal = document.getElementById('modal-chamada-whatsapp');
+  if (modal) {
+    modal.style.display = 'none';
+  }
+  chamadaAtiva = null;
+}
+
+window.iniciarChamada = iniciarChamada;
+window.encerrarChamada = encerrarChamada;
+window.fecharModalChamada = fecharModalChamada;

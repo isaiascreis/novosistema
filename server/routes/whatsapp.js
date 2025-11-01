@@ -26,8 +26,9 @@ function gerarSDPAnswer(sdpOffer) {
   // O SDP offer vem do cliente (WhatsApp)
   // Precisamos gerar um answer que aceita a conexão
   
-  // Estratégia simples: aceitar o offer como está, apenas trocando tipo para answer
-  // Em produção, pode ser necessário um servidor STUN/TURN real
+  // IMPORTANTE: WhatsApp requer modificações específicas no SDP answer:
+  // 1. Trocar "a=setup:actpass" por "a=setup:active" 
+  // 2. Remover "a=ice-lite" (somente no offer)
   
   const lines = sdpOffer.split('\r\n');
   const answerLines = [];
@@ -38,10 +39,18 @@ function gerarSDPAnswer(sdpOffer) {
       continue;
     }
     
+    // Trocar actpass para active (OBRIGATÓRIO para WhatsApp)
+    if (line.includes('a=setup:actpass')) {
+      answerLines.push(line.replace('a=setup:actpass', 'a=setup:active'));
+      continue;
+    }
+    
     answerLines.push(line);
   }
   
   const answer = answerLines.join('\r\n');
+  
+  console.log('📞 [SDP] Modificações aplicadas: a=setup:actpass → a=setup:active');
   
   // Retornar o SDP answer
   return answer;
@@ -5512,9 +5521,12 @@ router.post('/atualizar-chamada/:call_id', requireAuth, async (req, res) => {
     if (status === 'accepted') {
       console.log(`📞 [CALL] Aceitando chamada ${call_id} - enviando SDP para WhatsApp API...`);
       
-      // Buscar dados da chamada para pegar o SDP original
+      // Buscar dados da chamada para pegar o SDP original e phone_number_id
       const chamadaAtual = await db.query(
-        'SELECT metadata FROM whatsapp_chamadas WHERE call_id = $1',
+        `SELECT c.metadata, co.phone_number_id 
+         FROM whatsapp_chamadas c
+         JOIN conversas co ON c.conversa_id = co.id
+         WHERE c.call_id = $1`,
         [call_id]
       );
       
@@ -5523,6 +5535,7 @@ router.post('/atualizar-chamada/:call_id', requireAuth, async (req, res) => {
       }
       
       const metadata = chamadaAtual.rows[0].metadata;
+      const phoneNumberId = chamadaAtual.rows[0].phone_number_id;
       const sessionOffer = metadata?.session;
       
       if (!sessionOffer || !sessionOffer.sdp) {
@@ -5530,6 +5543,12 @@ router.post('/atualizar-chamada/:call_id', requireAuth, async (req, res) => {
         return res.status(400).json({ error: 'SDP da chamada não encontrado' });
       }
       
+      if (!phoneNumberId) {
+        console.error('❌ [CALL] Phone Number ID não encontrado');
+        return res.status(400).json({ error: 'Phone Number ID não encontrado' });
+      }
+      
+      console.log(`📞 [CALL] Phone Number ID: ${phoneNumberId}`);
       console.log(`📞 [CALL] SDP Offer recebido:`, sessionOffer.sdp.substring(0, 100) + '...');
       
       // Gerar SDP de resposta (answer)
@@ -5544,12 +5563,16 @@ router.post('/atualizar-chamada/:call_id', requireAuth, async (req, res) => {
       }
       
       try {
-        const whatsappResponse = await axios.put(
-          `https://graph.facebook.com/v21.0/${call_id}`,
+        // ✅ ENDPOINT CORRETO: POST /{phone_number_id}/calls
+        const whatsappResponse = await axios.post(
+          `https://graph.facebook.com/v21.0/${phoneNumberId}/calls`,
           {
+            messaging_product: 'whatsapp',
+            call_id: call_id,
+            action: 'accept',
             session: {
-              sdp: sdpAnswer,
-              sdp_type: 'answer'
+              sdp_type: 'answer',
+              sdp: sdpAnswer
             }
           },
           {

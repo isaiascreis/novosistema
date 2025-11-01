@@ -13989,6 +13989,7 @@ window.confirmarLiquidacao = async function() {
     const response = await fetch(`${API_URL}${endpoint}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(dados)
     });
     
@@ -14028,6 +14029,7 @@ window.confirmarLiquidacao = async function() {
       const respNovaConta = await fetch(`${API_URL}${endpointNovaConta}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(novaContaDados)
       });
       

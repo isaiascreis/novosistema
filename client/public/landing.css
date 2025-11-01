@@ -620,6 +620,214 @@ body {
   }
 }
 
+/* VIP Section - Black Friday Style */
+.vip-section {
+  position: relative;
+  background: linear-gradient(180deg, #0B0B0D 0%, #1A1A1A 50%, #0B0B0D 100%);
+  padding: 0;
+  overflow: hidden;
+}
+
+.vip-ribbon-top,
+.vip-ribbon-bottom {
+  background: var(--yellow-bright);
+  color: var(--black);
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: 3px;
+  padding: 12px 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  transform: rotate(-2deg);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+}
+
+.vip-ribbon-top {
+  margin-bottom: -10px;
+}
+
+.vip-ribbon-bottom {
+  margin-top: -10px;
+}
+
+.vip-container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 80px 20px;
+}
+
+.vip-content {
+  text-align: center;
+}
+
+.vip-logo {
+  margin-bottom: 30px;
+}
+
+.vip-logo img {
+  max-width: 200px;
+  height: auto;
+  filter: drop-shadow(0 0 20px rgba(255, 176, 0, 0.3));
+}
+
+.vip-badge {
+  display: inline-block;
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+  color: var(--black);
+  font-weight: 800;
+  font-size: 16px;
+  padding: 12px 40px;
+  border-radius: 50px;
+  margin-bottom: 25px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  box-shadow: 0 8px 25px rgba(255, 176, 0, 0.4);
+}
+
+.vip-title {
+  font-size: 72px;
+  font-weight: 900;
+  color: white;
+  margin-bottom: 40px;
+  letter-spacing: 5px;
+  text-shadow: 0 0 30px rgba(255, 176, 0, 0.5);
+  line-height: 1;
+}
+
+.vip-benefits {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+.vip-benefit-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid var(--gold);
+  border-radius: 50px;
+  padding: 18px 35px;
+  transition: all 0.3s ease;
+}
+
+.vip-benefit-item:hover {
+  background: rgba(255, 176, 0, 0.1);
+  transform: translateX(10px);
+  box-shadow: 0 8px 25px rgba(255, 176, 0, 0.3);
+}
+
+.vip-check {
+  width: 32px;
+  height: 32px;
+  background: var(--gold);
+  color: var(--black);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.vip-benefit-item span {
+  color: white;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.vip-arrow-container {
+  margin: 30px 0;
+}
+
+.vip-arrows {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+.vip-arrow {
+  font-size: 48px;
+  color: white;
+  line-height: 0.5;
+  animation: bounce 2s ease-in-out infinite;
+}
+
+.vip-arrow:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-10px);
+    opacity: 0.7;
+  }
+}
+
+.vip-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+  color: var(--black);
+  font-size: 24px;
+  font-weight: 900;
+  padding: 25px 60px;
+  border-radius: 15px;
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  box-shadow: 0 15px 40px rgba(255, 176, 0, 0.5);
+  transition: all 0.3s ease;
+  margin-bottom: 20px;
+}
+
+.vip-button:hover {
+  transform: translateY(-5px) scale(1.05);
+  box-shadow: 0 20px 50px rgba(255, 176, 0, 0.7);
+}
+
+.vip-btn-icon {
+  font-size: 32px;
+}
+
+.vip-note {
+  color: #9ca3af;
+  font-size: 14px;
+  margin-top: 15px;
+}
+
+/* Responsivo VIP */
+@media (max-width: 768px) {
+  .vip-title {
+    font-size: 48px;
+  }
+  
+  .vip-benefit-item span {
+    font-size: 16px;
+  }
+  
+  .vip-button {
+    font-size: 18px;
+    padding: 20px 40px;
+  }
+  
+  .vip-ribbon-top,
+  .vip-ribbon-bottom {
+    font-size: 12px;
+  }
+}
+
 /* Social Proof Section */
 .social-proof {
   padding: 80px 20px;

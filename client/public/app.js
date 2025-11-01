@@ -1089,13 +1089,19 @@ function abrirConversaPorId(conversaId) {
 // ========== SISTEMA DE ALERTA DE CHAMADA (RINGTONE + NOTIFICAÇÃO) ==========
 
 // 🔔 Tocar ringtone em loop (som de telefone) - ESCANDALOSO!
-function tocarRingtone() {
+async function tocarRingtone() {
   try {
     // Parar toque anterior se existir
     pararRingtone();
     
     // Criar novo áudio context
     const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    
+    // 🔊 IMPORTANTE: Resumir AudioContext para navegadores que bloqueiam autoplay
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume();
+      console.log('✅ AudioContext resumido (estava suspenso)');
+    }
     
     // Função para criar um "ring" ALTO e CHAMATIVO (três tons)
     function criarRing(tempoInicio) {
@@ -1146,6 +1152,7 @@ function tocarRingtone() {
     ringtoneAudio = audioContext;
     
     console.log('📞 Ringtone ESCANDALOSO iniciado (em loop)');
+    console.log('   - Estado do AudioContext:', audioContext.state);
     
     // Auto-parar após 30 segundos (segurança)
     setTimeout(() => {
@@ -21964,6 +21971,12 @@ async function iniciarAudioBidirecional(callId) {
     console.log('   - Sample rate:', audioContext.sampleRate, 'Hz');
     console.log('   - Estado:', audioContext.state);
     
+    // 🔊 IMPORTANTE: Resumir AudioContext se estiver suspenso
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume();
+      console.log('✅ [AUDIO] AudioContext resumido (estava suspenso)');
+    }
+    
     // 🎤 Solicitar acesso ao microfone
     console.log('🎤 [AUDIO] Solicitando permissão de microfone...');
     micStream = await navigator.mediaDevices.getUserMedia({ 
@@ -22123,21 +22136,34 @@ function pararAudioBidirecional() {
   audioQueue = [];
   currentCallId = null;
   
+  // 🔄 Resetar contadores
+  audioRecebidoCount = 0;
+  audioScheduledUntil = 0;
+  
   console.log('✅ [AUDIO] Áudio bidirecional parado completamente');
 }
 
 // 📥 Função para tocar áudio recebido do WhatsApp
 let audioRecebidoCount = 0;
+let audioScheduledUntil = 0; // Controle de agendamento para evitar sobreposição
+
 function tocarAudioRecebido(samples, sampleRate) {
   if (!audioContext) {
     console.warn('⚠️ [AUDIO] AudioContext não disponível para tocar áudio');
     return;
   }
   
+  // 🔊 Garantir que AudioContext está ativo
+  if (audioContext.state === 'suspended') {
+    audioContext.resume().then(() => {
+      console.log('✅ [AUDIO] AudioContext resumido para reprodução');
+    });
+  }
+  
   audioRecebidoCount++;
   
-  // Log a cada 50 pacotes (~5 segundos)
-  if (audioRecebidoCount % 50 === 0) {
+  // Log a cada 50 pacotes (~5 segundos) ou no primeiro
+  if (audioRecebidoCount === 1 || audioRecebidoCount % 50 === 0) {
     console.log(`🔊 [AUDIO] Tocando áudio recebido (pacote ${audioRecebidoCount}): ${samples.length} samples @ ${sampleRate}Hz`);
   }
   
@@ -22151,13 +22177,31 @@ function tocarAudioRecebido(samples, sampleRate) {
       channelData[i] = samples[i] / (samples[i] < 0 ? 0x8000 : 0x7FFF);
     }
     
+    // 🎯 Agendar reprodução sem sobreposição
+    const currentTime = audioContext.currentTime;
+    const bufferDuration = buffer.duration;
+    const startTime = Math.max(currentTime, audioScheduledUntil);
+    
     // Criar source e tocar
     const source = audioContext.createBufferSource();
     source.buffer = buffer;
     source.connect(audioContext.destination);
-    source.start();
+    source.start(startTime);
+    
+    // Atualizar tempo agendado
+    audioScheduledUntil = startTime + bufferDuration;
+    
+    // Log detalhado no primeiro pacote
+    if (audioRecebidoCount === 1) {
+      console.log('✅ [AUDIO] PRIMEIRO PACOTE RECEBIDO E AGENDADO!');
+      console.log('   - Duração:', (bufferDuration * 1000).toFixed(2), 'ms');
+      console.log('   - Início:', startTime.toFixed(3), 's');
+    }
+    
   } catch (err) {
     console.error('❌ [AUDIO] Erro ao tocar áudio recebido:', err);
+    console.error('   - Samples:', samples ? samples.length : 'null');
+    console.error('   - Sample rate:', sampleRate);
   }
 }
 

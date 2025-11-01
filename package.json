@@ -16,6 +16,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@roamhq/wrtc": "^0.9.1",
     "@types/node": "^22.13.11",
     "argon2": "^0.44.0",
     "axios": "^1.12.2",

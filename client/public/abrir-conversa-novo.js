@@ -116,7 +116,16 @@ async function abrirConversaNovo(conversaId) {
       console.warn('⚠️ Elemento da conversa não encontrado na lista');
     }
     
-    // 7. Renderizar mensagens
+    // 7. Carregar dados do painel lateral (ANTES de verificar mensagens vazias)
+    // Carregar histórico de transferências
+    carregarHistoricoTransferencias(conversaId);
+    
+    // Carregar etiquetas da conversa
+    if (typeof atualizarEtiquetasVisuaisConversa === 'function') {
+      atualizarEtiquetasVisuaisConversa();
+    }
+    
+    // 8. Renderizar mensagens
     if (mensagens.length === 0) {
       chatEl.innerHTML = '<p style="text-align: center; color: #888; padding: 40px 0;">📭 Nenhuma mensagem ainda</p>';
       return;
@@ -234,15 +243,7 @@ async function abrirConversaNovo(conversaId) {
       console.warn('⚠️ Elemento painel-info não encontrado');
     }
     
-    // 9. Carregar histórico de transferências
-    carregarHistoricoTransferencias(conversaId);
-    
-    // 9.1. Carregar etiquetas da conversa
-    if (typeof atualizarEtiquetasVisuaisConversa === 'function') {
-      atualizarEtiquetasVisuaisConversa();
-    }
-    
-    // 10. Mostrar botões de ação (resolver/transferir/desmarcar pendência)
+    // 9. Mostrar botões de ação (resolver/transferir/desmarcar pendência)
     const statusConversa = conversa.status || 'ativa';
     const btnResolver = document.getElementById('btn-resolver');
     const btnReabrir = document.getElementById('btn-reabrir');

@@ -1953,10 +1953,18 @@ router.get('/conversas', requireAuth, async (req, res) => {
     
     const params = [];
     
+    // 🚫 BLOQUEIO: Filtrar conversas de números bloqueados (aplicado a todos)
+    const blockedNumbersPlaceholder = BLOCKED_PHONE_NUMBER_IDS.map(id => `'${id}'`).join(',');
+    const blockedFilter = BLOCKED_PHONE_NUMBER_IDS.length > 0 
+      ? `c.phone_number_id NOT IN (${blockedNumbersPlaceholder})` 
+      : '';
+    
     // Regras de visualização hierárquica
     if (cargoLower === 'diretor') {
-      // Diretor vê todas as conversas
-      // Sem filtro
+      // Diretor vê todas as conversas (exceto bloqueadas)
+      if (blockedFilter) {
+        query += ` WHERE ${blockedFilter}`;
+      }
     } else if (cargoLower === 'supervisor') {
       // Supervisor vê suas conversas + conversas dos vendedores da sua equipe + conversas não atribuídas
       query += ` WHERE (
@@ -1966,10 +1974,16 @@ router.get('/conversas', requireAuth, async (req, res) => {
         )
         OR c.atendente_id IS NULL
       )`;
+      if (blockedFilter) {
+        query += ` AND ${blockedFilter}`;
+      }
       params.push(usuarioId);
     } else {
       // Vendedor vê apenas suas conversas + conversas não atribuídas
       query += ` WHERE (c.atendente_id = $1 OR c.atendente_id IS NULL)`;
+      if (blockedFilter) {
+        query += ` AND ${blockedFilter}`;
+      }
       params.push(usuarioId);
     }
     
@@ -1986,11 +2000,18 @@ router.get('/conversas', requireAuth, async (req, res) => {
 
 router.get('/conversas-nao-atribuidas/count', requireAuth, async (req, res) => {
   try {
+    // 🚫 BLOQUEIO: Filtrar conversas de números bloqueados
+    const blockedNumbersPlaceholder = BLOCKED_PHONE_NUMBER_IDS.map(id => `'${id}'`).join(',');
+    const blockedFilter = BLOCKED_PHONE_NUMBER_IDS.length > 0 
+      ? `AND c.phone_number_id NOT IN (${blockedNumbersPlaceholder})` 
+      : '';
+    
     const result = await db.query(`
       SELECT COUNT(*) as total
       FROM conversas c
       WHERE c.atendente_id IS NULL
       AND c.status = 'ativa'
+      ${blockedFilter}
     `);
     
     res.json({ total: parseInt(result.rows[0].total) });
@@ -2002,6 +2023,12 @@ router.get('/conversas-nao-atribuidas/count', requireAuth, async (req, res) => {
 
 router.get('/conversas-nao-atribuidas', requireAuth, async (req, res) => {
   try {
+    // 🚫 BLOQUEIO: Filtrar conversas de números bloqueados
+    const blockedNumbersPlaceholder = BLOCKED_PHONE_NUMBER_IDS.map(id => `'${id}'`).join(',');
+    const blockedFilter = BLOCKED_PHONE_NUMBER_IDS.length > 0 
+      ? `AND c.phone_number_id NOT IN (${blockedNumbersPlaceholder})` 
+      : '';
+    
     const result = await db.query(`
       SELECT 
         c.id,
@@ -2022,6 +2049,7 @@ router.get('/conversas-nao-atribuidas', requireAuth, async (req, res) => {
       LEFT JOIN pessoas p ON c.pessoa_id = p.id
       WHERE c.atendente_id IS NULL
       AND c.status = 'ativa'
+      ${blockedFilter}
       ORDER BY c.ultima_mensagem_em DESC NULLS LAST, c.criado_em DESC
       LIMIT 50
     `);
@@ -2082,9 +2110,15 @@ router.get('/conversas-criticas', requireAuth, async (req, res) => {
     
     const params = [];
     
+    // 🚫 BLOQUEIO: Filtrar conversas de números bloqueados
+    const blockedNumbersPlaceholder = BLOCKED_PHONE_NUMBER_IDS.map(id => `'${id}'`).join(',');
+    if (BLOCKED_PHONE_NUMBER_IDS.length > 0) {
+      query += ` AND c.phone_number_id NOT IN (${blockedNumbersPlaceholder})`;
+    }
+    
     // Regras de visualização hierárquica
     if (cargoLower === 'diretor') {
-      // Diretor vê todas as conversas
+      // Diretor vê todas as conversas (exceto bloqueadas)
     } else if (cargoLower === 'supervisor') {
       query += ` AND (
         c.atendente_id = $1 

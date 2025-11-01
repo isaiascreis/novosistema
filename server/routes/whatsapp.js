@@ -1858,7 +1858,21 @@ router.get('/conversas', requireAuth, async (req, res) => {
           AND m.tipo = 'recebida'
           ORDER BY m.enviado_em DESC
           LIMIT 1
-        ) as janela24h_ativa
+        ) as janela24h_ativa,
+        COALESCE(
+          (
+            SELECT json_agg(json_build_object(
+              'id', e.id,
+              'nome', e.nome,
+              'cor', e.cor,
+              'icone', e.icone
+            ) ORDER BY e.nome ASC)
+            FROM conversa_etiquetas ce
+            INNER JOIN etiquetas e ON ce.etiqueta_id = e.id
+            WHERE ce.conversa_id = c.id AND e.ativo = true
+          ),
+          '[]'::json
+        ) as etiquetas
        FROM conversas c
        LEFT JOIN pessoas p ON c.pessoa_id = p.id
        LEFT JOIN usuarios u ON c.atendente_id = u.id
@@ -4753,6 +4767,84 @@ router.post('/consolidar-duplicatas', requireAuth, async (req, res) => {
     res.status(500).json({ error: error.message });
   } finally {
     client.release();
+  }
+});
+
+// ==========================================
+// ENDPOINTS DE ETIQUETAS PARA CONVERSAS
+// ==========================================
+
+// POST /api/whatsapp/conversas/:id/etiquetas - Adicionar etiqueta a uma conversa
+router.post('/conversas/:id/etiquetas', requireAuth, async (req, res) => {
+  const { id } = req.params;
+  const { etiquetaId } = req.body;
+  
+  if (!etiquetaId) {
+    return res.status(400).json({ error: 'etiquetaId é obrigatório' });
+  }
+  
+  try {
+    const result = await db.query(`
+      INSERT INTO conversa_etiquetas (conversa_id, etiqueta_id, created_by)
+      VALUES ($1, $2, $3)
+      ON CONFLICT (conversa_id, etiqueta_id) DO NOTHING
+      RETURNING *
+    `, [id, etiquetaId, req.session.usuarioId]);
+    
+    if (result.rows.length === 0) {
+      return res.status(200).json({ message: 'Etiqueta já vinculada a esta conversa' });
+    }
+    
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error('Erro ao adicionar etiqueta à conversa:', error);
+    res.status(500).json({ error: 'Erro ao adicionar etiqueta' });
+  }
+});
+
+// DELETE /api/whatsapp/conversas/:id/etiquetas/:etiquetaId - Remover etiqueta de uma conversa
+router.delete('/conversas/:id/etiquetas/:etiquetaId', requireAuth, async (req, res) => {
+  const { id, etiquetaId } = req.params;
+  
+  try {
+    const result = await db.query(`
+      DELETE FROM conversa_etiquetas
+      WHERE conversa_id = $1 AND etiqueta_id = $2
+      RETURNING *
+    `, [id, etiquetaId]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Vinculação não encontrada' });
+    }
+    
+    res.json({ message: 'Etiqueta removida da conversa com sucesso' });
+  } catch (error) {
+    console.error('Erro ao remover etiqueta da conversa:', error);
+    res.status(500).json({ error: 'Erro ao remover etiqueta' });
+  }
+});
+
+// GET /api/whatsapp/conversas/:id/etiquetas - Listar etiquetas de uma conversa específica
+router.get('/conversas/:id/etiquetas', requireAuth, async (req, res) => {
+  const { id } = req.params;
+  
+  try {
+    const result = await db.query(`
+      SELECT 
+        e.*,
+        ce.created_at as vinculado_em,
+        u.nome as vinculado_por_nome
+      FROM conversa_etiquetas ce
+      INNER JOIN etiquetas e ON ce.etiqueta_id = e.id
+      LEFT JOIN usuarios u ON ce.created_by = u.id
+      WHERE ce.conversa_id = $1 AND e.ativo = true
+      ORDER BY e.nome ASC
+    `, [id]);
+    
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Erro ao listar etiquetas da conversa:', error);
+    res.status(500).json({ error: 'Erro ao listar etiquetas' });
   }
 });
 

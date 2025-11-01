@@ -1219,11 +1219,20 @@ async function processarStatusMensagem(status, io) {
 async function processarEventoChamada(call, value, io) {
   try {
     const callId = call.id;
-    const callStatus = call.status; // ringing, accepted, rejected, ended
+    
+    // ⚡ IMPORTANTE: WhatsApp usa "event" para incoming calls e "status" para updates
+    const callStatus = call.event || call.status; // connect, ringing, accepted, rejected, ended
     const from = call.from || call.to; // Número do cliente
     const phoneNumberId = value.metadata?.phone_number_id;
+    const direction = call.direction || 'unknown';
     
-    console.log(`📞 Evento de chamada: ${callId} -> ${callStatus} (${from})`);
+    console.log(`📞 ========== EVENTO DE CHAMADA ==========`);
+    console.log(`📞 Call ID: ${callId}`);
+    console.log(`📞 Status/Event: ${callStatus}`);
+    console.log(`📞 From: ${from}`);
+    console.log(`📞 Direction: ${direction}`);
+    console.log(`📞 Phone Number ID: ${phoneNumberId}`);
+    console.log(`📞 ========================================`);
     
     // Buscar conversa pelo número do cliente
     const conversaResult = await db.query(
@@ -1257,6 +1266,12 @@ async function processarEventoChamada(call, value, io) {
     
     if (chamadaExistente.rows.length === 0) {
       // Chamada nova (incoming)
+      // Mapear eventos do WhatsApp para status do sistema
+      let statusSistema = callStatus;
+      if (callStatus === 'connect') {
+        statusSistema = 'ringing'; // Mapear "connect" para "ringing"
+      }
+      
       await db.query(
         `INSERT INTO whatsapp_chamadas 
          (call_id, conversa_id, tipo, status, numero_whatsapp, iniciada_em, metadata)
@@ -1264,13 +1279,13 @@ async function processarEventoChamada(call, value, io) {
         [
           callId,
           conversaId,
-          callStatus,
+          statusSistema,
           from,
           JSON.stringify(call)
         ]
       );
       
-      console.log(`✅ Nova chamada incoming registrada: ${callId}`);
+      console.log(`✅ Nova chamada incoming registrada: ${callId} - Status: ${statusSistema}`);
       
       // Emitir notificação via Socket.IO
       if (io) {
@@ -1285,12 +1300,16 @@ async function processarEventoChamada(call, value, io) {
         if (conversa.rows.length > 0) {
           const usuariosNotificacao = await obterUsuariosParaNotificacao(conversa.rows[0]);
           
+          console.log(`🔔 Emitindo notificação de chamada para ${usuariosNotificacao.length} usuário(s)`);
+          
           usuariosNotificacao.forEach(usuarioId => {
+            console.log(`📤 Emitindo 'chamada_recebida' para usuario_${usuarioId}`);
             io.to(`usuario_${usuarioId}`).emit('chamada_recebida', {
               conversaId: conversaId,
               callId: callId,
               from: from,
-              cliente: conversa.rows[0].pessoa_nome || from
+              cliente: conversa.rows[0].pessoa_nome || from,
+              status: statusSistema
             });
           });
         }

@@ -29,6 +29,60 @@ if (!fs.existsSync(MEDIA_CACHE_DIR)) {
 // 🎙️ Armazenar conexões WebRTC ativas
 const activeCalls = new Map();
 
+// 🧹 Função para limpar recursos WebRTC de uma chamada
+function limparRecursosWebRTC(callId) {
+  const callData = activeCalls.get(callId);
+  
+  if (!callData) {
+    console.log(`📞 [CLEANUP] Chamada ${callId} já foi limpa ou não existe`);
+    return;
+  }
+  
+  console.log(`🧹 [CLEANUP] Limpando recursos WebRTC para callId ${callId}...`);
+  
+  try {
+    // Parar e fechar RTCAudioSink
+    if (callData.audioSink) {
+      try {
+        callData.audioSink.stop();
+        console.log(`✅ [CLEANUP] RTCAudioSink parado para callId ${callId}`);
+      } catch (err) {
+        console.warn(`⚠️ [CLEANUP] Erro ao parar audioSink:`, err.message);
+      }
+    }
+    
+    // Parar track de áudio
+    if (callData.audioSource) {
+      try {
+        // RTCAudioSource não tem método stop, mas podemos limpar a referência
+        console.log(`✅ [CLEANUP] RTCAudioSource desreferenciado para callId ${callId}`);
+      } catch (err) {
+        console.warn(`⚠️ [CLEANUP] Erro ao limpar audioSource:`, err.message);
+      }
+    }
+    
+    // Fechar RTCPeerConnection
+    if (callData.pc) {
+      try {
+        callData.pc.close();
+        console.log(`✅ [CLEANUP] RTCPeerConnection fechado para callId ${callId}`);
+      } catch (err) {
+        console.warn(`⚠️ [CLEANUP] Erro ao fechar pc:`, err.message);
+      }
+    }
+    
+    // Remover da Map
+    activeCalls.delete(callId);
+    console.log(`✅ [CLEANUP] Chamada ${callId} removida de activeCalls`);
+    console.log(`📊 [CLEANUP] Chamadas ativas restantes: ${activeCalls.size}`);
+    
+  } catch (error) {
+    console.error(`❌ [CLEANUP] Erro ao limpar recursos para callId ${callId}:`, error);
+    // Mesmo com erro, remover da Map para evitar memory leak
+    activeCalls.delete(callId);
+  }
+}
+
 // ========== FUNÇÃO PARA GERAR SDP ANSWER COM WebRTC REAL ==========
 async function gerarSDPAnswerComWebRTC(sdpOffer, callId, io) {
   console.log('📞 [WebRTC] Criando RTCPeerConnection...');
@@ -128,12 +182,10 @@ async function gerarSDPAnswerComWebRTC(sdpOffer, callId, io) {
       console.log(`✅ [WebRTC] Conexão totalmente estabelecida para callId ${callId}!`);
     } else if (pc.connectionState === 'failed') {
       console.error(`❌ [WebRTC] Falha na conexão para callId ${callId}`);
-      // Limpar recursos
-      console.log('📞 [WebRTC] Limpando recursos da chamada', callId);
-      activeCalls.delete(callId);
+      limparRecursosWebRTC(callId);
     } else if (pc.connectionState === 'closed') {
-      console.log('📞 [WebRTC] Conexão fechada, limpando recursos da chamada', callId);
-      activeCalls.delete(callId);
+      console.log('📞 [WebRTC] Conexão fechada para callId', callId);
+      limparRecursosWebRTC(callId);
     }
   };
   
@@ -1511,6 +1563,12 @@ async function processarEventoChamada(call, value, io) {
       const result = await db.query(query, params);
       
       console.log(`✅ Chamada atualizada: ${callId} - "${callStatus}" → "${statusMapeado}"`);
+      
+      // 🧹 Limpar recursos WebRTC se chamada terminou
+      if (statusMapeado === 'ended' || statusMapeado === 'failed' || statusMapeado === 'rejected') {
+        console.log(`🧹 Chamada terminada (status: ${statusMapeado}) - iniciando limpeza de recursos...`);
+        limparRecursosWebRTC(callId);
+      }
       
       // Emitir atualização via Socket.IO
       if (io && result.rows.length > 0) {
@@ -5781,6 +5839,12 @@ router.post('/atualizar-chamada/:call_id', requireAuth, async (req, res) => {
     }
     
     const chamada = result.rows[0];
+    
+    // 🧹 Limpar recursos WebRTC se chamada terminou
+    if (status === 'ended' || status === 'rejected') {
+      console.log(`🧹 Chamada encerrada manualmente (status: ${status}) - limpando recursos WebRTC...`);
+      limparRecursosWebRTC(call_id);
+    }
     
     // Emitir atualização via Socket.IO
     const io = req.app.get('io');

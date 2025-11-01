@@ -2308,6 +2308,92 @@ router.put('/conversas/:id/fixar', requireAuth, async (req, res) => {
   }
 });
 
+// ✅ ROTA: Atualizar conversa (vincular cliente, etc)
+router.put('/conversas/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { pessoa_id, status, atendente_id } = req.body;
+    const usuarioId = req.session.usuarioId;
+
+    const usuarioResult = await db.query(
+      'SELECT cargo FROM usuarios WHERE id = $1',
+      [usuarioId]
+    );
+    const cargo = usuarioResult.rows[0]?.cargo;
+
+    const conversaResult = await db.query(
+      'SELECT * FROM conversas WHERE id = $1',
+      [id]
+    );
+
+    if (conversaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+
+    const conversa = conversaResult.rows[0];
+
+    // Controle de acesso: diretor pode editar tudo, atendente apenas suas conversas
+    if (cargo !== 'diretor' && conversa.atendente_id !== usuarioId) {
+      return res.status(403).json({ error: 'Acesso negado' });
+    }
+
+    // Construir query dinâmica baseada nos campos fornecidos
+    const updates = [];
+    const values = [];
+    let paramIndex = 1;
+
+    if (pessoa_id !== undefined) {
+      updates.push(`pessoa_id = $${paramIndex++}`);
+      values.push(pessoa_id);
+    }
+
+    if (status !== undefined) {
+      updates.push(`status = $${paramIndex++}`);
+      values.push(status);
+    }
+
+    if (atendente_id !== undefined) {
+      updates.push(`atendente_id = $${paramIndex++}`);
+      values.push(atendente_id);
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ error: 'Nenhum campo para atualizar' });
+    }
+
+    // Adicionar timestamp de atualização
+    updates.push(`atualizado_em = NOW()`);
+
+    // ID é o último parâmetro
+    values.push(id);
+
+    const result = await db.query(
+      `UPDATE conversas 
+       SET ${updates.join(', ')}
+       WHERE id = $${paramIndex}
+       RETURNING *`,
+      values
+    );
+
+    // Emitir evento Socket.IO para atualização em tempo real
+    const io = req.app.get('io');
+    if (io) {
+      const usuariosNotificacao = await obterUsuariosParaNotificacao(result.rows[0]);
+      usuariosNotificacao.forEach(usuarioId => {
+        io.to(`usuario_${usuarioId}`).emit('conversa_atualizada', {
+          conversaId: id,
+          conversa: result.rows[0]
+        });
+      });
+    }
+
+    res.json({ success: true, conversa: result.rows[0] });
+  } catch (error) {
+    console.error('Erro ao atualizar conversa:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // ✅ ROTA: Excluir conversa (apenas diretores)
 router.delete('/conversas/:id', requireAuth, async (req, res) => {
   try {

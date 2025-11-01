@@ -14925,20 +14925,21 @@ function adicionarMensagemNoChat(mensagem) {
     conteudoHtml = `
       <div style="display: flex; flex-direction: column; gap: 12px; min-width: 280px;">
         ${contacts.map((contact, idx) => {
-          const nome = contact.name?.formatted_name || contact.name?.first_name || 'Sem nome';
+          const nome = escapeHtml(contact.name?.formatted_name || contact.name?.first_name || 'Sem nome');
           const telefones = contact.phones || [];
           const emails = contact.emails || [];
-          const org = contact.org ? ` · ${contact.org.company || ''}` : '';
+          const orgRaw = contact.org?.company || '';
+          const org = orgRaw ? ` · ${escapeHtml(orgRaw)}` : '';
           
           return `
             <div style="background: ${isRecebida ? 'white' : 'rgba(255,255,255,0.15)'}; padding: 12px; border-radius: 8px; border: 1px solid ${isRecebida ? '#e2e8f0' : 'rgba(255,255,255,0.2)'};">
               <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
                 <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; font-weight: 600;">
-                  ${nome.substring(0, 2).toUpperCase()}
+                  ${escapeHtml(nome).substring(0, 2).toUpperCase()}
                 </div>
                 <div style="flex: 1;">
                   <div style="font-weight: 600; font-size: 14px; color: ${isRecebida ? '#2d3748' : 'white'};">${nome}${org}</div>
-                  ${telefones.length > 0 ? `<div style="font-size: 12px; color: ${isRecebida ? '#718096' : 'rgba(255,255,255,0.8)'}; margin-top: 2px;">📞 ${telefones[0].phone}</div>` : ''}
+                  ${telefones.length > 0 ? `<div style="font-size: 12px; color: ${isRecebida ? '#718096' : 'rgba(255,255,255,0.8)'}; margin-top: 2px;">📞 ${escapeHtml(telefones[0].phone)}</div>` : ''}
                 </div>
               </div>
               
@@ -14947,8 +14948,8 @@ function adicionarMensagemNoChat(mensagem) {
                   ${telefones.slice(1).map(phone => `
                     <div style="font-size: 12px; color: ${isRecebida ? '#4a5568' : 'rgba(255,255,255,0.9)'}; margin-top: 4px; display: flex; align-items: center; gap: 6px;">
                       <span>📱</span>
-                      <span>${phone.phone}</span>
-                      ${phone.type ? `<span style="font-size: 10px; color: ${isRecebida ? '#a0aec0' : 'rgba(255,255,255,0.6)'};">(${phone.type})</span>` : ''}
+                      <span>${escapeHtml(phone.phone)}</span>
+                      ${phone.type ? `<span style="font-size: 10px; color: ${isRecebida ? '#a0aec0' : 'rgba(255,255,255,0.6)'};">(${escapeHtml(phone.type)})</span>` : ''}
                     </div>
                   `).join('')}
                 </div>
@@ -14959,14 +14960,14 @@ function adicionarMensagemNoChat(mensagem) {
                   ${emails.map(email => `
                     <div style="font-size: 12px; color: ${isRecebida ? '#4a5568' : 'rgba(255,255,255,0.9)'}; margin-top: 4px; display: flex; align-items: center; gap: 6px;">
                       <span>📧</span>
-                      <span>${email.email}</span>
+                      <span>${escapeHtml(email.email)}</span>
                     </div>
                   `).join('')}
                 </div>
               ` : ''}
               
               <button 
-                onclick="salvarContatoComoCliente('${nome.replace(/'/g, "\\'")}', '${telefones[0]?.phone || ''}', '${emails[0]?.email || ''}')"
+                onclick="salvarContatoComoCliente(${JSON.stringify(escapeHtml(nome))}, ${JSON.stringify(escapeHtml(telefones[0]?.phone || ''))}, ${JSON.stringify(escapeHtml(emails[0]?.email || ''))})"
                 style="width: 100%; padding: 8px 12px; background: ${isRecebida ? '#48bb78' : 'rgba(72, 187, 120, 0.9)'}; color: white; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;"
                 onmouseover="this.style.background='${isRecebida ? '#38a169' : 'rgba(56, 161, 105, 0.9)'}'"
                 onmouseout="this.style.background='${isRecebida ? '#48bb78' : 'rgba(72, 187, 120, 0.9)'}'"

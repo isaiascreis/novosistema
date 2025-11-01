@@ -4975,4 +4975,291 @@ router.get('/conversas/:id/etiquetas', requireAuth, async (req, res) => {
   }
 });
 
+// ========================================
+// TEMPLATES DO WHATSAPP
+// ========================================
+
+// 🔄 Sincronizar templates do WABA
+router.get('/templates/sincronizar', requireAuth, async (req, res) => {
+  try {
+    const usuarioId = req.session.usuarioId;
+    
+    const usuarioResult = await db.query(
+      'SELECT cargo FROM usuarios WHERE id = $1',
+      [usuarioId]
+    );
+    const cargo = usuarioResult.rows[0]?.cargo;
+    
+    if (cargo !== 'diretor') {
+      return res.status(403).json({ error: 'Apenas diretores podem sincronizar templates' });
+    }
+    
+    const WABA_ID = '1235510418335411';
+    const ACCESS_TOKEN = process.env.WHATSAPP_TOKEN;
+    
+    if (!ACCESS_TOKEN) {
+      return res.status(500).json({ error: 'Token do WhatsApp não configurado' });
+    }
+    
+    console.log('🔄 [TEMPLATES] Sincronizando templates do WABA...');
+    
+    // Buscar templates aprovados da API do WhatsApp
+    const response = await axios.get(
+      `https://graph.facebook.com/v21.0/${WABA_ID}/message_templates`,
+      {
+        headers: {
+          'Authorization': `Bearer ${ACCESS_TOKEN}`
+        },
+        params: {
+          status: 'APPROVED',
+          limit: 100
+        }
+      }
+    );
+    
+    const templates = response.data.data || [];
+    console.log(`📥 [TEMPLATES] ${templates.length} templates encontrados`);
+    
+    let novos = 0;
+    let atualizados = 0;
+    
+    for (const template of templates) {
+      const bodyComponent = template.components?.find(c => c.type === 'BODY');
+      const corpo = bodyComponent?.text || '';
+      
+      // Contar variáveis {{1}}, {{2}}, etc
+      const variaveis = corpo.match(/\{\{\d+\}\}/g) || [];
+      const numVariaveis = variaveis.length;
+      
+      // Extrair descrição das variáveis dos examples se disponível
+      const variaveisDescricao = bodyComponent?.example?.body_text?.[0] || [];
+      
+      const existente = await db.query(
+        'SELECT id FROM whatsapp_templates WHERE template_name = $1 AND idioma = $2',
+        [template.name, template.language]
+      );
+      
+      if (existente.rows.length > 0) {
+        await db.query(
+          `UPDATE whatsapp_templates 
+           SET categoria = $1, corpo_mensagem = $2, num_variaveis = $3, 
+               variaveis_descricao = $4, status = $5, components = $6, atualizado_em = NOW()
+           WHERE id = $7`,
+          [
+            template.category, 
+            corpo, 
+            numVariaveis, 
+            JSON.stringify(variaveisDescricao),
+            template.status,
+            JSON.stringify(template.components),
+            existente.rows[0].id
+          ]
+        );
+        atualizados++;
+      } else {
+        await db.query(
+          `INSERT INTO whatsapp_templates 
+           (template_name, waba_id, categoria, idioma, corpo_mensagem, num_variaveis, variaveis_descricao, status, components)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [
+            template.name,
+            WABA_ID,
+            template.category,
+            template.language,
+            corpo,
+            numVariaveis,
+            JSON.stringify(variaveisDescricao),
+            template.status,
+            JSON.stringify(template.components)
+          ]
+        );
+        novos++;
+      }
+    }
+    
+    console.log(`✅ [TEMPLATES] Sincronização concluída: ${novos} novos, ${atualizados} atualizados`);
+    
+    res.json({
+      success: true,
+      total: templates.length,
+      novos,
+      atualizados
+    });
+    
+  } catch (error) {
+    console.error('❌ Erro ao sincronizar templates:', error.response?.data || error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// 📋 Listar templates disponíveis
+router.get('/templates', requireAuth, async (req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT id, template_name, categoria, idioma, corpo_mensagem, num_variaveis, variaveis_descricao, status
+       FROM whatsapp_templates
+       WHERE status = 'APPROVED'
+       ORDER BY categoria, template_name`
+    );
+    
+    // Agrupar por categoria
+    const grouped = {};
+    result.rows.forEach(template => {
+      const cat = template.categoria || 'OUTROS';
+      if (!grouped[cat]) grouped[cat] = [];
+      grouped[cat].push(template);
+    });
+    
+    res.json(grouped);
+  } catch (error) {
+    console.error('Erro ao listar templates:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// 📤 Enviar template com variáveis
+router.post('/enviar-template', requireAuth, async (req, res) => {
+  try {
+    const { conversa_id, template_name, variaveis } = req.body;
+    const usuarioId = req.session.usuarioId;
+    
+    if (!conversa_id || !template_name) {
+      return res.status(400).json({ error: 'conversa_id e template_name são obrigatórios' });
+    }
+    
+    // Buscar conversa
+    const conversaResult = await db.query(
+      'SELECT * FROM conversas WHERE id = $1',
+      [conversa_id]
+    );
+    
+    if (conversaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+    
+    const conversa = conversaResult.rows[0];
+    const numeroWhatsapp = conversa.numero_whatsapp;
+    const phoneNumberId = conversa.phone_number_id || '837596492770358';
+    
+    // Buscar template
+    const templateResult = await db.query(
+      'SELECT * FROM whatsapp_templates WHERE template_name = $1',
+      [template_name]
+    );
+    
+    if (templateResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Template não encontrado' });
+    }
+    
+    const template = templateResult.rows[0];
+    
+    // Montar payload para API do WhatsApp
+    const payload = {
+      messaging_product: 'whatsapp',
+      to: numeroWhatsapp,
+      type: 'template',
+      template: {
+        name: template_name,
+        language: {
+          code: template.idioma
+        }
+      }
+    };
+    
+    // Adicionar parâmetros se houver variáveis
+    if (template.num_variaveis > 0 && variaveis && variaveis.length > 0) {
+      payload.template.components = [
+        {
+          type: 'body',
+          parameters: variaveis.map(valor => ({
+            type: 'text',
+            text: String(valor)
+          }))
+        }
+      ];
+    }
+    
+    console.log('📤 [TEMPLATE] Enviando:', JSON.stringify(payload, null, 2));
+    
+    const ACCESS_TOKEN = process.env.WHATSAPP_TOKEN;
+    
+    // Enviar para API do WhatsApp
+    const response = await axios.post(
+      `https://graph.facebook.com/v21.0/${phoneNumberId}/messages`,
+      payload,
+      {
+        headers: {
+          'Authorization': `Bearer ${ACCESS_TOKEN}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+    
+    const whatsappMessageId = response.data.messages?.[0]?.id;
+    
+    // Salvar mensagem no banco
+    const mensagemResult = await db.query(
+      `INSERT INTO mensagens 
+       (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_em, phone_number_id, metadata)
+       VALUES ($1, $2, $3, $4, NOW(), $5, $6)
+       RETURNING *`,
+      [
+        conversa_id,
+        'template',
+        template.corpo_mensagem,
+        whatsappMessageId,
+        phoneNumberId,
+        JSON.stringify({
+          type: 'template',
+          template_name: template_name,
+          variaveis: variaveis || [],
+          categoria: template.categoria
+        })
+      ]
+    );
+    
+    // Atualizar última mensagem da conversa
+    await db.query(
+      `UPDATE conversas 
+       SET ultima_mensagem = $1, ultima_mensagem_em = NOW(), atualizado_em = NOW()
+       WHERE id = $2`,
+      [`📋 Template: ${template_name}`, conversa_id]
+    );
+    
+    // Buscar nome do usuário para Socket.IO
+    const usuarioEnvio = await db.query(
+      'SELECT nome FROM usuarios WHERE id = $1',
+      [usuarioId]
+    );
+    
+    const mensagemCompleta = {
+      ...mensagemResult.rows[0],
+      usuario_nome: usuarioEnvio.rows[0]?.nome || 'Sistema'
+    };
+    
+    // Emitir via Socket.IO
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('nova_mensagem', {
+        conversaId: conversa_id,
+        mensagem: mensagemCompleta
+      });
+      
+      console.log('📡 [Socket.IO] Mensagem de template emitida');
+    }
+    
+    res.json({
+      success: true,
+      mensagem: mensagemCompleta,
+      whatsapp_response: response.data
+    });
+    
+  } catch (error) {
+    console.error('❌ Erro ao enviar template:', error.response?.data || error);
+    res.status(500).json({ 
+      error: error.response?.data?.error?.message || error.message 
+    });
+  }
+});
+
 module.exports = router;

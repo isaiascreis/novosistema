@@ -14920,6 +14920,21 @@ function adicionarMensagemNoChat(mensagem) {
         📄 ${fileName}
       </a>
     `;
+  } else if (mensagem.tipo === 'template' && mensagem.metadata) {
+    // Mensagem de template aprovado
+    const metadata = typeof mensagem.metadata === 'string' ? JSON.parse(mensagem.metadata) : mensagem.metadata;
+    const templateName = metadata.template_name || 'Template';
+    const categoria = metadata.categoria || '';
+    
+    conteudoHtml = `
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="background: rgba(72, 187, 120, 0.1); padding: 6px 10px; border-radius: 8px; border-left: 3px solid #48bb78; margin-bottom: 4px;">
+          <div style="font-size: 10px; font-weight: 600; color: #2f855a; text-transform: uppercase; letter-spacing: 0.5px;">📋 Template Aprovado</div>
+          <div style="font-size: 11px; color: #38a169; margin-top: 2px;">${escapeHtml(templateName)}</div>
+        </div>
+        <div style="font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(mensagem.conteudo)}</div>
+      </div>
+    `;
   } else if (mensagem.metadata && typeof mensagem.metadata === 'object' && mensagem.metadata.type === 'contacts') {
     const contacts = mensagem.metadata.contacts || [];
     conteudoHtml = `
@@ -20905,3 +20920,276 @@ window.fecharModalEdicaoCliente = fecharModalEdicaoCliente;
 window.mudarAbaEdicao = mudarAbaEdicao;
 window.toggleCamposCorporativos = toggleCamposCorporativos;
 window.salvarEdicaoCliente = salvarEdicaoCliente;
+
+// ========================================
+// TEMPLATES DO WHATSAPP
+// ========================================
+
+let templatesDisponiveis = {};
+let templateSelecionado = null;
+
+async function abrirSeletorTemplates() {
+  if (!conversaAtiva) {
+    mostrarToast('warning', 'Atenção', 'Selecione uma conversa primeiro');
+    return;
+  }
+
+  const modal = document.getElementById('modal-templates-whatsapp');
+  modal.style.display = 'flex';
+
+  // Resetar para lista de templates
+  document.getElementById('seletor-template-container').style.display = 'block';
+  document.getElementById('formulario-variaveis-container').style.display = 'none';
+
+  await carregarTemplates();
+}
+
+async function carregarTemplates() {
+  try {
+    const listaEl = document.getElementById('lista-templates');
+    listaEl.innerHTML = '<div style="text-align: center; padding: 40px; color: #a0aec0;"><div style="font-size: 48px; margin-bottom: 12px;">⏳</div><div>Carregando templates...</div></div>';
+
+    const response = await fetch(`${API_URL}/whatsapp/templates`, {
+      credentials: 'include'
+    });
+
+    if (!response.ok) throw new Error('Erro ao carregar templates');
+
+    templatesDisponiveis = await response.json();
+    const categorias = Object.keys(templatesDisponiveis);
+
+    if (categorias.length === 0) {
+      listaEl.innerHTML = `
+        <div style="text-align: center; padding: 40px; color: #a0aec0;">
+          <div style="font-size: 48px; margin-bottom: 12px;">📋</div>
+          <div style="font-size: 13px; margin-bottom: 8px;">Nenhum template encontrado</div>
+          <div style="font-size: 11px; color: #cbd5e0;">Sincronize os templates do WABA primeiro</div>
+        </div>
+      `;
+      return;
+    }
+
+    listaEl.innerHTML = '';
+
+    categorias.forEach(categoria => {
+      const templates = templatesDisponiveis[categoria];
+
+      // Header da categoria
+      const headerCat = document.createElement('div');
+      headerCat.style.cssText = 'font-size: 11px; font-weight: 700; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 16px; margin-bottom: 8px; padding: 0 4px;';
+      headerCat.textContent = categoria.replace(/_/g, ' ');
+      listaEl.appendChild(headerCat);
+
+      templates.forEach(template => {
+        const card = document.createElement('div');
+        card.style.cssText = `
+          background: white;
+          padding: 16px;
+          border-radius: 8px;
+          border: 2px solid #e2e8f0;
+          cursor: pointer;
+          transition: all 0.2s;
+        `;
+        card.onmouseover = () => {
+          card.style.borderColor = '#48bb78';
+          card.style.boxShadow = '0 4px 12px rgba(72, 187, 120, 0.2)';
+        };
+        card.onmouseout = () => {
+          card.style.borderColor = '#e2e8f0';
+          card.style.boxShadow = 'none';
+        };
+        card.onclick = () => selecionarTemplate(template);
+
+        card.innerHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+            <div style="font-weight: 600; color: #2d3748; font-size: 13px;">${escapeHtml(template.template_name)}</div>
+            ${template.num_variaveis > 0 ? `<div style="background: #e6fffa; color: #047857; padding: 4px 8px; border-radius: 12px; font-size: 10px; font-weight: 600;">${template.num_variaveis} variáveis</div>` : ''}
+          </div>
+          <div style="font-size: 12px; color: #718096; line-height: 1.5; white-space: pre-wrap;">${escapeHtml(template.corpo_mensagem).substring(0, 150)}${template.corpo_mensagem.length > 150 ? '...' : ''}</div>
+        `;
+
+        listaEl.appendChild(card);
+      });
+    });
+
+  } catch (error) {
+    console.error('Erro ao carregar templates:', error);
+    const listaEl = document.getElementById('lista-templates');
+    listaEl.innerHTML = `
+      <div style="text-align: center; padding: 40px; color: #f56565;">
+        <div style="font-size: 48px; margin-bottom: 12px;">⚠️</div>
+        <div>Erro ao carregar templates</div>
+      </div>
+    `;
+  }
+}
+
+function selecionarTemplate(template) {
+  templateSelecionado = template;
+
+  // Ocultar lista, mostrar formulário
+  document.getElementById('seletor-template-container').style.display = 'none';
+  document.getElementById('formulario-variaveis-container').style.display = 'block';
+
+  // Atualizar preview
+  document.getElementById('preview-template').textContent = template.corpo_mensagem;
+
+  // Criar campos para as variáveis
+  const camposContainer = document.getElementById('campos-variaveis');
+  camposContainer.innerHTML = '';
+
+  if (template.num_variaveis > 0) {
+    // Sugestões inteligentes baseadas na conversa e reservas vinculadas
+    const sugestoes = obterSugestoesVariaveis(template.num_variaveis);
+
+    for (let i = 1; i <= template.num_variaveis; i++) {
+      const sugestao = sugestoes[i - 1] || '';
+
+      const campo = document.createElement('div');
+      campo.innerHTML = `
+        <label style="display: block; font-weight: 600; color: #2d3748; margin-bottom: 6px; font-size: 12px;">
+          Variável {{${i}}}
+        </label>
+        <input 
+          type="text" 
+          id="var-${i}" 
+          class="form-control" 
+          placeholder="Digite o valor para {{${i}}}"
+          value="${escapeHtml(sugestao)}"
+          style="width: 100%; padding: 10px 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 13px;"
+          oninput="atualizarPreviewTemplate()"
+        />
+        <small style="font-size: 11px; color: #a0aec0; margin-top: 4px; display: block;">
+          ${obterDescricaoVariavel(i)}
+        </small>
+      `;
+      camposContainer.appendChild(campo);
+    }
+
+    // Atualizar preview inicial
+    atualizarPreviewTemplate();
+  }
+}
+
+function obterSugestoesVariaveis(numVariaveis) {
+  const sugestoes = [];
+  
+  // {{1}} = Nome do cliente
+  const nomeCliente = conversaAtiva?.conversa?.pessoa_nome || conversaAtiva?.conversa?.numero_whatsapp || '';
+  sugestoes.push(nomeCliente);
+
+  // {{2}} = Destino/Pacote (da reserva vinculada)
+  // Vamos buscar da primeira reserva vinculada se houver
+  const reservaVinculada = conversaAtiva?.vendas?.[0];
+  if (reservaVinculada) {
+    // Tentar extrair destino dos itens da venda
+    sugestoes.push(reservaVinculada.destino || 'Pacote de Viagem');
+  } else {
+    sugestoes.push('');
+  }
+
+  // {{3}} = Número do protocolo/reserva
+  if (reservaVinculada) {
+    sugestoes.push(`MT-${reservaVinculada.numero}`);
+  } else {
+    sugestoes.push('');
+  }
+
+  // Preencher o restante vazio
+  while (sugestoes.length < numVariaveis) {
+    sugestoes.push('');
+  }
+
+  return sugestoes;
+}
+
+function obterDescricaoVariavel(index) {
+  const descricoes = {
+    1: 'Geralmente: Nome do cliente',
+    2: 'Geralmente: Destino ou pacote',
+    3: 'Geralmente: Número do protocolo/reserva'
+  };
+  return descricoes[index] || `Variável ${index} do template`;
+}
+
+function atualizarPreviewTemplate() {
+  if (!templateSelecionado) return;
+
+  let preview = templateSelecionado.corpo_mensagem;
+
+  for (let i = 1; i <= templateSelecionado.num_variaveis; i++) {
+    const input = document.getElementById(`var-${i}`);
+    if (input) {
+      const valor = input.value || `{{${i}}}`;
+      preview = preview.replace(`{{${i}}}`, valor);
+    }
+  }
+
+  document.getElementById('preview-template').textContent = preview;
+}
+
+async function enviarTemplateSelecionado() {
+  if (!templateSelecionado) return;
+
+  try {
+    // Coletar valores das variáveis
+    const variaveis = [];
+    for (let i = 1; i <= templateSelecionado.num_variaveis; i++) {
+      const input = document.getElementById(`var-${i}`);
+      if (!input || !input.value.trim()) {
+        mostrarToast('warning', 'Atenção', `Preencha a variável {{${i}}} antes de enviar`);
+        input?.focus();
+        return;
+      }
+      variaveis.push(input.value.trim());
+    }
+
+    const payload = {
+      conversa_id: conversaAtiva.id,
+      template_name: templateSelecionado.template_name,
+      variaveis: variaveis
+    };
+
+    console.log('📤 Enviando template:', payload);
+
+    const response = await fetch(`${API_URL}/whatsapp/enviar-template`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao enviar template');
+    }
+
+    const data = await response.json();
+    console.log('✅ Template enviado:', data);
+
+    mostrarToast('success', 'Template Enviado', 'Mensagem template enviada com sucesso!');
+    fecharModalTemplates();
+
+    // A mensagem já vai aparecer via Socket.IO, não precisa adicionar manualmente
+
+  } catch (error) {
+    console.error('❌ Erro ao enviar template:', error);
+    mostrarToast('error', 'Erro', error.message);
+  }
+}
+
+function voltarParaListaTemplates() {
+  templateSelecionado = null;
+  document.getElementById('seletor-template-container').style.display = 'block';
+  document.getElementById('formulario-variaveis-container').style.display = 'none';
+}
+
+function fecharModalTemplates() {
+  document.getElementById('modal-templates-whatsapp').style.display = 'none';
+  templateSelecionado = null;
+}
+
+window.abrirSeletorTemplates = abrirSeletorTemplates;
+window.fecharModalTemplates = fecharModalTemplates;
+window.enviarTemplateSelecionado = enviarTemplateSelecionado;
+window.voltarParaListaTemplates = voltarParaListaTemplates;

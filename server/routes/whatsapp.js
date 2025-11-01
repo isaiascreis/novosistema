@@ -1020,11 +1020,42 @@ async function processarMensagemRecebida(message, value, io) {
       };
     }
 
+    // 🎯 CAPTURAR DADOS DE ANÚNCIO CLICK-TO-WHATSAPP
+    let adReferralData = null;
+    
+    if (message.context && message.context.referral) {
+      const referral = message.context.referral;
+      adReferralData = {
+        source_url: referral.source_url || null,
+        source_type: referral.source_type || null,
+        source_id: referral.source_id || null,
+        headline: referral.headline || null,
+        body: referral.body || null,
+        media_type: referral.media_type || null,
+        image_url: referral.image_url || null,
+        video_url: referral.video_url || null,
+        thumbnail_url: referral.thumbnail_url || null,
+        ctwa_clid: referral.ctwa_clid || null
+      };
+      
+      console.log('🎯 ========== ANÚNCIO CLICK-TO-WHATSAPP DETECTADO ==========');
+      console.log('📊 Dados da campanha capturados:');
+      console.log('   📰 Headline:', adReferralData.headline);
+      console.log('   📝 Body:', adReferralData.body);
+      console.log('   🔗 Source URL:', adReferralData.source_url);
+      console.log('   🆔 Source ID:', adReferralData.source_id);
+      console.log('   📸 Media Type:', adReferralData.media_type);
+      console.log('   🖼️ Image URL:', adReferralData.image_url);
+      console.log('   🎬 Video URL:', adReferralData.video_url);
+      console.log('   🏷️ CTWA Click ID:', adReferralData.ctwa_clid);
+      console.log('=========================================================');
+    }
+
     const mensagemResult = await db.query(
-      `INSERT INTO mensagens (conversa_id, tipo, conteudo, midia_url, midia_tipo, whatsapp_message_id, enviado_em, phone_number_id, contexto_mensagem_whatsapp_id, mensagem_citada_id, metadata) 
-       VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7), $8, $9, $10, $11)
+      `INSERT INTO mensagens (conversa_id, tipo, conteudo, midia_url, midia_tipo, whatsapp_message_id, enviado_em, phone_number_id, contexto_mensagem_whatsapp_id, mensagem_citada_id, metadata, ad_referral_data) 
+       VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7), $8, $9, $10, $11, $12)
        RETURNING *`,
-      [conversaId, 'recebida', conteudo, midiaUrl, midiaTipo, whatsappMessageId, timestampWhatsApp, phoneNumberId, contextoMensagemWhatsappId, mensagemCitadaId, metadata ? JSON.stringify(metadata) : null]
+      [conversaId, 'recebida', conteudo, midiaUrl, midiaTipo, whatsappMessageId, timestampWhatsApp, phoneNumberId, contextoMensagemWhatsappId, mensagemCitadaId, metadata ? JSON.stringify(metadata) : null, adReferralData ? JSON.stringify(adReferralData) : null]
     );
 
     console.log(`Mensagem salva: Conversa ${conversaId}, De: ${numeroWhatsapp}`);

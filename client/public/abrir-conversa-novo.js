@@ -39,6 +39,18 @@ async function abrirConversaNovo(conversaId) {
     const mensagens = data.mensagens || [];
     const conversa = data.conversa || {};
     
+    // 2.5 Buscar histórico de chamadas
+    console.log('📞 Buscando histórico de chamadas...');
+    const chamadasResponse = await fetch(`/api/whatsapp/conversas/${conversaId}/chamadas`, {
+      credentials: 'include'
+    });
+    
+    let chamadas = [];
+    if (chamadasResponse.ok) {
+      chamadas = await chamadasResponse.json();
+      console.log('✅ Chamadas encontradas:', chamadas.length);
+    }
+    
     // 3. Validar conversa
     if (!conversa.id) {
       throw new Error('Conversa inválida');
@@ -147,25 +159,37 @@ async function abrirConversaNovo(conversaId) {
       atualizarEtiquetasVisuaisConversa();
     }
     
-    // 8. Renderizar mensagens
-    if (mensagens.length === 0) {
+    // 8. Renderizar mensagens e chamadas
+    // Mesclar mensagens e chamadas em uma única timeline
+    const eventos = [...mensagens];
+    
+    // Adicionar chamadas ao array de eventos
+    chamadas.forEach(chamada => {
+      eventos.push({
+        tipo: 'chamada',
+        enviado_em: chamada.iniciada_em,
+        chamada: chamada
+      });
+    });
+    
+    if (eventos.length === 0) {
       chatEl.innerHTML = '<p style="text-align: center; color: #888; padding: 40px 0;">📭 Nenhuma mensagem ainda</p>';
       return;
     }
     
-    // Ordenar mensagens (mais antigas primeiro)
-    mensagens.sort((a, b) => new Date(a.enviado_em) - new Date(b.enviado_em));
+    // Ordenar eventos (mais antigos primeiro)
+    eventos.sort((a, b) => new Date(a.enviado_em) - new Date(b.enviado_em));
     
     // 🔥 LIMPAR CHAT e usar função consistente de renderização
     chatEl.innerHTML = '';
     
-    // Agrupar mensagens por data (usando função do app.js se disponível)
-    const mensagensAgrupadas = typeof agruparMensagensPorData === 'function' 
-      ? agruparMensagensPorData(mensagens)
-      : agruparMensagensPorDataLocal(mensagens);
+    // Agrupar eventos por data (usando função do app.js se disponível)
+    const eventosAgrupados = typeof agruparMensagensPorData === 'function' 
+      ? agruparMensagensPorData(eventos)
+      : agruparMensagensPorDataLocal(eventos);
     
-    // Renderizar cada mensagem usando a mesma função que Socket.IO usa
-    mensagensAgrupadas.forEach(m => {
+    // Renderizar cada evento usando a mesma função que Socket.IO usa
+    eventosAgrupados.forEach(m => {
       // Separador de data
       if (m.tipo === 'separador_data') {
         const msgData = new Date(m.data);
@@ -186,6 +210,12 @@ async function abrirConversaNovo(conversaId) {
           `;
           chatEl.appendChild(separador);
         }
+        return;
+      }
+      
+      // Renderizar chamada
+      if (m.tipo === 'chamada') {
+        renderizarChamadaNoChat(m.chamada);
         return;
       }
       
@@ -796,6 +826,64 @@ function fecharModalEtiquetasConversa() {
   document.getElementById('modal-etiquetas-conversa').style.display = 'none';
 }
 
+function renderizarChamadaNoChat(chamada) {
+  const chatEl = document.getElementById('area-chat');
+  if (!chatEl) return;
+  
+  const statusInfo = {
+    ringing: { icone: '📞', texto: 'Chamada não atendida', cor: '#f59e0b' },
+    accepted: { icone: '📞', texto: 'Chamada', cor: '#10b981' },
+    rejected: { icone: '📵', texto: 'Chamada recusada', cor: '#ef4444' },
+    ended: { icone: '📞', texto: 'Chamada', cor: '#10b981' }
+  };
+  
+  const status = statusInfo[chamada.status] || statusInfo.ringing;
+  
+  let duracao = '';
+  if (chamada.duracao_segundos && chamada.status === 'ended') {
+    const minutos = Math.floor(chamada.duracao_segundos / 60);
+    const segundos = chamada.duracao_segundos % 60;
+    duracao = ` • ${minutos}:${segundos.toString().padStart(2, '0')}`;
+  }
+  
+  const hora = new Date(chamada.iniciada_em).toLocaleTimeString('pt-BR', { 
+    hour: '2-digit', 
+    minute: '2-digit' 
+  });
+  
+  const tipo = chamada.tipo === 'incoming' ? 'Recebida' : 'Realizada';
+  
+  const chamadaEl = document.createElement('div');
+  chamadaEl.style.cssText = `
+    display: flex;
+    justify-content: center;
+    margin: 12px 0;
+  `;
+  
+  chamadaEl.innerHTML = `
+    <div style="
+      background: #f7fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 16px;
+      max-width: 280px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    ">
+      <div style="font-size: 24px; margin-bottom: 6px;">${status.icone}</div>
+      <div style="font-size: 12px; color: ${status.cor}; font-weight: 600; margin-bottom: 4px;">
+        ${status.texto} • ${tipo}
+      </div>
+      <div style="font-size: 11px; color: #718096;">
+        ${hora}${duracao}
+      </div>
+      ${chamada.atendente_nome ? `<div style="font-size: 10px; color: #a0aec0; margin-top: 4px;">Por: ${escapeHtml(chamada.atendente_nome)}</div>` : ''}
+    </div>
+  `;
+  
+  chatEl.appendChild(chamadaEl);
+}
+
 // Exportar para uso global
 window.abrirConversaNovo = abrirConversaNovo;
 window.carregarHistoricoTransferencias = carregarHistoricoTransferencias;
@@ -803,3 +891,4 @@ window.abrirModalGerenciarEtiquetasConversa = abrirModalGerenciarEtiquetasConver
 window.toggleEtiquetaConversa = toggleEtiquetaConversa;
 window.fecharModalEtiquetasConversa = fecharModalEtiquetasConversa;
 window.atualizarEtiquetasVisuaisConversa = atualizarEtiquetasVisuaisConversa;
+window.renderizarChamadaNoChat = renderizarChamadaNoChat;

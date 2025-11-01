@@ -15,8 +15,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   
   <!-- Scripts principais - defer garante execução após DOM -->
-  <script defer src="/app.js?v=20251101192530"></script>
-  <script defer src="/abrir-conversa-novo.js?v=20251101192530"></script>
+  <script defer src="/app.js?v=20251101193000"></script>
+  <script defer src="/abrir-conversa-novo.js?v=20251101193000"></script>
   <script defer src="/etiquetas.js?v=20251101160500"></script>
   
   <style>
@@ -8373,9 +8373,21 @@
   <!-- Modal: Enviar Template WhatsApp -->
   <div id="modal-templates-whatsapp" class="modal" style="display: none;">
     <div class="modal-content" style="max-width: 700px;">
-      <div class="modal-header">
+      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center;">
         <h2 class="modal-title">📋 Enviar Template Aprovado</h2>
-        <span class="close" onclick="fecharModalTemplates()">&times;</span>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button 
+            id="btn-atualizar-templates" 
+            onclick="sincronizarTemplates(event)" 
+            style="background: #2563eb; color: white; border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;"
+            onmouseover="this.style.background='#1d4ed8'"
+            onmouseout="this.style.background='#2563eb'"
+            title="Atualizar templates do WhatsApp Business">
+            <span>🔄</span>
+            <span>Atualizar</span>
+          </button>
+          <span class="close" onclick="fecharModalTemplates()">&times;</span>
+        </div>
       </div>
       
       <div style="padding: 24px;">

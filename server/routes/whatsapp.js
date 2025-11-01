@@ -5705,9 +5705,14 @@ router.post('/iniciar-chamada', requireAuth, async (req, res) => {
 router.post('/atualizar-chamada/:call_id', requireAuth, async (req, res) => {
   try {
     const { call_id } = req.params;
-    const { status } = req.body;
+    let { status } = req.body;
     
-    if (!['accepted', 'rejected', 'ended'].includes(status)) {
+    // Mapear status para garantir consistência
+    status = mapearStatusChamada(status);
+    
+    console.log(`📞 [CALL API] Status recebido e mapeado: ${req.body.status} → ${status}`);
+    
+    if (!['accepted', 'rejected', 'ended', 'ringing', 'failed'].includes(status)) {
       return res.status(400).json({ error: 'Status inválido' });
     }
     

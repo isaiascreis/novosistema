@@ -1,0 +1,435 @@
+ 
+ 🔧 ===== FERRAMENTAS DE DIAGNÓSTICO CARREGADAS =====
+ Digite no console: window.diagnosticoCompleto()
+ ====================================================
+ 
+ ✅ [AUTOCOMPLETE] Listener adicionado ao campo mensagem-texto
+ [DEBUG] Iniciando carregamento de metas...
+ 🎬 toggleMode360 chamado. Modo atual: erp
+ 🎬 Entrando no modo atendimento - iniciando tela de loading...
+ 🎬 Elemento loading-atendimento-screen encontrado: 
+ ✅ Exibindo tela de loading...
+ 📏 Display atual: block
+ 📏 Z-index atual: 999999
+ ✅ Mensagens prontas carregadas: 1
+ [DEBUG] Metas recebidas: Array(1)
+ [DEBUG] Renderizando widget com meta: Object
+ [DEBUG] Widget de metas exibido com sucesso!
+ ⏰ 3 segundos passados - escondendo loading
+ Modo Atendimento ativado
+ ✅ Polling iniciado - atualizando a cada 5 segundos
+ ✅ Monitoramento de alertas iniciado em: 2025-11-01T22:49:12.648Z
+ ℹ️ Apenas mensagens recebidas APÓS este horário gerarão alertas
+ 🔴 ALERTA: Conversa 578 (indisponível) está atrasada há 40 minutos
+ 🔴 ALERTA: Conversa 576 (Maria José ALVES DE MORAI) está atrasada há 63 minutos
+ 🔴 ALERTA: Conversa 572 (Isaias Carvalho) está atrasada há 165 minutos
+ 🔴 ALERTA: Conversa 531 (uma nova mulher da porra.) está atrasada há 165 minutos
+ 🔴 ALERTA: Conversa 567 (Karoll Rabelo) está atrasada há 165 minutos
+ 🔴 ALERTA: Conversa 510 (tatiane santos) está atrasada há 171 minutos
+ 🔴 ALERTA: Conversa 525 (Samira Miranda) está atrasada há 180 minutos
+ 🔴 ALERTA: Conversa 574 (Dayana) está atrasada há 182 minutos
+ 🔴 ALERTA: Conversa 573 (Eduardo Marques) está atrasada há 200 minutos
+ 🔴 ALERTA: Conversa 411 (Eduardo) está atrasada há 215 minutos
+ 🔴 ALERTA: Conversa 569 (roberto rodrigues costa) está atrasada há 222 minutos
+ 🔴 ALERTA: Conversa 568 (Lidicleia) está atrasada há 235 minutos
+ 🔴 ALERTA: Conversa 555 (Agna) está atrasada há 244 minutos
+ 🔴 ALERTA: Conversa 532 (Iany) está atrasada há 251 minutos
+ 🔴 ALERTA: Conversa 542 (Thaiany Santos 🧚🏻‍♀️) está atrasada há 252 minutos
+ 🔴 ALERTA: Conversa 516 (Pastora Alaide) está atrasada há 268 minutos
+ 🔴 ALERTA: Conversa 513 (Jairo Faria) está atrasada há 337 minutos
+ 🔴 ALERTA: Conversa 566 (Mikaelly) está atrasada há 338 minutos
+ 🔴 ALERTA: Conversa 565 (Erika) está atrasada há 344 minutos
+ 🔴 ALERTA: Conversa 268 (Fernanda) está atrasada há 384 minutos
+ 🔴 ALERTA: Conversa 51 (roberta) está atrasada há 398 minutos
+ 🔴 ALERTA: Conversa 3 (5534999705591) está atrasada há 402 minutos
+ 🔴 ALERTA: Conversa 442 (🌻Joyce Almeida 🌙) está atrasada há 466 minutos
+ 🔴 ALERTA: Conversa 520 (Lucas Bomfim 💢) está atrasada há 471 minutos
+ 🔴 ALERTA: Conversa 544 (Lucivania Oliveira Lima) está atrasada há 478 minutos
+ 🔴 ALERTA: Conversa 536 (Faby❤️) está atrasada há 527 minutos
+ 🔴 ALERTA: Conversa 406 (Luana) está atrasada há 550 minutos
+ 🔴 ALERTA: Conversa 541 (Daniela Freitas Leles) está atrasada há 551 minutos
+ 🔴 ALERTA: Conversa 539 (Wanessa Siqueira) está atrasada há 558 minutos
+ 🔴 ALERTA: Conversa 550 (Cliente novo) está atrasada há 560 minutos
+ 🔴 ALERTA: Conversa 547 (Jair do caldo) está atrasada há 562 minutos
+ 🔴 ALERTA: Conversa 538 (Fran Cruz) está atrasada há 563 minutos
+ 🔴 ALERTA: Conversa 530 (Taiza) está atrasada há 565 minutos
+ 🔴 ALERTA: Conversa 534 (cliente novo) está atrasada há 569 minutos
+ 🔴 ALERTA: Conversa 428 (Junior🍂🍂) está atrasada há 577 minutos
+ 🔴 ALERTA: Conversa 517 (Deus abençoe) está atrasada há 581 minutos
+ 🔴 ALERTA: Conversa 404 (Geovana Ferreira) está atrasada há 581 minutos
+ 🔴 ALERTA: Conversa 512 (Talita Dias✨) está atrasada há 587 minutos
+ 🔴 ALERTA: Conversa 519 (Flavia Oliveira) está atrasada há 595 minutos
+ 🔴 ALERTA: Conversa 546 (Norma / Jair Caldo) está atrasada há 603 minutos
+ 🔴 ALERTA: Conversa 515 (Douglas Henrique) está atrasada há 634 minutos
+ 🔴 ALERTA: Conversa 459 (Letícia) está atrasada há 1468 minutos
+ 🔴 ALERTA: Conversa 446 (Lecia Lopes) está atrasada há 1547 minutos
+ 🔴 ALERTA: Conversa 529 (Patrick Mota Personal) está atrasada há 1602 minutos
+ 🔴 ALERTA: Conversa 540 (61992900640) está atrasada há 1632 minutos
+ 🔴 ALERTA: Conversa 528 (Falcão Kamilly) está atrasada há 1731 minutos
+ 🔴 ALERTA: Conversa 496 (Dayanne) está atrasada há 1772 minutos
+ 🔴 ALERTA: Conversa 524 (Luh Lima) está atrasada há 1775 minutos
+ 🔴 ALERTA: Conversa 511 (Deus E Fiel) está atrasada há 1776 minutos
+ 🔴 ALERTA: Conversa 527 (Psi Fátima Mayumí) está atrasada há 1779 minutos
+ 🔴 ALERTA: Conversa 526 (★·.·´¯`·.·★ ᴛɪɴᴀ★·.·´¯`·.) está atrasada há 1795 minutos
+ 🔴 ALERTA: Conversa 138 (Paulo sergio cezario) está atrasada há 1857 minutos
+ 🔴 ALERTA: Conversa 521 (Luciana) está atrasada há 1884 minutos
+ 🔴 ALERTA: Conversa 335 (Dayane) está atrasada há 1931 minutos
+ 🔴 ALERTA: Conversa 408 (Irma Borges) está atrasada há 1974 minutos
+ 🔴 ALERTA: Conversa 486 (💞) está atrasada há 1982 minutos
+ 🔴 ALERTA: Conversa 48 (Paula  ( chile )) está atrasada há 1983 minutos
+ 🔴 ALERTA: Conversa 342 (Angélica Ferreira 🎀) está atrasada há 1989 minutos
+ 🔴 ALERTA: Conversa 354 (Clara) está atrasada há 1999 minutos
+ 🔴 ALERTA: Conversa 495 (Jose Manuel) está atrasada há 2010 minutos
+ 🔴 ALERTA: Conversa 389 (💼👑) está atrasada há 2041 minutos
+ 🔴 ALERTA: Conversa 365 (Polliana Côrtes) está atrasada há 2042 minutos
+ 🔴 ALERTA: Conversa 463 (Hellen) está atrasada há 2054 minutos
+ 🔴 ALERTA: Conversa 397 (Gtrr __-) está atrasada há 2058 minutos
+ 🔴 ALERTA: Conversa 371 (Leandro Piscina) está atrasada há 2058 minutos
+ 🔴 ALERTA: Conversa 390 (Heloísa) está atrasada há 2059 minutos
+ 🔴 ALERTA: Conversa 370 (obreiro Fernando Souza) está atrasada há 2059 minutos
+ 🔴 ALERTA: Conversa 255 (ericaffedutra) está atrasada há 2063 minutos
+ 🔴 ALERTA: Conversa 440 (Nicolas Emiliano) está atrasada há 2069 minutos
+ 🔴 ALERTA: Conversa 452 (Kassio Isaias) está atrasada há 2069 minutos
+ 🔴 ALERTA: Conversa 451 (Tauana) está atrasada há 2996 minutos
+ 🔴 ALERTA: Conversa 364 (Amanda) está atrasada há 3004 minutos
+ 🔴 ALERTA: Conversa 5 (5561991692223) está atrasada há 3065 minutos
+ 🔴 ALERTA: Conversa 129 (Denilson) está atrasada há 3163 minutos
+ 🔴 ALERTA: Conversa 312 (Suzana Carla) está atrasada há 3268 minutos
+ 🔴 ALERTA: Conversa 38 (Telefone - Mondial Turismo) está atrasada há 3307 minutos
+ 🔴 ALERTA: Conversa 6 (559293906618) está atrasada há 3309 minutos
+ 🔴 ALERTA: Conversa 405 (Thomás Santery) está atrasada há 3317 minutos
+ 🔴 ALERTA: Conversa 448 (Dina) está atrasada há 3388 minutos
+ 🔴 ALERTA: Conversa 106 (Gabriela A) está atrasada há 3478 minutos
+ 🔴 ALERTA: Conversa 326 (Elder Bevilaqua) está atrasada há 3481 minutos
+ 🔴 ALERTA: Conversa 443 (Joke) está atrasada há 3486 minutos
+ 🔴 ALERTA: Conversa 425 (Lika) está atrasada há 4417 minutos
+ 🔴 ALERTA: Conversa 439 (Nátaly - Portugal) está atrasada há 4443 minutos
+ 🔴 ALERTA: Conversa 141 (Alexandra - Naide) está atrasada há 4516 minutos
+ 🔴 ALERTA: Conversa 432 (Andressa cliente) está atrasada há 4600 minutos
+ 🔴 ALERTA: Conversa 407 (Naah) está atrasada há 4794 minutos
+ 🔴 ALERTA: Conversa 438 (Nilza) está atrasada há 5925 minutos
+ 🔴 ALERTA: Conversa 437 (A) está atrasada há 5927 minutos
+ 🔴 ALERTA: Conversa 430 (Ronaldo) está atrasada há 6060 minutos
+ 🔴 ALERTA: Conversa 426 (Lurian Pereira) está atrasada há 6080 minutos
+ 🔴 ALERTA: Conversa 409 (Raena Rustiguel) está atrasada há 6089 minutos
+ 🔴 ALERTA: Conversa 424 (Dri😍) está atrasada há 6089 minutos
+ 🔴 ALERTA: Conversa 427 (Fernando) está atrasada há 6165 minutos
+ 🔴 ALERTA: Conversa 422 (marli🤍) está atrasada há 6259 minutos
+ 🔴 ALERTA: Conversa 418 (Tainara Santos) está atrasada há 6259 minutos
+ 🔴 ALERTA: Conversa 423 (Isa💕) está atrasada há 6261 minutos
+ 🔴 ALERTA: Conversa 420 (Val) está atrasada há 6294 minutos
+ 🔴 ALERTA: Conversa 341 (Michele Lu) está atrasada há 6349 minutos
+ 🔴 ALERTA: Conversa 417 (Renata / Patricia) está atrasada há 6365 minutos
+ 🔴 ALERTA: Conversa 401 (Edilaine 🪷🪸) está atrasada há 6379 minutos
+ 🔴 ALERTA: Conversa 395 (Erika Julia ) está atrasada há 7322 minutos
+ 🔴 ALERTA: Conversa 403 (447710173736) está atrasada há 7327 minutos
+ 🔴 ALERTA: Conversa 203 (JULIANA MEDEIROS) está atrasada há 7342 minutos
+ 🔴 ALERTA: Conversa 400 (Lucineide souza Souza) está atrasada há 7356 minutos
+ 🔴 ALERTA: Conversa 383 (Edna conserto de roupas) está atrasada há 7365 minutos
+ 🔴 ALERTA: Conversa 399 (joaoppedrp70) está atrasada há 7367 minutos
+ 🔴 ALERTA: Conversa 394 (Lais) está atrasada há 7390 minutos
+ 🔴 ALERTA: Conversa 377 (ℳ𝒾𝓁ℯ𝓃𝒶 ℬ𝒶𝓉𝒾𝓈𝓉𝒶) está atrasada há 7526 minutos
+ 🔴 ALERTA: Conversa 387 (Alynne) está atrasada há 7528 minutos
+ 🔴 ALERTA: Conversa 361 (Paulinha) está atrasada há 7646 minutos
+ 🔴 ALERTA: Conversa 385 (Edimilson Almeida) está atrasada há 7690 minutos
+ 🔴 ALERTA: Conversa 94 (ana luiza braga) está atrasada há 7734 minutos
+ 🔴 ALERTA: Conversa 367 (Marilia Fernandes Barros) está atrasada há 10212 minutos
+ 🔴 ALERTA: Conversa 327 (Ronier Junqueira) está atrasada há 10267 minutos
+ 🔴 ALERTA: Conversa 374 (Evaní) está atrasada há 10287 minutos
+ 🔴 ALERTA: Conversa 368 (💔🖤) está atrasada há 10383 minutos
+ 🔴 ALERTA: Conversa 376 (Rozeni Matos) está atrasada há 10391 minutos
+ 🔴 ALERTA: Conversa 375 (Jorgin Silva) está atrasada há 10432 minutos
+ 🔴 ALERTA: Conversa 373 (Gusttavo) está atrasada há 10472 minutos
+ 🔴 ALERTA: Conversa 95 (paulina) está atrasada há 10479 minutos
+ 🔴 ALERTA: Conversa 366 (Thai Neves) está atrasada há 10516 minutos
+ 🔴 ALERTA: Conversa 345 (kenia) está atrasada há 10645 minutos
+ 🔴 ALERTA: Conversa 363 (🍃) está atrasada há 10655 minutos
+ 🔴 ALERTA: Conversa 360 (Fran) está atrasada há 10660 minutos
+ 🔴 ALERTA: Conversa 362 (Adelones e Maria lina) está atrasada há 11573 minutos
+ 🔴 ALERTA: Conversa 316 (Pri ☺️🖤) está atrasada há 11688 minutos
+ 🔴 ALERTA: Conversa 214 (Keila) está atrasada há 11735 minutos
+ 🔴 ALERTA: Conversa 359 (Leidiana Ferreira) está atrasada há 11825 minutos
+ 🔴 ALERTA: Conversa 142 (Mari) está atrasada há 11851 minutos
+ 🔴 ALERTA: Conversa 253 (Geovana 🥰) está atrasada há 11853 minutos
+ 🔴 ALERTA: Conversa 204 (Aparecido Antônio) está atrasada há 11854 minutos
+ 🔴 ALERTA: Conversa 319 (Lucy) está atrasada há 11896 minutos
+ 🔴 ALERTA: Conversa 314 (Lidiane Oliveira 🍀) está atrasada há 11904 minutos
+ 🔴 ALERTA: Conversa 45 (Amanda Garcia) está atrasada há 11922 minutos
+ 🔴 ALERTA: Conversa 256 (Lucas Vinícius) está atrasada há 11983 minutos
+ 🔴 ALERTA: Conversa 288 (Henrique) está atrasada há 12117 minutos
+ 🔴 ALERTA: Conversa 317 (Jaqueline Reis) está atrasada há 12128 minutos
+ 🔴 ALERTA: Conversa 313 (Hellen🪷) está atrasada há 12131 minutos
+ 🔴 ALERTA: Conversa 254 (Dilvania Santana) está atrasada há 13116 minutos
+ 🔴 ALERTA: Conversa 198 (Rafael) está atrasada há 13128 minutos
+ 🔴 ALERTA: Conversa 213 (leilammsf@gmail.com) está atrasada há 13502 minutos
+ 🔴 ALERTA: Conversa 309 (Dena) está atrasada há 13530 minutos
+ 🔴 ALERTA: Conversa 321 (Marcelo Soares) está atrasada há 13560 minutos
+ 🔴 ALERTA: Conversa 330 (🙏) está atrasada há 13646 minutos
+ 🔴 ALERTA: Conversa 315 (Juliana Cardoso) está atrasada há 14547 minutos
+ 🔴 ALERTA: Conversa 299 (Maria Divina) está atrasada há 14712 minutos
+ 🔴 ALERTA: Conversa 322 (Nayara Pires De Oliveira) está atrasada há 14884 minutos
+ 🔴 ALERTA: Conversa 318 (Paulo Roberto) está atrasada há 15004 minutos
+ 🔴 ALERTA: Conversa 265 (Atelie cor e flor (@marcele1971)) está atrasada há 15852 minutos
+ 🔴 ALERTA: Conversa 577 (Nathália Franciely) está atrasada há 58 minutos
+ Socket.IO conectado
+ Usuário entrou no atendimento: 7
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+The AudioContext encountered an error from the audio device or the WebAudio renderer.
+ 📞 Chamada recebida: Object
+ 📞 Ringtone ESCANDALOSO iniciado (em loop)
+    - Estado do AudioContext: running
+ ✨ Título piscando: 📞 mondialturismo ligando!
+ 🎯 Janela focada
+ 📢 Notificação desktop exibida
+ 🚀 Navegando para conversa: 580
+ 🔔 Som de notificação tocado
+ 📱 Modal de chamada recebida exibido
+ 🔵 [DEBUG] abrirConversaPorId chamada com ID: 580
+ ✅ Chamando abrirConversaNovo (função simplificada) com ID: 580
+ ✨ [NOVA FUNÇÃO] Abrindo conversa ID: 580
+ 🔍 Buscando mensagens da API...
+ ✅ Dados recebidos: Object
+ 📞 Buscando histórico de chamadas...
+ ✅ Chamadas encontradas: 7
+ ✅ conversaAtiva definida: Object
+ ✅ Conversa marcada como ativa na lista
+ ✅ Painel lateral exibido e preenchido
+abrir-conversa-novo.js?v=20251101202950:463 ✅ [NOVA FUNÇÃO] Conversa carregada com sucesso!
+app.js?v=20251101202950:22235 📞 Atendendo chamada...
+app.js?v=20251101202950:1173 🔇 Ringtone parado
+app.js?v=20251101202950:1200 🛑 Título restaurado
+app.js?v=20251101202950:327 🎧 [AUDIO] Primeiro pacote de áudio recebido do WhatsApp
+app.js?v=20251101202950:279 📞 Chamada atualizada: Object
+app.js?v=20251101202950:287 🔇 Ringtone e título piscante parados (status: accepted)
+app.js?v=20251101202950:334 ⚠️ [AUDIO] callId diferente: esperado null, recebido wacid.HBgPMTgzNDkzOTM4MTUxNjI0FRIAEhggQTU1MjdERjY3MjMzNUEyRTYwQ0QwNEQ4OEE4MzhFNEUcGAw1NTY0ODEwMzU0NzIVAgAVFgA=
+(anônimo) @ app.js?v=20251101202950:334
+app.js?v=20251101202950:22259 ✅ Chamada aceita
+app.js?v=20251101202950:21956 ═══════════════════════════════════════════════
+app.js?v=20251101202950:21957 🎙️ [AUDIO] INICIANDO ÁUDIO BIDIRECIONAL
+app.js?v=20251101202950:21958 ═══════════════════════════════════════════════
+app.js?v=20251101202950:21959 📞 Call ID: wacid.HBgPMTgzNDkzOTM4MTUxNjI0FRIAEhggQTU1MjdERjY3MjMzNUEyRTYwQ0QwNEQ4OEE4MzhFNEUcGAw1NTY0ODEwMzU0NzIVAgAVFgA=
+app.js?v=20251101202950:21966 ✅ [SOCKET] Socket.IO conectado: M9DglocodG4CyV45AAAB
+app.js?v=20251101202950:21970 ✅ [AUDIO] AudioContext criado
+app.js?v=20251101202950:21971    - Sample rate: 48000 Hz
+app.js?v=20251101202950:21972    - Estado: running
+app.js?v=20251101202950:21981 🎤 [AUDIO] Solicitando permissão de microfone...
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 1): 160 samples @ 16000Hz
+app.js?v=20251101202950:22196 ✅ [AUDIO] PRIMEIRO PACOTE RECEBIDO E AGENDADO!
+app.js?v=20251101202950:22197    - Duração: 10.00 ms
+app.js?v=20251101202950:22198    - Início: 0.000 s
+app.js?v=20251101202950:21992 ✅ [AUDIO] Microfone capturado com sucesso!
+app.js?v=20251101202950:21993    - Tracks: 1
+app.js?v=20251101202950:21995    - Label: Microfone (MacBook Air) (Built-in)
+app.js?v=20251101202950:21996    - Enabled: true
+app.js?v=20251101202950:21997    - Muted: false
+app.js?v=20251101202950:21998    - Settings: Object
+app.js?v=20251101202950:22003 ✅ [AUDIO] MediaStreamSource criado
+app.js?v=20251101202950:22006 [Deprecation] The ScriptProcessorNode is deprecated. Use AudioWorkletNode instead. (https://bit.ly/audio-worklet)
+iniciarAudioBidirecional @ app.js?v=20251101202950:22006
+app.js?v=20251101202950:22007 ✅ [AUDIO] ScriptProcessor criado (buffer: 4096)
+app.js?v=20251101202950:22076 ═══════════════════════════════════════════════
+app.js?v=20251101202950:22077 ✅ [AUDIO] PIPELINE CONECTADO COM SUCESSO!
+app.js?v=20251101202950:22078 ═══════════════════════════════════════════════
+app.js?v=20251101202950:22079 🎤 Microfone → 🔄 ScriptProcessor → 🔊 Destino
+app.js?v=20251101202950:22080 📡 Socket.IO → Servidor → WhatsApp API
+app.js?v=20251101202950:22081 ═══════════════════════════════════════════════
+app.js?v=20251101202950:22082 ✅ Áudio bidirecional ATIVO - aguardando fala...
+app.js?v=20251101202950:22083 ═══════════════════════════════════════════════
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 50): 160 samples @ 16000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 100): 160 samples @ 16000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 150): 160 samples @ 16000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 200): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 250): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 300): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 350): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 400): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 450): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 500): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 550): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 600): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 650): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 700): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 750): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 800): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 850): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 900): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 950): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 1000): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 1050): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 1100): 480 samples @ 48000Hz
+app.js?v=20251101202950:22167 🔊 [AUDIO] Tocando áudio recebido (pacote 1150): 480 samples @ 48000Hz
+ 🔊 [AUDIO] Tocando áudio recebido (pacote 1200): 480 samples @ 48000Hz
+ 🔊 [AUDIO] Tocando áudio recebido (pacote 1250): 480 samples @ 48000Hz
+ 🔊 [AUDIO] Tocando áudio recebido (pacote 1300): 480 samples @ 48000Hz
+ 🔊 [AUDIO] Tocando áudio recebido (pacote 1350): 480 samples @ 48000Hz
+ 🔊 [AUDIO] Tocando áudio recebido (pacote 1400): 480 samples @ 48000Hz
+ 🔊 [AUDIO] Tocando áudio recebido (pacote 1450): 480 samples @ 48000Hz
+ 🔊 [AUDIO] Tocando áudio recebido (pacote 1500): 480 samples @ 48000Hz
+ 🔊 [AUDIO] Tocando áudio recebido (pacote 1550): 480 samples @ 48000Hz
+ 🔊 [AUDIO] Tocando áudio recebido (pacote 1600): 480 samples @ 48000Hz
+ 📞 Chamada atualizada: {conversaId: 580, chamada: {…}}
+ 🔇 Ringtone e título piscante parados (status: ended)
+ 🛑 [AUDIO] Parando áudio bidirecional...
+ ✅ [AUDIO] ScriptProcessor desconectado
+ ✅ [AUDIO] MediaStreamSource desconectado
+ ✅ [AUDIO] Microfone liberado
+ ✅ [AUDIO] AudioContext fechado
+ ✅ [AUDIO] Áudio bidirecional parado completamente
+ Nova mensagem recebida: {conversaId: 580, mensagem: {…}, conversa: {…}, clienteNome: 'mondialturismo'}
+ Conversa ativa: 580
+ Data conversaId: 580
+ ✅ Adicionando mensagem ao chat da conversa ATIVA
+ 🔔 Som de notificação tocado

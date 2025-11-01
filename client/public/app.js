@@ -15179,7 +15179,18 @@ function adicionarMensagemNoChat(mensagem) {
         
         <!-- Mensagem + Avatar -->
         <div style="display: flex; align-items: flex-end; gap: 8px;">
-          <div style="background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+          <div class="msg-bubble" style="background: ${bg}; color: ${color}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); position: relative;">
+            <button 
+              class="btn-responder-msg" 
+              data-msg-id="${mensagem.id}" 
+              data-msg-whatsapp-id="${mensagem.whatsapp_message_id || ''}"
+              data-msg-conteudo="${escapeHtml(mensagem.conteudo || '').replace(/"/g, '&quot;')}"
+              style="position: absolute; top: 4px; left: 4px; background: rgba(255,255,255,0.95); border: 1px solid rgba(255,255,255,0.3); border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer; display: none; transition: all 0.2s; color: #4a90e2; box-shadow: 0 2px 4px rgba(0,0,0,0.15);"
+              onmouseover="this.style.background='white'"
+              onmouseout="this.style.background='rgba(255,255,255,0.95)'"
+            >
+              ↩️ Responder
+            </button>
             ${conteudoHtml}
           </div>
           
@@ -15268,43 +15279,41 @@ function adicionarMensagemNoChat(mensagem) {
   
   chatEl.appendChild(div);
   
-  // ↩️ ADICIONAR EVENT LISTENERS PARA BOTÃO DE RESPONDER (apenas mensagens recebidas)
-  if (isRecebida) {
-    const bubble = div.querySelector('.msg-bubble');
-    const btnResponder = bubble?.querySelector('.btn-responder-msg');
+  // ↩️ ADICIONAR EVENT LISTENERS PARA BOTÃO DE RESPONDER (TODAS as mensagens)
+  const bubble = div.querySelector('.msg-bubble');
+  const btnResponder = bubble?.querySelector('.btn-responder-msg');
+  
+  if (bubble && btnResponder) {
+    // Mostrar/esconder botão em hover
+    bubble.addEventListener('mouseenter', () => {
+      btnResponder.style.setProperty('display', 'block', 'important');
+    });
     
-    if (bubble && btnResponder) {
-      // Mostrar/esconder botão em hover
-      bubble.addEventListener('mouseenter', () => {
-        btnResponder.style.setProperty('display', 'block', 'important');
-      });
+    bubble.addEventListener('mouseleave', () => {
+      btnResponder.style.setProperty('display', 'none', 'important');
+    });
+    
+    // Click para responder
+    btnResponder.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const msgId = btnResponder.getAttribute('data-msg-id');
+      const msgWhatsappId = btnResponder.getAttribute('data-msg-whatsapp-id');
+      const msgConteudo = btnResponder.getAttribute('data-msg-conteudo');
       
-      bubble.addEventListener('mouseleave', () => {
-        btnResponder.style.setProperty('display', 'none', 'important');
-      });
+      // Armazenar dados da mensagem para responder
+      window.mensagemParaResponder = {
+        id: msgId,
+        whatsappMessageId: msgWhatsappId,
+        conteudo: msgConteudo
+      };
       
-      // Click para responder
-      btnResponder.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const msgId = btnResponder.getAttribute('data-msg-id');
-        const msgWhatsappId = btnResponder.getAttribute('data-msg-whatsapp-id');
-        const msgConteudo = btnResponder.getAttribute('data-msg-conteudo');
-        
-        // Armazenar dados da mensagem para responder
-        window.mensagemParaResponder = {
-          id: msgId,
-          whatsappMessageId: msgWhatsappId,
-          conteudo: msgConteudo
-        };
-        
-        // Mostrar preview
-        mostrarPreviewResposta(msgConteudo);
-        
-        // Focar no campo de texto
-        const textarea = document.getElementById('mensagem-texto');
-        if (textarea) textarea.focus();
-      });
-    }
+      // Mostrar preview
+      mostrarPreviewResposta(msgConteudo);
+      
+      // Focar no campo de texto
+      const textarea = document.getElementById('mensagem-texto');
+      if (textarea) textarea.focus();
+    });
   }
   
   // Auto-scroll respeitando área protegida

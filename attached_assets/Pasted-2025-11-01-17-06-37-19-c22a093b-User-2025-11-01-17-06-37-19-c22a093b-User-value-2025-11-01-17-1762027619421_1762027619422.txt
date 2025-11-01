@@ -1,0 +1,124 @@
+2025-11-01 17:06:37.19
+c22a093b
+User
+{
+2025-11-01 17:06:37.19
+c22a093b
+User
+"value": {
+2025-11-01 17:06:37.19
+c22a093b
+User
+"messaging_product": "whatsapp",
+2025-11-01 17:06:37.19
+c22a093b
+User
+"metadata": {
+2025-11-01 17:06:37.19
+c22a093b
+User
+"display_phone_number": "556481035472",
+2025-11-01 17:06:37.19
+c22a093b
+User
+"phone_number_id": "837596492770358"
+2025-11-01 17:06:37.19
+c22a093b
+User
+},
+2025-11-01 17:06:37.19
+c22a093b
+User
+"contacts": [
+2025-11-01 17:06:37.19
+c22a093b
+User
+{
+2025-11-01 17:06:37.19
+c22a093b
+User
+"profile": {
+2025-11-01 17:06:37.19
+c22a093b
+User
+"name": "Isaias Carvalho"
+2025-11-01 17:06:37.19
+c22a093b
+User
+},
+2025-11-01 17:06:37.19
+c22a093b
+User
+"wa_id": "180758161403974"
+2025-11-01 17:06:37.19
+c22a093b
+User
+}
+2025-11-01 17:06:37.19
+c22a093b
+User
+],
+2025-11-01 17:06:37.19
+c22a093b
+User
+"calls": [
+2025-11-01 17:06:37.19
+c22a093b
+User
+{
+2025-11-01 17:06:37.19
+c22a093b
+User
+"id": "wacid.HBgPMTgwNzU4MTYxNDAzOTc0FRIAEhggM0Y3RjRCRjQ3QTA4N0Y4OEQzMkExNjVCOTZBM0Q0MTccGAw1NTY0ODEwMzU0NzIVAgAVCAA=",
+2025-11-01 17:06:37.19
+c22a093b
+User
+"from": "556492489263",
+2025-11-01 17:06:37.19
+c22a093b
+User
+"to": "556481035472",
+2025-11-01 17:06:37.19
+c22a093b
+User
+"event": "connect",
+2025-11-01 17:06:37.19
+c22a093b
+User
+"timestamp": "1762027596",
+2025-11-01 17:06:37.19
+c22a093b
+User
+"direction": "USER_INITIATED",
+2025-11-01 17:06:37.19
+c22a093b
+User
+"session": {
+2025-11-01 17:06:37.19
+c22a093b
+User
+"sdp": "v=0\r\no=- 1762027596188 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE audio\r\na=msid-semantic: WMS ed113d81-0130-40c1-842b-78096b890e19\r\na=ice-lite\r\nm=audio 3484 UDP/TLS/RTP/SAVPF 111 126\r\nc=IN IP4 57.144.137.49\r\na=rtcp:9 IN IP4 0.0.0.0\r\na=candidate:112916414 1 udp 2122260223 57.144.137.49 3484 typ host generation 0 network-cost 50\r\na=candidate:106224271 1 udp 2122262783 2a03:2880:f344:131:face:b00c:0:699c 3484 typ host generation 0 network-cost 50\r\na=ice-ufrag:YNCHiWIcNJkoKHlJ\r\na=ice-pwd:w20hs0c6h+0jsqPkZdjE4w==\r\na=fingerprint:sha-256 FE:4C:D4:A6:2F:C6:CC:A9:E0:0B:1D:0E:09:C8:36:29:47:B0:20:B1:11:7B:66:71:91:9D:E8:76:AD:14:8D:FD\r\na=setup:actpass\r\na=mid:audio\r\na=sendrecv\r\na=msid:ed113d81-0130-40c1-842b-78096b890e19 WhatsAppTrack1\r\na=rtcp-mux\r\na=rtpmap:111 opus/48000/2\r\na=rtcp-fb:111 transport-cc\r\na=fmtp:111 maxaveragebitrate=20000;maxplaybackrate=16000;minptime=20;sprop-maxcapturerate=16000;useinbandfec=1\r\na=rtpmap:126 telephone-event/8000\r\na=maxptime:20\r\na=ptime:20\r\na=ssrc:822638730 cname:WhatsAppAudioStream1\r\n",
+2025-11-01 17:06:37.19
+c22a093b
+User
+"sdp_type": "offer"
+2025-11-01 17:06:37.19
+c22a093b
+User
+}
+2025-11-01 17:06:37.19
+c22a093b
+User
+}
+2025-11-01 17:06:37.19
+c22a093b
+User
+]
+2025-11-01 17:06:37.19
+c22a093b
+User
+}
+2025-11-01 17:06:37.19
+c22a093b
+User
+"content-type": "application/json",

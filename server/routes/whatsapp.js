@@ -1543,7 +1543,7 @@ async function processarEventoChamada(call, value, io) {
       
       console.log(`✅ Nova chamada incoming registrada: ${callId} - Status: ${statusSistema}`);
       
-      // Emitir notificação via Socket.IO
+      // 🔔 Emitir notificação via Socket.IO para TODOS os usuários ativos
       if (io) {
         const conversa = await db.query(
           `SELECT c.*, p.nome as pessoa_nome
@@ -1554,13 +1554,19 @@ async function processarEventoChamada(call, value, io) {
         );
         
         if (conversa.rows.length > 0) {
-          const usuariosNotificacao = await obterUsuariosParaNotificacao(conversa.rows[0]);
+          // 📞 CHAMADAS: Buscar TODOS os usuários ativos (não apenas atendente/diretores)
+          const todosUsuarios = await db.query(
+            'SELECT id, nome, cargo FROM usuarios WHERE ativo = true ORDER BY id'
+          );
           
-          console.log(`🔔 Emitindo notificação de chamada para ${usuariosNotificacao.length} usuário(s)`);
+          console.log(`🔔 ========== NOTIFICAÇÃO DE CHAMADA ==========`);
+          console.log(`📞 Chamada de: ${conversa.rows[0].pessoa_nome || from}`);
+          console.log(`👥 Notificando TODOS os ${todosUsuarios.rows.length} usuário(s) ativos`);
+          console.log(`=============================================`);
           
-          usuariosNotificacao.forEach(usuarioId => {
-            console.log(`📤 Emitindo 'chamada_recebida' para usuario_${usuarioId}`);
-            io.to(`usuario_${usuarioId}`).emit('chamada_recebida', {
+          todosUsuarios.rows.forEach(usuario => {
+            console.log(`📤 Emitindo 'chamada_recebida' para usuario_${usuario.id} (${usuario.nome} - ${usuario.cargo})`);
+            io.to(`usuario_${usuario.id}`).emit('chamada_recebida', {
               conversaId: conversaId,
               callId: callId,
               from: from,
@@ -1568,6 +1574,8 @@ async function processarEventoChamada(call, value, io) {
               status: statusSistema
             });
           });
+          
+          console.log(`✅ Notificação emitida para todos os usuários`);
         }
       }
     } else {

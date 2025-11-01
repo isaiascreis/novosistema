@@ -21,6 +21,32 @@ if (!fs.existsSync(MEDIA_CACHE_DIR)) {
   console.log('📁 [CACHE] Diretório de cache de mídias criado:', MEDIA_CACHE_DIR);
 }
 
+// ========== FUNÇÃO PARA GERAR SDP ANSWER (ACEITAR CHAMADA VoIP) ==========
+function gerarSDPAnswer(sdpOffer) {
+  // O SDP offer vem do cliente (WhatsApp)
+  // Precisamos gerar um answer que aceita a conexão
+  
+  // Estratégia simples: aceitar o offer como está, apenas trocando tipo para answer
+  // Em produção, pode ser necessário um servidor STUN/TURN real
+  
+  const lines = sdpOffer.split('\r\n');
+  const answerLines = [];
+  
+  for (const line of lines) {
+    if (line.startsWith('a=ice-lite')) {
+      // Remover ice-lite do answer (somente no offer)
+      continue;
+    }
+    
+    answerLines.push(line);
+  }
+  
+  const answer = answerLines.join('\r\n');
+  
+  // Retornar o SDP answer
+  return answer;
+}
+
 function converterOggParaMp3(inputPath, outputPath) {
   return new Promise((resolve, reject) => {
     const ffmpeg = spawn('ffmpeg', [
@@ -5480,6 +5506,67 @@ router.post('/atualizar-chamada/:call_id', requireAuth, async (req, res) => {
     
     if (!['accepted', 'rejected', 'ended'].includes(status)) {
       return res.status(400).json({ error: 'Status inválido' });
+    }
+    
+    // ⚡ SE ACEITAR CHAMADA: Enviar SDP para WhatsApp API
+    if (status === 'accepted') {
+      console.log(`📞 [CALL] Aceitando chamada ${call_id} - enviando SDP para WhatsApp API...`);
+      
+      // Buscar dados da chamada para pegar o SDP original
+      const chamadaAtual = await db.query(
+        'SELECT metadata FROM whatsapp_chamadas WHERE call_id = $1',
+        [call_id]
+      );
+      
+      if (chamadaAtual.rows.length === 0) {
+        return res.status(404).json({ error: 'Chamada não encontrada' });
+      }
+      
+      const metadata = chamadaAtual.rows[0].metadata;
+      const sessionOffer = metadata?.session;
+      
+      if (!sessionOffer || !sessionOffer.sdp) {
+        console.error('❌ [CALL] Session SDP não encontrado no metadata');
+        return res.status(400).json({ error: 'SDP da chamada não encontrado' });
+      }
+      
+      console.log(`📞 [CALL] SDP Offer recebido:`, sessionOffer.sdp.substring(0, 100) + '...');
+      
+      // Gerar SDP de resposta (answer)
+      const sdpAnswer = gerarSDPAnswer(sessionOffer.sdp);
+      
+      console.log(`📞 [CALL] SDP Answer gerado:`, sdpAnswer.substring(0, 100) + '...');
+      
+      // Enviar answer para WhatsApp API
+      const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+      if (!WHATSAPP_TOKEN) {
+        throw new Error('Token do WhatsApp não configurado');
+      }
+      
+      try {
+        const whatsappResponse = await axios.put(
+          `https://graph.facebook.com/v21.0/${call_id}`,
+          {
+            session: {
+              sdp: sdpAnswer,
+              sdp_type: 'answer'
+            }
+          },
+          {
+            headers: {
+              'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+              'Content-Type': 'application/json'
+            }
+          }
+        );
+        
+        console.log(`✅ [CALL] SDP Answer enviado com sucesso para WhatsApp API`);
+        console.log(`📞 [CALL] Resposta da API:`, whatsappResponse.data);
+        
+      } catch (apiError) {
+        console.error('❌ [CALL] Erro ao enviar SDP para WhatsApp API:', apiError.response?.data || apiError.message);
+        throw new Error(`Falha ao conectar chamada no WhatsApp: ${apiError.response?.data?.error?.message || apiError.message}`);
+      }
     }
     
     const agora = new Date();

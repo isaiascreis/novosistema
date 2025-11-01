@@ -1,0 +1,124 @@
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"x-ad-api-version-warning": "The call has been auto-upgraded to v23.0 as v18.0 has been deprecated.",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"x-business-use-case-usage": "{\"1135369275190215\":[{\"type\":\"whatsapp\",\"call_count\":1,\"total_cputime\":1,\"total_time\":1,\"estimated_time_to_regain_access\":0}]}",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"content-type": "application/json",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"www-authenticate": "OAuth \"Facebook Platform\" \"invalid_request\" \"(#131032) Invalid Test Phone Number\"",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"access-control-allow-origin": "*",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"facebook-api-version": "v23.0",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"strict-transport-security": "max-age=15552000; preload",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"pragma": "no-cache",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"cache-control": "no-store",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"expires": "Sat, 01 Jan 2000 00:00:00 GMT",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"x-fb-request-id": "AZi9w2uJnBMmpKO5j_HGxVz",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"x-fb-trace-id": "Bbf3QvbEJgO",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"x-fb-rev": "1029269362",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"x-fb-debug": "enKRj/A03bi13W+v/QZtAEXjPnWHmhWyZe7OPjWaAmNAy0wUS8xF5pG5aUVEJorQAcpXloG5Bvr9rcy2Z5LYeA==",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"x-fb-server-load": "17",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"date": "Sat, 01 Nov 2025 13:00:45 GMT",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"proxy-status": "http_request_error; e_fb_vipaddr=\"AcO1xK3Nybn9mOlYXumw598LzHBeAMu7T00Trr75BCERPO16vtXdGGaePoin8fzuB1UwLuJP9hs2yD9hH2Fm4J_fIv1ebeDoYfo\"; e_clientaddr=\"AcPc7UNo4nw2mfnzv_WWT9gZcrAHCN6KNMajYlTC5X3YfnShjOSxXBK6Pcwn7b6hdRdwfGHp_GjkVsogsOlHomTdWBFyw54FMKQgn7s62u-3VG1FvA\"; e_upip=\"AcPMeZ9UEJMlE3x62luvQ0O5SBPY-P5J9LoJ-qCa1WB1cTG8fd64_QJ9FSk6NO_97hDoPebNM5cScR84LXT_vSbZJKRVMfyzFge1R5boY24\"; e_fb_zone=\"AcMUGCsT9I7fGjZ1ovwyJ4OF4o0lTL0c0QcCkV2wQf9buBsYr168bk4XU-ig_ic0\"; e_fb_twtaskhandle=\"AcN4x46F2NhMlRiNmMSU-i_9pGC3dIE2cc_0PGsTGFikMdOU2_MJSTX1xovEiapVqBxznIKcQ8sT-Xb_DCUUK2G0AsnHGBAxU1czvauFDr5B8Rk\"; e_proxy=\"AcOAOSbmYSnyRP8IOI-lmJhYM8Rn16QTQt2y4R6GZQPhMHNupXLFnrWRK90epgyxfbUrRGha0iPn8fSI4ky9\", http_request_error; e_fb_vipaddr=\"AcPkgYSZ9_AAQ6A0AD1iPMI9kW-Q-6I6u2BU7ELiY78h9z9vSSlyVZRUda3tm6xjgwgASZVa6VSiVsnT5zXslxOSuhJ83zDasWk\"; e_clientaddr=\"AcPDqrrirjHQhqIlf7wtu_MKTT3trBSjiEJ71k-V9g7rXPCZKCS1Qfe9UQRh_a5uuuQvKTpBXl59ZKV2aHVU_oaVpkdvcyfg\"; e_upip=\"AcP2zG0qZ9CM5st_mE6aGRe8AHvU_BVE7-7xuzcaXl6rlJwZjd48HFoSafJ9tq_uzXzV61s0ebgir2YM_9lvPzlb8watOCo_twI\"; e_fb_zone=\"AcMpJb0nyGfde_FUEOIuiHu22OWhOW1hqv_eGavopWpagVn72igAl3If3NiPjQ\"; e_fb_twtaskhandle=\"AcOMm6n_rRdzOkXmwsC57DDFPlt87Wu_c4DWaLyaWqwbtdebcmLJojPmaQxFZBm69eqqRyJTMdoYDSTV7Xc8X6D1wVkSkrgjGZfHvA\"; e_proxy=\"AcMpWc3gq2kikE3UVouoZLD0msFI8njxS0TImf3T0c_T-_HqEkGl7LOfVlZsXkW2z7G1YfknxNhO9JA\"",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"x-fb-connection-quality": "EXCELLENT; q=0.9, rtt=15, rtx=0, c=10, mss=1208, tbw=4411, tp=-1, tpl=-1, uplat=125, ullat=0",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"alt-svc": "h3=\":443\"; ma=86400",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"connection": "keep-alive",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"content-length": "287"
+2025-11-01 10:00:45.81
+e2ad799b
+User
+}
+2025-11-01 10:00:45.81
+e2ad799b
+User
+📦 Dados completos: {
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"error": {
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"message": "(#131032) Invalid Test Phone Number",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"type": "OAuthException",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"code": 131032,
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"error_data": {
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"messaging_product": "whatsapp",
+2025-11-01 10:00:45.81
+e2ad799b
+User
+"details": "Não foi possível enviar a mensagem — Telefone de teste inválido: Não foi possível enviar a mensagem devido a um telefone de teste inválido. Entre em contato com o Suporte Direto (Recurso > Entrar em contato com o suporte) para obter ajuda."
+2025-11-01 10:00:45.81
+e2ad799b
+User
+},

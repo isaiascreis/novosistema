@@ -103,46 +103,69 @@ async function gerarSDPAnswerComWebRTC(sdpOffer, callId, io) {
   // Log de eventos ICE
   pc.onicecandidate = (event) => {
     if (event.candidate) {
-      console.log('📞 [ICE] Candidate:', event.candidate.candidate.substring(0, 50) + '...');
+      console.log(`📞 [ICE] Candidate gerado para callId ${callId}:`, event.candidate.candidate.substring(0, 80) + '...');
+    } else {
+      console.log(`📞 [ICE] Todos os candidates gerados para callId ${callId}`);
     }
   };
   
   pc.oniceconnectionstatechange = () => {
-    console.log('📞 [ICE] Connection state:', pc.iceConnectionState);
+    console.log(`📞 [ICE] Connection state para callId ${callId}:`, pc.iceConnectionState);
+    
+    if (pc.iceConnectionState === 'connected') {
+      console.log(`✅ [ICE] Conexão estabelecida com sucesso para callId ${callId}!`);
+    } else if (pc.iceConnectionState === 'failed') {
+      console.error(`❌ [ICE] Falha na conexão para callId ${callId}`);
+    } else if (pc.iceConnectionState === 'disconnected') {
+      console.warn(`⚠️ [ICE] Desconectado para callId ${callId}`);
+    }
   };
   
   pc.onconnectionstatechange = () => {
-    console.log('📞 [WebRTC] Connection state:', pc.connectionState);
+    console.log(`📞 [WebRTC] Connection state para callId ${callId}:`, pc.connectionState);
     
-    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+    if (pc.connectionState === 'connected') {
+      console.log(`✅ [WebRTC] Conexão totalmente estabelecida para callId ${callId}!`);
+    } else if (pc.connectionState === 'failed') {
+      console.error(`❌ [WebRTC] Falha na conexão para callId ${callId}`);
       // Limpar recursos
       console.log('📞 [WebRTC] Limpando recursos da chamada', callId);
+      activeCalls.delete(callId);
+    } else if (pc.connectionState === 'closed') {
+      console.log('📞 [WebRTC] Conexão fechada, limpando recursos da chamada', callId);
       activeCalls.delete(callId);
     }
   };
   
   // Definir remote description (SDP offer do WhatsApp)
+  console.log(`📞 [WebRTC] Definindo remote description (offer) para callId ${callId}...`);
   await pc.setRemoteDescription(new RTCSessionDescription({
     type: 'offer',
     sdp: sdpOffer
   }));
-  
-  console.log('📞 [WebRTC] Remote description definida');
+  console.log(`✅ [WebRTC] Remote description definida para callId ${callId}`);
   
   // Criar answer
+  console.log(`📞 [WebRTC] Criando answer para callId ${callId}...`);
   const answer = await pc.createAnswer();
-  await pc.setLocalDescription(answer);
+  console.log(`✅ [WebRTC] Answer criado para callId ${callId}`);
   
-  console.log('📞 [WebRTC] Local description (answer) criada');
+  console.log(`📞 [WebRTC] Definindo local description (answer) para callId ${callId}...`);
+  await pc.setLocalDescription(answer);
+  console.log(`✅ [WebRTC] Local description definida para callId ${callId}`);
   
   // Modificar SDP para compatibilidade com WhatsApp
   let sdpAnswer = answer.sdp;
   
   // Trocar a=setup:actpass para a=setup:active (OBRIGATÓRIO)
+  const setupModified = sdpAnswer.includes('a=setup:actpass');
   sdpAnswer = sdpAnswer.replace(/a=setup:actpass/g, 'a=setup:active');
   
-  console.log('📞 [SDP] Modificações aplicadas: a=setup:actpass → a=setup:active');
-  console.log('📞 [WebRTC] Ponte bidirecional configurada - pronta para receber áudio do navegador');
+  console.log(`📞 [SDP] Modificações aplicadas para callId ${callId}:`);
+  console.log(`   - a=setup:actpass → a=setup:active: ${setupModified ? 'SIM' : 'NÃO ENCONTRADO'}`);
+  console.log(`📞 [WebRTC] Ponte bidirecional configurada para callId ${callId}`);
+  console.log(`   ✓ Pronta para receber áudio do navegador via Socket.IO`);
+  console.log(`   ✓ Pronta para enviar áudio do WhatsApp para navegador`);
   
   return sdpAnswer;
 }
@@ -5679,6 +5702,15 @@ router.post('/atualizar-chamada/:call_id', requireAuth, async (req, res) => {
       }
       
       try {
+        console.log(`📤 [CALL] Enviando SDP Answer para WhatsApp API...`);
+        console.log(`   URL: https://graph.facebook.com/v21.0/${phoneNumberId}/calls`);
+        console.log(`   Payload: {`);
+        console.log(`     messaging_product: "whatsapp",`);
+        console.log(`     call_id: "${call_id}",`);
+        console.log(`     action: "accept",`);
+        console.log(`     session: { sdp_type: "answer", sdp: "..." }`);
+        console.log(`   }`);
+        
         // ✅ ENDPOINT CORRETO: POST /{phone_number_id}/calls
         const whatsappResponse = await axios.post(
           `https://graph.facebook.com/v21.0/${phoneNumberId}/calls`,
@@ -5699,11 +5731,16 @@ router.post('/atualizar-chamada/:call_id', requireAuth, async (req, res) => {
           }
         );
         
-        console.log(`✅ [CALL] SDP Answer enviado com sucesso para WhatsApp API`);
-        console.log(`📞 [CALL] Resposta da API:`, whatsappResponse.data);
+        console.log(`✅ [CALL] SDP Answer enviado com sucesso para WhatsApp API!`);
+        console.log(`📞 [CALL] Resposta da API:`, JSON.stringify(whatsappResponse.data, null, 2));
+        console.log(`✅ [CALL] Chamada aceita - WebRTC estabelecido entre Backend ↔ WhatsApp`);
+        console.log(`📡 [CALL] Aguardando conexão ICE para áudio bidirecional...`);
         
       } catch (apiError) {
-        console.error('❌ [CALL] Erro ao enviar SDP para WhatsApp API:', apiError.response?.data || apiError.message);
+        console.error('❌ [CALL] Erro ao enviar SDP para WhatsApp API:');
+        console.error('   Status:', apiError.response?.status);
+        console.error('   Data:', JSON.stringify(apiError.response?.data, null, 2));
+        console.error('   Message:', apiError.message);
         throw new Error(`Falha ao conectar chamada no WhatsApp: ${apiError.response?.data?.error?.message || apiError.message}`);
       }
     }

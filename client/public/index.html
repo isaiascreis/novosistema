@@ -1630,6 +1630,24 @@
       align-self: flex-start;
       margin-top: 4px;
     }
+    
+    .conversa-badge.manual {
+      background: #f97316;
+      font-size: 14px;
+      padding: 2px 6px;
+      animation: pulse-manual 2s ease-in-out infinite;
+    }
+    
+    @keyframes pulse-manual {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.8;
+        transform: scale(1.05);
+      }
+    }
 
     .alerta-badge {
       display: inline-block;

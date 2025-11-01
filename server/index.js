@@ -163,12 +163,31 @@ io.on('connection', (socket) => {
   });
 
   // 🎙️ Receber áudio do microfone do agente (navegador → WhatsApp)
+  let audioPacketsReceived = 0;
   socket.on('browser_audio_outgoing', (data) => {
     const { callId, samples, sampleRate } = data;
+    audioPacketsReceived++;
+    
+    if (audioPacketsReceived === 1) {
+      console.log(`🎙️ [AUDIO] Primeiro pacote de áudio recebido do navegador`);
+      console.log(`   CallID: ${callId}, Samples: ${samples.length}, Sample Rate: ${sampleRate}Hz`);
+    }
     
     // Importar activeCalls do whatsapp.js
     const whatsappRoutes = require('./routes/whatsapp');
     const call = whatsappRoutes.getActiveCall(callId);
+    
+    if (!call) {
+      if (audioPacketsReceived % 100 === 0) {
+        console.warn(`⚠️ [AUDIO] Chamada não encontrada: ${callId} (pacote ${audioPacketsReceived})`);
+      }
+      return;
+    }
+    
+    if (!call.audioSource) {
+      console.warn(`⚠️ [AUDIO] audioSource não disponível para callId: ${callId}`);
+      return;
+    }
     
     if (call && call.audioSource) {
       try {
@@ -183,6 +202,11 @@ io.on('connection', (socket) => {
           channelCount: 1,
           numberOfFrames: samplesInt16.length
         });
+        
+        // Log a cada 100 pacotes (~10 segundos)
+        if (audioPacketsReceived % 100 === 0) {
+          console.log(`📤 [AUDIO] Enviados ${audioPacketsReceived} pacotes para WhatsApp (${samplesInt16.length} samples @ ${sampleRate}Hz)`);
+        }
       } catch (err) {
         console.error('❌ [AUDIO] Erro ao enviar áudio para WhatsApp:', err.message);
       }

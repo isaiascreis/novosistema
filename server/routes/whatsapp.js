@@ -69,7 +69,15 @@ async function gerarSDPAnswerComWebRTC(sdpOffer, callId, io) {
     }
     
     // Enviar áudio do WhatsApp para o navegador via Socket.IO
+    let whatsappAudioPackets = 0;
     audioSink.ondata = (data) => {
+      whatsappAudioPackets++;
+      
+      if (whatsappAudioPackets === 1) {
+        console.log(`🎧 [AUDIO] Primeiro pacote de áudio recebido do WhatsApp`);
+        console.log(`   CallID: ${callId}, Samples: ${data.samples.length}, Sample Rate: ${data.sampleRate}Hz`);
+      }
+      
       if (io) {
         // Converter Int16Array para array normal para transmissão
         const samplesArray = Array.from(data.samples);
@@ -79,6 +87,13 @@ async function gerarSDPAnswerComWebRTC(sdpOffer, callId, io) {
           samples: samplesArray,
           sampleRate: data.sampleRate
         });
+        
+        // Log a cada 100 pacotes (~10 segundos)
+        if (whatsappAudioPackets % 100 === 0) {
+          console.log(`📥 [AUDIO] Recebidos ${whatsappAudioPackets} pacotes do WhatsApp (${data.samples.length} samples @ ${data.sampleRate}Hz)`);
+        }
+      } else {
+        console.warn('⚠️ [AUDIO] Socket.IO não disponível para transmitir áudio');
       }
     };
     

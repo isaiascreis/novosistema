@@ -280,12 +280,20 @@ function inicializarAtendimento() {
     });
     
     // 📥 Listener para áudio recebido do WhatsApp
+    let pacotesRecebidos = 0;
     socket.on('whatsapp_audio_incoming', (data) => {
       const { callId, samples, sampleRate } = data;
+      pacotesRecebidos++;
+      
+      if (pacotesRecebidos === 1) {
+        console.log('🎧 [AUDIO] Primeiro pacote de áudio recebido do WhatsApp');
+      }
       
       // Tocar áudio recebido
       if (currentCallId === callId) {
         tocarAudioRecebido(samples, sampleRate);
+      } else if (pacotesRecebidos % 50 === 0) {
+        console.warn(`⚠️ [AUDIO] callId diferente: esperado ${currentCallId}, recebido ${callId}`);
       }
     });
     
@@ -21724,11 +21732,12 @@ let currentCallId = null;
 // 🎵 Função para iniciar captura de microfone
 async function iniciarAudioBidirecional(callId) {
   try {
-    console.log('🎙️ Iniciando áudio bidirecional...');
+    console.log('🎙️ [AUDIO] Iniciando áudio bidirecional para callId:', callId);
     currentCallId = callId;
     
     // Criar AudioContext
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    console.log('✅ [AUDIO] AudioContext criado. Sample rate:', audioContext.sampleRate);
     
     // Solicitar acesso ao microfone
     micStream = await navigator.mediaDevices.getUserMedia({ 
@@ -21740,16 +21749,25 @@ async function iniciarAudioBidirecional(callId) {
       }
     });
     
-    console.log('✅ Microfone capturado');
+    console.log('✅ [AUDIO] Microfone capturado. Tracks:', micStream.getAudioTracks().length);
     
     // Criar source do microfone
     micSource = audioContext.createMediaStreamSource(micStream);
+    console.log('✅ [AUDIO] MediaStreamSource criado');
     
     // Criar processador de áudio para capturar samples
     scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+    console.log('✅ [AUDIO] ScriptProcessor criado (buffer: 4096)');
     
+    let audioFrameCount = 0;
     scriptProcessor.onaudioprocess = (event) => {
       const inputData = event.inputBuffer.getChannelData(0);
+      audioFrameCount++;
+      
+      // Log a cada 50 frames (~5 segundos)
+      if (audioFrameCount % 50 === 0) {
+        console.log(`🎤 [AUDIO] Capturando áudio do microfone (frame ${audioFrameCount})`);
+      }
       
       // Converter Float32 para Int16
       const int16Data = new Int16Array(inputData.length);
@@ -21758,13 +21776,26 @@ async function iniciarAudioBidirecional(callId) {
         int16Data[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
       }
       
-      // Enviar para backend via Socket.IO
-      if (socket && socket.connected) {
-        socket.emit('browser_audio_outgoing', {
-          callId: currentCallId,
-          samples: Array.from(int16Data),
-          sampleRate: audioContext.sampleRate
-        });
+      // 📦 Dividir buffer grande em chunks de 10ms (480 samples para 48kHz)
+      const chunkSize = Math.floor(audioContext.sampleRate / 100); // 10ms chunks
+      let chunksEnviados = 0;
+      
+      for (let offset = 0; offset < int16Data.length; offset += chunkSize) {
+        const chunk = int16Data.slice(offset, offset + chunkSize);
+        
+        // Só enviar chunks completos de 10ms
+        if (chunk.length === chunkSize && socket && socket.connected) {
+          socket.emit('browser_audio_outgoing', {
+            callId: currentCallId,
+            samples: Array.from(chunk),
+            sampleRate: audioContext.sampleRate
+          });
+          chunksEnviados++;
+        }
+      }
+      
+      if (audioFrameCount % 50 === 0) {
+        console.log(`📤 [AUDIO] Enviados ${chunksEnviados} chunks de ${chunkSize} samples (10ms cada)`);
       }
     };
     
@@ -21772,63 +21803,83 @@ async function iniciarAudioBidirecional(callId) {
     micSource.connect(scriptProcessor);
     scriptProcessor.connect(audioContext.destination);
     
-    console.log('✅ Áudio bidirecional iniciado');
+    console.log('✅ [AUDIO] Pipeline conectado: Microfone → ScriptProcessor → Destino');
+    console.log('✅ [AUDIO] Áudio bidirecional iniciado com sucesso');
     mostrarToast('success', 'Áudio Ativo', 'Microfone e alto-falante conectados');
     
   } catch (error) {
-    console.error('❌ Erro ao iniciar áudio:', error);
+    console.error('❌ [AUDIO] Erro ao iniciar áudio:', error);
     mostrarToast('error', 'Erro de Áudio', 'Não foi possível acessar o microfone');
   }
 }
 
 // 🔊 Função para parar áudio bidirecional
 function pararAudioBidirecional() {
-  console.log('🛑 Parando áudio bidirecional...');
+  console.log('🛑 [AUDIO] Parando áudio bidirecional...');
   
   if (scriptProcessor) {
     scriptProcessor.disconnect();
     scriptProcessor = null;
+    console.log('✅ [AUDIO] ScriptProcessor desconectado');
   }
   
   if (micSource) {
     micSource.disconnect();
     micSource = null;
+    console.log('✅ [AUDIO] MediaStreamSource desconectado');
   }
   
   if (micStream) {
     micStream.getTracks().forEach(track => track.stop());
     micStream = null;
+    console.log('✅ [AUDIO] Microfone liberado');
   }
   
   if (audioContext) {
     audioContext.close();
     audioContext = null;
+    console.log('✅ [AUDIO] AudioContext fechado');
   }
   
   audioQueue = [];
   currentCallId = null;
   
-  console.log('✅ Áudio bidirecional parado');
+  console.log('✅ [AUDIO] Áudio bidirecional parado completamente');
 }
 
 // 📥 Função para tocar áudio recebido do WhatsApp
+let audioRecebidoCount = 0;
 function tocarAudioRecebido(samples, sampleRate) {
-  if (!audioContext) return;
-  
-  // Criar buffer
-  const buffer = audioContext.createBuffer(1, samples.length, sampleRate);
-  const channelData = buffer.getChannelData(0);
-  
-  // Converter Int16 para Float32
-  for (let i = 0; i < samples.length; i++) {
-    channelData[i] = samples[i] / (samples[i] < 0 ? 0x8000 : 0x7FFF);
+  if (!audioContext) {
+    console.warn('⚠️ [AUDIO] AudioContext não disponível para tocar áudio');
+    return;
   }
   
-  // Criar source e tocar
-  const source = audioContext.createBufferSource();
-  source.buffer = buffer;
-  source.connect(audioContext.destination);
-  source.start();
+  audioRecebidoCount++;
+  
+  // Log a cada 50 pacotes (~5 segundos)
+  if (audioRecebidoCount % 50 === 0) {
+    console.log(`🔊 [AUDIO] Tocando áudio recebido (pacote ${audioRecebidoCount}): ${samples.length} samples @ ${sampleRate}Hz`);
+  }
+  
+  try {
+    // Criar buffer
+    const buffer = audioContext.createBuffer(1, samples.length, sampleRate);
+    const channelData = buffer.getChannelData(0);
+    
+    // Converter Int16 para Float32
+    for (let i = 0; i < samples.length; i++) {
+      channelData[i] = samples[i] / (samples[i] < 0 ? 0x8000 : 0x7FFF);
+    }
+    
+    // Criar source e tocar
+    const source = audioContext.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioContext.destination);
+    source.start();
+  } catch (err) {
+    console.error('❌ [AUDIO] Erro ao tocar áudio recebido:', err);
+  }
 }
 
 function mostrarModalChamadaRecebida(nomeCliente, numeroTelefone) {

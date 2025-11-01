@@ -14920,6 +14920,64 @@ function adicionarMensagemNoChat(mensagem) {
         📄 ${fileName}
       </a>
     `;
+  } else if (mensagem.metadata && typeof mensagem.metadata === 'object' && mensagem.metadata.type === 'contacts') {
+    const contacts = mensagem.metadata.contacts || [];
+    conteudoHtml = `
+      <div style="display: flex; flex-direction: column; gap: 12px; min-width: 280px;">
+        ${contacts.map((contact, idx) => {
+          const nome = contact.name?.formatted_name || contact.name?.first_name || 'Sem nome';
+          const telefones = contact.phones || [];
+          const emails = contact.emails || [];
+          const org = contact.org ? ` · ${contact.org.company || ''}` : '';
+          
+          return `
+            <div style="background: ${isRecebida ? 'white' : 'rgba(255,255,255,0.15)'}; padding: 12px; border-radius: 8px; border: 1px solid ${isRecebida ? '#e2e8f0' : 'rgba(255,255,255,0.2)'};">
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; font-weight: 600;">
+                  ${nome.substring(0, 2).toUpperCase()}
+                </div>
+                <div style="flex: 1;">
+                  <div style="font-weight: 600; font-size: 14px; color: ${isRecebida ? '#2d3748' : 'white'};">${nome}${org}</div>
+                  ${telefones.length > 0 ? `<div style="font-size: 12px; color: ${isRecebida ? '#718096' : 'rgba(255,255,255,0.8)'}; margin-top: 2px;">📞 ${telefones[0].phone}</div>` : ''}
+                </div>
+              </div>
+              
+              ${telefones.length > 1 ? `
+                <div style="margin-bottom: 8px;">
+                  ${telefones.slice(1).map(phone => `
+                    <div style="font-size: 12px; color: ${isRecebida ? '#4a5568' : 'rgba(255,255,255,0.9)'}; margin-top: 4px; display: flex; align-items: center; gap: 6px;">
+                      <span>📱</span>
+                      <span>${phone.phone}</span>
+                      ${phone.type ? `<span style="font-size: 10px; color: ${isRecebida ? '#a0aec0' : 'rgba(255,255,255,0.6)'};">(${phone.type})</span>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+              
+              ${emails.length > 0 ? `
+                <div style="margin-bottom: 8px;">
+                  ${emails.map(email => `
+                    <div style="font-size: 12px; color: ${isRecebida ? '#4a5568' : 'rgba(255,255,255,0.9)'}; margin-top: 4px; display: flex; align-items: center; gap: 6px;">
+                      <span>📧</span>
+                      <span>${email.email}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+              
+              <button 
+                onclick="salvarContatoComoCliente('${nome.replace(/'/g, "\\'")}', '${telefones[0]?.phone || ''}', '${emails[0]?.email || ''}')"
+                style="width: 100%; padding: 8px 12px; background: ${isRecebida ? '#48bb78' : 'rgba(72, 187, 120, 0.9)'}; color: white; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;"
+                onmouseover="this.style.background='${isRecebida ? '#38a169' : 'rgba(56, 161, 105, 0.9)'}'"
+                onmouseout="this.style.background='${isRecebida ? '#48bb78' : 'rgba(72, 187, 120, 0.9)'}'"
+              >
+                💾 Salvar como Cliente
+              </button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
   } else {
     const textoMensagem = mensagem.conteudo && mensagem.conteudo.trim() !== '' 
       ? mensagem.conteudo 
@@ -16586,6 +16644,87 @@ function abrirCadastroRapidoCliente() {
     console.log('✅ Modal exibido com display:', modalCliente.style.display, 'z-index:', modalCliente.style.zIndex);
   } else {
     console.error('❌ Modal #modal-cliente não encontrado no DOM!');
+  }
+}
+
+// Função para salvar contato compartilhado como cliente
+async function salvarContatoComoCliente(nome, telefone, email) {
+  try {
+    console.log('💾 [DEBUG] Salvando contato como cliente:', { nome, telefone, email });
+    
+    // Verificar se já existe cliente com este telefone
+    const responseVerificar = await fetch(`${API_URL}/pessoas?telefone=${encodeURIComponent(telefone)}`, {
+      credentials: 'include'
+    });
+    
+    const clientes = await responseVerificar.json();
+    
+    if (clientes && clientes.length > 0) {
+      mostrarToast('warning', 'Cliente Já Existe', `Cliente com telefone ${telefone} já está cadastrado como: ${clientes[0].nome}`);
+      return;
+    }
+    
+    // Preparar dados do cliente
+    const dadosCliente = {
+      nome: nome,
+      telefone: telefone,
+      email: email || ''
+    };
+    
+    // Salvar cliente
+    const response = await fetch(`${API_URL}/pessoas`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(dadosCliente)
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao salvar cliente');
+    }
+    
+    const novoCliente = await response.json();
+    console.log('✅ Cliente salvo:', novoCliente);
+    
+    // Vincular à conversa atual se houver
+    if (conversaAtiva && conversaAtiva.id) {
+      const responseVincular = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ pessoa_id: novoCliente.id })
+      });
+      
+      if (responseVincular.ok) {
+        console.log('✅ Cliente vinculado à conversa');
+        conversaAtiva.conversa.pessoa_id = novoCliente.id;
+        conversaAtiva.conversa.pessoa_nome = novoCliente.nome;
+        
+        // Atualizar painel de informações
+        const infoNome = document.getElementById('info-nome');
+        if (infoNome) infoNome.textContent = novoCliente.nome;
+        
+        // Atualizar título do chat
+        const chatTitulo = document.getElementById('chat-titulo');
+        if (chatTitulo) chatTitulo.textContent = novoCliente.nome;
+        
+        // Mostrar botão de editar e esconder botão de cadastrar
+        const btnCadastrar = document.getElementById('btn-cadastrar-cliente-chat');
+        const btnEditar = document.getElementById('btn-editar-cliente-chat');
+        if (btnCadastrar) btnCadastrar.style.display = 'none';
+        if (btnEditar) btnEditar.style.display = 'inline-block';
+      }
+    }
+    
+    mostrarToast('success', 'Cliente Salvo', `${nome} foi cadastrado com sucesso!`);
+    
+    // Recarregar lista de conversas para atualizar os nomes
+    await carregarConversas();
+    
+  } catch (error) {
+    console.error('❌ Erro ao salvar cliente:', error);
+    mostrarToast('error', 'Erro', error.message || 'Erro ao salvar cliente');
   }
 }
 

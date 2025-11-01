@@ -957,11 +957,50 @@ async function processarMensagemRecebida(message, value, io) {
       }
     }
 
+    // Capturar metadados para mensagens especiais (contatos, localização, etc)
+    let metadata = null;
+    
+    if (tipo === 'contacts' && message.contacts) {
+      metadata = {
+        type: 'contacts',
+        contacts: message.contacts.map(contact => ({
+          name: {
+            formatted_name: contact.name?.formatted_name || '',
+            first_name: contact.name?.first_name || '',
+            last_name: contact.name?.last_name || '',
+            middle_name: contact.name?.middle_name || '',
+            suffix: contact.name?.suffix || '',
+            prefix: contact.name?.prefix || ''
+          },
+          phones: (contact.phones || []).map(phone => ({
+            phone: phone.phone || '',
+            wa_id: phone.wa_id || '',
+            type: phone.type || ''
+          })),
+          emails: (contact.emails || []).map(email => ({
+            email: email.email || '',
+            type: email.type || ''
+          })),
+          org: contact.org || null,
+          birthday: contact.birthday || null
+        }))
+      };
+      console.log('👤 Metadados de contato capturados:', JSON.stringify(metadata, null, 2));
+    } else if (tipo === 'location' && message.location) {
+      metadata = {
+        type: 'location',
+        latitude: message.location.latitude,
+        longitude: message.location.longitude,
+        name: message.location.name || null,
+        address: message.location.address || null
+      };
+    }
+
     const mensagemResult = await db.query(
-      `INSERT INTO mensagens (conversa_id, tipo, conteudo, midia_url, midia_tipo, whatsapp_message_id, enviado_em, phone_number_id, contexto_mensagem_whatsapp_id, mensagem_citada_id) 
-       VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7), $8, $9, $10)
+      `INSERT INTO mensagens (conversa_id, tipo, conteudo, midia_url, midia_tipo, whatsapp_message_id, enviado_em, phone_number_id, contexto_mensagem_whatsapp_id, mensagem_citada_id, metadata) 
+       VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7), $8, $9, $10, $11)
        RETURNING *`,
-      [conversaId, 'recebida', conteudo, midiaUrl, midiaTipo, whatsappMessageId, timestampWhatsApp, phoneNumberId, contextoMensagemWhatsappId, mensagemCitadaId]
+      [conversaId, 'recebida', conteudo, midiaUrl, midiaTipo, whatsappMessageId, timestampWhatsApp, phoneNumberId, contextoMensagemWhatsappId, mensagemCitadaId, metadata ? JSON.stringify(metadata) : null]
     );
 
     console.log(`Mensagem salva: Conversa ${conversaId}, De: ${numeroWhatsapp}`);

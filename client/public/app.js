@@ -9,6 +9,11 @@ let mensagensProntas = []; // Mensagens prontas para autocomplete
 let enviandoMensagem = false; // Flag para bloquear polling durante envio
 let audioTocando = false; // Flag para pausar polling quando áudio está tocando
 
+// 📞 Variáveis para sistema de alerta de chamada
+let ringtoneAudio = null; // Áudio do toque
+let tituloPiscanteInterval = null; // Intervalo para piscar o título
+let tituloOriginal = document.title; // Título original da página
+
 // Função para escapar HTML e prevenir XSS
 function escapeHtml(unsafe) {
   if (!unsafe) return '';
@@ -229,28 +234,61 @@ function inicializarAtendimento() {
     
     socket.on('chamada_recebida', (data) => {
       console.log('📞 Chamada recebida:', data);
+      
+      const nomeCliente = data.cliente || data.from;
+      
+      // 🔔 TOCAR RINGTONE EM LOOP
+      tocarRingtone();
+      
+      // ✨ PISCAR TÍTULO DA ABA
+      piscarTitulo(`📞 ${nomeCliente} ligando!`);
+      
+      // 🎯 FOCAR JANELA
+      focarJanela();
+      
+      // 📢 EXIBIR NOTIFICAÇÃO DESKTOP
+      exibirNotificacaoDesktop(
+        'Chamada WhatsApp Recebida',
+        `${nomeCliente} está ligando agora!`,
+        '/favicon.ico'
+      );
+      
+      // 🚀 NAVEGAR AUTOMATICAMENTE PARA CRM 360° E ABRIR CONVERSA
+      if (data.conversaId) {
+        navegarParaConversaChamada(data.conversaId);
+      }
+      
+      // Som de notificação curto (mantém compatibilidade)
       tocarSomNotificacao();
       
-      mostrarToast('info', 'Chamada Recebida', `${data.cliente || data.from} está ligando...`);
+      mostrarToast('info', 'Chamada Recebida', `${nomeCliente} está ligando...`);
       
       // Armazenar dados da chamada recebida
       window.chamadaRecebida = {
         callId: data.callId,
         conversaId: data.conversaId,
-        cliente: data.cliente || data.from,
+        cliente: nomeCliente,
         from: data.from
       };
       
       // Exibir modal de chamada recebida
-      mostrarModalChamadaRecebida(data.cliente || data.from, data.from);
+      mostrarModalChamadaRecebida(nomeCliente, data.from);
     });
     
     socket.on('chamada_atualizada', (data) => {
       console.log('📞 Chamada atualizada:', data);
       
+      const chamada = data.chamada;
+      
+      // 🔇 PARAR RINGTONE E PISCAR quando aceitar/rejeitar/encerrar
+      if (chamada.status === 'accepted' || chamada.status === 'rejected' || chamada.status === 'ended') {
+        pararRingtone();
+        pararPiscarTitulo();
+        console.log('🔇 Ringtone e título piscante parados (status:', chamada.status + ')');
+      }
+      
       // Se for a conversa ativa, atualizar modal
       if (conversaAtiva && conversaAtiva.id === data.conversaId) {
-        const chamada = data.chamada;
         const nomeCliente = conversaAtiva.pessoaNome || conversaAtiva.numero_whatsapp || 'Cliente';
         
         let duracao = null;
@@ -1046,6 +1084,170 @@ function abrirConversaPorId(conversaId) {
       abrirConversa(conversaId); // Fallback para função antiga
     }
   }, 100);
+}
+
+// ========== SISTEMA DE ALERTA DE CHAMADA (RINGTONE + NOTIFICAÇÃO) ==========
+
+// 🔔 Tocar ringtone em loop (som de telefone)
+function tocarRingtone() {
+  try {
+    // Parar toque anterior se existir
+    pararRingtone();
+    
+    // Criar novo áudio context
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    
+    // Função para criar um "ring" (dois tons)
+    function criarRing(tempoInicio) {
+      // Tom 1: 440 Hz
+      const osc1 = audioContext.createOscillator();
+      const gain1 = audioContext.createGain();
+      osc1.connect(gain1);
+      gain1.connect(audioContext.destination);
+      osc1.frequency.value = 440;
+      osc1.type = 'sine';
+      gain1.gain.setValueAtTime(0.2, tempoInicio);
+      gain1.gain.exponentialRampToValueAtTime(0.01, tempoInicio + 0.4);
+      osc1.start(tempoInicio);
+      osc1.stop(tempoInicio + 0.4);
+      
+      // Tom 2: 480 Hz (0.4s depois)
+      const osc2 = audioContext.createOscillator();
+      const gain2 = audioContext.createGain();
+      osc2.connect(gain2);
+      gain2.connect(audioContext.destination);
+      osc2.frequency.value = 480;
+      osc2.type = 'sine';
+      gain2.gain.setValueAtTime(0.2, tempoInicio + 0.4);
+      gain2.gain.exponentialRampToValueAtTime(0.01, tempoInicio + 0.8);
+      osc2.start(tempoInicio + 0.4);
+      osc2.stop(tempoInicio + 0.8);
+    }
+    
+    // Criar vários rings (loop de 3 segundos)
+    const numRings = 10; // Tocar por 30 segundos
+    for (let i = 0; i < numRings; i++) {
+      criarRing(audioContext.currentTime + (i * 3));
+    }
+    
+    // Armazenar context para poder parar depois
+    ringtoneAudio = audioContext;
+    
+    console.log('📞 Ringtone iniciado (em loop)');
+    
+    // Auto-parar após 30 segundos (segurança)
+    setTimeout(() => {
+      pararRingtone();
+    }, 30000);
+    
+  } catch (error) {
+    console.error('❌ Erro ao tocar ringtone:', error);
+  }
+}
+
+// 🔇 Parar ringtone
+function pararRingtone() {
+  if (ringtoneAudio) {
+    try {
+      ringtoneAudio.close();
+      ringtoneAudio = null;
+      console.log('🔇 Ringtone parado');
+    } catch (error) {
+      console.error('Erro ao parar ringtone:', error);
+    }
+  }
+}
+
+// ✨ Piscar título da aba
+function piscarTitulo(mensagem) {
+  // Parar piscar anterior se existir
+  pararPiscarTitulo();
+  
+  let mostrarMensagem = true;
+  tituloPiscanteInterval = setInterval(() => {
+    document.title = mostrarMensagem ? mensagem : tituloOriginal;
+    mostrarMensagem = !mostrarMensagem;
+  }, 1000);
+  
+  console.log('✨ Título piscando:', mensagem);
+}
+
+// 🛑 Parar piscar título
+function pararPiscarTitulo() {
+  if (tituloPiscanteInterval) {
+    clearInterval(tituloPiscanteInterval);
+    tituloPiscanteInterval = null;
+    document.title = tituloOriginal;
+    console.log('🛑 Título restaurado');
+  }
+}
+
+// 🎯 Focar janela/aba
+function focarJanela() {
+  try {
+    window.focus();
+    console.log('🎯 Janela focada');
+  } catch (error) {
+    console.error('Erro ao focar janela:', error);
+  }
+}
+
+// 🚀 Navegar para CRM 360° e abrir conversa
+function navegarParaConversaChamada(conversaId) {
+  console.log('🚀 Navegando para conversa:', conversaId);
+  
+  // Se não estiver no modo atendimento, mudar
+  if (modoAtual !== 'atendimento') {
+    console.log('🔄 Mudando para modo CRM 360°...');
+    toggleMode360();
+  }
+  
+  // Aguardar um momento para UI carregar
+  setTimeout(() => {
+    // Abrir a conversa específica
+    abrirConversaPorId(conversaId);
+  }, 500);
+}
+
+// 🔔 Solicitar permissão para notificações desktop
+function solicitarNotificacaoDesktop() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().then(permission => {
+      console.log('🔔 Permissão de notificação:', permission);
+    });
+  }
+}
+
+// 📢 Exibir notificação desktop
+function exibirNotificacaoDesktop(titulo, corpo, icone) {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      const notification = new Notification(titulo, {
+        body: corpo,
+        icon: icone || '/favicon.ico',
+        badge: '/favicon.ico',
+        tag: 'chamada-whatsapp',
+        requireInteraction: true // Notificação fica visível até interação
+      });
+      
+      // Focar janela quando clicar na notificação
+      notification.onclick = () => {
+        window.focus();
+        notification.close();
+      };
+      
+      console.log('📢 Notificação desktop exibida');
+    } catch (error) {
+      console.error('Erro ao exibir notificação:', error);
+    }
+  }
+}
+
+// Solicitar permissão ao carregar a página (apenas uma vez)
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', solicitarNotificacaoDesktop);
+} else {
+  solicitarNotificacaoDesktop();
 }
 
 // ========== SISTEMA DE SOM DE NOTIFICAÇÃO ==========
@@ -21911,6 +22113,10 @@ function esconderModalChamadaRecebida() {
 async function atenderChamada() {
   console.log('📞 Atendendo chamada...');
   
+  // 🔇 PARAR RINGTONE E PISCAR
+  pararRingtone();
+  pararPiscarTitulo();
+  
   if (!window.chamadaRecebida) {
     console.error('❌ Nenhuma chamada para atender');
     return;
@@ -21954,6 +22160,10 @@ async function atenderChamada() {
 
 async function rejeitarChamada() {
   console.log('📞 Rejeitando chamada...');
+  
+  // 🔇 PARAR RINGTONE E PISCAR
+  pararRingtone();
+  pararPiscarTitulo();
   
   if (!window.chamadaRecebida) {
     console.error('❌ Nenhuma chamada para rejeitar');

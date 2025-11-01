@@ -20962,12 +20962,16 @@ async function carregarTemplates() {
     const categorias = Object.keys(templatesDisponiveis || {});
 
     if (categorias.length === 0) {
+      // Verificação robusta de permissão (diretor ou admin)
+      const cargoLower = (window.usuarioLogado?.cargo || '').toLowerCase();
+      const temPermissao = cargoLower === 'diretor' || cargoLower.includes('admin');
+      
       listaEl.innerHTML = `
         <div style="text-align: center; padding: 40px;">
           <div style="font-size: 48px; margin-bottom: 16px;">📋</div>
           <div style="font-size: 14px; color: #2d3748; margin-bottom: 8px; font-weight: 600;">Nenhum template encontrado</div>
           <div style="font-size: 12px; color: #718096; margin-bottom: 20px;">Você precisa sincronizar os templates do WhatsApp Business primeiro</div>
-          ${window.usuarioLogado?.cargo === 'diretor' ? `
+          ${temPermissao ? `
             <button onclick="sincronizarTemplates()" class="btn btn-primary" style="padding: 12px 24px;">
               🔄 Sincronizar Templates do WABA
             </button>

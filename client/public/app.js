@@ -233,14 +233,16 @@ function inicializarAtendimento() {
       
       mostrarToast('info', 'Chamada Recebida', `${data.cliente || data.from} está ligando...`);
       
-      // Se for a conversa ativa, exibir modal
-      if (conversaAtiva && conversaAtiva.id === data.conversaId) {
-        exibirModalChamada({
-          status: 'ringing',
-          cliente: data.cliente || data.from,
-          callId: data.callId
-        });
-      }
+      // Armazenar dados da chamada recebida
+      window.chamadaRecebida = {
+        callId: data.callId,
+        conversaId: data.conversaId,
+        cliente: data.cliente || data.from,
+        from: data.from
+      };
+      
+      // Exibir modal de chamada recebida
+      mostrarModalChamadaRecebida(data.cliente || data.from, data.from);
     });
     
     socket.on('chamada_atualizada', (data) => {
@@ -21692,6 +21694,221 @@ function fecharModalChamada() {
   chamadaAtiva = null;
 }
 
+// ========== NOVAS FUNÇÕES DE CHAMADA (MODAIS HTML) ==========
+
+let timerChamadaInterval = null;
+let chamadaInicio = null;
+
+function mostrarModalChamadaRecebida(nomeCliente, numeroTelefone) {
+  const modal = document.getElementById('modal-chamada-recebida');
+  const nomeEl = document.getElementById('chamada-nome-cliente');
+  const numeroEl = document.getElementById('chamada-numero');
+  const fotoEl = document.getElementById('chamada-foto');
+  
+  nomeEl.textContent = nomeCliente;
+  numeroEl.textContent = numeroTelefone;
+  
+  // Tentar carregar foto de perfil (se disponível)
+  if (conversaAtiva && conversaAtiva.conversa && conversaAtiva.conversa.foto_perfil_url) {
+    fotoEl.innerHTML = `<img src="${conversaAtiva.conversa.foto_perfil_url}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" />`;
+  } else {
+    fotoEl.textContent = '📞';
+  }
+  
+  modal.style.display = 'flex';
+  
+  console.log('📱 Modal de chamada recebida exibido');
+}
+
+function esconderModalChamadaRecebida() {
+  const modal = document.getElementById('modal-chamada-recebida');
+  modal.style.display = 'none';
+}
+
+async function atenderChamada() {
+  console.log('📞 Atendendo chamada...');
+  
+  if (!window.chamadaRecebida) {
+    console.error('❌ Nenhuma chamada para atender');
+    return;
+  }
+  
+  try {
+    // Aceitar chamada via API
+    const response = await fetch(`${API_URL}/whatsapp/atualizar-chamada/${window.chamadaRecebida.callId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ status: 'accepted' })
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao aceitar chamada');
+    }
+    
+    console.log('✅ Chamada aceita');
+    
+    // Esconder modal de chamada recebida
+    esconderModalChamadaRecebida();
+    
+    // Mostrar modal de chamada ativa
+    mostrarModalChamadaAtiva(window.chamadaRecebida.cliente, 'accepted');
+    
+    // Iniciar timer
+    chamadaInicio = new Date();
+    iniciarTimerChamada();
+    
+    mostrarToast('success', 'Chamada Aceita', 'Você está em chamada');
+    
+  } catch (error) {
+    console.error('❌ Erro ao atender chamada:', error);
+    mostrarToast('error', 'Erro', error.message);
+  }
+}
+
+async function rejeitarChamada() {
+  console.log('📞 Rejeitando chamada...');
+  
+  if (!window.chamadaRecebida) {
+    console.error('❌ Nenhuma chamada para rejeitar');
+    return;
+  }
+  
+  try {
+    // Rejeitar chamada via API
+    const response = await fetch(`${API_URL}/whatsapp/atualizar-chamada/${window.chamadaRecebida.callId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ status: 'rejected' })
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao rejeitar chamada');
+    }
+    
+    console.log('✅ Chamada rejeitada');
+    
+    // Esconder modal
+    esconderModalChamadaRecebida();
+    
+    // Limpar dados
+    window.chamadaRecebida = null;
+    
+    mostrarToast('info', 'Chamada Recusada', 'Você recusou a chamada');
+    
+  } catch (error) {
+    console.error('❌ Erro ao rejeitar chamada:', error);
+    mostrarToast('error', 'Erro', error.message);
+  }
+}
+
+function mostrarModalChamadaAtiva(nomeCliente, status) {
+  const modal = document.getElementById('modal-chamada-ativa');
+  const nomeEl = document.getElementById('chamada-ativa-nome');
+  const statusEl = document.getElementById('chamada-status');
+  const fotoEl = document.getElementById('chamada-ativa-foto');
+  
+  nomeEl.textContent = nomeCliente;
+  
+  const statusTexto = {
+    'ringing': 'TOCANDO...',
+    'accepted': 'EM CHAMADA',
+    'ended': 'CHAMADA ENCERRADA'
+  };
+  
+  statusEl.textContent = statusTexto[status] || 'CONECTANDO...';
+  
+  // Tentar carregar foto de perfil
+  if (conversaAtiva && conversaAtiva.conversa && conversaAtiva.conversa.foto_perfil_url) {
+    fotoEl.innerHTML = `<img src="${conversaAtiva.conversa.foto_perfil_url}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" />`;
+  } else {
+    fotoEl.textContent = '📞';
+  }
+  
+  modal.style.display = 'flex';
+}
+
+function esconderModalChamadaAtiva() {
+  const modal = document.getElementById('modal-chamada-ativa');
+  modal.style.display = 'none';
+  
+  // Parar timer
+  if (timerChamadaInterval) {
+    clearInterval(timerChamadaInterval);
+    timerChamadaInterval = null;
+  }
+}
+
+function iniciarTimerChamada() {
+  const timerEl = document.getElementById('chamada-timer');
+  
+  timerChamadaInterval = setInterval(() => {
+    if (!chamadaInicio) return;
+    
+    const agora = new Date();
+    const segundosTotais = Math.floor((agora - chamadaInicio) / 1000);
+    
+    const minutos = Math.floor(segundosTotais / 60);
+    const segundos = segundosTotais % 60;
+    
+    timerEl.textContent = `${String(minutos).padStart(2, '0')}:${String(segundos).padStart(2, '0')}`;
+  }, 1000);
+}
+
+async function encerrarChamadaAtiva() {
+  console.log('📞 Encerrando chamada...');
+  
+  if (!window.chamadaRecebida) {
+    console.error('❌ Nenhuma chamada para encerrar');
+    return;
+  }
+  
+  try {
+    // Encerrar chamada via API
+    const response = await fetch(`${API_URL}/whatsapp/atualizar-chamada/${window.chamadaRecebida.callId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ status: 'ended' })
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao encerrar chamada');
+    }
+    
+    console.log('✅ Chamada encerrada');
+    
+    // Atualizar status no modal
+    const statusEl = document.getElementById('chamada-status');
+    statusEl.textContent = 'CHAMADA ENCERRADA';
+    
+    // Parar timer
+    if (timerChamadaInterval) {
+      clearInterval(timerChamadaInterval);
+      timerChamadaInterval = null;
+    }
+    
+    mostrarToast('info', 'Chamada Encerrada', 'A chamada foi encerrada');
+    
+    // Fechar modal após 2 segundos
+    setTimeout(() => {
+      esconderModalChamadaAtiva();
+      window.chamadaRecebida = null;
+      chamadaInicio = null;
+    }, 2000);
+    
+  } catch (error) {
+    console.error('❌ Erro ao encerrar chamada:', error);
+    mostrarToast('error', 'Erro', error.message);
+  }
+}
+
+// Exportar funções globalmente
+window.mostrarModalChamadaRecebida = mostrarModalChamadaRecebida;
+window.atenderChamada = atenderChamada;
+window.rejeitarChamada = rejeitarChamada;
+window.encerrarChamada = encerrarChamadaAtiva;
+
 window.iniciarChamada = iniciarChamada;
-window.encerrarChamada = encerrarChamada;
 window.fecharModalChamada = fecharModalChamada;

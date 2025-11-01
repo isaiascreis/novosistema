@@ -5188,4 +5188,191 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
   }
 });
 
+// ========== WHATSAPP BUSINESS CALLING API ==========
+
+// POST: Iniciar chamada VoIP para cliente
+router.post('/iniciar-chamada', requireAuth, async (req, res) => {
+  try {
+    const { conversa_id } = req.body;
+    const usuarioId = req.session.usuarioId;
+    
+    if (!conversa_id) {
+      return res.status(400).json({ error: 'ID da conversa é obrigatório' });
+    }
+    
+    // Buscar conversa e número do cliente
+    const conversaResult = await db.query(
+      'SELECT * FROM conversas WHERE id = $1',
+      [conversa_id]
+    );
+    
+    if (conversaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+    
+    const conversa = conversaResult.rows[0];
+    const numeroCliente = conversa.numero_whatsapp;
+    
+    if (!numeroCliente) {
+      return res.status(400).json({ error: 'Número do WhatsApp não encontrado' });
+    }
+    
+    // Configurações da API do WhatsApp
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+    const phoneNumberId = conversa.phone_number_id || process.env.WHATSAPP_PHONE_NUMBER_ID || '837596492770358';
+    
+    if (!WHATSAPP_TOKEN) {
+      throw new Error('Token do WhatsApp não configurado');
+    }
+    
+    console.log(`📞 [CALL] Iniciando chamada para ${numeroCliente}...`);
+    
+    // Fazer chamada para WhatsApp Cloud API
+    const response = await axios.post(
+      `https://graph.facebook.com/v21.0/${phoneNumberId}/calls`,
+      {
+        to: numeroCliente,
+        type: 'voice'
+      },
+      {
+        headers: {
+          'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+    
+    const callId = response.data.id || response.data.call_id;
+    
+    console.log(`✅ [CALL] Chamada iniciada com sucesso. Call ID: ${callId}`);
+    
+    // Salvar chamada no banco de dados
+    const chamadaResult = await db.query(
+      `INSERT INTO whatsapp_chamadas 
+       (call_id, conversa_id, tipo, status, numero_whatsapp, atendente_id, metadata)
+       VALUES ($1, $2, 'outgoing', 'ringing', $3, $4, $5)
+       RETURNING *`,
+      [
+        callId,
+        conversa_id,
+        numeroCliente,
+        usuarioId,
+        JSON.stringify(response.data)
+      ]
+    );
+    
+    // Emitir notificação via Socket.IO
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('chamada_iniciada', {
+        conversaId: conversa_id,
+        chamada: chamadaResult.rows[0]
+      });
+    }
+    
+    res.json({
+      success: true,
+      chamada: chamadaResult.rows[0],
+      whatsapp_response: response.data
+    });
+    
+  } catch (error) {
+    console.error('❌ [CALL] Erro ao iniciar chamada:', error.response?.data || error);
+    res.status(500).json({ 
+      error: error.response?.data?.error?.message || error.message 
+    });
+  }
+});
+
+// POST: Atualizar status da chamada (aceitar/rejeitar/encerrar)
+router.post('/atualizar-chamada/:call_id', requireAuth, async (req, res) => {
+  try {
+    const { call_id } = req.params;
+    const { status } = req.body;
+    
+    if (!['accepted', 'rejected', 'ended'].includes(status)) {
+      return res.status(400).json({ error: 'Status inválido' });
+    }
+    
+    const agora = new Date();
+    
+    // Atualizar no banco de dados
+    let query = 'UPDATE whatsapp_chamadas SET status = $1';
+    const params = [status, call_id];
+    
+    if (status === 'accepted') {
+      query += ', aceita_em = $3';
+      params.push(agora);
+    } else if (status === 'ended') {
+      query += ', encerrada_em = $3';
+      params.push(agora);
+      
+      // Calcular duração se foi aceita
+      const chamadaAtual = await db.query(
+        'SELECT aceita_em FROM whatsapp_chamadas WHERE call_id = $1',
+        [call_id]
+      );
+      
+      if (chamadaAtual.rows.length > 0 && chamadaAtual.rows[0].aceita_em) {
+        const aceitaEm = new Date(chamadaAtual.rows[0].aceita_em);
+        const duracaoSegundos = Math.floor((agora - aceitaEm) / 1000);
+        query += ', duracao_segundos = $4';
+        params.push(duracaoSegundos);
+      }
+    }
+    
+    query += ' WHERE call_id = $2 RETURNING *';
+    
+    const result = await db.query(query, params);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Chamada não encontrada' });
+    }
+    
+    const chamada = result.rows[0];
+    
+    // Emitir atualização via Socket.IO
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('chamada_atualizada', {
+        conversaId: chamada.conversa_id,
+        chamada: chamada
+      });
+    }
+    
+    console.log(`📞 [CALL] Chamada ${call_id} atualizada para status: ${status}`);
+    
+    res.json({
+      success: true,
+      chamada: chamada
+    });
+    
+  } catch (error) {
+    console.error('❌ [CALL] Erro ao atualizar chamada:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET: Buscar histórico de chamadas de uma conversa
+router.get('/conversas/:id/chamadas', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const result = await db.query(
+      `SELECT c.*, u.nome as atendente_nome
+       FROM whatsapp_chamadas c
+       LEFT JOIN usuarios u ON c.atendente_id = u.id
+       WHERE c.conversa_id = $1
+       ORDER BY c.iniciada_em DESC`,
+      [id]
+    );
+    
+    res.json(result.rows);
+    
+  } catch (error) {
+    console.error('❌ [CALL] Erro ao buscar chamadas:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

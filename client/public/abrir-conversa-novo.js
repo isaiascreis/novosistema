@@ -237,6 +237,11 @@ async function abrirConversaNovo(conversaId) {
     // 9. Carregar histórico de transferências
     carregarHistoricoTransferencias(conversaId);
     
+    // 9.1. Carregar etiquetas da conversa
+    if (typeof atualizarEtiquetasVisuaisConversa === 'function') {
+      atualizarEtiquetasVisuaisConversa();
+    }
+    
     // 10. Mostrar botões de ação (resolver/transferir/desmarcar pendência)
     const statusConversa = conversa.status || 'ativa';
     const btnResolver = document.getElementById('btn-resolver');
@@ -617,6 +622,159 @@ function agruparMensagensPorDataLocal(mensagens) {
   return grupos;
 }
 
+// ==========================================
+// GERENCIAMENTO DE ETIQUETAS DA CONVERSA
+// ==========================================
+
+let etiquetasDisponiveisGlobal = [];
+
+async function abrirModalGerenciarEtiquetasConversa() {
+  if (!conversaAtiva || !conversaAtiva.id) {
+    alert('Nenhuma conversa ativa');
+    return;
+  }
+  
+  try {
+    const response = await fetch('/api/etiquetas', {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao carregar etiquetas');
+    
+    etiquetasDisponiveisGlobal = await response.json();
+    
+    const responseEtiquetasConversa = await fetch(`/api/whatsapp/conversas/${conversaAtiva.id}/etiquetas`, {
+      credentials: 'include'
+    });
+    
+    const etiquetasDaConversa = await responseEtiquetasConversa.json();
+    const idsEtiquetasAtivas = new Set(etiquetasDaConversa.map(e => e.id));
+    
+    const listaEtiquetas = document.getElementById('lista-etiquetas-disponiveis');
+    listaEtiquetas.innerHTML = etiquetasDisponiveisGlobal.map(etiqueta => {
+      const ativo = idsEtiquetasAtivas.has(etiqueta.id);
+      const icone = etiqueta.icone || '🏷️';
+      
+      return `
+        <div onclick="toggleEtiquetaConversa(${etiqueta.id})" style="display: flex; align-items: center; gap: 12px; padding: 12px; background: ${ativo ? etiqueta.cor + '15' : 'white'}; border: 2px solid ${ativo ? etiqueta.cor : '#e2e8f0'}; border-radius: 8px; cursor: pointer; transition: all 0.2s;" data-etiqueta-item="${etiqueta.id}">
+          <div style="width: 24px; height: 24px; border-radius: 50%; background: ${etiqueta.cor}; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;">
+            ${ativo ? '✓' : ''}
+          </div>
+          <div style="flex: 1;">
+            <div style="font-size: 13px; font-weight: 600; color: #2d3748; display: flex; align-items: center; gap: 6px;">
+              <span>${icone}</span>
+              <span>${etiqueta.nome}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    document.getElementById('modal-etiquetas-conversa').style.display = 'flex';
+  } catch (error) {
+    console.error('Erro ao abrir modal de etiquetas:', error);
+    alert('Erro ao carregar etiquetas');
+  }
+}
+
+async function toggleEtiquetaConversa(etiquetaId) {
+  if (!conversaAtiva || !conversaAtiva.id) return;
+  
+  try {
+    const responseAtual = await fetch(`/api/whatsapp/conversas/${conversaAtiva.id}/etiquetas`, {
+      credentials: 'include'
+    });
+    const etiquetasAtuais = await responseAtual.json();
+    const jaTemEtiqueta = etiquetasAtuais.some(e => e.id === etiquetaId);
+    
+    let response;
+    if (jaTemEtiqueta) {
+      response = await fetch(`/api/whatsapp/conversas/${conversaAtiva.id}/etiquetas/${etiquetaId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+    } else {
+      response = await fetch(`/api/whatsapp/conversas/${conversaAtiva.id}/etiquetas`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ etiquetaId })
+      });
+    }
+    
+    if (!response.ok) throw new Error('Erro ao atualizar etiqueta');
+    
+    await atualizarEtiquetasVisuaisConversa();
+    
+    const etiqueta = etiquetasDisponiveisGlobal.find(e => e.id === etiquetaId);
+    const itemEtiqueta = document.querySelector(`[data-etiqueta-item="${etiquetaId}"]`);
+    if (itemEtiqueta && etiqueta) {
+      const ativo = !jaTemEtiqueta;
+      itemEtiqueta.style.background = ativo ? etiqueta.cor + '15' : 'white';
+      itemEtiqueta.style.borderColor = ativo ? etiqueta.cor : '#e2e8f0';
+      itemEtiqueta.querySelector('div:first-child').innerHTML = ativo ? '✓' : '';
+    }
+    
+    if (typeof renderizarListaConversas === 'function') {
+      const conversaIndex = todasConversas.findIndex(c => c.id === conversaAtiva.id);
+      if (conversaIndex !== -1) {
+        const responseConversa = await fetch(`/api/whatsapp/conversas`, {
+          credentials: 'include'
+        });
+        if (responseConversa.ok) {
+          const conversasAtualizadas = await responseConversa.json();
+          const conversaAtualizada = conversasAtualizadas.find(c => c.id === conversaAtiva.id);
+          if (conversaAtualizada) {
+            todasConversas[conversaIndex] = conversaAtualizada;
+            conversaAtiva.etiquetas = conversaAtualizada.etiquetas;
+            renderizarListaConversas();
+          }
+        }
+      }
+    }
+    
+  } catch (error) {
+    console.error('Erro ao atualizar etiqueta:', error);
+    alert('Erro ao atualizar etiqueta da conversa');
+  }
+}
+
+async function atualizarEtiquetasVisuaisConversa() {
+  if (!conversaAtiva || !conversaAtiva.id) return;
+  
+  try {
+    const response = await fetch(`/api/whatsapp/conversas/${conversaAtiva.id}/etiquetas`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao carregar etiquetas');
+    
+    const etiquetas = await response.json();
+    const containerEtiquetas = document.getElementById('etiquetas-conversa-atual');
+    
+    if (!containerEtiquetas) return;
+    
+    if (etiquetas.length === 0) {
+      containerEtiquetas.innerHTML = '<p style="color: #a0aec0; font-size: 11px; margin: 0;">Nenhuma etiqueta</p>';
+    } else {
+      containerEtiquetas.innerHTML = etiquetas.map(etiqueta => {
+        const icone = etiqueta.icone ? etiqueta.icone + ' ' : '';
+        return `<span style="display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 12px; font-size: 10px; font-weight: 600; color: white; background: ${etiqueta.cor}; text-shadow: 0 1px 2px rgba(0,0,0,0.2);">${icone}${etiqueta.nome}</span>`;
+      }).join('');
+    }
+  } catch (error) {
+    console.error('Erro ao atualizar etiquetas visuais:', error);
+  }
+}
+
+function fecharModalEtiquetasConversa() {
+  document.getElementById('modal-etiquetas-conversa').style.display = 'none';
+}
+
 // Exportar para uso global
 window.abrirConversaNovo = abrirConversaNovo;
 window.carregarHistoricoTransferencias = carregarHistoricoTransferencias;
+window.abrirModalGerenciarEtiquetasConversa = abrirModalGerenciarEtiquetasConversa;
+window.toggleEtiquetaConversa = toggleEtiquetaConversa;
+window.fecharModalEtiquetasConversa = fecharModalEtiquetasConversa;
+window.atualizarEtiquetasVisuaisConversa = atualizarEtiquetasVisuaisConversa;

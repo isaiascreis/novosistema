@@ -14072,11 +14072,31 @@ function renderizarListaConversas() {
       // Escapar última mensagem
       const ultimaMensagemSafe = escapeHtml(c.ultima_mensagem || 'Sem mensagens');
       
+      // Renderizar etiquetas (máximo 3 visíveis)
+      let etiquetasHtml = '';
+      if (c.etiquetas && c.etiquetas.length > 0) {
+        const etiquetasVisiveis = c.etiquetas.slice(0, 3);
+        const etiquetasExtras = c.etiquetas.length - 3;
+        
+        etiquetasHtml = `<div class="conversa-etiquetas">`;
+        etiquetasVisiveis.forEach(etiqueta => {
+          const iconeHtml = etiqueta.icone ? escapeHtml(etiqueta.icone) + ' ' : '';
+          etiquetasHtml += `<span class="etiqueta-pill" style="background-color: ${escapeHtml(etiqueta.cor || '#718096')};" title="${escapeHtml(etiqueta.nome)}">${iconeHtml}${escapeHtml(etiqueta.nome)}</span>`;
+        });
+        
+        if (etiquetasExtras > 0) {
+          etiquetasHtml += `<span class="etiqueta-pill etiqueta-mais" style="background-color: #a0aec0;" title="Mais ${etiquetasExtras} etiqueta(s)">+${etiquetasExtras}</span>`;
+        }
+        
+        etiquetasHtml += `</div>`;
+      }
+      
       return `
         <div class="conversa-item ${isActive} ${isFixada}" data-conversa-id="${c.id}" onclick="window.abrirConversaNovo ? window.abrirConversaNovo(${c.id}) : abrirConversa(${c.id})">
           ${avatar}
           <div class="conversa-content">
             <p class="conversa-nome">${nomeExibicaoSafe} ${linhaBadge} ${slaBadge} ${horaBadge} ${statusBadge} ${alertaBadge}</p>
+            ${etiquetasHtml}
             <p class="conversa-ultima-mensagem">${ultimaMensagemSafe}</p>
             <div class="conversa-atendente ${atendenteClass}">
               <span>👤</span>

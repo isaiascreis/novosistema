@@ -15,9 +15,9 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   
   <!-- Scripts principais - defer garante execução após DOM -->
-  <script defer src="/app.js?v=20251101141000"></script>
-  <script defer src="/abrir-conversa-novo.js?v=20251101141000"></script>
-  <script defer src="/etiquetas.js?v=20251101141000"></script>
+  <script defer src="/app.js?v=20251101150000"></script>
+  <script defer src="/abrir-conversa-novo.js?v=20251101150000"></script>
+  <script defer src="/etiquetas.js?v=20251101150000"></script>
   
   <style>
     * {
@@ -1567,6 +1567,34 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .conversa-etiquetas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 4px 0 6px 0;
+    }
+
+    .etiqueta-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 9px;
+      font-weight: 600;
+      color: white;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      max-width: 100px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .etiqueta-pill.etiqueta-mais {
+      background-color: #a0aec0 !important;
+      font-size: 8px;
+      padding: 2px 6px;
     }
 
     .conversa-ultima-mensagem {
@@ -6928,6 +6956,20 @@
           </div>
         </div>
 
+        <!-- Etiquetas da Conversa -->
+        <div class="info-section-clean">
+          <div class="info-section-title">
+            <span class="info-icon">🏷️</span>
+            <h4>Etiquetas</h4>
+            <button onclick="abrirModalGerenciarEtiquetasConversa()" style="background: #2563eb; color: white; border: none; border-radius: 6px; width: 32px; height: 32px; font-size: 14px; cursor: pointer;" title="Gerenciar etiquetas">
+              +
+            </button>
+          </div>
+          <div id="etiquetas-conversa-atual" style="display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; padding: 8px; background: #f7fafc; border-radius: 6px;">
+            <p style="color: #a0aec0; font-size: 11px; margin: 0;">Nenhuma etiqueta</p>
+          </div>
+        </div>
+
         <!-- Ações Rápidas (SEM botão WhatsApp) -->
         <div class="info-section-clean">
           <div class="info-section-title">
@@ -7416,6 +7458,28 @@
         <div id="lista-etiquetas-gerenciador" style="display: grid; gap: 12px;">
           <!-- Etiquetas serão carregadas aqui -->
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Gerenciar Etiquetas da Conversa -->
+  <div id="modal-etiquetas-conversa" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2 class="modal-title">🏷️ Gerenciar Etiquetas da Conversa</h2>
+        <span class="close" onclick="fecharModalEtiquetasConversa()">&times;</span>
+      </div>
+      
+      <div style="padding: 24px;">
+        <p style="color: #718096; font-size: 12px; margin-bottom: 20px;">Selecione as etiquetas que deseja adicionar ou remover desta conversa:</p>
+        
+        <div id="lista-etiquetas-disponiveis" style="display: grid; gap: 12px; max-height: 400px; overflow-y: auto; padding: 12px; background: #f7fafc; border-radius: 8px;">
+          <!-- Etiquetas disponíveis serão carregadas aqui -->
+        </div>
+        
+        <button onclick="fecharModalEtiquetasConversa()" class="btn btn-secondary" style="width: 100%; margin-top: 20px; padding: 12px;">
+          Fechar
+        </button>
       </div>
     </div>
   </div>

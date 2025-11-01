@@ -95,7 +95,29 @@ async function abrirConversaNovo(conversaId) {
       }
     }
     
-    if (chatAvatar) chatAvatar.textContent = iniciais;
+    // Atualizar avatar com foto ou iniciais
+    if (chatAvatar) {
+      chatAvatar.innerHTML = ''; // Limpar conteúdo anterior
+      
+      if (conversa.foto_perfil_url && conversa.foto_perfil_url.trim() !== '') {
+        // Mostrar foto de perfil
+        const img = document.createElement('img');
+        img.src = conversa.foto_perfil_url;
+        img.alt = nomeExibicao;
+        img.style.cssText = 'width: 100%; height: 100%; object-fit: cover; border-radius: 50%;';
+        img.onerror = function() {
+          // Se a foto falhar, mostrar iniciais
+          this.parentElement.innerHTML = '';
+          this.parentElement.textContent = iniciais;
+          this.parentElement.style.backgroundImage = '';
+        };
+        chatAvatar.appendChild(img);
+        chatAvatar.style.backgroundImage = 'none'; // Remover background de iniciais
+      } else {
+        // Mostrar iniciais (comportamento padrão)
+        chatAvatar.textContent = iniciais;
+      }
+    }
     if (chatSubtitulo) chatSubtitulo.textContent = `💬 ${mensagens.length} mensagens`;
     
     // 6. Marcar conversa como ativa na lista (usando data-id para seleção precisa)

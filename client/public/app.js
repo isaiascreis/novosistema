@@ -1088,7 +1088,7 @@ function abrirConversaPorId(conversaId) {
 
 // ========== SISTEMA DE ALERTA DE CHAMADA (RINGTONE + NOTIFICAÇÃO) ==========
 
-// 🔔 Tocar ringtone em loop (som de telefone)
+// 🔔 Tocar ringtone em loop (som de telefone) - ESCANDALOSO!
 function tocarRingtone() {
   try {
     // Parar toque anterior se existir
@@ -1097,43 +1097,55 @@ function tocarRingtone() {
     // Criar novo áudio context
     const audioContext = new (window.AudioContext || window.webkitAudioContext)();
     
-    // Função para criar um "ring" (dois tons)
+    // Função para criar um "ring" ALTO e CHAMATIVO (três tons)
     function criarRing(tempoInicio) {
-      // Tom 1: 440 Hz
+      // Tom 1: 880 Hz (mais agudo) - FORTE
       const osc1 = audioContext.createOscillator();
       const gain1 = audioContext.createGain();
       osc1.connect(gain1);
       gain1.connect(audioContext.destination);
-      osc1.frequency.value = 440;
-      osc1.type = 'sine';
-      gain1.gain.setValueAtTime(0.2, tempoInicio);
-      gain1.gain.exponentialRampToValueAtTime(0.01, tempoInicio + 0.4);
+      osc1.frequency.value = 880; // Oitava acima para mais atenção
+      osc1.type = 'square'; // Onda quadrada é mais "agressiva"
+      gain1.gain.setValueAtTime(0.6, tempoInicio); // Volume ALTO (era 0.2)
+      gain1.gain.exponentialRampToValueAtTime(0.01, tempoInicio + 0.3);
       osc1.start(tempoInicio);
-      osc1.stop(tempoInicio + 0.4);
+      osc1.stop(tempoInicio + 0.3);
       
-      // Tom 2: 480 Hz (0.4s depois)
+      // Tom 2: 1046 Hz (ainda mais agudo) - FORTE
       const osc2 = audioContext.createOscillator();
       const gain2 = audioContext.createGain();
       osc2.connect(gain2);
       gain2.connect(audioContext.destination);
-      osc2.frequency.value = 480;
-      osc2.type = 'sine';
-      gain2.gain.setValueAtTime(0.2, tempoInicio + 0.4);
-      gain2.gain.exponentialRampToValueAtTime(0.01, tempoInicio + 0.8);
-      osc2.start(tempoInicio + 0.4);
-      osc2.stop(tempoInicio + 0.8);
+      osc2.frequency.value = 1046; // Dó agudo
+      osc2.type = 'square';
+      gain2.gain.setValueAtTime(0.6, tempoInicio + 0.3);
+      gain2.gain.exponentialRampToValueAtTime(0.01, tempoInicio + 0.6);
+      osc2.start(tempoInicio + 0.3);
+      osc2.stop(tempoInicio + 0.6);
+      
+      // Tom 3: 880 Hz novamente - FORTE (terceiro "bipe")
+      const osc3 = audioContext.createOscillator();
+      const gain3 = audioContext.createGain();
+      osc3.connect(gain3);
+      gain3.connect(audioContext.destination);
+      osc3.frequency.value = 880;
+      osc3.type = 'square';
+      gain3.gain.setValueAtTime(0.6, tempoInicio + 0.6);
+      gain3.gain.exponentialRampToValueAtTime(0.01, tempoInicio + 0.9);
+      osc3.start(tempoInicio + 0.6);
+      osc3.stop(tempoInicio + 0.9);
     }
     
-    // Criar vários rings (loop de 3 segundos)
-    const numRings = 10; // Tocar por 30 segundos
+    // Criar vários rings (loop de 2 segundos - mais frequente!)
+    const numRings = 15; // Tocar por 30 segundos
     for (let i = 0; i < numRings; i++) {
-      criarRing(audioContext.currentTime + (i * 3));
+      criarRing(audioContext.currentTime + (i * 2)); // A cada 2 segundos
     }
     
     // Armazenar context para poder parar depois
     ringtoneAudio = audioContext;
     
-    console.log('📞 Ringtone iniciado (em loop)');
+    console.log('📞 Ringtone ESCANDALOSO iniciado (em loop)');
     
     // Auto-parar após 30 segundos (segurança)
     setTimeout(() => {
@@ -21934,14 +21946,26 @@ let currentCallId = null;
 // 🎵 Função para iniciar captura de microfone
 async function iniciarAudioBidirecional(callId) {
   try {
-    console.log('🎙️ [AUDIO] Iniciando áudio bidirecional para callId:', callId);
+    console.log('═══════════════════════════════════════════════');
+    console.log('🎙️ [AUDIO] INICIANDO ÁUDIO BIDIRECIONAL');
+    console.log('═══════════════════════════════════════════════');
+    console.log('📞 Call ID:', callId);
     currentCallId = callId;
+    
+    // 🔌 Verificar Socket.IO
+    if (!socket || !socket.connected) {
+      throw new Error('Socket.IO não está conectado! Reconecte antes de aceitar chamada.');
+    }
+    console.log('✅ [SOCKET] Socket.IO conectado:', socket.id);
     
     // Criar AudioContext
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    console.log('✅ [AUDIO] AudioContext criado. Sample rate:', audioContext.sampleRate);
+    console.log('✅ [AUDIO] AudioContext criado');
+    console.log('   - Sample rate:', audioContext.sampleRate, 'Hz');
+    console.log('   - Estado:', audioContext.state);
     
-    // Solicitar acesso ao microfone
+    // 🎤 Solicitar acesso ao microfone
+    console.log('🎤 [AUDIO] Solicitando permissão de microfone...');
     micStream = await navigator.mediaDevices.getUserMedia({ 
       audio: {
         echoCancellation: true,
@@ -21951,7 +21975,15 @@ async function iniciarAudioBidirecional(callId) {
       }
     });
     
-    console.log('✅ [AUDIO] Microfone capturado. Tracks:', micStream.getAudioTracks().length);
+    const tracks = micStream.getAudioTracks();
+    console.log('✅ [AUDIO] Microfone capturado com sucesso!');
+    console.log('   - Tracks:', tracks.length);
+    if (tracks.length > 0) {
+      console.log('   - Label:', tracks[0].label);
+      console.log('   - Enabled:', tracks[0].enabled);
+      console.log('   - Muted:', tracks[0].muted);
+      console.log('   - Settings:', tracks[0].getSettings());
+    }
     
     // Criar source do microfone
     micSource = audioContext.createMediaStreamSource(micStream);
@@ -21962,13 +21994,21 @@ async function iniciarAudioBidirecional(callId) {
     console.log('✅ [AUDIO] ScriptProcessor criado (buffer: 4096)');
     
     let audioFrameCount = 0;
+    let primeiroEnvio = true;
     scriptProcessor.onaudioprocess = (event) => {
       const inputData = event.inputBuffer.getChannelData(0);
       audioFrameCount++;
       
-      // Log a cada 50 frames (~5 segundos)
-      if (audioFrameCount % 50 === 0) {
-        console.log(`🎤 [AUDIO] Capturando áudio do microfone (frame ${audioFrameCount})`);
+      // 🔍 Detectar se há som no microfone (RMS > threshold)
+      let rms = 0;
+      for (let i = 0; i < inputData.length; i++) {
+        rms += inputData[i] * inputData[i];
+      }
+      rms = Math.sqrt(rms / inputData.length);
+      
+      // Log a cada 50 frames (~5 segundos) ou no primeiro frame
+      if (audioFrameCount === 1 || audioFrameCount % 50 === 0) {
+        console.log(`🎤 [AUDIO] Frame ${audioFrameCount} - RMS: ${rms.toFixed(4)} (${rms > 0.01 ? '🔊 COM SOM' : '🔇 silêncio'})`);
       }
       
       // Converter Float32 para Int16
@@ -21986,18 +22026,33 @@ async function iniciarAudioBidirecional(callId) {
         const chunk = int16Data.slice(offset, offset + chunkSize);
         
         // Só enviar chunks completos de 10ms
-        if (chunk.length === chunkSize && socket && socket.connected) {
+        if (chunk.length === chunkSize) {
+          if (!socket || !socket.connected) {
+            if (audioFrameCount % 50 === 0) {
+              console.error('❌ [AUDIO] Socket desconectado! Não é possível enviar áudio.');
+            }
+            continue;
+          }
+          
           socket.emit('browser_audio_outgoing', {
             callId: currentCallId,
             samples: Array.from(chunk),
             sampleRate: audioContext.sampleRate
           });
           chunksEnviados++;
+          
+          if (primeiroEnvio) {
+            console.log('✅ [AUDIO] PRIMEIRO CHUNK ENVIADO AO SERVIDOR!');
+            console.log('   - Chunk size:', chunk.length, 'samples');
+            console.log('   - Sample rate:', audioContext.sampleRate, 'Hz');
+            console.log('   - Duração:', (chunk.length / audioContext.sampleRate * 1000).toFixed(2), 'ms');
+            primeiroEnvio = false;
+          }
         }
       }
       
       if (audioFrameCount % 50 === 0) {
-        console.log(`📤 [AUDIO] Enviados ${chunksEnviados} chunks de ${chunkSize} samples (10ms cada)`);
+        console.log(`📤 [AUDIO] Frame ${audioFrameCount}: Enviados ${chunksEnviados} chunks de ${chunkSize} samples (10ms cada)`);
       }
     };
     
@@ -22005,13 +22060,35 @@ async function iniciarAudioBidirecional(callId) {
     micSource.connect(scriptProcessor);
     scriptProcessor.connect(audioContext.destination);
     
-    console.log('✅ [AUDIO] Pipeline conectado: Microfone → ScriptProcessor → Destino');
-    console.log('✅ [AUDIO] Áudio bidirecional iniciado com sucesso');
+    console.log('═══════════════════════════════════════════════');
+    console.log('✅ [AUDIO] PIPELINE CONECTADO COM SUCESSO!');
+    console.log('═══════════════════════════════════════════════');
+    console.log('🎤 Microfone → 🔄 ScriptProcessor → 🔊 Destino');
+    console.log('📡 Socket.IO → Servidor → WhatsApp API');
+    console.log('═══════════════════════════════════════════════');
+    console.log('✅ Áudio bidirecional ATIVO - aguardando fala...');
+    console.log('═══════════════════════════════════════════════');
     mostrarToast('success', 'Áudio Ativo', 'Microfone e alto-falante conectados');
     
   } catch (error) {
-    console.error('❌ [AUDIO] Erro ao iniciar áudio:', error);
-    mostrarToast('error', 'Erro de Áudio', 'Não foi possível acessar o microfone');
+    console.error('═══════════════════════════════════════════════');
+    console.error('❌ [AUDIO] ERRO AO INICIAR ÁUDIO!');
+    console.error('═══════════════════════════════════════════════');
+    console.error('Erro:', error);
+    console.error('Nome:', error.name);
+    console.error('Mensagem:', error.message);
+    
+    if (error.name === 'NotAllowedError') {
+      console.error('🚫 Permissão de microfone NEGADA pelo usuário!');
+      mostrarToast('error', 'Permissão Negada', 'Por favor, permita acesso ao microfone nas configurações do navegador');
+    } else if (error.name === 'NotFoundError') {
+      console.error('🎤 Nenhum microfone encontrado!');
+      mostrarToast('error', 'Microfone Não Encontrado', 'Conecte um microfone e tente novamente');
+    } else {
+      console.error('❓ Erro desconhecido ao acessar microfone');
+      mostrarToast('error', 'Erro de Áudio', error.message || 'Não foi possível acessar o microfone');
+    }
+    console.error('═══════════════════════════════════════════════');
   }
 }
 

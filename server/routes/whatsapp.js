@@ -42,38 +42,49 @@ async function gerarSDPAnswerComWebRTC(sdpOffer, callId) {
   });
   
   // Armazenar conexão
-  activeCalls.set(callId, { pc, audioSource: null, audioSink: null });
+  activeCalls.set(callId, { pc, audioSource: null, audioInterval: null });
   
-  // 🎵 Criar fonte de áudio (gerar tom de teste ou silêncio)
+  // 🎵 Criar fonte de áudio
   const audioSource = new RTCAudioSource();
   const track = audioSource.createTrack();
   pc.addTrack(track);
   
   console.log('📞 [WebRTC] Audio track adicionado');
   
-  // 🔊 Processar áudio recebido (echo/loopback)
-  pc.ontrack = (event) => {
-    console.log('📞 [WebRTC] Audio track recebido do WhatsApp');
-    const receivedTrack = event.track;
+  // 🎼 Gerar tom de teste contínuo (440Hz - nota Lá)
+  const sampleRate = 48000; // 48kHz (padrão WhatsApp/Opus)
+  const frequency = 440; // Nota Lá
+  const samplesPerFrame = sampleRate / 100; // 10ms de áudio por frame
+  const samples = new Int16Array(samplesPerFrame);
+  let sampleIndex = 0;
+  
+  // Gerar e enviar áudio continuamente
+  const audioInterval = setInterval(() => {
+    // Gerar onda senoidal
+    for (let i = 0; i < samples.length; i++) {
+      const t = sampleIndex / sampleRate;
+      samples[i] = Math.floor(Math.sin(2 * Math.PI * frequency * t) * 16384); // Volume 50%
+      sampleIndex++;
+    }
     
-    // Criar sink para capturar áudio
-    const audioSink = new RTCAudioSink(receivedTrack);
-    activeCalls.get(callId).audioSink = audioSink;
-    
-    // Echo: enviar áudio de volta
-    audioSink.ondata = (data) => {
-      // Simplesmente reenviar os samples de volta
+    // Enviar samples
+    try {
       audioSource.onData({
-        samples: data.samples,
-        sampleRate: data.sampleRate,
+        samples,
+        sampleRate,
         bitsPerSample: 16,
         channelCount: 1,
-        numberOfFrames: data.samples.length
+        numberOfFrames: samples.length
       });
-    };
-    
-    console.log('📞 [WebRTC] Echo (loopback) configurado');
-  };
+    } catch (err) {
+      console.error('❌ [WebRTC] Erro ao enviar áudio:', err.message);
+    }
+  }, 10); // A cada 10ms
+  
+  // Armazenar interval para limpeza posterior
+  activeCalls.get(callId).audioInterval = audioInterval;
+  
+  console.log('📞 [WebRTC] Tom de teste (440Hz) configurado e gerando áudio contínuo');
   
   // Log de eventos ICE
   pc.onicecandidate = (event) => {
@@ -91,6 +102,11 @@ async function gerarSDPAnswerComWebRTC(sdpOffer, callId) {
     
     if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
       // Limpar recursos
+      const call = activeCalls.get(callId);
+      if (call?.audioInterval) {
+        clearInterval(call.audioInterval);
+        console.log('📞 [WebRTC] Geração de áudio interrompida');
+      }
       activeCalls.delete(callId);
     }
   };

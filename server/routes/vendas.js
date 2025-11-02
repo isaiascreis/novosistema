@@ -72,6 +72,49 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/:id/passageiros', requireAuth, async (req, res) => {
+  try {
+    const { cargo, id: usuarioId } = req.usuario;
+    const { filtro, params } = aplicarFiltroHierarquicoAND(cargo, usuarioId, 'v', 2);
+    
+    const queryParams = [req.params.id, ...params];
+    
+    const venda = await db.query(`
+      SELECT v.id
+      FROM vendas v
+      WHERE v.id = $1 ${filtro}
+    `, queryParams);
+
+    if (venda.rows.length === 0) {
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+
+    const passageiros = await db.query(`
+      SELECT DISTINCT p.id, p.nome, p.data_nascimento, p.cpf_cnpj, p.telefone, p.email
+      FROM pessoas p
+      WHERE EXISTS (
+        SELECT 1 
+        FROM venda_itens vi
+        WHERE vi.venda_id = $1
+        AND p.id = ANY(vi.passageiros_vinculados)
+      )
+      ORDER BY p.nome
+    `, [req.params.id]);
+
+    const passageirosComInfo = passageiros.rows.map(p => {
+      const idade = p.data_nascimento ? Math.floor((new Date() - new Date(p.data_nascimento)) / (365.25 * 24 * 60 * 60 * 1000)) : null;
+      return {
+        ...p,
+        idade
+      };
+    });
+
+    res.json(passageirosComInfo);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/:id', requireAuth, async (req, res) => {
   try {
     const { cargo, id: usuarioId } = req.usuario;

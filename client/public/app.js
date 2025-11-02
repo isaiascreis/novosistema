@@ -2163,7 +2163,7 @@ async function carregarDadosFormulario() {
   }
 }
 
-window.abrirModalItem = function(tipo) {
+window.abrirModalItem = async function(tipo) {
   const modal = document.getElementById('modal-item');
   const title = document.getElementById('modal-item-title');
   const body = document.getElementById('modal-item-body');
@@ -2198,6 +2198,8 @@ window.abrirModalItem = function(tipo) {
   
   passageirosSelecionados = [];
   atualizarListaPassageirosSelecionados();
+  
+  await carregarPassageirosExistentes();
 };
 
 window.fecharModalItem = function() {
@@ -2240,6 +2242,13 @@ function gerarFormularioItem(tipo) {
             + Cadastrar
           </button>
         </div>
+        
+        <div id="passageiros-existentes-container" style="margin-bottom: 16px; display: none;">
+          <div style="font-size: 13px; color: #4a5568; font-weight: 500; margin-bottom: 8px;">✅ Passageiros já cadastrados nesta venda:</div>
+          <div id="passageiros-existentes-lista" style="display: flex; flex-direction: column; gap: 8px; padding: 12px; background: #f7fafc; border-radius: 6px; border: 2px dashed #cbd5e0;">
+          </div>
+        </div>
+        
         <div class="search-box" style="position: relative;">
           <span class="search-icon">🔍</span>
           <input type="text" id="search-passageiros" placeholder="Buscar pessoa por nome..." oninput="buscarPassageiros()" autocomplete="off">
@@ -4253,11 +4262,75 @@ window.buscarPassageiros = function() {
   resultadosDiv.style.display = 'block';
 };
 
+async function carregarPassageirosExistentes() {
+  if (!vendaAtual || !vendaAtual.id) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtual.id}/passageiros`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      console.error('Erro ao carregar passageiros existentes');
+      return;
+    }
+    
+    const passageiros = await response.json();
+    
+    if (passageiros.length === 0) {
+      return;
+    }
+    
+    const container = document.getElementById('passageiros-existentes-container');
+    const lista = document.getElementById('passageiros-existentes-lista');
+    
+    if (!container || !lista) return;
+    
+    lista.innerHTML = passageiros.map(p => {
+      const idade = p.idade ? ` <span style="color: #718096; font-size: 12px;">(${p.idade} anos)</span>` : '';
+      const estaSelecionado = passageirosSelecionados.some(ps => ps.id === p.id);
+      
+      return `
+        <label style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: white; border-radius: 6px; border: 2px solid ${estaSelecionado ? '#48bb78' : '#e2e8f0'}; cursor: pointer; transition: all 0.2s;">
+          <input 
+            type="checkbox" 
+            ${estaSelecionado ? 'checked' : ''}
+            onchange="togglePassageiroExistente(${p.id}, '${p.nome.replace(/'/g, "\\'")}')"
+            style="width: 18px; height: 18px; cursor: pointer;"
+          >
+          <span style="flex: 1; font-weight: 500; color: #2d3748;">👤 ${p.nome}${idade}</span>
+        </label>
+      `;
+    }).join('');
+    
+    container.style.display = 'block';
+  } catch (error) {
+    console.error('Erro ao carregar passageiros existentes:', error);
+  }
+}
+
+window.togglePassageiroExistente = function(id, nome) {
+  const jaSelecionado = passageirosSelecionados.some(p => p.id === id);
+  
+  if (jaSelecionado) {
+    passageirosSelecionados = passageirosSelecionados.filter(p => p.id !== id);
+  } else {
+    passageirosSelecionados.push({ id, nome });
+  }
+  
+  atualizarListaPassageirosSelecionados();
+  carregarPassageirosExistentes();
+  calcularLucroModal();
+};
+
 window.adicionarPassageiro = function(id, nome) {
   if (passageirosSelecionados.some(p => p.id === id)) return;
   
   passageirosSelecionados.push({ id, nome });
   atualizarListaPassageirosSelecionados();
+  carregarPassageirosExistentes();
   
   document.getElementById('search-passageiros').value = '';
   document.getElementById('passageiros-resultados').style.display = 'none';
@@ -4268,6 +4341,7 @@ window.adicionarPassageiro = function(id, nome) {
 window.removerPassageiro = function(id) {
   passageirosSelecionados = passageirosSelecionados.filter(p => p.id !== id);
   atualizarListaPassageirosSelecionados();
+  carregarPassageirosExistentes();
   calcularLucroModal();
 };
 

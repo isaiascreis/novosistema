@@ -3711,6 +3711,7 @@ function extrairNumeroReserva(numeroCompleto) {
 
 async function carregarVendas(filtros = {}) {
   try {
+    console.log('🔍 [DEBUG] Filtros recebidos:', filtros);
     const params = new URLSearchParams();
     
     if (filtros.numero) params.append('numero', filtros.numero);
@@ -3719,8 +3720,12 @@ async function carregarVendas(filtros = {}) {
     if (filtros.data_embarque) params.append('data_embarque', filtros.data_embarque);
     if (filtros.data_retorno) params.append('data_retorno', filtros.data_retorno);
     if (filtros.fornecedor_id) params.append('fornecedor_id', filtros.fornecedor_id);
+    if (filtros.data_venda_inicio) params.append('data_venda_inicio', filtros.data_venda_inicio);
+    if (filtros.data_venda_fim) params.append('data_venda_fim', filtros.data_venda_fim);
+    if (filtros.auditada) params.append('auditada', filtros.auditada);
     
     const url = `${API_URL}/vendas${params.toString() ? '?' + params.toString() : ''}`;
+    console.log('📡 [DEBUG] URL da requisição:', url);
     const response = await fetch(url);
     const vendas = await response.json();
     

@@ -7969,12 +7969,16 @@ window.abrirModalNovaComissao = async function() {
     credentials: 'include'
   }).then(r => r.json());
   
-  const venda = await fetch(`${API_URL}/vendas/${vendaAtualId}`).then(r => r.json());
+  const venda = await fetch(`${API_URL}/vendas/${vendaAtualId}`, {
+    credentials: 'include'
+  }).then(r => r.json());
   const markupValor = parseFloat(venda.markup_valor || 0);
   const lucroBruto = Number.isFinite(markupValor) ? Math.max(markupValor, 0) : 0;
   
   // Buscar total de taxas de cartão da venda
-  const taxasResponse = await fetch(`${API_URL}/vendas/${vendaAtualId}/total-taxas`);
+  const taxasResponse = await fetch(`${API_URL}/vendas/${vendaAtualId}/total-taxas`, {
+    credentials: 'include'
+  });
   const taxasData = await taxasResponse.json();
   const totalTaxas = parseFloat(taxasData.total || 0);
   

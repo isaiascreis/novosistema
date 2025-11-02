@@ -235,4 +235,98 @@ router.post('/gerar/:tipo', async (req, res) => {
   }
 });
 
+router.post('/cartinha-hotel/:vendaId', async (req, res) => {
+  try {
+    const { vendaId } = req.params;
+
+    const vendaResult = await db.query(`
+      SELECT v.*, 
+             c.nome as cliente_nome,
+             u.nome as vendedor_nome
+      FROM vendas v
+      LEFT JOIN clientes c ON v.cliente_id = c.id
+      LEFT JOIN usuarios u ON v.vendedor_id = u.id
+      WHERE v.id = $1
+    `, [vendaId]);
+
+    if (vendaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+
+    const vendaData = vendaResult.rows[0];
+
+    const passageirosResult = await db.query(`
+      SELECT DISTINCT p.nome
+      FROM venda_itens_passageiros vip
+      INNER JOIN passageiros p ON vip.passageiro_id = p.id
+      INNER JOIN venda_itens vi ON vip.item_venda_id = vi.id
+      WHERE vi.venda_id = $1
+      ORDER BY p.nome
+    `, [vendaId]);
+
+    const passageiros = passageirosResult.rows.map(row => row.nome);
+    const nomesPassageiros = passageiros.length > 0 ? passageiros.join(', ') : vendaData.cliente_nome;
+    
+    const destino = vendaData.destino || 'seu destino';
+
+    const doc = new PDFDocument({ margin: 50 });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=cartinha-hotel-${vendaData.numero_venda}.pdf`);
+
+    doc.pipe(res);
+
+    doc.fillColor('#3b82f6').fontSize(36).font('Helvetica-Bold').text('Thank You', { align: 'center' });
+    doc.moveDown(0.5);
+
+    doc.fillColor('#666666').fontSize(11).font('Helvetica').text('De: @mondialturismo', { align: 'center' });
+    doc.text(`Para: ${nomesPassageiros}`, { align: 'center' });
+    doc.moveDown(1.5);
+
+    doc.fillColor('#000000').fontSize(12).font('Helvetica').text(
+      `Em nome de toda a equipe da Mondial Turismo, gostaríamos de expressar nossa gratidão pela escolha de confiar em nós para planejar a sua viagem à ${destino}.`,
+      { align: 'center', width: 450, continued: false }
+    );
+    doc.moveDown(1);
+
+    doc.text(
+      'Ainda que a experiência esteja prestes a começar, queremos agradecer desde já pela oportunidade de fazer parte deste capítulo especial em sua vida de viajante.',
+      { align: 'center', width: 450 }
+    );
+    doc.moveDown(1);
+
+    doc.text(
+      `Estamos empolgados em desempenhar um papel na criação de momentos inesquecíveis para você durante sua visita a ${destino}.`,
+      { align: 'center', width: 450 }
+    );
+    doc.moveDown(1);
+
+    doc.text(
+      'Desde os encantos históricos até as belas praias, queremos que cada momento seja digno de ser lembrado.',
+      { align: 'center', width: 450 }
+    );
+    doc.moveDown(1);
+
+    doc.text(
+      'Ao longo de sua estadia, conte conosco para fornecer suporte e assistência, assegurando que sua experiência seja suave e inesquecível.',
+      { align: 'center', width: 450 }
+    );
+    doc.moveDown(3);
+
+    doc.fillColor('#2563eb').fontSize(14).font('Helvetica-Bold').text(vendaData.vendedor_nome || 'Equipe Mondial', { align: 'center' });
+    doc.fillColor('#666666').fontSize(11).font('Helvetica').text('Comercial', { align: 'center' });
+
+    doc.end();
+
+    await db.query(
+      'INSERT INTO documentos (venda_id, tipo) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+      [vendaId, 'cartinha-hotel']
+    );
+
+  } catch (error) {
+    console.error('Erro ao gerar cartinha do hotel:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

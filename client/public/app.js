@@ -22865,3 +22865,41 @@ window.abrirModalNovaTarefaVenda = async function() {
   
   await abrirModalTarefas(vendaAtualId);
 }
+
+window.gerarCartinhaHotel = async function(vendaId) {
+  try {
+    const id = vendaId || vendaAtualId;
+    
+    if (!id) {
+      mostrarAlerta('Erro: Nenhuma venda selecionada', 'error');
+      return;
+    }
+
+    mostrarAlerta('Gerando cartinha do hotel...', 'info');
+
+    const response = await fetch(`${API_URL}/documentos/cartinha-hotel/${id}`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      throw new Error('Erro ao gerar cartinha');
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cartinha-hotel-${id}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+
+    mostrarAlerta('✅ Cartinha do hotel gerada com sucesso!', 'success');
+
+  } catch (error) {
+    console.error('Erro ao gerar cartinha do hotel:', error);
+    mostrarAlerta('Erro ao gerar cartinha: ' + error.message, 'error');
+  }
+}

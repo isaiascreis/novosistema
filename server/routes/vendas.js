@@ -96,7 +96,7 @@ router.get('/:id/passageiros', requireAuth, async (req, res) => {
         SELECT 1 
         FROM venda_itens vi
         WHERE vi.venda_id = $1
-        AND p.id = ANY(vi.passageiros_vinculados)
+        AND vi.passageiros_vinculados @> to_jsonb(p.id)
       )
       ORDER BY p.nome
     `, [req.params.id]);

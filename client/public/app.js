@@ -7570,11 +7570,12 @@ window.carregarLancamentosVenda = async function() {
     });
     
     pagar.forEach(p => {
-      const valorLiquidado = parseFloat(p.valor_liquidado || 0);
-      const valorAberto = parseFloat(p.valor_aberto || p.valor || 0);
+      const valorTotal = parseFloat(p.valor || 0);
+      const valorAberto = parseFloat(p.saldo_em_aberto || 0);
+      const valorLiquidado = valorTotal - valorAberto;
       
       if (p.tipo !== 'informativo') {
-        totalPagar += parseFloat(p.valor || 0);
+        totalPagar += valorTotal;
         
         if (p.status === 'pago' || p.status === 'liquidado' || p.data_pagamento || valorLiquidado > 0) {
           valorPagoFornecedor += valorLiquidado;
@@ -7630,9 +7631,13 @@ window.carregarLancamentosVenda = async function() {
             aberto: 0
           };
         }
-        saldoPorFornecedor[p.fornecedor_id].total += parseFloat(p.valor || 0);
-        saldoPorFornecedor[p.fornecedor_id].liquidado += parseFloat(p.valor_liquidado || 0);
-        saldoPorFornecedor[p.fornecedor_id].aberto += parseFloat(p.valor_aberto || p.valor || 0);
+        const valorTotal = parseFloat(p.valor || 0);
+        const valorAberto = parseFloat(p.saldo_em_aberto || 0);
+        const valorLiquidado = valorTotal - valorAberto;
+        
+        saldoPorFornecedor[p.fornecedor_id].total += valorTotal;
+        saldoPorFornecedor[p.fornecedor_id].liquidado += valorLiquidado;
+        saldoPorFornecedor[p.fornecedor_id].aberto += valorAberto;
       }
     });
     

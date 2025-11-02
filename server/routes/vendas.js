@@ -49,6 +49,18 @@ router.get('/', requireAuth, async (req, res) => {
       )`);
     }
     
+    if (req.query.data_venda_inicio && req.query.data_venda_fim) {
+      valoresFiltro.push(req.query.data_venda_inicio);
+      valoresFiltro.push(req.query.data_venda_fim);
+      filtrosAdicionais.push(`v.data_venda::date BETWEEN $${valoresFiltro.length - 1}::date AND $${valoresFiltro.length}::date`);
+    } else if (req.query.data_venda_inicio) {
+      valoresFiltro.push(req.query.data_venda_inicio);
+      filtrosAdicionais.push(`v.data_venda::date >= $${valoresFiltro.length}::date`);
+    } else if (req.query.data_venda_fim) {
+      valoresFiltro.push(req.query.data_venda_fim);
+      filtrosAdicionais.push(`v.data_venda::date <= $${valoresFiltro.length}::date`);
+    }
+    
     const filtroAdicional = filtrosAdicionais.length > 0 
       ? 'AND ' + filtrosAdicionais.join(' AND ') 
       : '';

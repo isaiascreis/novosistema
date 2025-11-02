@@ -5992,7 +5992,23 @@ window.trocarAbaFinanceiro = function(aba) {
   }
 };
 
-window.trocarAba = function(aba) {
+window.trocarAba = async function(aba) {
+  if (aba === 'comissoes' && vendaAtualId) {
+    try {
+      const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/contratos/status`, {
+        credentials: 'include'
+      });
+      const data = await response.json();
+      
+      if (!data.contratos_completos) {
+        mostrarAlerta('⚠️ Complete o upload dos contratos antes de cadastrar comissões', 'warning');
+        return;
+      }
+    } catch (error) {
+      console.error('Erro ao verificar contratos:', error);
+    }
+  }
+  
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.classList.remove('active');
     btn.style.color = '#718096';

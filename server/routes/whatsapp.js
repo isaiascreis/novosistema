@@ -5602,25 +5602,39 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
     
     const whatsappMessageId = response.data.messages?.[0]?.id;
     
+    // Preparar valores para inserção
+    const tipoMensagem = 'template';
+    const valoresInsert = [
+      conversa_id,
+      tipoMensagem,
+      template.corpo_mensagem,
+      whatsappMessageId,
+      phoneNumberId,
+      JSON.stringify({
+        type: 'template',
+        template_name: template_name,
+        variaveis: variaveis || [],
+        categoria: template.categoria
+      })
+    ];
+    
+    console.log('🔍 [DEBUG] Valores para INSERT:', {
+      conversa_id,
+      tipo: tipoMensagem,
+      tipo_length: tipoMensagem.length,
+      tipo_bytes: Buffer.from(tipoMensagem).toString('hex'),
+      conteudo_preview: template.corpo_mensagem?.substring(0, 50),
+      whatsappMessageId,
+      phoneNumberId
+    });
+    
     // Salvar mensagem no banco
     const mensagemResult = await db.query(
       `INSERT INTO mensagens 
        (conversa_id, tipo, conteudo, whatsapp_message_id, enviado_em, phone_number_id, metadata)
        VALUES ($1, $2, $3, $4, NOW(), $5, $6)
        RETURNING *`,
-      [
-        conversa_id,
-        'template',
-        template.corpo_mensagem,
-        whatsappMessageId,
-        phoneNumberId,
-        JSON.stringify({
-          type: 'template',
-          template_name: template_name,
-          variaveis: variaveis || [],
-          categoria: template.categoria
-        })
-      ]
+      valoresInsert
     );
     
     // Atualizar última mensagem da conversa

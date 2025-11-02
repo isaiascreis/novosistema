@@ -2134,8 +2134,9 @@ async function carregarDadosFormulario() {
     }
 
     const vendedorSelect = document.getElementById('vendedor-select');
+    const vendedoresAtivos = vendedores.filter(v => v.ativo !== false);
     vendedorSelect.innerHTML = '<option value="">Selecione um vendedor</option>' +
-      vendedores.map(v => `<option value="${v.id}">${v.nome} (${v.cargo || v.cargos?.map(c => c.cargo).join(', ') || 'sem cargo'})</option>`).join('');
+      vendedoresAtivos.map(v => `<option value="${v.id}">${v.nome} (${v.cargo || v.cargos?.map(c => c.cargo).join(', ') || 'sem cargo'})</option>`).join('');
 
     const canalSelect = document.getElementById('canal-select');
     canalSelect.innerHTML = '<option value="">Selecione o canal</option>' +
@@ -5155,10 +5156,11 @@ async function carregarVendedoresNovoLancamento() {
     if (!response.ok) throw new Error('Erro ao carregar vendedores');
     
     const vendedores = await response.json();
+    const vendedoresAtivos = vendedores.filter(v => v.ativo !== false);
     select.innerHTML = '<option value="">Selecione o vendedor...</option>';
     
-    if (vendedores && vendedores.length > 0) {
-      vendedores.forEach(vendedor => {
+    if (vendedoresAtivos && vendedoresAtivos.length > 0) {
+      vendedoresAtivos.forEach(vendedor => {
         const option = document.createElement('option');
         option.value = vendedor.id;
         option.textContent = vendedor.nome;
@@ -5166,7 +5168,7 @@ async function carregarVendedoresNovoLancamento() {
       });
       select.disabled = false;
     } else {
-      select.innerHTML = '<option value="">Nenhum vendedor cadastrado</option>';
+      select.innerHTML = '<option value="">Nenhum vendedor ativo cadastrado</option>';
     }
   } catch (error) {
     console.error('Erro ao carregar vendedores:', error);
@@ -19370,10 +19372,11 @@ async function carregarUsuariosParaSelect() {
   try {
     const response = await fetch('/api/usuarios', { credentials: 'include' });
     const usuarios = await response.json();
+    const usuariosAtivos = usuarios.filter(u => u.ativo !== false);
     
     const select = document.getElementById('mp-usuario-id');
     select.innerHTML = '<option value="">Selecione...</option>' + 
-      usuarios.map(u => `<option value="${u.id}">${u.nome} - ${u.cargo}</option>`).join('');
+      usuariosAtivos.map(u => `<option value="${u.id}">${u.nome} - ${u.cargo}</option>`).join('');
   } catch (error) {
     console.error('Erro ao carregar usuários:', error);
   }

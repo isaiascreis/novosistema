@@ -3064,7 +3064,8 @@ router.get('/:id/contratos/status', requireAuth, async (req, res) => {
         CASE 
           WHEN contrato_agencia_url IS NOT NULL AND contrato_fornecedor_url IS NOT NULL THEN true
           ELSE false
-        END as contratos_completos
+        END as contratos_completos,
+        (SELECT COUNT(*) FROM venda_comissoes WHERE venda_id = $1) as total_comissoes
       FROM vendas
       WHERE id = $1
     `, [id]);
@@ -3074,6 +3075,57 @@ router.get('/:id/contratos/status', requireAuth, async (req, res) => {
     }
     
     res.json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.delete('/:id/contratos/:tipo', requireAuth, async (req, res) => {
+  try {
+    const { id, tipo } = req.params;
+    
+    if (!['agencia', 'fornecedor'].includes(tipo)) {
+      return res.status(400).json({ error: 'Tipo de contrato inválido' });
+    }
+    
+    const comissoesCheck = await db.query(`
+      SELECT COUNT(*) as total FROM venda_comissoes WHERE venda_id = $1
+    `, [id]);
+    
+    if (parseInt(comissoesCheck.rows[0].total) > 0) {
+      return res.status(400).json({ 
+        error: 'Não é possível excluir contrato após cadastrar comissões' 
+      });
+    }
+    
+    const campo = tipo === 'agencia' ? 'contrato_agencia_url' : 'contrato_fornecedor_url';
+    
+    const vendaResult = await db.query(`
+      SELECT ${campo} as contrato_url FROM vendas WHERE id = $1
+    `, [id]);
+    
+    if (vendaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+    
+    const contratoUrl = vendaResult.rows[0].contrato_url;
+    
+    if (contratoUrl) {
+      const caminhoArquivo = path.join(__dirname, '../..', contratoUrl);
+      try {
+        await fs.unlink(caminhoArquivo);
+      } catch (unlinkError) {
+        console.error('Erro ao deletar arquivo físico:', unlinkError);
+      }
+    }
+    
+    await db.query(`
+      UPDATE vendas 
+      SET ${campo} = NULL, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $1
+    `, [id]);
+    
+    res.json({ message: 'Contrato excluído com sucesso' });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

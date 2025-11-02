@@ -353,6 +353,12 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
       }
     }
     
+    // Normalizar método de pagamento para o banco (constraint só aceita valores simples)
+    let metodo_pagamento_normalizado = metodo_pagamento;
+    if (metodo_pagamento === 'cartao_credito' || metodo_pagamento === 'cartao_debito') {
+      metodo_pagamento_normalizado = 'cartao';
+    }
+    
     const contaAtual = await client.query(
       'SELECT * FROM contas_receber WHERE id = $1',
       [id]
@@ -408,7 +414,7 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
       Math.max(0, novoSaldoAberto),
       novoStatus,
       data_recebimento,
-      metodo_pagamento,
+      metodo_pagamento_normalizado,
       conta_bancaria_id,
       JSON.stringify(pagamento_metadata || {}),
       comprovante_url,
@@ -981,6 +987,12 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       }
     }
     
+    // Normalizar método de pagamento para o banco (constraint só aceita valores simples)
+    let metodo_pagamento_normalizado = metodo_pagamento;
+    if (metodo_pagamento === 'cartao_credito' || metodo_pagamento === 'cartao_debito') {
+      metodo_pagamento_normalizado = 'cartao';
+    }
+    
     const contaAtual = await client.query(
       'SELECT * FROM contas_pagar WHERE id = $1',
       [id]
@@ -1036,7 +1048,7 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
       Math.max(0, novoSaldoAberto),
       novoStatus,
       data_pagamento,
-      metodo_pagamento,
+      metodo_pagamento_normalizado,
       conta_bancaria_id,
       JSON.stringify(pagamento_metadata || {}),
       comprovante_url,

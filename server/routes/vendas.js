@@ -2272,6 +2272,27 @@ router.post('/:vendaId/comissoes', async (req, res) => {
       observacoes
     } = req.body;
     
+    const vendaResult = await client.query(`
+      SELECT numero_venda, contrato_agencia_url, contrato_fornecedor_url 
+      FROM vendas 
+      WHERE id = $1
+    `, [vendaId]);
+    
+    if (vendaResult.rows.length === 0) {
+      throw new Error('Venda não encontrada');
+    }
+    
+    const venda = vendaResult.rows[0];
+    
+    if (!venda.contrato_agencia_url || !venda.contrato_fornecedor_url) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ 
+        error: 'Não é possível cadastrar comissões sem os contratos assinados. Faça o upload dos contratos de agência e fornecedor primeiro.' 
+      });
+    }
+    
+    const numeroVenda = venda.numero_venda;
+    
     let valorCalculado = 0;
     if (tipo_valor === 'fixo') {
       valorCalculado = parseFloat(valor_fixo) || 0;
@@ -2280,12 +2301,6 @@ router.post('/:vendaId/comissoes', async (req, res) => {
       const perc = parseFloat(valor_percentual) || 0;
       valorCalculado = (baseCalc * perc) / 100;
     }
-    
-    const vendaResult = await client.query('SELECT numero_venda FROM vendas WHERE id = $1', [vendaId]);
-    if (vendaResult.rows.length === 0) {
-      throw new Error('Venda não encontrada');
-    }
-    const numeroVenda = vendaResult.rows[0].numero_venda;
     
     let beneficiarioNome = '';
     let cargoComissao = null;

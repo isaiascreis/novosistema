@@ -22889,10 +22889,12 @@ window.gerarCartinhaHotel = async function(vendaId) {
 
     const venda = await response.json();
     console.log('🏨 [CARTINHA] Venda carregada:', venda);
+    console.log('🏨 [CARTINHA] Passageiros na venda:', venda.passageiros);
+    console.log('🏨 [CARTINHA] Quantidade de passageiros:', venda.passageiros ? venda.passageiros.length : 0);
     
     if (!venda.passageiros || venda.passageiros.length === 0) {
-      console.warn('🏨 [CARTINHA] Venda sem passageiros');
-      mostrarAlerta('Esta venda não possui passageiros cadastrados.', 'warning');
+      console.warn('🏨 [CARTINHA] Venda sem passageiros - venda.passageiros =', venda.passageiros);
+      mostrarAlerta('❌ Esta venda não possui passageiros vinculados. Adicione passageiros na aba "Informações" primeiro.', 'warning');
       return;
     }
 

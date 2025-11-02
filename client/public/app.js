@@ -3766,8 +3766,8 @@ function renderizarListaVendas(vendas) {
             <td>${formatarPeriodoViagem(v)}</td>
             <td style="font-weight: 600; color: #4fd1c5;">R$ ${parseFloat(v.total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
             <td><span class="status-badge status-${v.status}">${v.status}</span></td>
-            <td style="text-align: center; font-size: 1.2em;" title="${v.auditada ? 'Venda auditada - somente leitura' : 'Venda não auditada'}">
-              ${v.auditada ? '🔒' : '🔓'}
+            <td style="text-align: center; font-size: 1.3em;" title="${v.auditada ? 'Venda auditada - somente leitura' : 'Venda não auditada - editável'}">
+              ${v.auditada ? '<span style="color: #10b981;">✅</span>' : '<span style="color: #f59e0b;">⚠️</span>'}
             </td>
             <td style="font-size: 0.9em; color: #a0aec0;">
               ${v.created_at ? new Date(v.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'N/A'}

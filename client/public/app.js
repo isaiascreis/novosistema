@@ -3775,6 +3775,8 @@ function aplicarFiltrosVendas() {
   const dataEmbarque = document.getElementById('filtro-data-embarque').value;
   const dataRetorno = document.getElementById('filtro-data-retorno').value;
   const fornecedorId = document.getElementById('filtro-fornecedor').value;
+  const dataVendaInicio = document.getElementById('filtro-data-venda-inicio').value;
+  const dataVendaFim = document.getElementById('filtro-data-venda-fim').value;
   
   if (numero) filtros.numero = numero;
   if (cliente) filtros.cliente = cliente;
@@ -3782,6 +3784,8 @@ function aplicarFiltrosVendas() {
   if (dataEmbarque) filtros.data_embarque = dataEmbarque;
   if (dataRetorno) filtros.data_retorno = dataRetorno;
   if (fornecedorId) filtros.fornecedor_id = fornecedorId;
+  if (dataVendaInicio) filtros.data_venda_inicio = dataVendaInicio;
+  if (dataVendaFim) filtros.data_venda_fim = dataVendaFim;
   
   carregarVendas(filtros);
 }
@@ -3793,6 +3797,8 @@ function limparFiltrosVendas() {
   document.getElementById('filtro-data-embarque').value = '';
   document.getElementById('filtro-data-retorno').value = '';
   document.getElementById('filtro-fornecedor').value = '';
+  document.getElementById('filtro-data-venda-inicio').value = '';
+  document.getElementById('filtro-data-venda-fim').value = '';
   
   carregarVendas();
 }

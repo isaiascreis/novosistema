@@ -5602,6 +5602,9 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
     
     const whatsappMessageId = response.data.messages?.[0]?.id;
     
+    const tipoParaInserir = 'enviada';
+    console.log('🚨🚨🚨 TIPO SENDO INSERIDO:', tipoParaInserir, '🚨🚨🚨');
+    
     // Salvar mensagem no banco
     // NOTA: Usando 'enviada' temporariamente devido a problema de cache com 'template'
     const mensagemResult = await db.query(
@@ -5611,7 +5614,7 @@ router.post('/enviar-template', requireAuth, async (req, res) => {
        RETURNING *`,
       [
         conversa_id,
-        'enviada',
+        tipoParaInserir,
         template.corpo_mensagem,
         whatsappMessageId,
         phoneNumberId,

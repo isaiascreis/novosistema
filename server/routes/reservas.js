@@ -208,6 +208,7 @@ router.get('/:vendaId/tarefas', requireAuth, async (req, res) => {
     const query = `
       SELECT 
         tr.*,
+        (tr.status = 'concluida') AS concluida,
         u_criado.nome AS criado_por_nome,
         u_responsavel.nome AS responsavel_nome,
         u_concluido.nome AS concluido_por_nome
@@ -397,23 +398,40 @@ router.put('/tarefas/:id', requireAuth, async (req, res) => {
   }
 });
 
-// PUT /api/reservas/tarefas/:id/concluir - Marcar tarefa como concluída
+// PUT /api/reservas/tarefas/:id/concluir - Marcar tarefa como concluída ou reabrir
 router.put('/tarefas/:id/concluir', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
+    const { concluida } = req.body;
     const usuarioId = req.usuarioId;
 
-    const query = `
-      UPDATE tarefas_reserva
-      SET 
-        status = 'concluida',
-        concluido_em = NOW(),
-        concluido_por_id = $1
-      WHERE id = $2
-      RETURNING *
-    `;
+    let query, params;
+    
+    if (concluida) {
+      query = `
+        UPDATE tarefas_reserva
+        SET 
+          status = 'concluida',
+          concluido_em = NOW(),
+          concluido_por_id = $1
+        WHERE id = $2
+        RETURNING *
+      `;
+      params = [usuarioId, id];
+    } else {
+      query = `
+        UPDATE tarefas_reserva
+        SET 
+          status = 'pendente',
+          concluido_em = NULL,
+          concluido_por_id = NULL
+        WHERE id = $1
+        RETURNING *
+      `;
+      params = [id];
+    }
 
-    const result = await db.query(query, [usuarioId, id]);
+    const result = await db.query(query, params);
 
     if (result.rows.length === 0) {
       return res.status(404).json({
@@ -424,15 +442,15 @@ router.put('/tarefas/:id/concluir', requireAuth, async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Tarefa concluída com sucesso',
+      message: concluida ? 'Tarefa concluída com sucesso' : 'Tarefa reaberta com sucesso',
       tarefa: result.rows[0]
     });
 
   } catch (error) {
-    console.error('Erro ao concluir tarefa:', error);
+    console.error('Erro ao atualizar tarefa:', error);
     res.status(500).json({ 
       success: false, 
-      message: 'Erro ao concluir tarefa',
+      message: 'Erro ao atualizar tarefa',
       error: error.message 
     });
   }

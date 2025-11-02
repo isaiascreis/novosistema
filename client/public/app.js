@@ -22863,6 +22863,5 @@ window.abrirModalNovaTarefaVenda = async function() {
     return;
   }
   
-  reservaAtualTarefas = vendaAtualId;
-  await abrirModalGerenciarTarefas();
+  await abrirModalTarefas(vendaAtualId);
 }

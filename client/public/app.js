@@ -7926,7 +7926,15 @@ window.abrirModalNovaComissao = async function() {
   
   const venda = await fetch(`${API_URL}/vendas/${vendaAtualId}`).then(r => r.json());
   const markupValor = parseFloat(venda.markup_valor || 0);
-  const lucroVenda = Number.isFinite(markupValor) ? Math.max(markupValor, 0) : 0;
+  const lucroBruto = Number.isFinite(markupValor) ? Math.max(markupValor, 0) : 0;
+  
+  // Buscar total de taxas de cartão da venda
+  const taxasResponse = await fetch(`${API_URL}/vendas/${vendaAtualId}/total-taxas`);
+  const taxasData = await taxasResponse.json();
+  const totalTaxas = parseFloat(taxasData.total || 0);
+  
+  // Calcular lucro líquido (lucro bruto - taxas de cartão)
+  const lucroLiquido = Math.max(lucroBruto - totalTaxas, 0);
   
   const modalHtml = `
     <div id="modal-comissao" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
@@ -8002,10 +8010,33 @@ window.abrirModalNovaComissao = async function() {
               <label>Percentual (%)</label>
               <input type="number" id="comissao-percentual" step="0.01" min="0" max="100" placeholder="Ex: 5.00">
             </div>
+            
+            <!-- Resumo do Lucro -->
+            <div style="background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px; margin-bottom: 16px;">
+              <div style="font-size: 13px; font-weight: 600; color: #2d3748; margin-bottom: 12px;">📊 Análise de Lucro</div>
+              <div style="display: grid; gap: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="color: #718096; font-size: 13px;">Lucro Bruto (Receita - Custos):</span>
+                  <span style="font-weight: 600; color: #2d3748;">R$ ${lucroBruto.toFixed(2).replace('.', ',')}</span>
+                </div>
+                ${totalTaxas > 0 ? `
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="color: #e53e3e; font-size: 13px;">💳 Taxas de Cartão:</span>
+                  <span style="font-weight: 600; color: #e53e3e;">- R$ ${totalTaxas.toFixed(2).replace('.', ',')}</span>
+                </div>
+                <div style="height: 1px; background: #e2e8f0; margin: 4px 0;"></div>
+                ` : ''}
+                <div style="display: flex; justify-content: space-between; align-items: center; background: #edf2f7; padding: 8px; border-radius: 4px;">
+                  <span style="color: #2d3748; font-size: 13px; font-weight: 600;">✨ Lucro Líquido:</span>
+                  <span style="font-weight: 700; color: #38a169; font-size: 15px;">R$ ${lucroLiquido.toFixed(2).replace('.', ',')}</span>
+                </div>
+              </div>
+            </div>
+            
             <div class="form-group">
-              <label>Lucro da Venda (Base de Cálculo) - R$</label>
-              <input type="number" id="comissao-base-calculo" step="0.01" min="0" value="${lucroVenda.toFixed(2)}" placeholder="0.00">
-              <small style="color: #718096; font-size: 12px;">💡 Comissão calculada sobre o <strong>lucro bruto</strong> da venda (receita - custos)</small>
+              <label>Base de Cálculo (R$)</label>
+              <input type="number" id="comissao-base-calculo" step="0.01" min="0" value="${lucroLiquido.toFixed(2)}" placeholder="0.00">
+              <small style="color: #38a169; font-size: 12px;">💡 Comissão calculada sobre o <strong>lucro líquido</strong> (após descontar taxas de cartão)</small>
             </div>
             <div style="background: #f0fff4; border: 1px solid #9ae6b4; border-radius: 6px; padding: 12px; margin-top: 8px;">
               <div style="font-size: 13px; color: #22543d;"><strong>Valor calculado:</strong> R$ <span id="comissao-valor-calculado">0,00</span></div>

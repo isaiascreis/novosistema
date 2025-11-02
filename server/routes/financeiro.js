@@ -461,7 +461,7 @@ router.patch('/contas-receber/:id/recebimento', async (req, res) => {
         `Taxa de Cartão (${taxa_cartao_percentual}%) - ${conta.descricao}`,
         `Taxa de cartão aplicada automaticamente no recebimento. Ref: Conta a Receber #${id}`,
         'liquidado',
-        metodo_pagamento,
+        metodo_pagamento_normalizado,
         data_recebimento,
         conta_bancaria_id
       ]);
@@ -1095,7 +1095,7 @@ router.patch('/contas-pagar/:id/pagamento', async (req, res) => {
         `Taxa de Cartão (${taxa_cartao_percentual}%) - ${conta.descricao}`,
         `Taxa de cartão aplicada automaticamente no pagamento. Ref: Conta a Pagar #${id}`,
         'liquidado',
-        metodo_pagamento,
+        metodo_pagamento_normalizado,
         data_pagamento,
         conta_bancaria_id
       ]);

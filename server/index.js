@@ -56,6 +56,7 @@ app.use((req, res, next) => {
 
 app.use(express.static(path.join(__dirname, '../client/public')));
 app.use('/attached_assets', express.static(path.join(__dirname, '../attached_assets')));
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 const authRoutes = require('./routes/auth');
 const pessoasRoutes = require('./routes/pessoas');

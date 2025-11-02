@@ -22890,16 +22890,44 @@ window.gerarCartinhaHotel = async function(vendaId) {
     const venda = await response.json();
     console.log('🏨 [CARTINHA] Venda carregada:', venda);
     console.log('🏨 [CARTINHA] Passageiros na venda:', venda.passageiros);
-    console.log('🏨 [CARTINHA] Quantidade de passageiros:', venda.passageiros ? venda.passageiros.length : 0);
     
-    if (!venda.passageiros || venda.passageiros.length === 0) {
-      console.warn('🏨 [CARTINHA] Venda sem passageiros - venda.passageiros =', venda.passageiros);
-      mostrarAlerta('❌ Esta venda não possui passageiros vinculados. Adicione passageiros na aba "Informações" primeiro.', 'warning');
+    let passageiros = venda.passageiros || [];
+    
+    if (passageiros.length === 0 && venda.itens && venda.itens.length > 0) {
+      console.log('🏨 [CARTINHA] Venda sem passageiros diretos. Buscando passageiros dos itens...');
+      
+      const passageiroIds = new Set();
+      venda.itens.forEach(item => {
+        if (item.passageiros && Array.isArray(item.passageiros)) {
+          item.passageiros.forEach(pid => passageiroIds.add(pid));
+        }
+      });
+      
+      console.log('🏨 [CARTINHA] IDs de passageiros encontrados nos itens:', Array.from(passageiroIds));
+      
+      if (passageiroIds.size > 0) {
+        const passageiroIdsArray = Array.from(passageiroIds).join(',');
+        const passageirosResponse = await fetch(`${API_URL}/pessoas?ids=${passageiroIdsArray}`, {
+          credentials: 'include'
+        });
+        
+        if (passageirosResponse.ok) {
+          passageiros = await passageirosResponse.json();
+          console.log('🏨 [CARTINHA] Passageiros carregados dos itens:', passageiros);
+        }
+      }
+    }
+    
+    console.log('🏨 [CARTINHA] Total de passageiros:', passageiros.length);
+    
+    if (passageiros.length === 0) {
+      console.warn('🏨 [CARTINHA] Venda sem passageiros');
+      mostrarAlerta('❌ Esta venda não possui passageiros vinculados. Adicione passageiros aos itens primeiro.', 'warning');
       return;
     }
 
-    console.log('🏨 [CARTINHA] Abrindo modal com', venda.passageiros.length, 'passageiros');
-    abrirModalSelecaoPassageiros(id, venda.passageiros);
+    console.log('🏨 [CARTINHA] Abrindo modal com', passageiros.length, 'passageiros');
+    abrirModalSelecaoPassageiros(id, passageiros);
 
   } catch (error) {
     console.error('🏨 [CARTINHA] Erro ao abrir modal de seleção:', error);

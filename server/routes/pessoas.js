@@ -5,13 +5,22 @@ const { requireAuth } = require('../middleware/auth');
 
 router.get('/', requireAuth, async (req, res) => {
   try {
-    const { tipo, nome, cpf, telefone } = req.query;
+    const { tipo, nome, cpf, telefone, ids } = req.query;
     const usuarioLogado = req.usuario;
     const cargoNorm = usuarioLogado.cargo ? usuarioLogado.cargo.toLowerCase() : '';
     
     const whereClauses = [];
     const params = [];
     let paramCount = 0;
+    
+    if (ids) {
+      const idsArray = ids.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id));
+      if (idsArray.length > 0) {
+        paramCount++;
+        params.push(idsArray);
+        whereClauses.push(`p.id = ANY($${paramCount})`);
+      }
+    }
     
     if (nome) {
       paramCount++;

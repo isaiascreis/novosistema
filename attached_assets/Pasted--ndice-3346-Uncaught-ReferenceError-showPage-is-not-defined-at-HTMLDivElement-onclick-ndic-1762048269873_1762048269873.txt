@@ -1,0 +1,33 @@
+(índice):3346 Uncaught ReferenceError: showPage is not defined
+    at HTMLDivElement.onclick ((índice):3346:70)
+onclick @ (índice):3346
+(índice):3350 Uncaught ReferenceError: showPage is not defined
+    at HTMLDivElement.onclick ((índice):3350:60)
+onclick @ (índice):3350
+app.js?v=20251102015200:22696 
+app.js?v=20251102015200:22697 🔧 ===== FERRAMENTAS DE DIAGNÓSTICO CARREGADAS =====
+app.js?v=20251102015200:22698 Digite no console: window.diagnosticoCompleto()
+app.js?v=20251102015200:22699 ====================================================
+app.js?v=20251102015200:22700 
+app.js?v=20251102015200:22910 ✅ [CARTINHA] Função gerarCartinhaHotel registrada no window
+app.js?v=20251102015200:1871 [DEBUG] Iniciando carregamento de metas...
+app.js?v=20251102015200:1882 [DEBUG] Metas recebidas: [{…}]
+app.js?v=20251102015200:1897 [DEBUG] Renderizando widget com meta: {id: 1, titulo: 'Meta Semanal de Vendas - Outubro', tipo: 'vendas', periodo: 'semanal', data_inicio: '2025-10-13T00:00:00.000Z', …}
+app.js?v=20251102015200:2022 [DEBUG] Widget de metas exibido com sucesso!
+app.js?v=20251102015200:19226 ✅ [AUTOCOMPLETE] Listener adicionado ao campo mensagem-texto
+app.js?v=20251102015200:19250 ✅ Mensagens prontas carregadas: 5
+app.js?v=20251102015200:6066  GET https://4500d1c3-50f8-435b-88e1-60b1c9e2758f-00-2snmt8b1ak22a.worf.replit.dev/api/vendas/11/taxas-cartao 500 (Internal Server Error)
+carregarResumoLucratividade @ app.js?v=20251102015200:6066
+await in carregarResumoLucratividade
+window.verDetalhes @ app.js?v=20251102015200:6344
+await in window.verDetalhes
+onclick @ (índice):1
+app.js?v=20251102015200:22870 🏨 [CARTINHA] Função gerarCartinhaHotel chamada! {vendaId: undefined, vendaAtualId: 11}
+app.js?v=20251102015200:22880 🏨 [CARTINHA] Buscando dados da venda: 11
+app.js?v=20251102015200:22891 🏨 [CARTINHA] Venda carregada: {id: 11, numero_venda: 'VND-TESTE-004', data_venda: '2025-10-22T13:18:45.404Z', pagante_id: 1, vendedor_id: 1, …}
+app.js?v=20251102015200:22892 🏨 [CARTINHA] Passageiros na venda: []
+app.js?v=20251102015200:22893 🏨 [CARTINHA] Quantidade de passageiros: 0
+app.js?v=20251102015200:22896 🏨 [CARTINHA] Venda sem passageiros - venda.passageiros = []
+window.gerarCartinhaHotel @ app.js?v=20251102015200:22896
+await in window.gerarCartinhaHotel
+onclick @ (índice):3849

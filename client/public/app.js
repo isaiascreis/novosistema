@@ -4110,6 +4110,7 @@ window.editarFornecedor = async function(fornecedorId) {
     document.getElementById('fornecedor-nome').value = fornecedor.nome || '';
     document.getElementById('fornecedor-contato').value = fornecedor.contato || '';
     document.getElementById('fornecedor-comissao').value = fornecedor.comissao_padrao || 0;
+    document.getElementById('fornecedor-exige-contrato').checked = fornecedor.exige_contrato !== false;
     
     const tiposServico = fornecedor.servicos?.map(s => s.tipo_servico) || [];
     document.querySelectorAll('.servico-checkbox').forEach(checkbox => {
@@ -7767,6 +7768,7 @@ document.getElementById('fornecedor-form').addEventListener('submit', async (e) 
     nome: document.getElementById('fornecedor-nome').value,
     contato: document.getElementById('fornecedor-contato').value,
     comissao_padrao: parseFloat(document.getElementById('fornecedor-comissao').value) || 0,
+    exige_contrato: document.getElementById('fornecedor-exige-contrato').checked,
     tipos_servico: tiposSelecionados,
     comissoes_especificas: comissoesEspecificas
   };

@@ -54,7 +54,7 @@ router.post('/', async (req, res) => {
   try {
     await client.query('BEGIN');
     
-    const { nome, contato, comissao_padrao, tipos_servico, comissoes_especificas } = req.body;
+    const { nome, contato, comissao_padrao, tipos_servico, comissoes_especificas, exige_contrato } = req.body;
     
     if (!tipos_servico || tipos_servico.length === 0) {
       await client.query('ROLLBACK');
@@ -62,8 +62,8 @@ router.post('/', async (req, res) => {
     }
     
     const fornecedorResult = await client.query(
-      'INSERT INTO fornecedores (nome, contato, comissao_padrao) VALUES ($1, $2, $3) RETURNING *',
-      [nome, contato, comissao_padrao || 0]
+      'INSERT INTO fornecedores (nome, contato, comissao_padrao, exige_contrato) VALUES ($1, $2, $3, $4) RETURNING *',
+      [nome, contato, comissao_padrao || 0, exige_contrato !== false]
     );
     
     const fornecedor = fornecedorResult.rows[0];
@@ -101,7 +101,7 @@ router.put('/:id', async (req, res) => {
     await client.query('BEGIN');
     
     const { id } = req.params;
-    const { nome, contato, comissao_padrao, tipos_servico, comissoes_especificas } = req.body;
+    const { nome, contato, comissao_padrao, tipos_servico, comissoes_especificas, exige_contrato } = req.body;
     
     if (!tipos_servico || tipos_servico.length === 0) {
       await client.query('ROLLBACK');
@@ -109,8 +109,8 @@ router.put('/:id', async (req, res) => {
     }
     
     const fornecedorResult = await client.query(
-      'UPDATE fornecedores SET nome = $1, contato = $2, comissao_padrao = $3 WHERE id = $4 RETURNING *',
-      [nome, contato, comissao_padrao || 0, id]
+      'UPDATE fornecedores SET nome = $1, contato = $2, comissao_padrao = $3, exige_contrato = $4 WHERE id = $5 RETURNING *',
+      [nome, contato, comissao_padrao || 0, exige_contrato !== false, id]
     );
     
     if (fornecedorResult.rows.length === 0) {

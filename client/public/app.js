@@ -2158,6 +2158,25 @@ async function carregarDadosFormulario() {
         minDate: 'today'
       });
     }
+    
+    const dataVendaInput = document.getElementById('data-venda');
+    if (dataVendaInput && typeof flatpickr !== 'undefined') {
+      flatpickr(dataVendaInput, {
+        dateFormat: 'd/m/Y',
+        defaultDate: new Date(),
+        locale: {
+          firstDayOfWeek: 0,
+          weekdays: {
+            shorthand: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
+            longhand: ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+          },
+          months: {
+            shorthand: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+            longhand: ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+          }
+        }
+      });
+    }
   } catch (error) {
     console.error('Erro ao carregar dados:', error);
   }
@@ -3600,6 +3619,17 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
   const moedaId = document.getElementById('moeda-select').value;
   const validadeProposta = document.getElementById('validade-proposta').value;
   
+  const parseData = (str) => {
+    const [dia, mes, ano] = str.trim().split('/');
+    return `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
+  };
+  
+  const dataVendaStr = document.getElementById('data-venda').value;
+  let dataVenda = null;
+  if (dataVendaStr) {
+    dataVenda = parseData(dataVendaStr);
+  }
+  
   const periodoViagem = document.getElementById('periodo-viagem').value;
   let dataInicioViagem = null;
   let dataFimViagem = null;
@@ -3607,10 +3637,6 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
   if (periodoViagem && periodoViagem.includes(' até ')) {
     const [inicio, fim] = periodoViagem.split(' até ');
     if (inicio && fim) {
-      const parseData = (str) => {
-        const [dia, mes, ano] = str.trim().split('/');
-        return `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
-      };
       dataInicioViagem = parseData(inicio);
       dataFimViagem = parseData(fim);
     }
@@ -3634,6 +3660,7 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
     canal_venda_id: canalId ? parseInt(canalId) : null,
     moeda_base_id: moedaId ? parseInt(moedaId) : null,
     tipo: document.getElementById('tipo-viagem').value,
+    data_venda: dataVenda,
     data_inicio_viagem: dataInicioViagem,
     data_fim_viagem: dataFimViagem,
     validade_proposta: validadeProposta || null,

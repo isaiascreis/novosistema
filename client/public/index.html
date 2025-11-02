@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   
   <!-- Scripts principais - defer garante execução após DOM -->
-  <script defer src="/app.js?v=20251102230700"></script>
+  <script defer src="/app.js?v=20251102235000"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -4435,11 +4435,16 @@
         </div>
 
         <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <label style="font-weight: 600; color: #2d3748;">Selecionar Conta:</label>
-            <select id="extrato-select-conta" onchange="selecionarContaExtrato()" class="form-control" style="max-width: 400px;">
-              <option value="">Carregando contas...</option>
-            </select>
+          <div style="display: flex; align-items: center; gap: 12px; justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <label style="font-weight: 600; color: #2d3748;">Selecionar Conta:</label>
+              <select id="extrato-select-conta" onchange="selecionarContaExtrato()" class="form-control" style="max-width: 400px;">
+                <option value="">Carregando contas...</option>
+              </select>
+            </div>
+            <button id="btn-ajustar-saldo" onclick="abrirModalAjusteSaldo()" class="btn btn-primary btn-sm" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none; padding: 8px 16px; display: none;">
+              ⚖️ Ajustar Saldo
+            </button>
           </div>
         </div>
 
@@ -8683,6 +8688,81 @@
       }
     }
   </style>
+
+  <!-- MODAL: Ajuste de Saldo -->
+  <div id="modal-ajuste-saldo" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2 style="margin: 0; display: flex; align-items: center; gap: 10px;">
+          ⚖️ Ajustar Saldo Bancário
+        </h2>
+        <button type="button" class="close-button" onclick="fecharModalAjusteSaldo()">&times;</button>
+      </div>
+      
+      <div class="modal-body">
+        <div style="background: #eff6ff; border-left: 4px solid #2563eb; padding: 14px; border-radius: 6px; margin-bottom: 20px;">
+          <div style="font-weight: 600; color: #1e40af; margin-bottom: 6px; font-size: 14px;">💡 Conciliação Bancária</div>
+          <div style="color: #1e40af; font-size: 13px;">
+            Use esta função para ajustar o saldo quando houver diferenças entre o extrato real do banco e o saldo calculado pelo sistema.
+            O sistema criará automaticamente uma receita (se o saldo real for maior) ou despesa (se for menor).
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Conta Bancária</label>
+          <input type="text" id="ajuste-conta-nome" readonly style="background: #f7fafc; cursor: not-allowed;">
+        </div>
+
+        <div class="form-group">
+          <label>Data do Ajuste *</label>
+          <input type="date" id="ajuste-data" required onchange="atualizarSaldoSistemaAjuste(this.value)">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+          <div style="background: #f7fafc; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <div style="font-size: 11px; color: #718096; margin-bottom: 6px; font-weight: 500;">Saldo Calculado (Sistema)</div>
+            <div id="ajuste-saldo-sistema" style="font-size: 18px; font-weight: 700; color: #2d3748;">R$ 0,00</div>
+          </div>
+          <div style="background: #dbeafe; padding: 16px; border-radius: 8px; border: 1px solid #3b82f6;">
+            <div style="font-size: 11px; color: #1e40af; margin-bottom: 6px; font-weight: 500;">Saldo Real (Banco)</div>
+            <div style="position: relative;">
+              <span style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: #2d3748; font-weight: 600;">R$</span>
+              <input 
+                type="number" 
+                id="ajuste-saldo-real" 
+                step="0.01" 
+                placeholder="0,00"
+                oninput="calcularDiferencaAjuste()"
+                style="width: 100%; padding: 8px 8px 8px 32px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 16px; font-weight: 700; color: #1e40af;"
+              >
+            </div>
+          </div>
+        </div>
+
+        <div id="ajuste-diferenca-container" style="display: none; padding: 16px; border-radius: 8px; margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div id="ajuste-diferenca-label" style="font-size: 13px; font-weight: 600; margin-bottom: 4px;"></div>
+              <div id="ajuste-diferenca-descricao" style="font-size: 12px; color: #4a5568;"></div>
+            </div>
+            <div id="ajuste-diferenca-valor" style="font-size: 24px; font-weight: 700;"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Descrição (Opcional)</label>
+          <textarea id="ajuste-descricao" rows="2" placeholder="Ex: Ajuste para conciliação bancária, taxas bancárias não registradas, etc."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="fecharModalAjusteSaldo()">Cancelar</button>
+        <button type="button" id="btn-confirmar-ajuste" class="btn btn-primary" onclick="confirmarAjusteSaldo()" disabled style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+          ✓ Confirmar Ajuste
+        </button>
+      </div>
+    </div>
+  </div>
 
 </body>
 </html>

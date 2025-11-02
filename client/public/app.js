@@ -1793,9 +1793,148 @@ window.selecionarContaExtrato = function() {
   if (contaId) {
     extratoContaAtual = parseInt(contaId);
     carregarExtrato(contaId);
+    document.getElementById('btn-ajustar-saldo').style.display = 'inline-block';
   } else {
     extratoContaAtual = null;
     document.getElementById('extrato-movimentacoes').innerHTML = '<div style="text-align: center; padding: 40px; color: #a0aec0;">Selecione uma conta para visualizar o extrato</div>';
+    document.getElementById('btn-ajustar-saldo').style.display = 'none';
+  }
+}
+
+window.abrirModalAjusteSaldo = async function() {
+  if (!extratoContaAtual) {
+    mostrarAlerta('Selecione uma conta bancária primeiro', 'error');
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/contas-bancarias/${extratoContaAtual}`, {
+      credentials: 'include'
+    });
+    const conta = await response.json();
+    
+    document.getElementById('ajuste-conta-nome').value = conta.nome + (conta.banco ? ' - ' + conta.banco : '');
+    const dataHoje = new Date().toISOString().split('T')[0];
+    document.getElementById('ajuste-data').value = dataHoje;
+    document.getElementById('ajuste-saldo-real').value = '';
+    document.getElementById('ajuste-descricao').value = '';
+    document.getElementById('ajuste-diferenca-container').style.display = 'none';
+    document.getElementById('btn-confirmar-ajuste').disabled = true;
+    
+    await atualizarSaldoSistemaAjuste(dataHoje);
+    
+    document.getElementById('modal-ajuste-saldo').style.display = 'flex';
+  } catch (error) {
+    mostrarAlerta('Erro ao carregar dados da conta: ' + error.message, 'error');
+  }
+}
+
+async function atualizarSaldoSistemaAjuste(dataAjuste) {
+  if (!extratoContaAtual || !dataAjuste) return;
+  
+  try {
+    const response = await fetch(`${API_URL}/financeiro/saldo-calculado?conta_id=${extratoContaAtual}&data=${dataAjuste}`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao calcular saldo');
+    }
+    
+    const data = await response.json();
+    window.saldoSistemaAtual = parseFloat(data.saldo_calculado || 0);
+    
+    document.getElementById('ajuste-saldo-sistema').textContent = `R$ ${window.saldoSistemaAtual.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    
+    calcularDiferencaAjuste();
+  } catch (error) {
+    console.error('Erro ao atualizar saldo do sistema:', error);
+    mostrarAlerta('Erro ao calcular saldo do sistema', 'error');
+  }
+}
+
+window.fecharModalAjusteSaldo = function() {
+  document.getElementById('modal-ajuste-saldo').style.display = 'none';
+}
+
+window.calcularDiferencaAjuste = function() {
+  const saldoSistema = window.saldoSistemaAtual || 0;
+  const saldoReal = parseFloat(document.getElementById('ajuste-saldo-real').value) || 0;
+  
+  const diferenca = saldoReal - saldoSistema;
+  
+  if (Math.abs(diferenca) < 0.01) {
+    document.getElementById('ajuste-diferenca-container').style.display = 'none';
+    document.getElementById('btn-confirmar-ajuste').disabled = true;
+    return;
+  }
+  
+  const container = document.getElementById('ajuste-diferenca-container');
+  const label = document.getElementById('ajuste-diferenca-label');
+  const descricao = document.getElementById('ajuste-diferenca-descricao');
+  const valor = document.getElementById('ajuste-diferenca-valor');
+  
+  container.style.display = 'block';
+  document.getElementById('btn-confirmar-ajuste').disabled = false;
+  
+  if (diferenca > 0) {
+    container.style.background = '#d1fae5';
+    container.style.border = '1px solid #10b981';
+    label.textContent = '💰 Receita a ser criada';
+    label.style.color = '#065f46';
+    descricao.textContent = 'O saldo real é maior que o calculado. Será criada uma conta a receber.';
+    valor.textContent = `+R$ ${diferenca.toFixed(2)}`;
+    valor.style.color = '#10b981';
+  } else {
+    container.style.background = '#fee2e2';
+    container.style.border = '1px solid #ef4444';
+    label.textContent = '💸 Despesa a ser criada';
+    label.style.color = '#991b1b';
+    descricao.textContent = 'O saldo real é menor que o calculado. Será criada uma conta a pagar.';
+    valor.textContent = `R$ ${Math.abs(diferenca).toFixed(2)}`;
+    valor.style.color = '#ef4444';
+  }
+}
+
+window.confirmarAjusteSaldo = async function() {
+  const saldoReal = parseFloat(document.getElementById('ajuste-saldo-real').value);
+  const dataAjuste = document.getElementById('ajuste-data').value;
+  const descricao = document.getElementById('ajuste-descricao').value;
+  
+  if (!dataAjuste) {
+    mostrarAlerta('Informe a data do ajuste', 'error');
+    return;
+  }
+  
+  if (isNaN(saldoReal)) {
+    mostrarAlerta('Informe o saldo real', 'error');
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/financeiro/ajuste-saldo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        conta_bancaria_id: extratoContaAtual,
+        data_ajuste: dataAjuste,
+        saldo_real: saldoReal,
+        descricao: descricao || null
+      })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao criar ajuste');
+    }
+    
+    const result = await response.json();
+    mostrarAlerta(result.message || 'Ajuste de saldo realizado com sucesso!', 'success');
+    fecharModalAjusteSaldo();
+    carregarExtrato(extratoContaAtual);
+  } catch (error) {
+    mostrarAlerta('Erro ao realizar ajuste: ' + error.message, 'error');
   }
 }
 

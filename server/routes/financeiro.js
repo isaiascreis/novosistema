@@ -1513,4 +1513,183 @@ router.get('/analise-despesas', async (req, res) => {
   }
 });
 
+router.get('/saldo-calculado', async (req, res) => {
+  try {
+    const { conta_id, data } = req.query;
+    
+    if (!conta_id || !data) {
+      return res.status(400).json({ error: 'Parâmetros incompletos' });
+    }
+    
+    const contaResult = await db.pool.query(
+      'SELECT saldo_inicial FROM contas_bancarias WHERE id = $1',
+      [conta_id]
+    );
+    
+    if (contaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Conta bancária não encontrada' });
+    }
+    
+    const saldoInicial = parseFloat(contaResult.rows[0].saldo_inicial || 0);
+    
+    const movimentacoesResult = await db.pool.query(`
+      SELECT 
+        COALESCE(SUM(CASE WHEN tipo = 'entrada' THEN valor ELSE -valor END), 0) as total_movimentacoes
+      FROM movimentacoes_bancarias
+      WHERE conta_bancaria_id = $1
+        AND data_movimentacao <= $2
+    `, [conta_id, data]);
+    
+    const totalMovimentacoes = parseFloat(movimentacoesResult.rows[0].total_movimentacoes || 0);
+    const saldoCalculado = saldoInicial + totalMovimentacoes;
+    
+    res.json({
+      saldo_inicial: saldoInicial,
+      total_movimentacoes: totalMovimentacoes,
+      saldo_calculado: saldoCalculado,
+      data: data
+    });
+    
+  } catch (error) {
+    console.error('Erro ao calcular saldo:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/ajuste-saldo', async (req, res) => {
+  const client = await db.pool.connect();
+  
+  try {
+    const { conta_bancaria_id, data_ajuste, saldo_real, descricao } = req.body;
+    
+    if (!conta_bancaria_id || !data_ajuste || saldo_real === undefined) {
+      return res.status(400).json({ error: 'Dados incompletos' });
+    }
+    
+    await client.query('BEGIN');
+    
+    const contaResult = await client.query(
+      'SELECT * FROM contas_bancarias WHERE id = $1',
+      [conta_bancaria_id]
+    );
+    
+    if (contaResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Conta bancária não encontrada' });
+    }
+    
+    const conta = contaResult.rows[0];
+    const saldoInicial = parseFloat(conta.saldo_inicial || 0);
+    
+    const movimentacoesResult = await client.query(`
+      SELECT 
+        COALESCE(SUM(CASE WHEN tipo = 'entrada' THEN valor ELSE -valor END), 0) as total_movimentacoes
+      FROM movimentacoes_bancarias
+      WHERE conta_bancaria_id = $1
+        AND data_movimentacao <= $2
+    `, [conta_bancaria_id, data_ajuste]);
+    
+    const totalMovimentacoes = parseFloat(movimentacoesResult.rows[0].total_movimentacoes || 0);
+    const saldoCalculado = saldoInicial + totalMovimentacoes;
+    const diferenca = parseFloat(saldo_real) - saldoCalculado;
+    
+    if (Math.abs(diferenca) < 0.01) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Não há diferença para ajustar' });
+    }
+    
+    const categoriaAjusteResult = await client.query(
+      `SELECT id FROM categorias_plano_contas 
+       WHERE codigo LIKE '9.99%' OR descricao ILIKE '%ajuste%' 
+       LIMIT 1`
+    );
+    
+    let categoriaId = null;
+    if (categoriaAjusteResult.rows.length > 0) {
+      categoriaId = categoriaAjusteResult.rows[0].id;
+    } else {
+      const categoriaPadraoResult = await client.query(
+        `SELECT id FROM categorias_plano_contas WHERE tipo = $1 LIMIT 1`,
+        [diferenca > 0 ? 'receita' : 'despesa']
+      );
+      if (categoriaPadraoResult.rows.length > 0) {
+        categoriaId = categoriaPadraoResult.rows[0].id;
+      }
+    }
+    
+    const descricaoCompleta = descricao || 
+      `Ajuste de saldo - Conciliação bancária ${new Date(data_ajuste).toLocaleDateString('pt-BR')}`;
+    
+    if (diferenca > 0) {
+      await client.query(`
+        INSERT INTO contas_receber (
+          descricao,
+          valor,
+          data_vencimento,
+          data_recebimento,
+          status,
+          conta_bancaria_id,
+          categoria_id,
+          tipo_origem,
+          metodo_pagamento,
+          saldo_em_aberto
+        ) VALUES ($1, $2, $3, $3, 'recebido', $4, $5, 'ajuste_saldo', 'transferencia', 0)
+      `, [descricaoCompleta, Math.abs(diferenca), data_ajuste, conta_bancaria_id, categoriaId]);
+      
+      await client.query(`
+        INSERT INTO movimentacoes_bancarias (
+          conta_bancaria_id,
+          tipo,
+          valor,
+          descricao,
+          data_movimentacao,
+          tipo_origem
+        ) VALUES ($1, 'entrada', $2, $3, $4, 'ajuste_saldo')
+      `, [conta_bancaria_id, Math.abs(diferenca), descricaoCompleta, data_ajuste]);
+      
+    } else {
+      await client.query(`
+        INSERT INTO contas_pagar (
+          descricao,
+          valor,
+          data_vencimento,
+          data_pagamento,
+          status,
+          conta_bancaria_id,
+          categoria_id,
+          tipo_origem,
+          saldo_em_aberto
+        ) VALUES ($1, $2, $3, $3, 'pago', $4, $5, 'ajuste_saldo', 0)
+      `, [descricaoCompleta, Math.abs(diferenca), data_ajuste, conta_bancaria_id, categoriaId]);
+      
+      await client.query(`
+        INSERT INTO movimentacoes_bancarias (
+          conta_bancaria_id,
+          tipo,
+          valor,
+          descricao,
+          data_movimentacao,
+          tipo_origem
+        ) VALUES ($1, 'saida', $2, $3, $4, 'ajuste_saldo')
+      `, [conta_bancaria_id, Math.abs(diferenca), descricaoCompleta, data_ajuste]);
+    }
+    
+    await client.query('COMMIT');
+    
+    res.json({
+      success: true,
+      message: `Ajuste de saldo realizado com sucesso! ${diferenca > 0 ? 'Receita' : 'Despesa'} de R$ ${Math.abs(diferenca).toFixed(2)} criada.`,
+      diferenca: diferenca,
+      tipo: diferenca > 0 ? 'receita' : 'despesa'
+    });
+    
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Erro ao criar ajuste de saldo:', error);
+    res.status(500).json({ error: error.message });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = router;

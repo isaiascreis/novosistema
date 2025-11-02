@@ -22875,31 +22875,11 @@ window.gerarCartinhaHotel = async function(vendaId) {
       return;
     }
 
-    mostrarAlerta('Gerando cartinha do hotel...', 'info');
-
-    const response = await fetch(`${API_URL}/documentos/cartinha-hotel/${id}`, {
-      method: 'POST',
-      credentials: 'include'
-    });
-
-    if (!response.ok) {
-      throw new Error('Erro ao gerar cartinha');
-    }
-
-    const blob = await response.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `cartinha-hotel-${id}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    window.URL.revokeObjectURL(url);
-    document.body.removeChild(a);
-
-    mostrarAlerta('✅ Cartinha do hotel gerada com sucesso!', 'success');
+    const url = `${API_URL}/documentos/cartinha-hotel/${id}`;
+    window.open(url, '_blank');
 
   } catch (error) {
-    console.error('Erro ao gerar cartinha do hotel:', error);
-    mostrarAlerta('Erro ao gerar cartinha: ' + error.message, 'error');
+    console.error('Erro ao abrir cartinha do hotel:', error);
+    mostrarAlerta('Erro ao abrir cartinha: ' + error.message, 'error');
   }
 }

@@ -235,7 +235,17 @@ router.post('/gerar/:tipo', async (req, res) => {
   }
 });
 
-router.post('/cartinha-hotel/:vendaId', async (req, res) => {
+function escapeHtml(text) {
+  if (!text) return '';
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+router.get('/cartinha-hotel/:vendaId', async (req, res) => {
   try {
     const { vendaId } = req.params;
 
@@ -250,7 +260,7 @@ router.post('/cartinha-hotel/:vendaId', async (req, res) => {
     `, [vendaId]);
 
     if (vendaResult.rows.length === 0) {
-      return res.status(404).json({ error: 'Venda não encontrada' });
+      return res.status(404).send('<h1>Venda não encontrada</h1>');
     }
 
     const vendaData = vendaResult.rows[0];
@@ -288,54 +298,288 @@ router.post('/cartinha-hotel/:vendaId', async (req, res) => {
       }
     }
 
-    const doc = new PDFDocument({ margin: 50 });
+    const nomesPassageirosEscaped = escapeHtml(nomesPassageiros);
+    const destinoEscaped = escapeHtml(destino);
+    const vendedorNomeEscaped = escapeHtml(vendaData.vendedor_nome || 'Equipe Mondial');
 
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename=cartinha-hotel-${vendaData.numero_venda}.pdf`);
+    const html = `
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thank You - Mondial Turismo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    
+    .card {
+      background: white;
+      max-width: 800px;
+      width: 100%;
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      padding: 40px;
+      text-align: center;
+      position: relative;
+    }
+    
+    .logo {
+      width: 180px;
+      height: auto;
+      margin-bottom: 20px;
+      filter: brightness(0) invert(1);
+    }
+    
+    .thank-you {
+      font-family: 'Playfair Display', serif;
+      font-size: 64px;
+      color: white;
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+    
+    .subtitle {
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 18px;
+      font-weight: 500;
+    }
+    
+    .content {
+      padding: 50px 60px;
+    }
+    
+    .to-section {
+      text-align: center;
+      margin-bottom: 40px;
+      padding-bottom: 30px;
+      border-bottom: 2px solid #e5e7eb;
+    }
+    
+    .to-label {
+      color: #6b7280;
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+    
+    .to-names {
+      color: #1f2937;
+      font-size: 28px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    
+    .to-destination {
+      color: #f97316;
+      font-size: 18px;
+      font-weight: 500;
+    }
+    
+    .message {
+      color: #374151;
+      font-size: 16px;
+      line-height: 1.8;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    
+    .signature {
+      text-align: center;
+      margin-top: 50px;
+      padding-top: 30px;
+      border-top: 2px solid #e5e7eb;
+    }
+    
+    .signature-name {
+      color: #2563eb;
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    
+    .signature-title {
+      color: #6b7280;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    
+    .footer {
+      background: #f9fafb;
+      padding: 40px;
+      text-align: center;
+      border-top: 1px solid #e5e7eb;
+    }
+    
+    .instagram-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    
+    .instagram-text {
+      color: #374151;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    
+    .instagram-handle {
+      color: #f97316;
+      font-weight: 700;
+    }
+    
+    .qr-code {
+      width: 150px;
+      height: 150px;
+      padding: 10px;
+      background: white;
+      border-radius: 12px;
+      border: 3px solid #2563eb;
+    }
+    
+    .print-button {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+      color: white;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+      transition: transform 0.2s, box-shadow 0.2s;
+      z-index: 1000;
+    }
+    
+    .print-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(249, 115, 22, 0.4);
+    }
+    
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+      
+      .print-button {
+        display: none;
+      }
+      
+      .card {
+        box-shadow: none;
+        border-radius: 0;
+        max-width: 100%;
+      }
+    }
+    
+    @media (max-width: 768px) {
+      .thank-you {
+        font-size: 48px;
+      }
+      
+      .content {
+        padding: 30px 30px;
+      }
+      
+      .to-names {
+        font-size: 22px;
+      }
+      
+      .message {
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="print-button" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+  
+  <div class="card">
+    <div class="header">
+      <svg class="logo" viewBox="0 0 200 60" xmlns="http://www.w3.org/2000/svg">
+        <text x="100" y="35" font-family="Arial, sans-serif" font-size="28" font-weight="bold" text-anchor="middle" fill="white">
+          MONDIAL TURISMO
+        </text>
+      </svg>
+      <h1 class="thank-you">Thank You</h1>
+      <p class="subtitle">Obrigado por confiar em nós</p>
+    </div>
+    
+    <div class="content">
+      <div class="to-section">
+        <div class="to-label">Para</div>
+        <div class="to-names">${nomesPassageirosEscaped}</div>
+        <div class="to-destination">Destino: ${destinoEscaped}</div>
+      </div>
+      
+      <p class="message">
+        Em nome de toda a equipe da <strong>Mondial Turismo</strong>, gostaríamos de expressar nossa gratidão pela escolha de confiar em nós para planejar a sua viagem.
+      </p>
+      
+      <p class="message">
+        Ainda que a experiência esteja prestes a começar, queremos agradecer desde já pela oportunidade de fazer parte deste capítulo especial em sua vida de viajante.
+      </p>
+      
+      <p class="message">
+        Estamos empolgados em desempenhar um papel na criação de momentos inesquecíveis para você durante sua visita a <strong>${destinoEscaped}</strong>.
+      </p>
+      
+      <p class="message">
+        Desde os encantos históricos até as belas praias, queremos que cada momento seja digno de ser lembrado.
+      </p>
+      
+      <p class="message">
+        Ao longo de sua estadia, conte conosco para fornecer suporte e assistência, assegurando que sua experiência seja suave e inesquecível.
+      </p>
+      
+      <div class="signature">
+        <div class="signature-name">${vendedorNomeEscaped}</div>
+        <div class="signature-title">Consultor de Viagens</div>
+      </div>
+    </div>
+    
+    <div class="footer">
+      <div class="instagram-section">
+        <p class="instagram-text">
+          Nos marque no Instagram <span class="instagram-handle">@mondialturismo</span>
+        </p>
+        <img class="qr-code" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https://instagram.com/mondialturismo" alt="QR Code Instagram">
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+    `;
 
-    doc.pipe(res);
-
-    doc.fillColor('#3b82f6').fontSize(36).font('Helvetica-Bold').text('Thank You', { align: 'center' });
-    doc.moveDown(0.5);
-
-    doc.fillColor('#666666').fontSize(11).font('Helvetica').text('De: @mondialturismo', { align: 'center' });
-    doc.text(`Para: ${nomesPassageiros}`, { align: 'center' });
-    doc.moveDown(1.5);
-
-    doc.fillColor('#000000').fontSize(12).font('Helvetica').text(
-      `Em nome de toda a equipe da Mondial Turismo, gostaríamos de expressar nossa gratidão pela escolha de confiar em nós para planejar a sua viagem à ${destino}.`,
-      { align: 'center', width: 450, continued: false }
-    );
-    doc.moveDown(1);
-
-    doc.text(
-      'Ainda que a experiência esteja prestes a começar, queremos agradecer desde já pela oportunidade de fazer parte deste capítulo especial em sua vida de viajante.',
-      { align: 'center', width: 450 }
-    );
-    doc.moveDown(1);
-
-    doc.text(
-      `Estamos empolgados em desempenhar um papel na criação de momentos inesquecíveis para você durante sua visita a ${destino}.`,
-      { align: 'center', width: 450 }
-    );
-    doc.moveDown(1);
-
-    doc.text(
-      'Desde os encantos históricos até as belas praias, queremos que cada momento seja digno de ser lembrado.',
-      { align: 'center', width: 450 }
-    );
-    doc.moveDown(1);
-
-    doc.text(
-      'Ao longo de sua estadia, conte conosco para fornecer suporte e assistência, assegurando que sua experiência seja suave e inesquecível.',
-      { align: 'center', width: 450 }
-    );
-    doc.moveDown(3);
-
-    doc.fillColor('#2563eb').fontSize(14).font('Helvetica-Bold').text(vendaData.vendedor_nome || 'Equipe Mondial', { align: 'center' });
-    doc.fillColor('#666666').fontSize(11).font('Helvetica').text('Comercial', { align: 'center' });
-
-    doc.end();
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(html);
 
     await db.query(
       'INSERT INTO documentos (venda_id, tipo) VALUES ($1, $2) ON CONFLICT DO NOTHING',
@@ -344,7 +588,7 @@ router.post('/cartinha-hotel/:vendaId', async (req, res) => {
 
   } catch (error) {
     console.error('Erro ao gerar cartinha do hotel:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).send('<h1>Erro ao gerar cartinha</h1><p>' + error.message + '</p>');
   }
 });
 

@@ -61,6 +61,12 @@ router.get('/', requireAuth, async (req, res) => {
       filtrosAdicionais.push(`v.data_venda::date <= $${valoresFiltro.length}::date`);
     }
     
+    if (req.query.auditada !== undefined && req.query.auditada !== '') {
+      const isAuditada = req.query.auditada === 'true' || req.query.auditada === '1';
+      valoresFiltro.push(isAuditada);
+      filtrosAdicionais.push(`v.auditada = $${valoresFiltro.length}`);
+    }
+    
     const filtroAdicional = filtrosAdicionais.length > 0 
       ? 'AND ' + filtrosAdicionais.join(' AND ') 
       : '';

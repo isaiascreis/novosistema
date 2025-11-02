@@ -3635,7 +3635,14 @@
                 <label>Data da Venda (Até)</label>
                 <input type="date" id="filtro-data-venda-fim">
               </div>
-              <div class="form-group" style="margin: 0;"></div>
+              <div class="form-group" style="margin: 0;">
+                <label>Status de Auditoria</label>
+                <select id="filtro-auditada">
+                  <option value="">Todas</option>
+                  <option value="true">🔒 Auditadas</option>
+                  <option value="false">🔓 Não Auditadas</option>
+                </select>
+              </div>
             </div>
             <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
               <button class="btn btn-primary" onclick="aplicarFiltrosVendas()">Buscar</button>

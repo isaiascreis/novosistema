@@ -413,7 +413,7 @@ router.post('/', [
     await client.query('BEGIN');
 
     const { 
-      pagante_id, vendedor_id, canal_venda_id, tipo, data_inicio_viagem, data_fim_viagem, moeda_base_id,
+      pagante_id, vendedor_id, canal_venda_id, tipo, data_venda, data_inicio_viagem, data_fim_viagem, moeda_base_id,
       itens, passageiros, observacoes, validade_proposta, tarifa_reembolsavel,
       desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor
     } = req.body;
@@ -444,9 +444,9 @@ router.post('/', [
         subtotal, total_custo, markup_valor, markup_percentual,
         desconto_percentual, desconto_valor, fee_agencia, acrescimo_valor, total_venda, 
         validade_proposta, observacoes, tarifa_reembolsavel, status
-      ) VALUES ($1, CURRENT_TIMESTAMP, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21) RETURNING *`,
+      ) VALUES ($1, COALESCE($2, CURRENT_TIMESTAMP), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22) RETURNING *`,
       [
-        numeroVenda, pagante_id, vendedor_id, canal_venda_id, tipo, data_inicio_viagem, data_fim_viagem, moeda_base_id || 1,
+        numeroVenda, data_venda, pagante_id, vendedor_id, canal_venda_id, tipo, data_inicio_viagem, data_fim_viagem, moeda_base_id || 1,
         totais.subtotal, totais.totalCusto, totais.markup_valor, totais.markup_percentual,
         desconto_percentual || 0, totais.desconto_valor, totais.fee_agencia, totais.acrescimo_valor, totais.total_venda,
         validade_proposta, observacoes, tarifa_reembolsavel || 'reembolsavel', 'cotacao'

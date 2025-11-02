@@ -319,12 +319,56 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
     
     body {
       font-family: 'Inter', sans-serif;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    body::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        radial-gradient(circle at 20% 30%, rgba(37, 99, 235, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 70%, rgba(249, 115, 22, 0.1) 0%, transparent 50%);
+      pointer-events: none;
+    }
+    
+    .clouds {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.6);
+      border-radius: 100px;
+      opacity: 0.7;
+    }
+    
+    .cloud1 { width: 100px; height: 40px; top: 10%; left: 10%; }
+    .cloud2 { width: 80px; height: 35px; top: 20%; right: 15%; }
+    .cloud3 { width: 120px; height: 45px; top: 60%; left: 5%; }
+    .cloud4 { width: 90px; height: 38px; bottom: 15%; right: 10%; }
+    
+    .plane {
+      position: absolute;
+      top: 15%;
+      right: 20%;
+      font-size: 40px;
+      opacity: 0.3;
+      transform: rotate(-15deg);
     }
     
     .card {
@@ -332,37 +376,64 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
       max-width: 800px;
       width: 100%;
       border-radius: 24px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
       overflow: hidden;
+      position: relative;
+      z-index: 1;
     }
     
     .header {
       background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
-      padding: 40px;
+      padding: 50px 40px 40px;
       text-align: center;
       position: relative;
+      overflow: hidden;
+    }
+    
+    .header::before {
+      content: '✈️';
+      position: absolute;
+      font-size: 100px;
+      opacity: 0.1;
+      top: 20px;
+      right: 40px;
+      transform: rotate(-20deg);
+    }
+    
+    .header::after {
+      content: '🌍';
+      position: absolute;
+      font-size: 80px;
+      opacity: 0.1;
+      bottom: 20px;
+      left: 30px;
     }
     
     .logo {
-      width: 180px;
+      width: 280px;
       height: auto;
-      margin-bottom: 20px;
-      filter: brightness(0) invert(1);
+      margin-bottom: 30px;
+      position: relative;
+      z-index: 2;
     }
     
     .thank-you {
       font-family: 'Playfair Display', serif;
-      font-size: 64px;
+      font-size: 72px;
       color: white;
       font-weight: 700;
       margin-bottom: 10px;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      position: relative;
+      z-index: 2;
     }
     
     .subtitle {
-      color: rgba(255, 255, 255, 0.9);
-      font-size: 18px;
+      color: rgba(255, 255, 255, 0.95);
+      font-size: 20px;
       font-weight: 500;
+      position: relative;
+      z-index: 2;
     }
     
     .content {
@@ -411,26 +482,67 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
       margin-top: 50px;
       padding-top: 30px;
       border-top: 2px solid #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+    
+    .signature-rubrica {
+      font-family: 'Brush Script MT', cursive;
+      font-size: 42px;
+      color: #2563eb;
+      font-style: italic;
+      margin-bottom: 5px;
+      transform: rotate(-5deg);
+    }
+    
+    .signature-line {
+      width: 250px;
+      height: 1px;
+      background: #d1d5db;
+      margin-bottom: 10px;
     }
     
     .signature-name {
-      color: #2563eb;
-      font-size: 20px;
+      color: #1f2937;
+      font-size: 18px;
       font-weight: 600;
-      margin-bottom: 5px;
+      margin-bottom: 3px;
     }
     
     .signature-title {
-      color: #6b7280;
+      color: #f97316;
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 600;
+      letter-spacing: 0.5px;
     }
     
     .footer {
-      background: #f9fafb;
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
       padding: 40px;
       text-align: center;
-      border-top: 1px solid #e5e7eb;
+      border-top: 3px solid #f97316;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .footer::before {
+      content: '🏖️';
+      position: absolute;
+      font-size: 60px;
+      opacity: 0.1;
+      top: 20px;
+      left: 40px;
+    }
+    
+    .footer::after {
+      content: '🏝️';
+      position: absolute;
+      font-size: 60px;
+      opacity: 0.1;
+      bottom: 20px;
+      right: 40px;
     }
     
     .instagram-section {
@@ -438,10 +550,12 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
       flex-direction: column;
       align-items: center;
       gap: 20px;
+      position: relative;
+      z-index: 2;
     }
     
     .instagram-text {
-      color: #374151;
+      color: #1f2937;
       font-size: 18px;
       font-weight: 600;
     }
@@ -458,6 +572,7 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
       background: white;
       border-radius: 12px;
       border: 3px solid #2563eb;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
     }
     
     .print-button {
@@ -515,21 +630,29 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
       .message {
         font-size: 15px;
       }
+      
+      .logo {
+        width: 220px;
+      }
     }
   </style>
 </head>
 <body>
+  <div class="clouds">
+    <div class="cloud cloud1"></div>
+    <div class="cloud cloud2"></div>
+    <div class="cloud cloud3"></div>
+    <div class="cloud cloud4"></div>
+  </div>
+  <div class="plane">✈️</div>
+  
   <button class="print-button" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
   
   <div class="card">
     <div class="header">
-      <svg class="logo" viewBox="0 0 200 60" xmlns="http://www.w3.org/2000/svg">
-        <text x="100" y="35" font-family="Arial, sans-serif" font-size="28" font-weight="bold" text-anchor="middle" fill="white">
-          MONDIAL TURISMO
-        </text>
-      </svg>
+      <img class="logo" src="/attached_assets/image_1762047043285.png" alt="Mondial Turismo">
       <h1 class="thank-you">Thank You</h1>
-      <p class="subtitle">Obrigado por confiar em nós</p>
+      <p class="subtitle">Obrigado por confiar em nós ✨</p>
     </div>
     
     <div class="content">
@@ -560,8 +683,10 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
       </p>
       
       <div class="signature">
-        <div class="signature-name">${vendedorNomeEscaped}</div>
-        <div class="signature-title">Consultor de Viagens</div>
+        <div class="signature-rubrica">Isaías Carvalho</div>
+        <div class="signature-line"></div>
+        <div class="signature-name">Isaías Carvalho</div>
+        <div class="signature-title">GERENTE COMERCIAL</div>
       </div>
     </div>
     

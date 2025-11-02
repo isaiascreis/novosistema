@@ -241,10 +241,10 @@ router.post('/cartinha-hotel/:vendaId', async (req, res) => {
 
     const vendaResult = await db.query(`
       SELECT v.*, 
-             c.nome as cliente_nome,
+             p.nome as cliente_nome,
              u.nome as vendedor_nome
       FROM vendas v
-      LEFT JOIN clientes c ON v.cliente_id = c.id
+      LEFT JOIN pessoas p ON v.pagante_id = p.id
       LEFT JOIN usuarios u ON v.vendedor_id = u.id
       WHERE v.id = $1
     `, [vendaId]);
@@ -257,17 +257,36 @@ router.post('/cartinha-hotel/:vendaId', async (req, res) => {
 
     const passageirosResult = await db.query(`
       SELECT DISTINCT p.nome
-      FROM venda_itens_passageiros vip
-      INNER JOIN passageiros p ON vip.passageiro_id = p.id
-      INNER JOIN venda_itens vi ON vip.item_venda_id = vi.id
-      WHERE vi.venda_id = $1
+      FROM pessoas p
+      INNER JOIN venda_pessoas vp ON p.id = vp.pessoa_id
+      WHERE vp.venda_id = $1 AND vp.papel IN ('passageiro', 'pagante_passageiro')
       ORDER BY p.nome
     `, [vendaId]);
 
     const passageiros = passageirosResult.rows.map(row => row.nome);
     const nomesPassageiros = passageiros.length > 0 ? passageiros.join(', ') : vendaData.cliente_nome;
     
-    const destino = vendaData.destino || 'seu destino';
+    const itensResult = await db.query(`
+      SELECT campos_especificos
+      FROM venda_itens
+      WHERE venda_id = $1
+      ORDER BY ordem ASC, id ASC
+    `, [vendaId]);
+    
+    let destino = 'sua viagem';
+    if (itensResult.rows.length > 0) {
+      for (const item of itensResult.rows) {
+        const campos = item.campos_especificos || {};
+        if (campos.destino) {
+          destino = campos.destino;
+          break;
+        }
+        if (campos.cidade_destino) {
+          destino = campos.cidade_destino;
+          break;
+        }
+      }
+    }
 
     const doc = new PDFDocument({ margin: 50 });
 

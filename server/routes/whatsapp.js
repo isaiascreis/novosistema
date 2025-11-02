@@ -1222,6 +1222,23 @@ async function processarMensagemRecebida(message, value, io) {
     }
 
     // 🎯 CAPTURAR DADOS DE ANÚNCIO CLICK-TO-WHATSAPP
+    console.log('');
+    console.log('🔍 ========== DEBUG: VERIFICAÇÃO DE ANÚNCIO ==========');
+    console.log('📦 Objeto message.context existe?', !!message.context);
+    
+    if (message.context) {
+      console.log('📋 Conteúdo completo de message.context:');
+      console.log(JSON.stringify(message.context, null, 2));
+      console.log('🎯 message.context.referral existe?', !!message.context.referral);
+    } else {
+      console.log('⚠️ message.context NÃO EXISTE - mensagem normal sem contexto');
+    }
+    
+    console.log('📱 OBJETO MESSAGE COMPLETO PARA DEBUG:');
+    console.log(JSON.stringify(message, null, 2));
+    console.log('====================================================');
+    console.log('');
+    
     let adReferralData = null;
     
     if (message.context && message.context.referral) {
@@ -1250,6 +1267,8 @@ async function processarMensagemRecebida(message, value, io) {
       console.log('   🎬 Video URL:', adReferralData.video_url);
       console.log('   🏷️ CTWA Click ID:', adReferralData.ctwa_clid);
       console.log('=========================================================');
+    } else {
+      console.log('ℹ️ Esta mensagem NÃO possui dados de anúncio (context.referral)');
     }
 
     const mensagemResult = await db.query(

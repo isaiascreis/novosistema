@@ -6197,50 +6197,19 @@ window.verDetalhes = async function(vendaId) {
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px;">
             <div>
               <div style="font-weight: 600; color: #2d3748; margin-bottom: 8px;">📄 Contrato Agência</div>
-              <div id="status-contrato-agencia">
-                ${venda.contrato_agencia_url 
-                  ? `<div style="display: flex; align-items: center; gap: 8px; color: #48bb78;">
-                      <span style="font-size: 20px;">✅</span>
-                      <a href="${venda.contrato_agencia_url}" target="_blank" style="color: #4299e1; text-decoration: none;">Ver Contrato</a>
-                    </div>`
-                  : `<label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
-                      <input type="file" id="upload-contrato-agencia" accept=".pdf" style="display: none;" onchange="uploadContrato('agencia', event)">
-                      📎 Anexar Contrato
-                    </label>`
-                }
-              </div>
+              <div id="status-contrato-agencia"></div>
             </div>
             <div>
               <div style="font-weight: 600; color: #2d3748; margin-bottom: 8px;">📄 Contrato Fornecedor</div>
-              <div id="status-contrato-fornecedor">
-                ${venda.contrato_fornecedor_url 
-                  ? `<div style="display: flex; align-items: center; gap: 8px; color: #48bb78;">
-                      <span style="font-size: 20px;">✅</span>
-                      <a href="${venda.contrato_fornecedor_url}" target="_blank" style="color: #4299e1; text-decoration: none;">Ver Contrato</a>
-                    </div>`
-                  : `<label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
-                      <input type="file" id="upload-contrato-fornecedor" accept=".pdf" style="display: none;" onchange="uploadContrato('fornecedor', event)">
-                      📎 Anexar Contrato
-                    </label>`
-                }
-              </div>
+              <div id="status-contrato-fornecedor"></div>
             </div>
           </div>
-          <div id="status-geral-contratos" style="padding: 12px; background: ${venda.contrato_agencia_url && venda.contrato_fornecedor_url ? '#c6f6d5' : '#fff5f5'}; border-radius: 6px; border: 1px solid ${venda.contrato_agencia_url && venda.contrato_fornecedor_url ? '#48bb78' : '#fc8181'};">
-            ${venda.contrato_agencia_url && venda.contrato_fornecedor_url 
-              ? `<div style="display: flex; align-items: center; gap: 8px; color: #22543d; font-weight: 600;">
-                  <span style="font-size: 18px;">✅</span>
-                  Contratos Completos - Comissões Liberadas
-                </div>`
-              : `<div style="display: flex; align-items: center; gap: 8px; color: #742a2a; font-weight: 600;">
-                  <span style="font-size: 18px;">⚠️</span>
-                  Aguardando ${!venda.contrato_agencia_url && !venda.contrato_fornecedor_url ? '2 contratos' : '1 contrato'} - Comissões Bloqueadas
-                </div>`
-            }
-          </div>
+          <div id="status-geral-contratos"></div>
         </div>
       </div>
     `;
+    
+    carregarStatusContratos(venda.id);
     
     function formatarDataSegura(dataStr) {
       if (!dataStr) return null;
@@ -23162,12 +23131,119 @@ window.uploadContrato = async function(tipoContrato, event) {
     
     mostrarAlerta('✅ Contrato enviado com sucesso!', 'success');
     
-    await verDetalhes(vendaAtualId);
+    await carregarStatusContratos(vendaAtualId);
     
     event.target.value = '';
   } catch (error) {
     console.error('Erro ao enviar contrato:', error);
     mostrarAlerta('Erro ao enviar contrato: ' + error.message, 'error');
     event.target.value = '';
+  }
+}
+
+window.carregarStatusContratos = async function(vendaId) {
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaId}/contratos/status`, {
+      credentials: 'include'
+    });
+    const data = await response.json();
+    
+    const podeExcluir = parseInt(data.total_comissoes || 0) === 0;
+    
+    const statusAgencia = document.getElementById('status-contrato-agencia');
+    const statusFornecedor = document.getElementById('status-contrato-fornecedor');
+    const statusGeral = document.getElementById('status-geral-contratos');
+    
+    if (data.contrato_agencia_url) {
+      statusAgencia.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 8px; color: #48bb78; flex: 1;">
+            <span style="font-size: 20px;">✅</span>
+            <a href="${data.contrato_agencia_url}" target="_blank" style="color: #4299e1; text-decoration: none;">Ver Contrato</a>
+          </div>
+          ${podeExcluir ? `
+            <button onclick="excluirContrato('agencia')" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">
+              🗑️ Excluir
+            </button>
+          ` : ''}
+        </div>
+      `;
+    } else {
+      statusAgencia.innerHTML = `
+        <label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
+          <input type="file" id="upload-contrato-agencia" accept=".pdf" style="display: none;" onchange="uploadContrato('agencia', event)">
+          📎 Anexar Contrato
+        </label>
+      `;
+    }
+    
+    if (data.contrato_fornecedor_url) {
+      statusFornecedor.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 8px; color: #48bb78; flex: 1;">
+            <span style="font-size: 20px;">✅</span>
+            <a href="${data.contrato_fornecedor_url}" target="_blank" style="color: #4299e1; text-decoration: none;">Ver Contrato</a>
+          </div>
+          ${podeExcluir ? `
+            <button onclick="excluirContrato('fornecedor')" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">
+              🗑️ Excluir
+            </button>
+          ` : ''}
+        </div>
+      `;
+    } else {
+      statusFornecedor.innerHTML = `
+        <label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
+          <input type="file" id="upload-contrato-fornecedor" accept=".pdf" style="display: none;" onchange="uploadContrato('fornecedor', event)">
+          📎 Anexar Contrato
+        </label>
+      `;
+    }
+    
+    const contratosCompletos = data.contrato_agencia_url && data.contrato_fornecedor_url;
+    const faltam = !data.contrato_agencia_url && !data.contrato_fornecedor_url ? '2 contratos' : '1 contrato';
+    
+    statusGeral.innerHTML = `
+      <div style="padding: 12px; background: ${contratosCompletos ? '#c6f6d5' : '#fff5f5'}; border-radius: 6px; border: 1px solid ${contratosCompletos ? '#48bb78' : '#fc8181'};">
+        ${contratosCompletos 
+          ? `<div style="display: flex; align-items: center; gap: 8px; color: #22543d; font-weight: 600;">
+              <span style="font-size: 18px;">✅</span>
+              Contratos Completos - Comissões Liberadas
+            </div>`
+          : `<div style="display: flex; align-items: center; gap: 8px; color: #742a2a; font-weight: 600;">
+              <span style="font-size: 18px;">⚠️</span>
+              Aguardando ${faltam} - Comissões Bloqueadas
+            </div>`
+        }
+      </div>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar status dos contratos:', error);
+  }
+}
+
+window.excluirContrato = async function(tipoContrato) {
+  if (!confirm(`Tem certeza que deseja excluir o contrato de ${tipoContrato === 'agencia' ? 'agência' : 'fornecedor'}?`)) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/contratos/${tipoContrato}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    
+    const data = await response.json();
+    
+    if (!response.ok) {
+      throw new Error(data.error || 'Erro ao excluir contrato');
+    }
+    
+    mostrarAlerta('✅ Contrato excluído com sucesso!', 'success');
+    
+    await carregarStatusContratos(vendaAtualId);
+  } catch (error) {
+    console.error('Erro ao excluir contrato:', error);
+    mostrarAlerta('Erro ao excluir contrato: ' + error.message, 'error');
   }
 }

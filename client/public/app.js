@@ -6200,7 +6200,7 @@ window.verDetalhes = async function(vendaId) {
               <div style="font-weight: 600; color: #2d3748; margin-bottom: 8px;">📄 Contrato Agência</div>
               <div id="status-contrato-agencia"></div>
             </div>
-            <div>
+            <div id="col-contrato-fornecedor">
               <div style="font-weight: 600; color: #2d3748; margin-bottom: 8px;">📄 Contrato Fornecedor</div>
               <div id="status-contrato-fornecedor"></div>
             </div>
@@ -6210,7 +6210,7 @@ window.verDetalhes = async function(vendaId) {
       </div>
     `;
     
-    carregarStatusContratos(venda.id);
+    carregarStatusContratos(venda.id, venda);
     
     function formatarDataSegura(dataStr) {
       if (!dataStr) return null;
@@ -23133,7 +23133,7 @@ window.uploadContrato = async function(tipoContrato, event) {
     
     mostrarAlerta('✅ Contrato enviado com sucesso!', 'success');
     
-    await carregarStatusContratos(vendaAtualId);
+    await verDetalhes(vendaAtualId);
     
     event.target.value = '';
   } catch (error) {
@@ -23143,8 +23143,10 @@ window.uploadContrato = async function(tipoContrato, event) {
   }
 }
 
-window.carregarStatusContratos = async function(vendaId) {
+window.carregarStatusContratos = async function(vendaId, venda) {
   try {
+    const algumFornecedorExigeContrato = venda?.itens?.some(item => item.fornecedor_exige_contrato !== false) || false;
+    
     const response = await fetch(`${API_URL}/vendas/${vendaId}/contratos/status`, {
       credentials: 'include'
     });
@@ -23155,6 +23157,7 @@ window.carregarStatusContratos = async function(vendaId) {
     const statusAgencia = document.getElementById('status-contrato-agencia');
     const statusFornecedor = document.getElementById('status-contrato-fornecedor');
     const statusGeral = document.getElementById('status-geral-contratos');
+    const colContratosContainer = document.querySelector('#secao-contratos .form-row');
     
     if (data.contrato_agencia_url) {
       statusAgencia.innerHTML = `
@@ -23179,31 +23182,47 @@ window.carregarStatusContratos = async function(vendaId) {
       `;
     }
     
-    if (data.contrato_fornecedor_url) {
-      statusFornecedor.innerHTML = `
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="display: flex; align-items: center; gap: 8px; color: #48bb78; flex: 1;">
-            <span style="font-size: 20px;">✅</span>
-            <a href="${data.contrato_fornecedor_url}" target="_blank" style="color: #4299e1; text-decoration: none;">Ver Contrato</a>
+    if (algumFornecedorExigeContrato) {
+      document.getElementById('col-contrato-fornecedor').style.display = 'block';
+      
+      if (data.contrato_fornecedor_url) {
+        statusFornecedor.innerHTML = `
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px; color: #48bb78; flex: 1;">
+              <span style="font-size: 20px;">✅</span>
+              <a href="${data.contrato_fornecedor_url}" target="_blank" style="color: #4299e1; text-decoration: none;">Ver Contrato</a>
+            </div>
+            ${podeExcluir ? `
+              <button onclick="excluirContrato('fornecedor')" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">
+                🗑️ Excluir
+              </button>
+            ` : ''}
           </div>
-          ${podeExcluir ? `
-            <button onclick="excluirContrato('fornecedor')" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">
-              🗑️ Excluir
-            </button>
-          ` : ''}
-        </div>
-      `;
+        `;
+      } else {
+        statusFornecedor.innerHTML = `
+          <label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
+            <input type="file" id="upload-contrato-fornecedor" accept=".pdf" style="display: none;" onchange="uploadContrato('fornecedor', event)">
+            📎 Anexar Contrato
+          </label>
+        `;
+      }
     } else {
-      statusFornecedor.innerHTML = `
-        <label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
-          <input type="file" id="upload-contrato-fornecedor" accept=".pdf" style="display: none;" onchange="uploadContrato('fornecedor', event)">
-          📎 Anexar Contrato
-        </label>
-      `;
+      document.getElementById('col-contrato-fornecedor').style.display = 'none';
     }
     
-    const contratosCompletos = data.contrato_agencia_url && data.contrato_fornecedor_url;
-    const faltam = !data.contrato_agencia_url && !data.contrato_fornecedor_url ? '2 contratos' : '1 contrato';
+    const contratosCompletos = data.contrato_agencia_url && (algumFornecedorExigeContrato ? data.contrato_fornecedor_url : true);
+    const faltaAgencia = !data.contrato_agencia_url;
+    const faltaFornecedor = algumFornecedorExigeContrato && !data.contrato_fornecedor_url;
+    
+    let mensagemFaltam = '';
+    if (faltaAgencia && faltaFornecedor) {
+      mensagemFaltam = '2 contratos';
+    } else if (faltaAgencia) {
+      mensagemFaltam = 'contrato de agência';
+    } else if (faltaFornecedor) {
+      mensagemFaltam = 'contrato de fornecedor';
+    }
     
     statusGeral.innerHTML = `
       <div style="padding: 12px; background: ${contratosCompletos ? '#c6f6d5' : '#fff5f5'}; border-radius: 6px; border: 1px solid ${contratosCompletos ? '#48bb78' : '#fc8181'};">
@@ -23214,7 +23233,7 @@ window.carregarStatusContratos = async function(vendaId) {
             </div>`
           : `<div style="display: flex; align-items: center; gap: 8px; color: #742a2a; font-weight: 600;">
               <span style="font-size: 18px;">⚠️</span>
-              Aguardando ${faltam} - Comissões Bloqueadas
+              Aguardando ${mensagemFaltam} - Comissões Bloqueadas
             </div>`
         }
       </div>
@@ -23253,7 +23272,7 @@ window.excluirContrato = async function(tipoContrato) {
     
     mostrarAlerta('✅ Contrato excluído com sucesso!', 'success');
     
-    await carregarStatusContratos(vendaAtualId);
+    await verDetalhes(vendaAtualId);
   } catch (error) {
     console.error('Erro ao excluir contrato:', error);
     mostrarAlerta('Erro ao excluir contrato: ' + error.message, 'error');

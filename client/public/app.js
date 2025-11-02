@@ -6174,6 +6174,56 @@ window.verDetalhes = async function(vendaId) {
           </div>
         </div>
       </div>
+      
+      <div id="secao-contratos" style="margin-top: 24px;">
+        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">📋 Contratos (Obrigatório para Comissões)</h3>
+        <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px;">
+            <div>
+              <div style="font-weight: 600; color: #2d3748; margin-bottom: 8px;">📄 Contrato Agência</div>
+              <div id="status-contrato-agencia">
+                ${venda.contrato_agencia_url 
+                  ? `<div style="display: flex; align-items: center; gap: 8px; color: #48bb78;">
+                      <span style="font-size: 20px;">✅</span>
+                      <a href="${venda.contrato_agencia_url}" target="_blank" style="color: #4299e1; text-decoration: none;">Ver Contrato</a>
+                    </div>`
+                  : `<label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
+                      <input type="file" id="upload-contrato-agencia" accept=".pdf" style="display: none;" onchange="uploadContrato('agencia', event)">
+                      📎 Anexar Contrato
+                    </label>`
+                }
+              </div>
+            </div>
+            <div>
+              <div style="font-weight: 600; color: #2d3748; margin-bottom: 8px;">📄 Contrato Fornecedor</div>
+              <div id="status-contrato-fornecedor">
+                ${venda.contrato_fornecedor_url 
+                  ? `<div style="display: flex; align-items: center; gap: 8px; color: #48bb78;">
+                      <span style="font-size: 20px;">✅</span>
+                      <a href="${venda.contrato_fornecedor_url}" target="_blank" style="color: #4299e1; text-decoration: none;">Ver Contrato</a>
+                    </div>`
+                  : `<label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
+                      <input type="file" id="upload-contrato-fornecedor" accept=".pdf" style="display: none;" onchange="uploadContrato('fornecedor', event)">
+                      📎 Anexar Contrato
+                    </label>`
+                }
+              </div>
+            </div>
+          </div>
+          <div id="status-geral-contratos" style="padding: 12px; background: ${venda.contrato_agencia_url && venda.contrato_fornecedor_url ? '#c6f6d5' : '#fff5f5'}; border-radius: 6px; border: 1px solid ${venda.contrato_agencia_url && venda.contrato_fornecedor_url ? '#48bb78' : '#fc8181'};">
+            ${venda.contrato_agencia_url && venda.contrato_fornecedor_url 
+              ? `<div style="display: flex; align-items: center; gap: 8px; color: #22543d; font-weight: 600;">
+                  <span style="font-size: 18px;">✅</span>
+                  Contratos Completos - Comissões Liberadas
+                </div>`
+              : `<div style="display: flex; align-items: center; gap: 8px; color: #742a2a; font-weight: 600;">
+                  <span style="font-size: 18px;">⚠️</span>
+                  Aguardando ${!venda.contrato_agencia_url && !venda.contrato_fornecedor_url ? '2 contratos' : '1 contrato'} - Comissões Bloqueadas
+                </div>`
+            }
+          </div>
+        </div>
+      </div>
     `;
     
     function formatarDataSegura(dataStr) {
@@ -23057,4 +23107,51 @@ window.confirmarGerarCartinha = function() {
   window.open(url, '_blank');
   
   fecharModalSelecaoPassageiros();
+}
+
+window.uploadContrato = async function(tipoContrato, event) {
+  try {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    if (file.type !== 'application/pdf') {
+      mostrarAlerta('Apenas arquivos PDF são permitidos', 'error');
+      event.target.value = '';
+      return;
+    }
+    
+    if (file.size > 10 * 1024 * 1024) {
+      mostrarAlerta('Arquivo muito grande. Tamanho máximo: 10MB', 'error');
+      event.target.value = '';
+      return;
+    }
+    
+    const formData = new FormData();
+    formData.append('contrato', file);
+    formData.append('tipo_contrato', tipoContrato);
+    
+    mostrarAlerta('Enviando contrato...', 'info');
+    
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/contratos/upload`, {
+      method: 'POST',
+      body: formData,
+      credentials: 'include'
+    });
+    
+    const data = await response.json();
+    
+    if (!response.ok) {
+      throw new Error(data.error || 'Erro ao enviar contrato');
+    }
+    
+    mostrarAlerta('✅ Contrato enviado com sucesso!', 'success');
+    
+    await verDetalhes(vendaAtualId);
+    
+    event.target.value = '';
+  } catch (error) {
+    console.error('Erro ao enviar contrato:', error);
+    mostrarAlerta('Erro ao enviar contrato: ' + error.message, 'error');
+    event.target.value = '';
+  }
 }

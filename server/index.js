@@ -120,6 +120,50 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'API funcionando corretamente' });
 });
 
+// ⚠️ ENDPOINT TEMPORÁRIO PARA DEBUG DO BANCO
+app.get('/api/debug-db-constraint', async (req, res) => {
+  try {
+    // 1. Verificar constraint atual
+    const checkResult = await pool.query(`
+      SELECT pg_get_constraintdef(oid) as definition 
+      FROM pg_constraint 
+      WHERE conname = 'mensagens_tipo_check'
+    `);
+    
+    const currentConstraint = checkResult.rows[0]?.definition || 'NÃO ENCONTRADA';
+    
+    // 2. Corrigir constraint se necessário
+    if (!currentConstraint.includes('template')) {
+      await pool.query('ALTER TABLE mensagens DROP CONSTRAINT IF EXISTS mensagens_tipo_check');
+      await pool.query(`
+        ALTER TABLE mensagens 
+        ADD CONSTRAINT mensagens_tipo_check 
+        CHECK (tipo IN ('recebida', 'enviada', 'sistema', 'template'))
+      `);
+      
+      // 3. Verificar após correção
+      const afterResult = await pool.query(`
+        SELECT pg_get_constraintdef(oid) as definition 
+        FROM pg_constraint 
+        WHERE conname = 'mensagens_tipo_check'
+      `);
+      
+      res.json({
+        status: 'CORRIGIDO',
+        antes: currentConstraint,
+        depois: afterResult.rows[0]?.definition
+      });
+    } else {
+      res.json({
+        status: 'JÁ ESTAVA CORRETO',
+        constraint: currentConstraint
+      });
+    }
+  } catch (error) {
+    res.status(500).json({ error: error.message, stack: error.stack });
+  }
+});
+
 app.get('/app.js', (req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.set('Pragma', 'no-cache');

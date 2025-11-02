@@ -3178,4 +3178,22 @@ router.delete('/:id/contratos/:tipo', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/:id/total-taxas', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const result = await db.query(`
+      SELECT COALESCE(SUM(valor_taxa), 0) as total
+      FROM taxas_cartao
+      WHERE venda_id = $1
+    `, [id]);
+    
+    res.json({
+      total: parseFloat(result.rows[0].total || 0)
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

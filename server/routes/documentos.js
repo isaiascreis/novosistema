@@ -52,7 +52,17 @@ function formatarCamposEspecificos(item) {
           }
         });
       }
-      if (campos.franquia_bagagem) detalhes += `\n   Bagagem: ${campos.franquia_bagagem}`;
+      if (campos.franquia_mao || campos.franquia_porao) {
+        detalhes += `\n   Franquia de Bagagem:`;
+        if (campos.franquia_mao) detalhes += `\n     • Bagagem de Mão: ${campos.franquia_mao}`;
+        if (campos.franquia_porao) detalhes += `\n     • Bagagem de Porão: ${campos.franquia_porao}`;
+      }
+      if (campos.assentos_ssr) detalhes += `\n   Assentos/SSR: ${campos.assentos_ssr}`;
+      if (campos.tarifa_base) detalhes += `\n   Tarifa Base: R$ ${campos.tarifa_base}`;
+      if (campos.taxas_aereo) detalhes += `\n   Taxas: R$ ${campos.taxas_aereo}`;
+      if (campos.servicos_emd) detalhes += `\n   Serviços EMD: ${campos.servicos_emd}`;
+      if (campos.politicas_aereo) detalhes += `\n   Políticas: ${campos.politicas_aereo}`;
+      if (campos.obs_passageiro) detalhes += `\n   Observações: ${campos.obs_passageiro}`;
       if (campos.classe_tarifa) detalhes += `\n   Classe: ${campos.classe_tarifa}`;
       break;
       

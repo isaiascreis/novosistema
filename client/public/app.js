@@ -1953,58 +1953,65 @@ async function carregarMetasAtivas() {
     }
     
     widgetMetas.innerHTML = `
-      <div class="content-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
-        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 20px;">
-          <div>
-            <h2 style="margin: 0 0 8px 0; font-size: 22px; font-weight: 700; color: white;">🎯 ${meta.titulo}</h2>
-            <p style="margin: 0; opacity: 0.9; font-size: 14px;">
-              ${new Date(meta.data_inicio).toLocaleDateString('pt-BR')} até ${new Date(meta.data_fim).toLocaleDateString('pt-BR')}
-            </p>
+      <div class="content-card" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; box-shadow: 0 4px 16px rgba(37, 99, 235, 0.2);">
+        <div style="background: rgba(255,255,255,0.15); padding: 16px; border-radius: 12px; margin-bottom: 24px; backdrop-filter: blur(10px);">
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+            <span style="font-size: 24px;">👤</span>
+            <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: white; letter-spacing: 0.5px;">SEU PROGRESSO INDIVIDUAL</h3>
           </div>
-          <div style="background: rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 14px;">
-            ${statusBadge}
-          </div>
-        </div>
-        
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 20px;">
-          <div style="background: rgba(255,255,255,0.15); padding: 20px; border-radius: 12px; backdrop-filter: blur(10px);">
-            <div style="font-size: 13px; opacity: 0.9; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Já Vendido</div>
-            <div style="font-size: 32px; font-weight: 700;">${formatarValor(valorAtual)}</div>
-          </div>
-          <div style="background: rgba(255,255,255,0.15); padding: 20px; border-radius: 12px; backdrop-filter: blur(10px);">
-            <div style="font-size: 13px; opacity: 0.9; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Falta para a Meta</div>
-            <div style="font-size: 32px; font-weight: 700;">${falta > 0 ? formatarValor(falta) : '🎉 Atingida!'}</div>
-          </div>
-        </div>
-        
-        <div style="background: rgba(255,255,255,0.2); border-radius: 12px; padding: 4px; margin-bottom: 16px;">
-          <div style="background: linear-gradient(90deg, #10b981 0%, #34d399 100%); height: 32px; border-radius: 8px; width: ${percentual}%; display: flex; align-items: center; justify-content: center; min-width: 40px; transition: width 0.5s ease;">
-            <span style="font-weight: 700; font-size: 14px; color: white;">${percentual.toFixed(1)}%</span>
-          </div>
-        </div>
-        
-        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.2);">
-          <div style="font-size: 14px; opacity: 0.9;">
-            Meta: ${formatarValor(valorAlvo)}
-          </div>
-          ${incentivos.length > 0 ? `
-            <div style="font-size: 13px; opacity: 0.95;">
-              ${incentivos[0]}
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h2 style="margin: 0; font-size: 20px; font-weight: 700; color: white;">🎯 ${meta.titulo}</h2>
+              <p style="margin: 4px 0 0 0; opacity: 0.9; font-size: 13px;">
+                ${new Date(meta.data_inicio).toLocaleDateString('pt-BR')} até ${new Date(meta.data_fim).toLocaleDateString('pt-BR')}
+              </p>
             </div>
-          ` : ''}
+            <div style="background: ${statusColor}; padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
+              ${statusBadge}
+            </div>
+          </div>
         </div>
         
-        ${incentivos.length > 1 ? `
-          <div style="margin-top: 12px; padding: 12px; background: rgba(255,255,255,0.15); border-radius: 8px;">
-            ${incentivos.slice(1).map(inc => `<div style="font-size: 13px; margin-top: 4px;">• ${inc}</div>`).join('')}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+          <div style="background: #f7fafc; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+            <div style="font-size: 12px; color: #718096; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">💰 Você já vendeu</div>
+            <div style="font-size: 28px; font-weight: 700; color: #2d3748;">${formatarValor(valorAtual)}</div>
+          </div>
+          <div style="background: #f7fafc; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+            <div style="font-size: 12px; color: #718096; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">🎯 Sua meta individual</div>
+            <div style="font-size: 28px; font-weight: 700; color: #2d3748;">${formatarValor(valorAlvo)}</div>
+          </div>
+        </div>
+        
+        <div style="background: #e2e8f0; border-radius: 12px; padding: 6px; margin-bottom: 12px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);">
+          <div style="background: linear-gradient(90deg, ${percentual >= 100 ? '#10b981' : '#2563eb'} 0%, ${percentual >= 100 ? '#34d399' : '#3b82f6'} 100%); height: 40px; border-radius: 8px; width: ${percentual}%; display: flex; align-items: center; justify-content: center; min-width: 50px; transition: width 0.5s ease; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);">
+            <span style="font-weight: 700; font-size: 16px; color: white;">${percentual.toFixed(1)}%</span>
+          </div>
+        </div>
+        
+        <div style="background: #f7fafc; padding: 16px; border-radius: 12px; margin-bottom: 16px;">
+          <div style="font-size: 13px; color: #718096; margin-bottom: 4px; font-weight: 600;">📊 Faltam para você atingir sua meta:</div>
+          <div style="font-size: 24px; font-weight: 700; color: ${falta > 0 ? '#2563eb' : '#10b981'};">
+            ${falta > 0 ? formatarValor(falta) : '🎉 Meta atingida!'}
+          </div>
+        </div>
+        
+        ${incentivos.length > 0 ? `
+          <div style="background: rgba(249, 115, 22, 0.1); border: 2px solid #f97316; padding: 16px; border-radius: 12px; margin-bottom: 16px;">
+            ${incentivos.map(inc => `
+              <div style="font-size: 14px; font-weight: 600; color: white; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 18px;">${inc.includes('dobrar') ? '💎' : '🎁'}</span>
+                <span>${inc.replace('Faltam', 'Faltam para você').replace('para ganhar', 'para você ganhar')}</span>
+              </div>
+            `).join('')}
           </div>
         ` : ''}
         
-        <div style="margin-top: 16px; text-align: center;">
+        <div style="margin-top: 20px; text-align: center;">
           <button onclick="window.location.href='ranking-meta.html?meta_id=${meta.id}'" 
-                  style="background: rgba(255,255,255,0.95); color: #667eea; padding: 12px 32px; border: none; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.1);"
-                  onmouseover="this.style.background='white'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(0,0,0,0.15)'"
-                  onmouseout="this.style.background='rgba(255,255,255,0.95)'; this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'">
+                  style="background: white; color: #2563eb; padding: 14px 32px; border: none; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%;"
+                  onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(0,0,0,0.15)'"
+                  onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'">
             🏆 Ver Ranking Completo
           </button>
         </div>

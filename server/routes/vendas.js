@@ -68,7 +68,12 @@ router.get('/', requireAuth, async (req, res) => {
     const whereClause = filtro || 'WHERE 1=1';
     
     const result = await db.query(`
-      SELECT v.*, p.nome as cliente_nome, vend.nome as vendedor_nome, cv.nome as canal_nome,
+      SELECT v.*, 
+        p.nome as cliente_nome, 
+        vend.nome as vendedor_nome, 
+        cv.nome as canal_nome,
+        v.auditada,
+        v.created_at,
         (SELECT COUNT(*) FROM venda_itens WHERE venda_id = v.id) as total_itens,
         (SELECT COUNT(DISTINCT pessoa_id) FROM venda_pessoas WHERE venda_id = v.id AND papel IN ('passageiro', 'pagante_passageiro')) as total_passageiros
       FROM vendas v

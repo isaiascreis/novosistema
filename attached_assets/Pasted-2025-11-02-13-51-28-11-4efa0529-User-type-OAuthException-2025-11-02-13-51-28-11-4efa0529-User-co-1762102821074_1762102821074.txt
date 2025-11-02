@@ -1,0 +1,123 @@
+2025-11-02 13:51:28.11
+4efa0529
+User
+type: 'OAuthException',
+2025-11-02 13:51:28.11
+4efa0529
+User
+code: 132001,
+2025-11-02 13:51:28.11
+4efa0529
+User
+error_data: {
+2025-11-02 13:51:28.11
+4efa0529
+User
+messaging_product: 'whatsapp',
+2025-11-02 13:51:28.11
+4efa0529
+User
+details: 'template name (aviso_cotacao_solicitada_pronta) does not exist in pt_BR'
+2025-11-02 13:51:28.11
+4efa0529
+User
+},
+2025-11-02 13:51:28.11
+4efa0529
+User
+fbtrace_id: 'AdlBvKA-QVXjCasGCy3Comi'
+2025-11-02 13:51:28.11
+4efa0529
+User
+}
+2025-11-02 13:51:28.11
+4efa0529
+User
+}
+2025-11-02 13:51:35.91
+4efa0529
+User
+❌ Erro ao enviar template: error: new row for relation "mensagens" violates check constraint "mensagens_tipo_check"
+2025-11-02 13:51:35.91
+4efa0529
+User
+at /home/runner/workspace/node_modules/pg-pool/index.js:45:11
+2025-11-02 13:51:35.91
+4efa0529
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+2025-11-02 13:51:35.91
+4efa0529
+User
+at async /home/runner/workspace/server/routes/whatsapp.js:5606:28 {
+2025-11-02 13:51:35.91
+4efa0529
+User
+length: 528,
+2025-11-02 13:51:35.91
+4efa0529
+User
+severity: 'ERROR',
+2025-11-02 13:51:35.91
+4efa0529
+User
+code: '23514',
+2025-11-02 13:51:35.91
+4efa0529
+User
+detail: 'Failing row contains (6726, 437, template, Olá! Sou da Mondial Turismo e tenho uma mensagem importante par..., null, null, 2025-11-02 16:51:35.906789+00, null, wamid.HBgMNTUzNDk5ODk3NTgwFQIAERgSRDM4MTQ1ODA0MDc5OTgxRDhFAA==, null, sent, 837596492770358, null, null, {"type": "template", "categoria": "MARKETING", "variaveis": [], ..., null).',
+2025-11-02 13:51:35.91
+4efa0529
+User
+hint: undefined,
+2025-11-02 13:51:35.91
+4efa0529
+User
+position: undefined,
+2025-11-02 13:51:35.91
+4efa0529
+User
+internalPosition: undefined,
+2025-11-02 13:51:35.91
+4efa0529
+User
+internalQuery: undefined,
+2025-11-02 13:51:35.91
+4efa0529
+User
+where: undefined,
+2025-11-02 13:51:35.91
+4efa0529
+User
+schema: 'public',
+2025-11-02 13:51:35.91
+4efa0529
+User
+table: 'mensagens',
+2025-11-02 13:51:35.91
+4efa0529
+User
+column: undefined,
+2025-11-02 13:51:35.91
+4efa0529
+User
+dataType: undefined,
+2025-11-02 13:51:35.91
+4efa0529
+User
+constraint: 'mensagens_tipo_check',
+2025-11-02 13:51:35.91
+4efa0529
+User
+file: 'execMain.c',
+2025-11-02 13:51:35.91
+4efa0529
+User
+line: '2073',
+2025-11-02 13:51:35.91
+4efa0529
+User
+routine: 'ExecConstraints'
+2025-11-02 13:51:35.91
+4efa0529
+User

@@ -8399,6 +8399,35 @@
   <!-- Container de Toast Notifications (canto superior direito) -->
   <div id="toast-container"></div>
   
+  <!-- Modal: Seleção de Passageiros para Cartinha -->
+  <div id="modal-selecao-passageiros-cartinha" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 500px;">
+      <div class="modal-header">
+        <h2 class="modal-title">🏨 Selecionar Passageiros para a Cartinha</h2>
+        <span class="close" onclick="fecharModalSelecaoPassageiros()">&times;</span>
+      </div>
+      
+      <div class="modal-body">
+        <p style="color: #6b7280; font-size: 14px; margin-bottom: 20px;">
+          Selecione os passageiros que devem aparecer na cartinha do hotel:
+        </p>
+        
+        <div id="lista-passageiros-cartinha" style="display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto;">
+          <!-- Lista será preenchida via JavaScript -->
+        </div>
+      </div>
+      
+      <div class="modal-footer" style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button onclick="fecharModalSelecaoPassageiros()" class="btn btn-secondary">
+          Cancelar
+        </button>
+        <button onclick="confirmarGerarCartinha()" class="btn btn-primary" style="background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);">
+          🏨 Gerar Cartinha
+        </button>
+      </div>
+    </div>
+  </div>
+  
   <!-- Modal: Enviar Template WhatsApp -->
   <div id="modal-templates-whatsapp" class="modal" style="display: none;">
     <div class="modal-content" style="max-width: 700px;">

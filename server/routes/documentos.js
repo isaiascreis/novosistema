@@ -248,6 +248,7 @@ function escapeHtml(text) {
 router.get('/cartinha-hotel/:vendaId', async (req, res) => {
   try {
     const { vendaId } = req.params;
+    const passageirosSelecionados = req.query.passageiros ? req.query.passageiros.split(',') : null;
 
     const vendaResult = await db.query(`
       SELECT v.*, 
@@ -265,16 +266,26 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
 
     const vendaData = vendaResult.rows[0];
 
-    const passageirosResult = await db.query(`
-      SELECT DISTINCT p.nome
+    let passageirosQuery = `
+      SELECT DISTINCT p.id, p.nome
       FROM pessoas p
       INNER JOIN venda_pessoas vp ON p.id = vp.pessoa_id
       WHERE vp.venda_id = $1 AND vp.papel IN ('passageiro', 'pagante_passageiro')
-      ORDER BY p.nome
-    `, [vendaId]);
+    `;
+    
+    const queryParams = [vendaId];
+    
+    if (passageirosSelecionados && passageirosSelecionados.length > 0) {
+      passageirosQuery += ` AND p.id = ANY($2::int[])`;
+      queryParams.push(passageirosSelecionados);
+    }
+    
+    passageirosQuery += ` ORDER BY p.nome`;
+
+    const passageirosResult = await db.query(passageirosQuery, queryParams);
 
     const passageiros = passageirosResult.rows.map(row => row.nome);
-    const nomesPassageiros = passageiros.length > 0 ? passageiros.join(', ') : vendaData.cliente_nome;
+    const nomesPassageiros = passageiros.length > 0 ? passageiros : [vendaData.cliente_nome];
     
     const itensResult = await db.query(`
       SELECT campos_especificos
@@ -298,7 +309,10 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
       }
     }
 
-    const nomesPassageirosEscaped = escapeHtml(nomesPassageiros);
+    const nomesPassageirosHTML = nomesPassageiros
+      .map(nome => `<div style="font-size: 28px; font-weight: 600; color: #1f2937; margin-bottom: 4px;">${escapeHtml(nome)}</div>`)
+      .join('');
+    
     const destinoEscaped = escapeHtml(destino);
     const vendedorNomeEscaped = escapeHtml(vendaData.vendedor_nome || 'Equipe Mondial');
 
@@ -457,9 +471,9 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
     }
     
     .to-names {
-      color: #1f2937;
-      font-size: 28px;
-      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       margin-bottom: 8px;
     }
     
@@ -598,12 +612,19 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
     }
     
     @media print {
-      body {
-        background: white;
-        padding: 0;
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
       }
       
-      .print-button {
+      body {
+        background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%) !important;
+        padding: 0;
+        margin: 0;
+      }
+      
+      .clouds, .plane, .print-button {
         display: none;
       }
       
@@ -611,6 +632,103 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
         box-shadow: none;
         border-radius: 0;
         max-width: 100%;
+        margin: 0;
+        page-break-inside: avoid;
+      }
+      
+      .header {
+        padding: 20px 30px 15px !important;
+        background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%) !important;
+      }
+      
+      .logo {
+        width: 200px !important;
+        margin-bottom: 15px !important;
+      }
+      
+      .thank-you {
+        font-size: 48px !important;
+        margin-bottom: 5px !important;
+      }
+      
+      .subtitle {
+        font-size: 16px !important;
+      }
+      
+      .content {
+        padding: 25px 40px !important;
+      }
+      
+      .to-section {
+        margin-bottom: 20px !important;
+        padding-bottom: 15px !important;
+      }
+      
+      .to-label {
+        font-size: 12px !important;
+      }
+      
+      .to-names {
+        margin-bottom: 5px !important;
+      }
+      
+      .to-names > div {
+        font-size: 20px !important;
+        margin-bottom: 3px !important;
+      }
+      
+      .to-destination {
+        font-size: 15px !important;
+      }
+      
+      .message {
+        font-size: 13px !important;
+        line-height: 1.5 !important;
+        margin-bottom: 12px !important;
+      }
+      
+      .signature {
+        margin-top: 25px !important;
+        padding-top: 15px !important;
+        gap: 8px !important;
+      }
+      
+      .signature-rubrica {
+        font-size: 32px !important;
+        margin-bottom: 0 !important;
+      }
+      
+      .signature-line {
+        margin-bottom: 5px !important;
+      }
+      
+      .signature-name {
+        font-size: 16px !important;
+        margin-bottom: 2px !important;
+      }
+      
+      .signature-title {
+        font-size: 13px !important;
+      }
+      
+      .footer {
+        padding: 25px 30px !important;
+        background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%) !important;
+        border-top: 3px solid #f97316 !important;
+      }
+      
+      .instagram-section {
+        gap: 12px !important;
+      }
+      
+      .instagram-text {
+        font-size: 15px !important;
+      }
+      
+      .qr-code {
+        width: 120px !important;
+        height: 120px !important;
+        border: 3px solid #2563eb !important;
       }
     }
     
@@ -623,7 +741,7 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
         padding: 30px 30px;
       }
       
-      .to-names {
+      .to-names > div {
         font-size: 22px;
       }
       
@@ -658,7 +776,9 @@ router.get('/cartinha-hotel/:vendaId', async (req, res) => {
     <div class="content">
       <div class="to-section">
         <div class="to-label">Para</div>
-        <div class="to-names">${nomesPassageirosEscaped}</div>
+        <div class="to-names">
+          ${nomesPassageirosHTML}
+        </div>
         <div class="to-destination">Destino: ${destinoEscaped}</div>
       </div>
       

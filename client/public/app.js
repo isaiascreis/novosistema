@@ -22875,11 +22875,97 @@ window.gerarCartinhaHotel = async function(vendaId) {
       return;
     }
 
-    const url = `${API_URL}/documentos/cartinha-hotel/${id}`;
-    window.open(url, '_blank');
+    const response = await fetch(`${API_URL}/vendas/${id}`, {
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      throw new Error('Erro ao carregar dados da venda');
+    }
+
+    const venda = await response.json();
+    
+    if (!venda.passageiros || venda.passageiros.length === 0) {
+      mostrarAlerta('Esta venda não possui passageiros cadastrados.', 'warning');
+      return;
+    }
+
+    abrirModalSelecaoPassageiros(id, venda.passageiros);
 
   } catch (error) {
-    console.error('Erro ao abrir cartinha do hotel:', error);
+    console.error('Erro ao abrir modal de seleção:', error);
     mostrarAlerta('Erro ao abrir cartinha: ' + error.message, 'error');
   }
+}
+
+window.abrirModalSelecaoPassageiros = function(vendaId, passageiros) {
+  const modal = document.getElementById('modal-selecao-passageiros-cartinha');
+  const lista = document.getElementById('lista-passageiros-cartinha');
+  
+  lista.innerHTML = '';
+  
+  passageiros.forEach((passageiro, index) => {
+    const checkboxItem = document.createElement('div');
+    checkboxItem.style.cssText = 'display: flex; align-items: center; padding: 12px; background: #f7fafc; border-radius: 8px; border: 2px solid #e2e8f0; transition: all 0.2s;';
+    
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.id = `passageiro-${passageiro.id}`;
+    checkbox.value = passageiro.id;
+    checkbox.checked = index === 0;
+    checkbox.style.cssText = 'width: 18px; height: 18px; cursor: pointer; margin-right: 12px;';
+    
+    const label = document.createElement('label');
+    label.htmlFor = `passageiro-${passageiro.id}`;
+    label.style.cssText = 'flex: 1; cursor: pointer; font-size: 14px; color: #2d3748; font-weight: 500;';
+    label.textContent = passageiro.nome;
+    
+    checkboxItem.appendChild(checkbox);
+    checkboxItem.appendChild(label);
+    
+    const updateStyle = () => {
+      if (checkbox.checked) {
+        checkboxItem.style.background = '#dbeafe';
+        checkboxItem.style.borderColor = '#2563eb';
+      } else {
+        checkboxItem.style.background = '#f7fafc';
+        checkboxItem.style.borderColor = '#e2e8f0';
+      }
+    };
+    
+    checkbox.addEventListener('change', updateStyle);
+    
+    if (index === 0) {
+      updateStyle();
+    }
+    
+    lista.appendChild(checkboxItem);
+  });
+  
+  modal.dataset.vendaId = vendaId;
+  modal.style.display = 'block';
+}
+
+window.fecharModalSelecaoPassageiros = function() {
+  const modal = document.getElementById('modal-selecao-passageiros-cartinha');
+  modal.style.display = 'none';
+}
+
+window.confirmarGerarCartinha = function() {
+  const modal = document.getElementById('modal-selecao-passageiros-cartinha');
+  const vendaId = modal.dataset.vendaId;
+  
+  const checkboxes = document.querySelectorAll('#lista-passageiros-cartinha input[type="checkbox"]:checked');
+  
+  if (checkboxes.length === 0) {
+    mostrarAlerta('Selecione pelo menos um passageiro', 'warning');
+    return;
+  }
+  
+  const passageiroIds = Array.from(checkboxes).map(cb => cb.value);
+  
+  const url = `${API_URL}/documentos/cartinha-hotel/${vendaId}?passageiros=${passageiroIds.join(',')}`;
+  window.open(url, '_blank');
+  
+  fecharModalSelecaoPassageiros();
 }

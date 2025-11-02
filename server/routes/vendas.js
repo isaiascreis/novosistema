@@ -4,6 +4,41 @@ const db = require('../db');
 const { body, validationResult } = require('express-validator');
 const { requireAuth } = require('../middleware/auth');
 const { aplicarFiltroHierarquico, aplicarFiltroHierarquicoAND, podeEditarVenda } = require('../middleware/permissions');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs').promises;
+
+const contratoStorage = multer.diskStorage({
+  destination: async (req, file, cb) => {
+    const uploadDir = path.join(__dirname, '../../uploads/contratos');
+    await fs.mkdir(uploadDir, { recursive: true });
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname);
+    const tipoContrato = req.body.tipo_contrato || 'desconhecido';
+    cb(null, `contrato-${tipoContrato}-${req.params.id || 'temp'}-${uniqueSuffix}${ext}`);
+  }
+});
+
+const uploadContrato = multer({
+  storage: contratoStorage,
+  limits: {
+    fileSize: 10 * 1024 * 1024
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /pdf/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = file.mimetype === 'application/pdf';
+    
+    if (mimetype && extname) {
+      return cb(null, true);
+    } else {
+      cb(new Error('Apenas arquivos PDF são permitidos para contratos'));
+    }
+  }
+});
 
 router.get('/', requireAuth, async (req, res) => {
   try {
@@ -2952,6 +2987,78 @@ router.get('/:id/fornecedor/:fornecedorId/custo', requireAuth, async (req, res) 
     res.json({
       custo_total: parseFloat(result.rows[0].custo_total || 0)
     });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/:id/contratos/upload', requireAuth, uploadContrato.single('contrato'), async (req, res) => {
+  try {
+    const { id: vendaId } = req.params;
+    const { tipo_contrato } = req.body;
+    
+    if (!req.file) {
+      return res.status(400).json({ error: 'Nenhum arquivo enviado' });
+    }
+    
+    if (!tipo_contrato || !['agencia', 'fornecedor'].includes(tipo_contrato)) {
+      await fs.unlink(req.file.path);
+      return res.status(400).json({ error: 'Tipo de contrato inválido. Use "agencia" ou "fornecedor"' });
+    }
+    
+    const caminhoRelativo = `/uploads/contratos/${path.basename(req.file.path)}`;
+    const campo = tipo_contrato === 'agencia' ? 'contrato_agencia_url' : 'contrato_fornecedor_url';
+    
+    const vendaCheck = await db.query('SELECT id FROM vendas WHERE id = $1', [vendaId]);
+    if (vendaCheck.rows.length === 0) {
+      await fs.unlink(req.file.path);
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+    
+    const result = await db.query(`
+      UPDATE vendas 
+      SET ${campo} = $1, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $2
+      RETURNING id, contrato_agencia_url, contrato_fornecedor_url
+    `, [caminhoRelativo, vendaId]);
+    
+    res.json({
+      message: 'Contrato enviado com sucesso',
+      venda: result.rows[0]
+    });
+  } catch (error) {
+    if (req.file) {
+      try {
+        await fs.unlink(req.file.path);
+      } catch (unlinkError) {
+        console.error('Erro ao deletar arquivo:', unlinkError);
+      }
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/:id/contratos/status', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const result = await db.query(`
+      SELECT 
+        contrato_agencia_url,
+        contrato_fornecedor_url,
+        CASE 
+          WHEN contrato_agencia_url IS NOT NULL AND contrato_fornecedor_url IS NOT NULL THEN true
+          ELSE false
+        END as contratos_completos
+      FROM vendas
+      WHERE id = $1
+    `, [id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+    
+    res.json(result.rows[0]);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

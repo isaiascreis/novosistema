@@ -1821,6 +1821,7 @@ async function carregarDashboard() {
 
     carregarMetasAtivas();
     carregarRankingVendedores();
+    inicializarGraficosEvolucao();
 
     const container = document.getElementById('vendas-recentes-list');
     
@@ -1997,13 +1998,32 @@ async function carregarMetasAtivas() {
         </div>
         
         ${incentivos.length > 0 ? `
-          <div style="background: rgba(249, 115, 22, 0.1); border: 2px solid #f97316; padding: 16px; border-radius: 12px; margin-bottom: 16px;">
-            ${incentivos.map(inc => `
-              <div style="font-size: 14px; font-weight: 600; color: white; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 18px;">${inc.includes('dobrar') ? '💎' : '🎁'}</span>
-                <span>${inc.replace('Faltam', 'Faltam para você').replace('para ganhar', 'para você ganhar')}</span>
-              </div>
-            `).join('')}
+          <div style="margin-bottom: 16px;">
+            <h3 style="font-size: 14px; font-weight: 700; color: white; margin-bottom: 12px; text-align: center;">🎁 SEUS PRÊMIOS</h3>
+            <div style="display: grid; gap: 12px;">
+              ${incentivos.map(inc => {
+                const isDobra = inc.includes('dobrar');
+                const isConquistado = inc.includes('ativada') || inc.includes('conquistado');
+                return `
+                  <div style="background: ${isConquistado ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'rgba(255,255,255,0.95)'}; padding: 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,${isConquistado ? '0.2' : '0.08'});">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                      <div style="font-size: 32px; min-width: 40px; text-align: center;">
+                        ${isDobra ? '💎' : '💰'}
+                      </div>
+                      <div style="flex: 1;">
+                        <div style="font-size: 13px; font-weight: 600; color: ${isConquistado ? 'white' : '#2d3748'}; margin-bottom: 4px;">
+                          ${isDobra ? 'Dobra de Comissão' : 'Bônus Fixo'}
+                        </div>
+                        <div style="font-size: 14px; font-weight: 700; color: ${isConquistado ? 'white' : '#2563eb'};">
+                          ${inc.replace('📈 ', '').replace('💰 ', '').replace('🔥 ', '').replace('Faltam', 'Faltam').replace('para ganhar', 'para ganhar')}
+                        </div>
+                      </div>
+                      ${isConquistado ? '<div style="font-size: 24px;">✅</div>' : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
         ` : ''}
         
@@ -2083,6 +2103,158 @@ async function carregarRankingVendedores() {
     document.getElementById('ranking-vendedores-list').innerHTML = '<p style="color: #e53e3e;">Erro ao carregar ranking.</p>';
   }
 }
+
+let chartEvolucao = null;
+let chartRankingVendedores = null;
+
+window.carregarGraficosEvolucao = async function() {
+  try {
+    const mes = document.getElementById('evolucao-mes').value;
+    const ano = document.getElementById('evolucao-ano').value;
+    
+    const [evolucaoRes, rankingRes] = await Promise.all([
+      fetch(`${API_URL}/analytics/evolucao-mensal?mes=${mes}&ano=${ano}`, {
+        credentials: 'include'
+      }),
+      fetch(`${API_URL}/analytics/ranking-vendedores-mes?mes=${mes}&ano=${ano}`, {
+        credentials: 'include'
+      })
+    ]);
+    
+    const evolucaoData = await evolucaoRes.json();
+    const rankingData = await rankingRes.json();
+    
+    document.getElementById('total-lucro-bruto').textContent = 
+      `R$ ${evolucaoData.totais.lucro_bruto.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    document.getElementById('total-taxas-cartao').textContent = 
+      `-R$ ${evolucaoData.totais.total_taxas.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    document.getElementById('total-lucro-liquido').textContent = 
+      `R$ ${evolucaoData.totais.lucro_liquido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    
+    const ctxEvolucao = document.getElementById('grafico-evolucao-diaria').getContext('2d');
+    if (chartEvolucao) {
+      chartEvolucao.destroy();
+    }
+    chartEvolucao = new Chart(ctxEvolucao, {
+      type: 'bar',
+      data: {
+        labels: evolucaoData.dias.map(d => `Dia ${d.dia}`),
+        datasets: [{
+          label: 'Lucro Líquido',
+          data: evolucaoData.dias.map(d => d.lucro_liquido),
+          backgroundColor: '#3b82f6',
+          borderColor: '#2563eb',
+          borderWidth: 1,
+          borderRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return `R$ ${context.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: function(value) {
+                return 'R$ ' + value.toLocaleString('pt-BR');
+              }
+            }
+          },
+          x: {
+            ticks: {
+              maxRotation: 45,
+              minRotation: 45,
+              font: {
+                size: 9
+              }
+            }
+          }
+        }
+      }
+    });
+    
+    const ctxRanking = document.getElementById('grafico-ranking-vendedores').getContext('2d');
+    if (chartRankingVendedores) {
+      chartRankingVendedores.destroy();
+    }
+    
+    const topVendedores = rankingData.vendedores.slice(0, 5);
+    
+    chartRankingVendedores = new Chart(ctxRanking, {
+      type: 'bar',
+      data: {
+        labels: topVendedores.map(v => v.nome),
+        datasets: [{
+          label: 'Lucro Líquido',
+          data: topVendedores.map(v => v.lucro_liquido),
+          backgroundColor: ['#f59e0b', '#6366f1', '#ec4899', '#10b981', '#8b5cf6'],
+          borderRadius: 4
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const vendedor = topVendedores[context.dataIndex];
+                return [
+                  `Lucro: R$ ${context.parsed.x.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`,
+                  `Vendas: ${vendedor.total_vendas}`
+                ];
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            ticks: {
+              callback: function(value) {
+                return 'R$ ' + value.toLocaleString('pt-BR');
+              }
+            }
+          }
+        }
+      }
+    });
+    
+  } catch (error) {
+    console.error('Erro ao carregar gráficos de evolução:', error);
+  }
+};
+
+window.inicializarGraficosEvolucao = async function() {
+  const today = new Date();
+  const mesSelect = document.getElementById('evolucao-mes');
+  const anoSelect = document.getElementById('evolucao-ano');
+  
+  if (!mesSelect || !anoSelect) {
+    console.log('[DEBUG] Elementos de filtro de evolução não encontrados, aguardando...');
+    return;
+  }
+  
+  mesSelect.value = today.getMonth() + 1;
+  anoSelect.value = today.getFullYear();
+  await carregarGraficosEvolucao();
+};
 
 async function carregarDadosFormulario() {
   try {

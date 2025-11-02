@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   
   <!-- Scripts principais - defer garante execução após DOM -->
-  <script defer src="/app.js?v=20251102225000"></script>
+  <script defer src="/app.js?v=20251102230600"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -3516,6 +3516,63 @@
         </div>
 
         <div id="widget-metas" style="display: none; margin-bottom: 24px;"></div>
+
+        <div id="secao-evolucao-vendas" class="content-card" style="margin-bottom: 24px;">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h2 class="card-title">📊 Evolução de Vendas</h2>
+              <span style="font-size: 11px; color: #718096; font-weight: 400;">Acompanhamento diário do mês</span>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <select id="evolucao-mes" style="padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px;">
+                <option value="1">Janeiro</option>
+                <option value="2">Fevereiro</option>
+                <option value="3">Março</option>
+                <option value="4">Abril</option>
+                <option value="5">Maio</option>
+                <option value="6">Junho</option>
+                <option value="7">Julho</option>
+                <option value="8">Agosto</option>
+                <option value="9">Setembro</option>
+                <option value="10">Outubro</option>
+                <option value="11">Novembro</option>
+                <option value="12">Dezembro</option>
+              </select>
+              <select id="evolucao-ano" style="padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px;">
+                <option value="2024">2024</option>
+                <option value="2025">2025</option>
+                <option value="2026">2026</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" onclick="carregarGraficosEvolucao()">Atualizar</button>
+            </div>
+          </div>
+          
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-top: 20px;">
+            <div>
+              <h3 style="font-size: 14px; font-weight: 600; color: #2d3748; margin-bottom: 12px;">Lucro Líquido Diário</h3>
+              <canvas id="grafico-evolucao-diaria" style="max-height: 300px;"></canvas>
+            </div>
+            <div>
+              <h3 style="font-size: 14px; font-weight: 600; color: #2d3748; margin-bottom: 12px;">Top Vendedores do Mês</h3>
+              <canvas id="grafico-ranking-vendedores" style="max-height: 300px;"></canvas>
+            </div>
+          </div>
+          
+          <div style="display: flex; justify-content: space-around; margin-top: 24px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
+            <div style="text-align: center;">
+              <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Lucro Bruto</div>
+              <div id="total-lucro-bruto" style="font-size: 20px; font-weight: 700; color: #2563eb;">R$ 0,00</div>
+            </div>
+            <div style="text-align: center;">
+              <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Taxas de Cartão</div>
+              <div id="total-taxas-cartao" style="font-size: 20px; font-weight: 700; color: #f97316;">-R$ 0,00</div>
+            </div>
+            <div style="text-align: center;">
+              <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Lucro Líquido</div>
+              <div id="total-lucro-liquido" style="font-size: 20px; font-weight: 700; color: #10b981;">R$ 0,00</div>
+            </div>
+          </div>
+        </div>
 
         <div id="widget-ranking-vendedores" class="content-card">
           <div class="card-header">

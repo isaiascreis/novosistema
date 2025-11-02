@@ -86,6 +86,7 @@ const leadsRoutes = require('./routes/leads');
 const chatbotRoutes = require('./routes/chatbot');
 const reservasRoutes = require('./routes/reservas');
 const etiquetasRoutes = require('./routes/etiquetas');
+const analyticsRoutes = require('./routes/analytics');
 
 app.use('/api/public', publicRoutes);
 app.use('/api/leads', leadsRoutes);
@@ -114,6 +115,7 @@ app.use('/api/comissoes', comissoesRoutes);
 app.use('/api/taxas-cartao', taxasCartaoRoutes);
 app.use('/api/reservas', reservasRoutes);
 app.use('/api/etiquetas', etiquetasRoutes);
+app.use('/api/analytics', analyticsRoutes);
 app.use('/api', anexosRoutes);
 app.use('/api/migration', migrationTempRoutes);
 

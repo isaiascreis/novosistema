@@ -5994,6 +5994,10 @@ window.trocarAba = function(aba) {
     carregarLancamentosVenda();
   }
   
+  if (aba === 'tarefas' && vendaAtualId) {
+    carregarTarefasVenda();
+  }
+  
   if (aba === 'comissoes' && vendaAtualId) {
     carregarComissoesVenda();
   }
@@ -22698,14 +22702,13 @@ window.iniciarChamada = iniciarChamada;
 window.fecharModalChamada = fecharModalChamada;
 
 async function carregarTarefasVenda() {
-  const vendaId = vendaAtual?.id;
-  if (!vendaId) {
+  if (!vendaAtualId) {
     console.error('Nenhuma venda carregada');
     return;
   }
   
   try {
-    const response = await fetch(`${API_URL}/reservas/${vendaId}/tarefas`, {
+    const response = await fetch(`${API_URL}/reservas/${vendaAtualId}/tarefas`, {
       credentials: 'include'
     });
     
@@ -22848,11 +22851,11 @@ window.excluirTarefaVenda = async function(tarefaId) {
 }
 
 window.abrirModalNovaTarefaVenda = async function() {
-  if (!vendaAtual || !vendaAtual.id) {
+  if (!vendaAtualId) {
     mostrarAlerta('Erro: Nenhuma venda carregada', 'error');
     return;
   }
   
-  reservaAtualTarefas = vendaAtual.id;
+  reservaAtualTarefas = vendaAtualId;
   await abrirModalGerenciarTarefas();
 }

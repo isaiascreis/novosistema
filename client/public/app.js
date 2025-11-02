@@ -23230,14 +23230,24 @@ window.excluirContrato = async function(tipoContrato) {
   try {
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/contratos/${tipoContrato}`, {
       method: 'DELETE',
-      credentials: 'include'
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
+      }
     });
     
-    const data = await response.json();
+    if (response.status === 401) {
+      mostrarAlerta('Sessão expirada. Por favor, faça login novamente.', 'error');
+      setTimeout(() => window.location.reload(), 2000);
+      return;
+    }
     
     if (!response.ok) {
+      const data = await response.json();
       throw new Error(data.error || 'Erro ao excluir contrato');
     }
+    
+    const data = await response.json();
     
     mostrarAlerta('✅ Contrato excluído com sucesso!', 'success');
     

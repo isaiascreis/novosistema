@@ -3037,6 +3037,24 @@ router.post('/:id/contratos/upload', requireAuth, uploadContrato.single('contrat
       RETURNING id, contrato_agencia_url, contrato_fornecedor_url
     `, [caminhoRelativo, vendaId]);
     
+    const tituloContrato = tipo_contrato === 'agencia' ? 'Contrato de Agência' : 'Contrato do Fornecedor';
+    
+    await db.query(`
+      INSERT INTO venda_anexos (
+        venda_id, nome_arquivo, nome_original, caminho_arquivo, 
+        tamanho_bytes, tipo_mime, visibilidade, observacoes
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `, [
+      vendaId,
+      path.basename(req.file.path),
+      req.file.originalname,
+      caminhoRelativo,
+      req.file.size,
+      req.file.mimetype,
+      'interno',
+      tituloContrato
+    ]);
+    
     res.json({
       message: 'Contrato enviado com sucesso',
       venda: result.rows[0]
@@ -3112,18 +3130,47 @@ router.delete('/:id/contratos/:tipo', requireAuth, async (req, res) => {
     
     if (contratoUrl) {
       const caminhoArquivo = path.join(__dirname, '../..', contratoUrl);
+      
       try {
         await fs.unlink(caminhoArquivo);
+        
+        await db.query(`
+          DELETE FROM venda_anexos 
+          WHERE venda_id = $1 AND caminho_arquivo = $2
+        `, [id, contratoUrl]);
+        
+        await db.query(`
+          UPDATE vendas 
+          SET ${campo} = NULL, updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1
+        `, [id]);
+        
       } catch (unlinkError) {
-        console.error('Erro ao deletar arquivo físico:', unlinkError);
+        if (unlinkError.code === 'ENOENT') {
+          await db.query(`
+            DELETE FROM venda_anexos 
+            WHERE venda_id = $1 AND caminho_arquivo = $2
+          `, [id, contratoUrl]);
+          
+          await db.query(`
+            UPDATE vendas 
+            SET ${campo} = NULL, updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1
+          `, [id]);
+        } else {
+          console.error('Erro ao deletar arquivo físico:', unlinkError);
+          return res.status(500).json({ 
+            error: 'Erro ao excluir arquivo físico do contrato. Tente novamente.' 
+          });
+        }
       }
+    } else {
+      await db.query(`
+        UPDATE vendas 
+        SET ${campo} = NULL, updated_at = CURRENT_TIMESTAMP
+        WHERE id = $1
+      `, [id]);
     }
-    
-    await db.query(`
-      UPDATE vendas 
-      SET ${campo} = NULL, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $1
-    `, [id]);
     
     res.json({ message: 'Contrato excluído com sucesso' });
   } catch (error) {

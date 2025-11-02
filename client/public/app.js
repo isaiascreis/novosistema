@@ -22867,13 +22867,17 @@ window.abrirModalNovaTarefaVenda = async function() {
 }
 
 window.gerarCartinhaHotel = async function(vendaId) {
+  console.log('🏨 [CARTINHA] Função gerarCartinhaHotel chamada!', { vendaId, vendaAtualId });
   try {
     const id = vendaId || vendaAtualId;
     
     if (!id) {
+      console.error('🏨 [CARTINHA] ERRO: Nenhuma venda selecionada');
       mostrarAlerta('Erro: Nenhuma venda selecionada', 'error');
       return;
     }
+    
+    console.log('🏨 [CARTINHA] Buscando dados da venda:', id);
 
     const response = await fetch(`${API_URL}/vendas/${id}`, {
       credentials: 'include'
@@ -22884,19 +22888,24 @@ window.gerarCartinhaHotel = async function(vendaId) {
     }
 
     const venda = await response.json();
+    console.log('🏨 [CARTINHA] Venda carregada:', venda);
     
     if (!venda.passageiros || venda.passageiros.length === 0) {
+      console.warn('🏨 [CARTINHA] Venda sem passageiros');
       mostrarAlerta('Esta venda não possui passageiros cadastrados.', 'warning');
       return;
     }
 
+    console.log('🏨 [CARTINHA] Abrindo modal com', venda.passageiros.length, 'passageiros');
     abrirModalSelecaoPassageiros(id, venda.passageiros);
 
   } catch (error) {
-    console.error('Erro ao abrir modal de seleção:', error);
+    console.error('🏨 [CARTINHA] Erro ao abrir modal de seleção:', error);
     mostrarAlerta('Erro ao abrir cartinha: ' + error.message, 'error');
   }
 }
+
+console.log('✅ [CARTINHA] Função gerarCartinhaHotel registrada no window');
 
 window.abrirModalSelecaoPassageiros = function(vendaId, passageiros) {
   const modal = document.getElementById('modal-selecao-passageiros-cartinha');

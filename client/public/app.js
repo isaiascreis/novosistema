@@ -22696,3 +22696,163 @@ window.encerrarChamada = encerrarChamadaAtiva;
 
 window.iniciarChamada = iniciarChamada;
 window.fecharModalChamada = fecharModalChamada;
+
+async function carregarTarefasVenda() {
+  const vendaId = vendaAtual?.id;
+  if (!vendaId) {
+    console.error('Nenhuma venda carregada');
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/reservas/${vendaId}/tarefas`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) throw new Error('Erro ao carregar tarefas');
+    
+    const data = await response.json();
+    renderizarTarefasVenda(data.tarefas || []);
+  } catch (error) {
+    console.error('Erro ao carregar tarefas:', error);
+    const conteudoEl = document.getElementById('conteudo-tarefas-venda');
+    if (conteudoEl) {
+      conteudoEl.innerHTML = '<div style="text-align: center; padding: 40px; color: #e53e3e;">Erro ao carregar tarefas</div>';
+    }
+  }
+}
+
+function renderizarTarefasVenda(tarefas) {
+  const conteudoEl = document.getElementById('conteudo-tarefas-venda');
+  if (!conteudoEl) return;
+  
+  if (!tarefas || tarefas.length === 0) {
+    conteudoEl.innerHTML = '<div style="text-align: center; padding: 40px 0; color: #a0aec0; font-size: 14px;">Nenhuma tarefa criada ainda para esta reserva</div>';
+    return;
+  }
+  
+  const tarefasPendentes = tarefas.filter(t => !t.concluida);
+  const tarefasConcluidas = tarefas.filter(t => t.concluida);
+  
+  let html = '';
+  
+  if (tarefasPendentes.length > 0) {
+    html += '<div style="margin-bottom: 24px;"><h4 style="font-size: 12px; font-weight: 600; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">📋 Pendentes</h4>';
+    html += tarefasPendentes.map(t => renderizarTarefaCardVenda(t, false)).join('');
+    html += '</div>';
+  }
+  
+  if (tarefasConcluidas.length > 0) {
+    html += '<div style="margin-bottom: 24px;"><h4 style="font-size: 12px; font-weight: 600; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">✅ Concluídas</h4>';
+    html += tarefasConcluidas.map(t => renderizarTarefaCardVenda(t, true)).join('');
+    html += '</div>';
+  }
+  
+  conteudoEl.innerHTML = html;
+}
+
+function renderizarTarefaCardVenda(tarefa, concluida) {
+  const tipoIcons = {
+    'checkin-antecipado': '✈️',
+    'enviar-cartinha': '🏨',
+    'enviar-vouchers': '📄',
+    'confirmar-transfers': '🚗',
+    'followup-pos-viagem': '⭐',
+    'tarefa-urgente': '⚡',
+    'outro': '📌'
+  };
+  
+  const icon = tipoIcons[tarefa.tipo] || '📌';
+  const isUrgent = tarefa.tipo === 'tarefa-urgente';
+  const dataVencimento = tarefa.data_vencimento ? new Date(tarefa.data_vencimento).toLocaleDateString('pt-BR') : 'Sem prazo';
+  const isVencida = tarefa.data_vencimento && new Date(tarefa.data_vencimento) < new Date() && !concluida;
+  
+  const podeExcluir = usuarioLogado && (usuarioLogado.cargo === 'diretor' || usuarioLogado.cargo === 'supervisor');
+  
+  return `
+    <div style="background: ${concluida ? '#f7fafc' : 'white'}; border: 1px solid ${concluida ? '#e2e8f0' : '#cbd5e0'}; border-radius: 8px; padding: 16px; display: flex; align-items: start; gap: 14px; ${concluida ? 'opacity: 0.7;' : ''} margin-bottom: 12px;">
+      <input type="checkbox" ${concluida ? 'checked' : ''} onchange="concluirTarefaVenda(${tarefa.id}, this.checked)" style="margin-top: 4px; width: 20px; height: 20px; cursor: pointer;">
+      
+      <div style="flex: 1;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+          <span style="font-size: 16px;">${icon}</span>
+          <span style="font-size: 14px; font-weight: 600; color: #2d3748; ${concluida ? 'text-decoration: line-through;' : ''}">${tarefa.titulo}</span>
+          ${isUrgent ? '<span style="background: #fed7d7; color: #c53030; padding: 3px 10px; border-radius: 12px; font-size: 10px; font-weight: 700;">URGENTE!</span>' : ''}
+          ${isVencida ? '<span style="background: #fed7d7; color: #c53030; padding: 3px 10px; border-radius: 12px; font-size: 10px; font-weight: 700;">VENCIDA</span>' : ''}
+        </div>
+        
+        ${tarefa.descricao ? `<div style="font-size: 13px; color: #718096; margin-bottom: 8px; ${concluida ? 'text-decoration: line-through;' : ''}">${tarefa.descricao}</div>` : ''}
+        
+        <div style="display: flex; gap: 16px; font-size: 12px; color: #a0aec0;">
+          <span>📅 ${dataVencimento}</span>
+          ${tarefa.responsavel_nome ? `<span>👤 ${tarefa.responsavel_nome}</span>` : ''}
+        </div>
+      </div>
+      
+      ${podeExcluir && !concluida ? `
+        <button onclick="excluirTarefaVenda(${tarefa.id})" class="btn btn-icon" style="background: #fed7d7; color: #c53030; padding: 8px; width: 36px; height: 36px; border-radius: 6px; border: none; cursor: pointer; font-size: 14px;">
+          🗑️
+        </button>
+      ` : ''}
+    </div>
+  `;
+}
+
+window.concluirTarefaVenda = async function(tarefaId, concluir) {
+  try {
+    const response = await fetch(`${API_URL}/reservas/tarefas/${tarefaId}/concluir`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify({ concluida: concluir })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Erro ao atualizar tarefa');
+    }
+    
+    mostrarAlerta(concluir ? '✅ Tarefa concluída!' : '↩️ Tarefa reaberta', 'success');
+    await carregarTarefasVenda();
+  } catch (error) {
+    console.error('Erro ao concluir tarefa:', error);
+    mostrarAlerta('Erro ao atualizar tarefa: ' + error.message, 'error');
+    await carregarTarefasVenda();
+  }
+}
+
+window.excluirTarefaVenda = async function(tarefaId) {
+  if (!confirm('Tem certeza que deseja excluir esta tarefa?')) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/reservas/tarefas/${tarefaId}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Erro ao excluir tarefa');
+    }
+    
+    mostrarAlerta('🗑️ Tarefa excluída com sucesso', 'success');
+    await carregarTarefasVenda();
+  } catch (error) {
+    console.error('Erro ao excluir tarefa:', error);
+    mostrarAlerta('Erro ao excluir tarefa: ' + error.message, 'error');
+  }
+}
+
+window.abrirModalNovaTarefaVenda = async function() {
+  if (!vendaAtual || !vendaAtual.id) {
+    mostrarAlerta('Erro: Nenhuma venda carregada', 'error');
+    return;
+  }
+  
+  reservaAtualTarefas = vendaAtual.id;
+  await abrirModalGerenciarTarefas();
+}

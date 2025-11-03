@@ -2701,6 +2701,38 @@ router.get('/conversas-nao-atribuidas', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/estatisticas-por-atendente', requireAuth, async (req, res) => {
+  try {
+    const blockedNumbersPlaceholder = BLOCKED_PHONE_NUMBER_IDS.map(id => `'${id}'`).join(',');
+    const blockedFilter = BLOCKED_PHONE_NUMBER_IDS.length > 0 
+      ? `AND c.phone_number_id NOT IN (${blockedNumbersPlaceholder})` 
+      : '';
+    
+    const result = await db.query(`
+      SELECT 
+        u.id as atendente_id,
+        u.nome as atendente_nome,
+        COUNT(*) as total_conversas,
+        COUNT(*) FILTER (
+          WHERE DATE(timezone('America/Sao_Paulo', c.criado_em)) = DATE(timezone('America/Sao_Paulo', now()))
+        ) as conversas_hoje
+      FROM conversas c
+      INNER JOIN usuarios u ON c.atendente_id = u.id
+      WHERE c.atendente_id IS NOT NULL
+      AND c.status = 'ativa'
+      ${blockedFilter}
+      GROUP BY u.id, u.nome
+      HAVING COUNT(*) > 0
+      ORDER BY u.nome ASC
+    `);
+    
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Erro ao buscar estatísticas por atendente:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/conversas-criticas', requireAuth, async (req, res) => {
   try {
     const usuarioId = req.usuarioId;

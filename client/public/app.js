@@ -342,6 +342,7 @@ function inicializarAtendimento() {
   
   carregarConversas();
   carregarAtendentesNoFiltro(); // Carregar lista de atendentes no filtro
+  carregarEstatisticasPorAtendente(); // Carregar tabs de atendentes
   carregarConversasCriticasJanela24h(); // Carregar alertas urgentes (janela 24h)
   iniciarPolling(); // Iniciar polling de 5 em 5 segundos
   carregarMetricasSLA(); // Carregar métricas SLA
@@ -349,6 +350,7 @@ function inicializarAtendimento() {
   
   // Atualizar métricas a cada 30 segundos
   setInterval(carregarMetricasSLA, 30000);
+  setInterval(carregarEstatisticasPorAtendente, 30000); // Atualizar tabs de atendentes
 }
 
 // ========== DASHBOARD DE MÉTRICAS SLA ==========
@@ -14739,6 +14741,69 @@ async function carregarAtendentesNoFiltro() {
   } catch (error) {
     console.error('Erro ao carregar atendentes:', error);
   }
+}
+
+async function carregarEstatisticasPorAtendente() {
+  try {
+    const response = await fetch(`${API_URL}/whatsapp/estatisticas-por-atendente`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      console.error('Erro ao carregar estatísticas por atendente:', response.status);
+      return;
+    }
+    
+    const estatisticas = await response.json();
+    renderizarTabsAtendentes(estatisticas);
+  } catch (error) {
+    console.error('Erro ao carregar estatísticas por atendente:', error);
+  }
+}
+
+function renderizarTabsAtendentes(estatisticas) {
+  const container = document.getElementById('tabs-atendentes');
+  if (!container) return;
+  
+  if (!estatisticas || estatisticas.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+  
+  const html = estatisticas.map(stat => {
+    const atendenteId = stat.atendente_id;
+    const nome = stat.atendente_nome;
+    const total = parseInt(stat.total_conversas) || 0;
+    const hoje = parseInt(stat.conversas_hoje) || 0;
+    
+    const primeiroNome = nome.split(' ')[0];
+    
+    const isAtivo = filtroAtendenteAtivo === atendenteId.toString();
+    const classAtivo = isAtivo ? 'notification-metric-active' : '';
+    
+    return `
+      <div class="notification-metric ${classAtivo}" onclick="filtrarPorAtendente(${atendenteId}, '${escapeHtml(primeiroNome)}')">
+        <span class="notification-metric-icon">👤</span>
+        <span class="notification-metric-label">${escapeHtml(primeiroNome)} - ${total}</span>
+        ${hoje > 0 ? `<span class="notification-metric-badge">${hoje} hoje</span>` : ''}
+      </div>
+    `;
+  }).join('');
+  
+  container.innerHTML = html;
+}
+
+function filtrarPorAtendente(atendenteId, nomeAtendente) {
+  if (filtroAtendenteAtivo === atendenteId.toString()) {
+    filtroAtendenteAtivo = '';
+    console.log('Filtro de atendente removido');
+  } else {
+    filtroAtendenteAtivo = atendenteId.toString();
+    console.log(`Filtrando conversas do atendente: ${nomeAtendente} (ID: ${atendenteId})`);
+  }
+  
+  renderizarListaConversas();
+  carregarEstatisticasPorAtendente();
 }
 
 // ✅ RENDERIZAÇÃO COMPLETA - Nova versão com visual moderno

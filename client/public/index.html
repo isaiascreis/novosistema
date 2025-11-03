@@ -1256,6 +1256,26 @@
       font-weight: 500;
     }
     
+    .notification-metric-badge {
+      background: rgba(37, 99, 235, 0.1);
+      color: #2563eb;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+    
+    .notification-metric-active {
+      background: #dbeafe !important;
+      border-color: #2563eb !important;
+      color: #1e40af !important;
+    }
+    
+    .notification-metric-active:hover {
+      background: #bfdbfe !important;
+    }
+    
     .notifications-bar-title {
       font-size: 11px;
       font-weight: 600;
@@ -6667,6 +6687,8 @@
           <span class="notification-metric-icon">📊</span>
           <span class="notification-metric-label">Performance</span>
         </div>
+        <!-- Tabs Dinâmicas por Atendente -->
+        <div id="tabs-atendentes" style="display: contents;"></div>
       </div>
       
       <!-- Modal Conversas Expirando -->

@@ -15768,8 +15768,12 @@ function adicionarMensagemNoChat(mensagem) {
   const bg = isRecebida ? '#f7fafc' : '#4a90e2';
   const color = isRecebida ? '#2d3748' : 'white';
   
+  // 🔍 DEBUG: Verificar se ad_referral_data está presente
+  console.log('🔍 [DEBUG ANÚNCIO] Mensagem ID:', mensagem.id, 'ad_referral_data:', mensagem.ad_referral_data);
+  
   // 🎯 EXIBIR CARD DE ANÚNCIO CLICK-TO-WHATSAPP (se houver dados)
   if (mensagem.ad_referral_data) {
+    console.log('✅ [DEBUG ANÚNCIO] Card de anúncio será exibido para mensagem', mensagem.id);
     const adData = typeof mensagem.ad_referral_data === 'string' 
       ? JSON.parse(mensagem.ad_referral_data) 
       : mensagem.ad_referral_data;

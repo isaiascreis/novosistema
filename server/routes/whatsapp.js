@@ -2395,7 +2395,8 @@ router.get('/conversas', requireAuth, async (req, res) => {
         n.apelido as telefone_apelido,
         n.cor as telefone_cor,
         n.display_phone_number as telefone_display,
-        (c.fixada_usuario_id = ${usuarioId}) as fixada_por_mim,
+        (cp.usuario_id IS NOT NULL) as fixada_por_mim,
+        cp.fixada_em as minha_fixada_em,
         (SELECT COUNT(*) FROM mensagens m WHERE m.conversa_id = c.id) as total_mensagens,
         (
           SELECT EXTRACT(EPOCH FROM (NOW() AT TIME ZONE 'UTC' - m.enviado_em)) / 3600 < 24
@@ -2423,6 +2424,7 @@ router.get('/conversas', requireAuth, async (req, res) => {
        LEFT JOIN pessoas p ON c.pessoa_id = p.id
        LEFT JOIN usuarios u ON c.atendente_id = u.id
        LEFT JOIN numeros_whatsapp n ON c.phone_number_id = n.phone_number_id
+       LEFT JOIN conversation_pins cp ON c.id = cp.conversa_id AND cp.usuario_id = ${usuarioId}
     `;
     
     const params = [];
@@ -2792,7 +2794,7 @@ router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
   }
 });
 
-// ✅ ROTA: Fixar/desfixar conversa
+// ✅ ROTA: Fixar/desfixar conversa (per-user pinning)
 router.put('/conversas/:id/fixar', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
@@ -2820,27 +2822,42 @@ router.put('/conversas/:id/fixar', requireAuth, async (req, res) => {
       return res.status(403).json({ error: 'Acesso negado' });
     }
 
-    const result = await db.query(
-      `UPDATE conversas 
-       SET fixada = $1, fixada_em = ${fixar ? 'NOW()' : 'NULL'}, fixada_usuario_id = ${fixar ? '$3' : 'NULL'}, atualizado_em = NOW()
-       WHERE id = $2
-       RETURNING *`,
-      [fixar, id, usuarioId]
-    );
+    if (fixar) {
+      await db.query(
+        `INSERT INTO conversation_pins (conversa_id, usuario_id, fixada_em)
+         VALUES ($1, $2, NOW())
+         ON CONFLICT (conversa_id, usuario_id) DO NOTHING`,
+        [id, usuarioId]
+      );
+    } else {
+      await db.query(
+        `DELETE FROM conversation_pins
+         WHERE conversa_id = $1 AND usuario_id = $2`,
+        [id, usuarioId]
+      );
+    }
 
-    // Emitir evento Socket.IO para atualização em tempo real
+    const result = await db.query(`
+      SELECT 
+        c.*,
+        (cp.usuario_id IS NOT NULL) as fixada_por_mim,
+        cp.fixada_em as minha_fixada_em
+      FROM conversas c
+      LEFT JOIN conversation_pins cp ON c.id = cp.conversa_id AND cp.usuario_id = $2
+      WHERE c.id = $1
+    `, [id, usuarioId]);
+
+    const conversaAtualizada = result.rows[0];
+
     const io = req.app.get('io');
     if (io) {
-      const usuariosNotificacao = await obterUsuariosParaNotificacao(result.rows[0]);
-      usuariosNotificacao.forEach(usuarioId => {
-        io.to(`usuario_${usuarioId}`).emit('conversa_atualizada', {
-          conversaId: id,
-          conversa: result.rows[0]
-        });
+      io.to(`usuario_${usuarioId}`).emit('conversa_atualizada', {
+        conversaId: id,
+        conversa: conversaAtualizada
       });
     }
 
-    res.json({ success: true, conversa: result.rows[0] });
+    res.json({ success: true, conversa: conversaAtualizada });
   } catch (error) {
     console.error('Erro ao fixar conversa:', error);
     res.status(500).json({ error: error.message });

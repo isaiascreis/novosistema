@@ -14751,8 +14751,8 @@ function renderizarListaConversas() {
     
     // Ordenar fixadas por data de fixação (mais recente primeiro)
     fixadas.sort((a, b) => {
-      const dataA = new Date(a.fixada_em || 0);
-      const dataB = new Date(b.fixada_em || 0);
+      const dataA = new Date(a.minha_fixada_em || 0);
+      const dataB = new Date(b.minha_fixada_em || 0);
       return dataB - dataA;
     });
     
@@ -18012,7 +18012,7 @@ async function verAnexosReserva(vendaId) {
 }
 
 // ✅ FUNÇÃO: Abrir/fechar menu dropdown de conversa
-function toggleMenuConversa(conversaId) {
+window.toggleMenuConversa = function(conversaId) {
   const menu = document.getElementById(`menu-conversa-${conversaId}`);
   if (!menu) return;
   
@@ -18024,14 +18024,14 @@ function toggleMenuConversa(conversaId) {
   });
   
   menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
-}
+};
 
-function fecharMenuConversa(conversaId) {
+window.fecharMenuConversa = function(conversaId) {
   const menu = document.getElementById(`menu-conversa-${conversaId}`);
   if (menu) {
     menu.style.display = 'none';
   }
-}
+};
 
 document.addEventListener('click', function(event) {
   if (!event.target.closest('.conversa-menu-wrapper')) {

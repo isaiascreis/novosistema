@@ -82,7 +82,7 @@ router.get('/ranking-vendedores-mes', requireAuth, async (req, res) => {
         u.id,
         u.nome,
         COUNT(DISTINCT v.id) AS total_vendas,
-        COALESCE(SUM(v.valor_total), 0) AS valor_total,
+        COALESCE(SUM(v.total_venda), 0) AS valor_total,
         COALESCE(SUM(v.markup_valor), 0) AS lucro_bruto,
         COALESCE(SUM(tc.total_taxas), 0) AS total_taxas,
         COALESCE(SUM(v.markup_valor), 0) - COALESCE(SUM(tc.total_taxas), 0) AS lucro_liquido

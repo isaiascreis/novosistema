@@ -1633,7 +1633,7 @@ router.post('/ajuste-saldo', async (req, res) => {
           tipo_origem,
           metodo_pagamento,
           saldo_em_aberto
-        ) VALUES ($1, $2, $3, $3, 'recebido', $4, $5, 'ajuste_saldo', 'transferencia', 0)
+        ) VALUES ($1, $2, $3, $3, 'liquidado', $4, $5, 'ajuste_saldo', 'transferencia', 0)
       `, [descricaoCompleta, Math.abs(diferenca), data_ajuste, conta_bancaria_id, categoriaId]);
       
       await client.query(`
@@ -1659,7 +1659,7 @@ router.post('/ajuste-saldo', async (req, res) => {
           categoria_id,
           tipo_origem,
           saldo_em_aberto
-        ) VALUES ($1, $2, $3, $3, 'pago', $4, $5, 'ajuste_saldo', 0)
+        ) VALUES ($1, $2, $3, $3, 'liquidado', $4, $5, 'ajuste_saldo', 0)
       `, [descricaoCompleta, Math.abs(diferenca), data_ajuste, conta_bancaria_id, categoriaId]);
       
       await client.query(`

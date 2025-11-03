@@ -2703,12 +2703,16 @@ router.get('/conversas-nao-atribuidas', requireAuth, async (req, res) => {
 
 router.get('/estatisticas-por-atendente', requireAuth, async (req, res) => {
   try {
+    console.log('📊 [STATS] Iniciando busca de estatísticas por atendente...');
+    
     const blockedNumbersPlaceholder = BLOCKED_PHONE_NUMBER_IDS.map(id => `'${id}'`).join(',');
     const blockedFilter = BLOCKED_PHONE_NUMBER_IDS.length > 0 
       ? `AND c.phone_number_id NOT IN (${blockedNumbersPlaceholder})` 
       : '';
     
-    const result = await db.query(`
+    console.log('📊 [STATS] Filtro de bloqueados:', blockedFilter || 'NENHUM');
+    
+    const query = `
       SELECT 
         u.id as atendente_id,
         u.nome as atendente_nome,
@@ -2724,11 +2728,17 @@ router.get('/estatisticas-por-atendente', requireAuth, async (req, res) => {
       GROUP BY u.id, u.nome
       HAVING COUNT(*) > 0
       ORDER BY u.nome ASC
-    `);
+    `;
+    
+    console.log('📊 [STATS] Executando query...');
+    const result = await db.query(query);
+    
+    console.log('📊 [STATS] Resultado:', result.rows);
+    console.log('📊 [STATS] Total de atendentes:', result.rows.length);
     
     res.json(result.rows);
   } catch (error) {
-    console.error('Erro ao buscar estatísticas por atendente:', error);
+    console.error('❌ [STATS] Erro ao buscar estatísticas por atendente:', error);
     res.status(500).json({ error: error.message });
   }
 });

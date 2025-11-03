@@ -964,6 +964,13 @@ async function atualizarMensagensConversaAtiva() {
     const data = await response.json();
     const novasMensagens = data.mensagens || data;
     
+    // 🔍 DEBUG: Verificar mensagens recebidas da API
+    console.log('📊 [DEBUG API] Total de mensagens recebidas:', novasMensagens.length);
+    const comAnuncio = novasMensagens.filter(m => m.ad_referral_data);
+    if (comAnuncio.length > 0) {
+      console.log(`✅ [DEBUG API] ${comAnuncio.length} mensagem(ns) com dados de anúncio!`, comAnuncio.map(m => ({id: m.id, headline: m.ad_referral_data?.headline})));
+    }
+    
     // 🔧 GARANTIR ordenação cronológica CORRETA antes de processar
     novasMensagens.sort((a, b) => {
       const dataA = new Date(a.enviado_em);

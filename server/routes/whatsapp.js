@@ -2939,6 +2939,20 @@ router.get('/conversas/:id/mensagens', requireAuth, async (req, res) => {
       [id]
     );
 
+    // 🔍 DEBUG: Verificar ad_referral_data nas mensagens
+    const mensagensComAnuncio = mensagens.rows.filter(m => m.ad_referral_data);
+    if (mensagensComAnuncio.length > 0) {
+      console.log('📊 [DEBUG] Mensagens com anúncio encontradas:', mensagensComAnuncio.length);
+      mensagensComAnuncio.forEach(m => {
+        console.log(`   📋 Mensagem ID ${m.id}:`, {
+          tem_ad_data: !!m.ad_referral_data,
+          tipo_ad_data: typeof m.ad_referral_data,
+          headline: m.ad_referral_data?.headline,
+          source_url: m.ad_referral_data?.source_url
+        });
+      });
+    }
+    
     res.json({
       conversa: conversaResult.rows[0],
       mensagens: mensagens.rows

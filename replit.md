@@ -38,6 +38,7 @@ Preferred communication style: Simple, everyday language.
 - **Supplier Management:** Comprehensive supplier system with service type selection and commission tracking.
 - **Data Validation & Normalization:** Automatic normalization and validation of payment methods.
 - **Visual Chart of Accounts Selector:** Modern modal interface for selecting chart of accounts categories with hierarchical tree structure, search, colored icons, and tab-based navigation.
+- **Chart of Accounts Repasse Field:** Categories can be marked as "Repasse" (pass-through) to exclude them from financial result calculations. When a category has `repasse=true`, it and all its subcategories are excluded from DRE profit/loss calculations, ensuring that pass-through transactions don't affect the company's financial results. The recursive calculation function respects the repasse flag at all hierarchy levels.
 - **Landing Page SaaS:** Professional landing page for selling the system as SaaS, featuring a hero section, feature showcase, pricing, contact form with lead capture, and smooth scroll navigation.
 - **AI Chatbot Widget:** Intelligent chatbot on the landing page powered by OpenAI GPT-4o-mini, providing knowledge base access, conversation history, typing indicators, and smart CTAs.
 - **Reservations Calendar:** Intelligent reservation management system with a 3-tab interface, task management, hierarchical access control, urgent task notifications, and automatic task generation and assignment.

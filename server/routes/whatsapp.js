@@ -261,19 +261,32 @@ function converterOggParaMp3(inputPath, outputPath) {
   });
 }
 
-async function baixarECacherarAudio(mediaId, whatsappToken) {
+async function baixarECacherarMidia(mediaId, whatsappToken, tipoMidia = 'audio') {
   try {
-    console.log(`🎵 [ÁUDIO] Iniciando download automático - Media ID: ${mediaId}`);
+    const icones = {
+      audio: '🎵',
+      image: '📷',
+      video: '🎥',
+      document: '📄'
+    };
+    const icone = icones[tipoMidia] || '📦';
     
-    const mp3FileName = `${mediaId}.mp3`;
-    const mp3FilePath = path.join(MEDIA_CACHE_DIR, mp3FileName);
+    console.log(`${icone} [${tipoMidia.toUpperCase()}] Iniciando download automático - Media ID: ${mediaId}`);
     
-    if (fs.existsSync(mp3FilePath)) {
-      console.log(`✅ [ÁUDIO] Áudio já está em cache: ${mp3FileName}`);
-      return mp3FileName;
-    }
+    const extensionMap = {
+      'image/jpeg': '.jpg',
+      'image/png': '.png',
+      'image/webp': '.webp',
+      'video/mp4': '.mp4',
+      'audio/ogg': '.mp3',
+      'audio/mpeg': '.mp3',
+      'audio/mp4': '.mp3',
+      'application/pdf': '.pdf',
+      'application/msword': '.doc',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx'
+    };
 
-    console.log(`🔍 [ÁUDIO] Buscando URL do áudio no WhatsApp API...`);
+    console.log(`🔍 [${tipoMidia.toUpperCase()}] Buscando URL no WhatsApp API...`);
     const mediaResponse = await axios.get(
       `https://graph.facebook.com/v18.0/${mediaId}`,
       {
@@ -285,10 +298,27 @@ async function baixarECacherarAudio(mediaId, whatsappToken) {
     );
 
     const mediaUrl = mediaResponse.data.url;
-    const mimeType = mediaResponse.data.mime_type || 'audio/ogg';
+    let mimeType = mediaResponse.data.mime_type;
     
-    console.log(`📦 [ÁUDIO] Tipo: ${mimeType}`);
-    console.log(`⬇️ [ÁUDIO] Baixando arquivo...`);
+    let extension = extensionMap[mimeType];
+    if (!extension && mimeType && mimeType.startsWith('audio/ogg')) {
+      extension = '.mp3';
+      mimeType = 'audio/ogg';
+    }
+    if (!extension) {
+      extension = '.bin';
+    }
+    
+    const finalFileName = `${mediaId}${extension}`;
+    const finalFilePath = path.join(MEDIA_CACHE_DIR, finalFileName);
+    
+    if (fs.existsSync(finalFilePath)) {
+      console.log(`✅ [${tipoMidia.toUpperCase()}] Mídia já está em cache: ${finalFileName}`);
+      return finalFileName;
+    }
+    
+    console.log(`📦 [${tipoMidia.toUpperCase()}] Tipo: ${mimeType}`);
+    console.log(`⬇️ [${tipoMidia.toUpperCase()}] Baixando arquivo...`);
 
     const fileResponse = await axios.get(mediaUrl, {
       headers: {
@@ -298,27 +328,32 @@ async function baixarECacherarAudio(mediaId, whatsappToken) {
       timeout: 60000
     });
 
-    console.log(`✅ [ÁUDIO] Arquivo baixado - ${fileResponse.data.length} bytes`);
+    console.log(`✅ [${tipoMidia.toUpperCase()}] Arquivo baixado - ${fileResponse.data.length} bytes`);
 
-    const tempOggPath = path.join(MEDIA_CACHE_DIR, `${mediaId}_temp.ogg`);
-    fs.writeFileSync(tempOggPath, fileResponse.data);
-    console.log(`💾 [ÁUDIO] Arquivo temporário salvo: ${mediaId}_temp.ogg`);
+    if (tipoMidia === 'audio' && (mimeType === 'audio/ogg' || mimeType === 'audio/ogg; codecs=opus')) {
+      const tempOggPath = path.join(MEDIA_CACHE_DIR, `${mediaId}_temp.ogg`);
+      fs.writeFileSync(tempOggPath, fileResponse.data);
+      console.log(`💾 [ÁUDIO] Arquivo temporário salvo: ${mediaId}_temp.ogg`);
 
-    console.log(`🔄 [ÁUDIO] Convertendo OGG para MP3...`);
-    await converterOggParaMp3(tempOggPath, mp3FilePath);
-    console.log(`✅ [ÁUDIO] Conversão concluída: ${mp3FileName}`);
+      console.log(`🔄 [ÁUDIO] Convertendo OGG para MP3...`);
+      await converterOggParaMp3(tempOggPath, finalFilePath);
+      console.log(`✅ [ÁUDIO] Conversão concluída: ${finalFileName}`);
 
-    fs.unlinkSync(tempOggPath);
-    console.log(`🗑️ [ÁUDIO] Arquivo temporário removido`);
+      fs.unlinkSync(tempOggPath);
+      console.log(`🗑️ [ÁUDIO] Arquivo temporário removido`);
+    } else {
+      fs.writeFileSync(finalFilePath, fileResponse.data);
+      console.log(`💾 [${tipoMidia.toUpperCase()}] Arquivo salvo: ${finalFileName}`);
+    }
 
-    console.log(`🎉 [ÁUDIO] Download e cache concluídos com sucesso!`);
-    return mp3FileName;
+    console.log(`🎉 [${tipoMidia.toUpperCase()}] Download e cache concluídos com sucesso!`);
+    return finalFileName;
 
   } catch (error) {
-    console.error(`❌ [ÁUDIO] Erro ao baixar/cachear áudio:`, error.message);
+    console.error(`❌ [${tipoMidia.toUpperCase()}] Erro ao baixar/cachear:`, error.message);
     if (error.response) {
-      console.error(`❌ [ÁUDIO] Status:`, error.response.status);
-      console.error(`❌ [ÁUDIO] Dados:`, JSON.stringify(error.response.data, null, 2));
+      console.error(`❌ [${tipoMidia.toUpperCase()}] Status:`, error.response.status);
+      console.error(`❌ [${tipoMidia.toUpperCase()}] Dados:`, JSON.stringify(error.response.data, null, 2));
     }
     throw error;
   }
@@ -1208,20 +1243,47 @@ async function processarMensagemRecebida(message, value, io) {
 
     let midiaUrl = null;
     let midiaTipo = null;
+    const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 
     if (tipo === 'image' && message.image) {
-      midiaUrl = message.image.id;
-      midiaTipo = 'image';
+      if (WHATSAPP_TOKEN) {
+        try {
+          console.log('📷 [WEBHOOK] Imagem detectada - iniciando download automático...');
+          const imageFileName = await baixarECacherarMidia(message.image.id, WHATSAPP_TOKEN, 'image');
+          midiaUrl = imageFileName.replace(/\.(jpg|png|webp)$/, '');
+          midiaTipo = 'image';
+          console.log(`✅ [WEBHOOK] Imagem salva com sucesso: ${imageFileName}`);
+        } catch (error) {
+          console.error('❌ [WEBHOOK] Falha ao baixar imagem, salvando apenas ID:', error.message);
+          midiaUrl = message.image.id;
+          midiaTipo = 'image';
+        }
+      } else {
+        midiaUrl = message.image.id;
+        midiaTipo = 'image';
+      }
     } else if (tipo === 'document' && message.document) {
-      midiaUrl = message.document.id;
-      midiaTipo = 'document';
+      if (WHATSAPP_TOKEN) {
+        try {
+          console.log('📄 [WEBHOOK] Documento detectado - iniciando download automático...');
+          const docFileName = await baixarECacherarMidia(message.document.id, WHATSAPP_TOKEN, 'document');
+          midiaUrl = docFileName.replace(/\.(pdf|doc|docx)$/, '');
+          midiaTipo = 'document';
+          console.log(`✅ [WEBHOOK] Documento salvo com sucesso: ${docFileName}`);
+        } catch (error) {
+          console.error('❌ [WEBHOOK] Falha ao baixar documento, salvando apenas ID:', error.message);
+          midiaUrl = message.document.id;
+          midiaTipo = 'document';
+        }
+      } else {
+        midiaUrl = message.document.id;
+        midiaTipo = 'document';
+      }
     } else if (tipo === 'audio' && message.audio) {
-      const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-      
       if (WHATSAPP_TOKEN) {
         try {
           console.log('🎵 [WEBHOOK] Áudio detectado - iniciando download automático...');
-          const audioFileName = await baixarECacherarAudio(message.audio.id, WHATSAPP_TOKEN);
+          const audioFileName = await baixarECacherarMidia(message.audio.id, WHATSAPP_TOKEN, 'audio');
           midiaUrl = audioFileName.replace('.mp3', '');
           midiaTipo = 'audio';
           console.log(`✅ [WEBHOOK] Áudio salvo com sucesso: ${audioFileName}`);
@@ -1235,8 +1297,22 @@ async function processarMensagemRecebida(message, value, io) {
         midiaTipo = 'audio';
       }
     } else if (tipo === 'video' && message.video) {
-      midiaUrl = message.video.id;
-      midiaTipo = 'video';
+      if (WHATSAPP_TOKEN) {
+        try {
+          console.log('🎥 [WEBHOOK] Vídeo detectado - iniciando download automático...');
+          const videoFileName = await baixarECacherarMidia(message.video.id, WHATSAPP_TOKEN, 'video');
+          midiaUrl = videoFileName.replace('.mp4', '');
+          midiaTipo = 'video';
+          console.log(`✅ [WEBHOOK] Vídeo salvo com sucesso: ${videoFileName}`);
+        } catch (error) {
+          console.error('❌ [WEBHOOK] Falha ao baixar vídeo, salvando apenas ID:', error.message);
+          midiaUrl = message.video.id;
+          midiaTipo = 'video';
+        }
+      } else {
+        midiaUrl = message.video.id;
+        midiaTipo = 'video';
+      }
     }
 
     // Capturar contexto de mensagem citada (reply)

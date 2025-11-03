@@ -1979,6 +1979,88 @@
       background: #f56565;
     }
 
+    .conversa-menu-wrapper {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 100;
+    }
+
+    .conversa-menu-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: #718096;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .conversa-item:hover .conversa-menu-btn {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .conversa-menu-btn:hover {
+      background: #f7fafc;
+      color: #2d3748;
+    }
+
+    .conversa-dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: 100%;
+      margin-top: 4px;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      min-width: 220px;
+      padding: 4px 0;
+      z-index: 1000;
+    }
+
+    .conversa-dropdown-menu .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: background 0.2s;
+      font-size: 14px;
+      color: #2d3748;
+    }
+
+    .conversa-dropdown-menu .menu-item:hover {
+      background: #f7fafc;
+    }
+
+    .conversa-dropdown-menu .menu-item.danger {
+      color: #e53e3e;
+    }
+
+    .conversa-dropdown-menu .menu-item.danger:hover {
+      background: #fff5f5;
+    }
+
+    .conversa-dropdown-menu .menu-icon {
+      width: 20px;
+      text-align: center;
+      font-size: 16px;
+    }
+
+    .conversa-dropdown-menu .menu-divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 4px 0;
+    }
+
     .chat-panel {
       display: flex;
       flex-direction: column;
@@ -6828,56 +6910,6 @@
           <button onclick="abrirNovaConversa()" class="btn-nova-conversa" title="Iniciar nova conversa">
             + Nova
           </button>
-        </div>
-        
-        <!-- Dashboard de Métricas SLA -->
-        <div class="dashboard-sla" id="dashboard-sla">
-          <div class="dashboard-sla-toggle" onclick="toggleDashboardSLA()">
-            <span>📊 Métricas de Atendimento</span>
-            <span id="dashboard-sla-arrow">▼</span>
-          </div>
-          <div class="dashboard-sla-content" id="dashboard-sla-content" style="display: none;">
-            <div class="sla-cards">
-              <div class="sla-card">
-                <div class="sla-card-icon">⏱️</div>
-                <div class="sla-card-content">
-                  <p class="sla-card-label">Tempo Médio</p>
-                  <p class="sla-card-value" id="sla-tempo-medio">--</p>
-                </div>
-              </div>
-              <div class="sla-card">
-                <div class="sla-card-icon">📋</div>
-                <div class="sla-card-content">
-                  <p class="sla-card-label">Pendentes</p>
-                  <p class="sla-card-value" id="sla-pendentes">--</p>
-                </div>
-              </div>
-              <div class="sla-card">
-                <div class="sla-card-icon">✅</div>
-                <div class="sla-card-content">
-                  <p class="sla-card-label">Taxa SLA</p>
-                  <p class="sla-card-value" id="sla-taxa">--</p>
-                </div>
-              </div>
-            </div>
-            <div class="sla-distribuicao">
-              <div class="sla-dist-item sla-dist-ok">
-                <span class="sla-dist-dot">●</span>
-                <span class="sla-dist-label">OK (<5 min)</span>
-                <span class="sla-dist-value" id="sla-dist-ok">0</span>
-              </div>
-              <div class="sla-dist-item sla-dist-alerta">
-                <span class="sla-dist-dot">●</span>
-                <span class="sla-dist-label">Atenção (5-30 min)</span>
-                <span class="sla-dist-value" id="sla-dist-alerta">0</span>
-              </div>
-              <div class="sla-dist-item sla-dist-critico">
-                <span class="sla-dist-dot">●</span>
-                <span class="sla-dist-label">Crítico (>30 min)</span>
-                <span class="sla-dist-value" id="sla-dist-critico">0</span>
-              </div>
-            </div>
-          </div>
         </div>
         
         <!-- Cabeçalho com Busca e Configurações -->

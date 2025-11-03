@@ -14738,9 +14738,9 @@ function renderizarListaConversas() {
     const listaEl = document.getElementById('lista-conversas');
     if (!listaEl) return;
     
-    // Separar conversas fixadas e não fixadas
-    const fixadas = todasConversas.filter(c => c.fixada);
-    const naoFixadas = todasConversas.filter(c => !c.fixada);
+    // Separar conversas fixadas e não fixadas (filtrar apenas as fixadas pelo usuário logado)
+    const fixadas = todasConversas.filter(c => c.fixada_por_mim);
+    const naoFixadas = todasConversas.filter(c => !c.fixada_por_mim);
     
     // Ordenar não fixadas por última mensagem (mais recente primeiro)
     naoFixadas.sort((a, b) => {
@@ -14837,7 +14837,7 @@ function renderizarListaConversas() {
       const nomeExibicaoSafe = escapeHtml(nomeExibicao); // Escapar para prevenir XSS
       const iniciais = nomeExibicao.substring(0, 2).toUpperCase();
       const isActive = conversaAtiva && conversaAtiva.id === c.id ? 'active' : '';
-      const isFixada = c.fixada ? 'fixada' : '';
+      const isFixada = c.fixada_por_mim ? 'fixada' : '';
       
       // Avatar (escapar URL de foto de perfil)
       const fotoPerfilSafe = escapeHtml(c.foto_perfil_url || '');
@@ -14929,11 +14929,36 @@ function renderizarListaConversas() {
         }
       }
       
-      // Botões de ação
+      // Menu de ações (dropdown)
       const isDiretor = usuarioLogado?.cargo === 'diretor';
-      const btnFixar = `<button class="conversa-action-btn" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada})" title="${c.fixada ? 'Desfixar' : 'Fixar'}">${c.fixada ? '📍' : '📌'}</button>`;
-      const btnMarcarNaoLida = `<button class="conversa-action-btn" onclick="event.stopPropagation(); toggleMarcarNaoLida(${c.id})" title="${c.marcada_nao_lida ? 'Desmarcar como não lida' : 'Marcar como não lida'}">${c.marcada_nao_lida ? '✅' : '🔴'}</button>`;
-      const btnExcluir = isDiretor ? `<button class="conversa-action-btn danger" onclick="event.stopPropagation(); excluirConversa(${c.id})" title="Excluir conversa">🗑️</button>` : '';
+      const menuAcoes = `
+        <div class="conversa-menu-wrapper">
+          <button class="conversa-menu-btn" onclick="event.stopPropagation(); toggleMenuConversa(${c.id})" title="Mais ações">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="5" r="2"/>
+              <circle cx="12" cy="12" r="2"/>
+              <circle cx="12" cy="19" r="2"/>
+            </svg>
+          </button>
+          <div class="conversa-dropdown-menu" id="menu-conversa-${c.id}" style="display: none;">
+            <div class="menu-item" onclick="event.stopPropagation(); toggleMarcarNaoLida(${c.id}); fecharMenuConversa(${c.id})">
+              <span class="menu-icon">${c.marcada_nao_lida ? '✅' : '📧'}</span>
+              <span>${c.marcada_nao_lida ? 'Desmarcar como não lida' : 'Marcar como não lida'}</span>
+            </div>
+            <div class="menu-item" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada_por_mim}); fecharMenuConversa(${c.id})">
+              <span class="menu-icon">${c.fixada_por_mim ? '📌' : '📍'}</span>
+              <span>${c.fixada_por_mim ? 'Desfixar conversa' : 'Fixar conversa'}</span>
+            </div>
+            ${isDiretor ? `
+            <div class="menu-divider"></div>
+            <div class="menu-item danger" onclick="event.stopPropagation(); excluirConversa(${c.id}); fecharMenuConversa(${c.id})">
+              <span class="menu-icon">🗑️</span>
+              <span>Excluir conversa</span>
+            </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
       
       // Escapar última mensagem
       const ultimaMensagemSafe = escapeHtml(c.ultima_mensagem || 'Sem mensagens');
@@ -14970,11 +14995,7 @@ function renderizarListaConversas() {
             </div>
           </div>
           ${c.mensagens_nao_lidas > 0 || c.marcada_nao_lida ? `<span class="conversa-badge ${c.marcada_nao_lida ? 'manual' : ''}">${c.marcada_nao_lida ? '🔴' : c.mensagens_nao_lidas}</span>` : ''}
-          <div class="conversa-actions">
-            ${btnMarcarNaoLida}
-            ${btnFixar}
-            ${btnExcluir}
-          </div>
+          ${menuAcoes}
         </div>
       `;
     }).join('');
@@ -17990,6 +18011,35 @@ async function verAnexosReserva(vendaId) {
   alert('🚧 Funcionalidade em desenvolvimento - Ver anexos da reserva #' + vendaId);
 }
 
+// ✅ FUNÇÃO: Abrir/fechar menu dropdown de conversa
+function toggleMenuConversa(conversaId) {
+  const menu = document.getElementById(`menu-conversa-${conversaId}`);
+  if (!menu) return;
+  
+  const todosMenus = document.querySelectorAll('.conversa-dropdown-menu');
+  todosMenus.forEach(m => {
+    if (m.id !== `menu-conversa-${conversaId}`) {
+      m.style.display = 'none';
+    }
+  });
+  
+  menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+}
+
+function fecharMenuConversa(conversaId) {
+  const menu = document.getElementById(`menu-conversa-${conversaId}`);
+  if (menu) {
+    menu.style.display = 'none';
+  }
+}
+
+document.addEventListener('click', function(event) {
+  if (!event.target.closest('.conversa-menu-wrapper')) {
+    const todosMenus = document.querySelectorAll('.conversa-dropdown-menu');
+    todosMenus.forEach(m => m.style.display = 'none');
+  }
+});
+
 // ✅ FUNÇÃO: Fixar/desfixar conversa
 async function toggleFixarConversa(conversaId, fixar) {
   try {
@@ -18008,6 +18058,7 @@ async function toggleFixarConversa(conversaId, fixar) {
     const index = todasConversas.findIndex(c => c.id === conversaId);
     if (index !== -1) {
       todasConversas[index].fixada = fixar;
+      todasConversas[index].fixada_por_mim = fixar;
       todasConversas[index].fixada_em = fixar ? new Date().toISOString() : null;
     }
     

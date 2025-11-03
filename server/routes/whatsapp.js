@@ -2395,6 +2395,7 @@ router.get('/conversas', requireAuth, async (req, res) => {
         n.apelido as telefone_apelido,
         n.cor as telefone_cor,
         n.display_phone_number as telefone_display,
+        (c.fixada_usuario_id = ${usuarioId}) as fixada_por_mim,
         (SELECT COUNT(*) FROM mensagens m WHERE m.conversa_id = c.id) as total_mensagens,
         (
           SELECT EXTRACT(EPOCH FROM (NOW() AT TIME ZONE 'UTC' - m.enviado_em)) / 3600 < 24
@@ -2821,10 +2822,10 @@ router.put('/conversas/:id/fixar', requireAuth, async (req, res) => {
 
     const result = await db.query(
       `UPDATE conversas 
-       SET fixada = $1, fixada_em = ${fixar ? 'NOW()' : 'NULL'}, atualizado_em = NOW()
+       SET fixada = $1, fixada_em = ${fixar ? 'NOW()' : 'NULL'}, fixada_usuario_id = ${fixar ? '$3' : 'NULL'}, atualizado_em = NOW()
        WHERE id = $2
        RETURNING *`,
-      [fixar, id]
+      [fixar, id, usuarioId]
     );
 
     // Emitir evento Socket.IO para atualização em tempo real

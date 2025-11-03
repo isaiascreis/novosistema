@@ -14745,30 +14745,43 @@ async function carregarAtendentesNoFiltro() {
 
 async function carregarEstatisticasPorAtendente() {
   try {
+    console.log('📊 Carregando estatísticas por atendente...');
     const response = await fetch(`${API_URL}/whatsapp/estatisticas-por-atendente`, {
       credentials: 'include'
     });
     
     if (!response.ok) {
-      console.error('Erro ao carregar estatísticas por atendente:', response.status);
+      console.error('❌ Erro ao carregar estatísticas por atendente:', response.status);
       return;
     }
     
     const estatisticas = await response.json();
+    console.log('✅ Estatísticas recebidas:', estatisticas);
+    console.log('📊 Total de atendentes com conversas:', estatisticas.length);
     renderizarTabsAtendentes(estatisticas);
   } catch (error) {
-    console.error('Erro ao carregar estatísticas por atendente:', error);
+    console.error('❌ Erro ao carregar estatísticas por atendente:', error);
   }
 }
 
 function renderizarTabsAtendentes(estatisticas) {
+  console.log('🎨 renderizarTabsAtendentes chamada com:', estatisticas);
+  
   const container = document.getElementById('tabs-atendentes');
-  if (!container) return;
+  console.log('📦 Container encontrado:', container ? 'SIM' : 'NÃO');
+  
+  if (!container) {
+    console.error('❌ Container tabs-atendentes NÃO encontrado!');
+    return;
+  }
   
   if (!estatisticas || estatisticas.length === 0) {
+    console.log('⚠️ Nenhuma estatística para renderizar');
     container.innerHTML = '';
     return;
   }
+  
+  console.log(`✅ Renderizando ${estatisticas.length} tabs...`);
   
   const html = estatisticas.map(stat => {
     const atendenteId = stat.atendente_id;
@@ -14781,6 +14794,8 @@ function renderizarTabsAtendentes(estatisticas) {
     const isAtivo = filtroAtendenteAtivo === atendenteId.toString();
     const classAtivo = isAtivo ? 'notification-metric-active' : '';
     
+    console.log(`  👤 ${primeiroNome}: ${total} conversas (${hoje} hoje)`);
+    
     return `
       <div class="notification-metric ${classAtivo}" onclick="filtrarPorAtendente(${atendenteId}, '${escapeHtml(primeiroNome)}')">
         <span class="notification-metric-icon">👤</span>
@@ -14791,6 +14806,7 @@ function renderizarTabsAtendentes(estatisticas) {
   }).join('');
   
   container.innerHTML = html;
+  console.log('✅ Tabs renderizadas com sucesso!');
 }
 
 function filtrarPorAtendente(atendenteId, nomeAtendente) {

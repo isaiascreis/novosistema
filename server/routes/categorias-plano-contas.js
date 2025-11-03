@@ -106,7 +106,7 @@ router.post('/', [
   
   while (tentativa < maxRetries) {
     try {
-      const { descricao, tipo, categoria_pai_id } = req.body;
+      const { descricao, tipo, categoria_pai_id, repasse } = req.body;
       
       const codigo = await gerarProximoCodigo(categoria_pai_id || null, tipo);
       
@@ -123,10 +123,10 @@ router.post('/', [
 
       const result = await db.pool.query(
         `INSERT INTO categorias_plano_contas 
-          (codigo, descricao, tipo, categoria_pai_id, nivel) 
-        VALUES ($1, $2, $3, $4, $5) 
+          (codigo, descricao, tipo, categoria_pai_id, nivel, repasse) 
+        VALUES ($1, $2, $3, $4, $5, $6) 
         RETURNING *`,
-        [codigo, descricao, tipo, categoria_pai_id || null, nivel]
+        [codigo, descricao, tipo, categoria_pai_id || null, nivel, repasse || false]
       );
 
       return res.status(201).json(result.rows[0]);
@@ -159,7 +159,7 @@ router.put('/:id', [
     await client.query('BEGIN');
     
     const { id } = req.params;
-    const { descricao, tipo, categoria_pai_id } = req.body;
+    const { descricao, tipo, categoria_pai_id, repasse } = req.body;
     
     const categoriaAtual = await client.query(
       'SELECT codigo FROM categorias_plano_contas WHERE id = $1',
@@ -221,10 +221,10 @@ router.put('/:id', [
 
     const result = await client.query(
       `UPDATE categorias_plano_contas 
-      SET codigo = $1, descricao = $2, tipo = $3, categoria_pai_id = $4, nivel = $5, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $6 
+      SET codigo = $1, descricao = $2, tipo = $3, categoria_pai_id = $4, nivel = $5, repasse = $6, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $7 
       RETURNING *`,
-      [codigo, descricao, tipo, categoria_pai_id || null, nivel, id]
+      [codigo, descricao, tipo, categoria_pai_id || null, nivel, repasse || false, id]
     );
 
     if (result.rows.length === 0) {

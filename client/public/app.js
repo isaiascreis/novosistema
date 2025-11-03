@@ -10181,6 +10181,14 @@ window.mostrarFormCategoria = async function() {
               <small style="color: #718096; font-size: 12px;">Primeiro selecione o tipo acima para ver as categorias disponíveis</small>
             </div>
             
+            <div class="form-group">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" id="categoria-repasse" style="cursor: pointer;">
+                <span>💸 Repasse (não afeta o resultado financeiro)</span>
+              </label>
+              <small style="color: #718096; font-size: 12px;">Marque esta opção para categorias de repasse que não devem impactar o lucro/prejuízo</small>
+            </div>
+            
             <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
               <button type="button" class="btn btn-secondary" onclick="fecharModal('modal-categoria')">Cancelar</button>
               <button type="submit" class="btn btn-primary">Salvar Categoria</button>
@@ -10251,10 +10259,12 @@ window.salvarCategoria = async function(event) {
   submitBtn.textContent = 'Salvando...';
   
   const id = document.getElementById('categoria-id').value;
+  const repasse = document.getElementById('categoria-repasse').checked;
   const data = {
     descricao: descricao.toUpperCase(),
     tipo: tipo,
-    categoria_pai_id: categoria_pai_id || null
+    categoria_pai_id: categoria_pai_id || null,
+    repasse: repasse
   };
   
   try {
@@ -10302,6 +10312,7 @@ window.editarCategoria = async function(id) {
       document.getElementById('categoria-id').value = categoria.id;
       document.getElementById('categoria-descricao').value = categoria.descricao;
       document.getElementById('categoria-tipo').value = categoria.tipo;
+      document.getElementById('categoria-repasse').checked = categoria.repasse || false;
       
       filtrarCategoriasPai();
       

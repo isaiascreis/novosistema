@@ -49,7 +49,8 @@ router.get('/', async (req, res) => {
         descricao,
         tipo,
         categoria_pai_id,
-        nivel
+        nivel,
+        repasse
       FROM categorias_plano_contas
       WHERE ativo = true
       ORDER BY codigo
@@ -150,6 +151,10 @@ router.get('/', async (req, res) => {
     });
     
     function calcularValorCategoria(categoria, categorias) {
+      if (categoria.repasse) {
+        return 0;
+      }
+      
       let valor = 0;
       
       if (categoria.tipo === 'receita') {
@@ -183,11 +188,11 @@ router.get('/', async (req, res) => {
     const despesas = categoriasComValor.filter(c => c.tipo === 'despesa');
     
     const totalReceitas = receitas
-      .filter(r => !r.categoria_pai_id)
+      .filter(r => !r.categoria_pai_id && !r.repasse)
       .reduce((sum, r) => sum + r.valor, 0);
     
     const totalDespesas = despesas
-      .filter(d => !d.categoria_pai_id)
+      .filter(d => !d.categoria_pai_id && !d.repasse)
       .reduce((sum, d) => sum + d.valor, 0);
     
     const lucroLiquido = totalReceitas - totalDespesas;

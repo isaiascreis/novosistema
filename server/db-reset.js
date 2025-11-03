@@ -126,6 +126,7 @@ const resetDatabase = async () => {
         tipo VARCHAR(20) NOT NULL CHECK (tipo IN ('receita', 'despesa')),
         categoria_pai_id INTEGER REFERENCES categorias_plano_contas(id) ON DELETE SET NULL,
         nivel INTEGER DEFAULT 1,
+        repasse BOOLEAN DEFAULT false,
         ativo BOOLEAN DEFAULT true,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

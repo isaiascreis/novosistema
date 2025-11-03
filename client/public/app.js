@@ -15768,57 +15768,6 @@ function adicionarMensagemNoChat(mensagem) {
   const bg = isRecebida ? '#f7fafc' : '#4a90e2';
   const color = isRecebida ? '#2d3748' : 'white';
   
-  // 🎯 EXIBIR CARD DE ANÚNCIO CLICK-TO-WHATSAPP (se houver dados)
-  if (mensagem.ad_referral_data) {
-    const adData = typeof mensagem.ad_referral_data === 'string' 
-      ? JSON.parse(mensagem.ad_referral_data) 
-      : mensagem.ad_referral_data;
-    
-    const cardAnuncio = document.createElement('div');
-    cardAnuncio.style.cssText = 'display: flex; justify-content: flex-start; margin-bottom: 16px;';
-    
-    const imageHtml = adData.image_url 
-      ? `<img src="${escapeHtml(adData.image_url)}" alt="Imagem do anúncio" style="width: 100%; border-radius: 12px 12px 0 0; object-fit: cover; max-height: 200px;" onerror="this.style.display='none'">`
-      : '';
-    
-    const videoHtml = !adData.image_url && adData.video_url 
-      ? `<video controls style="width: 100%; border-radius: 12px 12px 0 0; max-height: 200px;"><source src="${escapeHtml(adData.video_url)}" type="video/mp4"></video>`
-      : '';
-    
-    const linkHtml = adData.source_url 
-      ? `<a href="${escapeHtml(adData.source_url)}" target="_blank" style="font-size: 12px; color: #3182ce; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; margin-top: 8px;">🔗 Ver anúncio original <span style="font-size: 10px;">↗</span></a>`
-      : '';
-    
-    const headlineHtml = adData.headline 
-      ? `<div style="font-weight: 600; font-size: 15px; color: #2d3748; margin-bottom: 6px;">${escapeHtml(adData.headline)}</div>`
-      : '';
-    
-    const bodyHtml = adData.body 
-      ? `<div style="font-size: 13px; color: #4a5568; line-height: 1.5; margin-bottom: 8px;">${escapeHtml(adData.body)}</div>`
-      : '';
-    
-    const detalhesHtml = adData.source_id || adData.ctwa_clid 
-      ? `<details style="margin-top: 8px;"><summary style="font-size: 11px; color: #718096; cursor: pointer;">Detalhes técnicos</summary><div style="font-size: 10px; color: #a0aec0; margin-top: 6px; padding: 8px; background: #f7fafc; border-radius: 6px;">${adData.source_id ? `<div>ID: ${escapeHtml(adData.source_id)}</div>` : ''}${adData.ctwa_clid ? `<div>Click ID: ${escapeHtml(adData.ctwa_clid)}</div>` : ''}</div></details>`
-      : '';
-    
-    cardAnuncio.innerHTML = `
-      <div style="max-width: 75%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);">
-        ${imageHtml}${videoHtml}
-        <div style="padding: 16px; background: white;">
-          <div style="display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">
-            🎯 Anúncio Click-to-WhatsApp
-          </div>
-          ${headlineHtml}
-          ${bodyHtml}
-          ${linkHtml}
-          ${detalhesHtml}
-        </div>
-      </div>
-    `;
-    
-    chatEl.appendChild(cardAnuncio);
-  }
-  
   let conteudoHtml = '';
   if (mensagem.midia_tipo === 'audio' && mensagem.midia_url && mensagem.midia_url.trim() !== '') {
     // Calcular idade da mensagem para detectar áudios antigos
@@ -16086,6 +16035,59 @@ function adicionarMensagemNoChat(mensagem) {
   // Sempre adicionar o ID do banco para facilitar localização
   if (mensagem.id) {
     div.setAttribute('data-db-id', mensagem.id);
+  }
+  
+  // 🎯 EXIBIR CARD DE ANÚNCIO CLICK-TO-WHATSAPP (se houver dados)
+  // IMPORTANTE: Inserir o card ANTES da mensagem de texto
+  if (mensagem.ad_referral_data) {
+    const adData = typeof mensagem.ad_referral_data === 'string' 
+      ? JSON.parse(mensagem.ad_referral_data) 
+      : mensagem.ad_referral_data;
+    
+    const cardAnuncio = document.createElement('div');
+    cardAnuncio.style.cssText = 'display: flex; justify-content: flex-start; margin-bottom: 16px;';
+    
+    const imageHtml = adData.image_url 
+      ? `<img src="${escapeHtml(adData.image_url)}" alt="Imagem do anúncio" style="width: 100%; border-radius: 12px 12px 0 0; object-fit: cover; max-height: 200px;" onerror="this.style.display='none'">`
+      : '';
+    
+    const videoHtml = !adData.image_url && adData.video_url 
+      ? `<video controls style="width: 100%; border-radius: 12px 12px 0 0; max-height: 200px;"><source src="${escapeHtml(adData.video_url)}" type="video/mp4"></video>`
+      : '';
+    
+    const linkHtml = adData.source_url 
+      ? `<a href="${escapeHtml(adData.source_url)}" target="_blank" style="font-size: 12px; color: #3182ce; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; margin-top: 8px;">🔗 Ver anúncio original <span style="font-size: 10px;">↗</span></a>`
+      : '';
+    
+    const headlineHtml = adData.headline 
+      ? `<div style="font-weight: 600; font-size: 15px; color: #2d3748; margin-bottom: 6px;">${escapeHtml(adData.headline)}</div>`
+      : '';
+    
+    const bodyHtml = adData.body 
+      ? `<div style="font-size: 13px; color: #4a5568; line-height: 1.5; margin-bottom: 8px;">${escapeHtml(adData.body)}</div>`
+      : '';
+    
+    const detalhesHtml = adData.source_id || adData.ctwa_clid 
+      ? `<details style="margin-top: 8px;"><summary style="font-size: 11px; color: #718096; cursor: pointer;">Detalhes técnicos</summary><div style="font-size: 10px; color: #a0aec0; margin-top: 6px; padding: 8px; background: #f7fafc; border-radius: 6px;">${adData.source_id ? `<div>ID: ${escapeHtml(adData.source_id)}</div>` : ''}${adData.ctwa_clid ? `<div>Click ID: ${escapeHtml(adData.ctwa_clid)}</div>` : ''}</div></details>`
+      : '';
+    
+    cardAnuncio.innerHTML = `
+      <div style="max-width: 75%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);">
+        ${imageHtml}${videoHtml}
+        <div style="padding: 16px; background: white;">
+          <div style="display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">
+            🎯 Anúncio Click-to-WhatsApp
+          </div>
+          ${headlineHtml}
+          ${bodyHtml}
+          ${linkHtml}
+          ${detalhesHtml}
+        </div>
+      </div>
+    `;
+    
+    // Inserir o card ANTES da mensagem de texto
+    chatEl.appendChild(cardAnuncio);
   }
   
   chatEl.appendChild(div);

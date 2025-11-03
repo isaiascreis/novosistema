@@ -1,0 +1,127 @@
+2025-11-02 21:05:03.38
+dd4d15aa
+User
+schema: 'public',
+2025-11-02 21:05:03.38
+dd4d15aa
+User
+table: 'contas_receber',
+2025-11-02 21:05:03.38
+dd4d15aa
+User
+column: undefined,
+2025-11-02 21:05:03.38
+dd4d15aa
+User
+dataType: undefined,
+2025-11-02 21:05:03.38
+dd4d15aa
+User
+constraint: 'contas_receber_status_check',
+2025-11-02 21:05:03.38
+dd4d15aa
+User
+file: 'execMain.c',
+2025-11-02 21:05:03.38
+dd4d15aa
+User
+line: '2073',
+2025-11-02 21:05:03.38
+dd4d15aa
+User
+routine: 'ExecConstraints'
+2025-11-02 21:05:03.38
+dd4d15aa
+User
+}
+2025-11-02 21:09:44.61
+43b0b531
+System
+command finished with error [node server/index.js]: signal: terminated
+2025-11-02 21:09:59.57
+53027beb
+User
+Erro ao criar ajuste de saldo: error: new row for relation "contas_receber" violates check constraint "contas_receber_tipo_origem_check"
+2025-11-02 21:09:59.57
+53027beb
+User
+at /home/runner/workspace/node_modules/pg/lib/client.js:545:17
+2025-11-02 21:09:59.57
+53027beb
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+2025-11-02 21:09:59.57
+53027beb
+User
+at async /home/runner/workspace/server/routes/financeiro.js:1624:7 {
+2025-11-02 21:09:59.57
+53027beb
+User
+length: 572,
+2025-11-02 21:09:59.57
+53027beb
+User
+severity: 'ERROR',
+2025-11-02 21:09:59.57
+53027beb
+User
+code: '23514',
+2025-11-02 21:09:59.57
+53027beb
+User
+detail: 'Failing row contains (85, null, null, null, null, null, 2, 1, null, recebimento, ajuste_saldo, 0.01, 0.00, 2025-11-03, 2025-11-03, null, transferencia, null, null, null, liquidado, f, Ajuste de saldo - Conciliação bancária 03/11/2025, null, null, null, 2025-11-03 00:09:59.364976, 2025-11-03 00:09:59.364976, f, null, null, null, null, null, null).',
+2025-11-02 21:09:59.57
+53027beb
+User
+hint: undefined,
+2025-11-02 21:09:59.57
+53027beb
+User
+position: undefined,
+2025-11-02 21:09:59.57
+53027beb
+User
+internalPosition: undefined,
+2025-11-02 21:09:59.57
+53027beb
+User
+internalQuery: undefined,
+2025-11-02 21:09:59.57
+53027beb
+User
+where: undefined,
+2025-11-02 21:09:59.57
+53027beb
+User
+schema: 'public',
+2025-11-02 21:09:59.57
+53027beb
+User
+table: 'contas_receber',
+2025-11-02 21:09:59.57
+53027beb
+User
+column: undefined,
+2025-11-02 21:09:59.57
+53027beb
+User
+dataType: undefined,
+2025-11-02 21:09:59.57
+53027beb
+User
+constraint: 'contas_receber_tipo_origem_check',
+2025-11-02 21:09:59.57
+53027beb
+User
+file: 'execMain.c',
+2025-11-02 21:09:59.57
+53027beb
+User
+line: '2073',
+2025-11-02 21:09:59.57
+53027beb
+User
+routine: 'ExecConstraints'
+2025-11-02 21:09:59.57
+53027beb
+User

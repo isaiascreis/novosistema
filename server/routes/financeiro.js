@@ -1244,6 +1244,9 @@ router.get('/projecao', async (req, res) => {
       contasFiltroPagar = `AND cp.conta_bancaria_id = ANY($3)`;
       queryParamsReceber.push(idsArray);
       queryParamsPagar.push(idsArray);
+    } else {
+      contasFiltroReceber = '';
+      contasFiltroPagar = '';
     }
     
     if (incluirEmAberto === 'true' && incluirLiquidados !== 'true') {
@@ -1274,7 +1277,6 @@ router.get('/projecao', async (req, res) => {
       LEFT JOIN pessoas p ON cr.pessoa_id = p.id
       LEFT JOIN pessoas f ON cr.fornecedor_id = f.id
       WHERE cr.data_vencimento BETWEEN $1 AND $2
-        AND cr.conta_bancaria_id IS NOT NULL
         ${contasFiltroReceber}
         ${statusFiltroReceber}
       ORDER BY cr.data_vencimento ASC
@@ -1295,7 +1297,6 @@ router.get('/projecao', async (req, res) => {
       LEFT JOIN usuarios u ON cp.vendedor_id = u.id
       WHERE cp.data_vencimento BETWEEN $1 AND $2
         AND (cp.tipo_origem IS NULL OR cp.tipo_origem != 'repasse_cliente_fornecedor')
-        AND cp.conta_bancaria_id IS NOT NULL
         ${contasFiltroPagar}
         ${statusFiltroPagar}
       ORDER BY cp.data_vencimento ASC

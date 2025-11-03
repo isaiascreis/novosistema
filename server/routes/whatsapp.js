@@ -1379,15 +1379,8 @@ async function processarMensagemRecebida(message, value, io) {
     // 🎯 CAPTURAR DADOS DE ANÚNCIO CLICK-TO-WHATSAPP
     console.log('');
     console.log('🔍 ========== DEBUG: VERIFICAÇÃO DE ANÚNCIO ==========');
-    console.log('📦 Objeto message.context existe?', !!message.context);
-    
-    if (message.context) {
-      console.log('📋 Conteúdo completo de message.context:');
-      console.log(JSON.stringify(message.context, null, 2));
-      console.log('🎯 message.context.referral existe?', !!message.context.referral);
-    } else {
-      console.log('⚠️ message.context NÃO EXISTE - mensagem normal sem contexto');
-    }
+    console.log('📦 message.referral existe?', !!message.referral);
+    console.log('📦 message.context?.referral existe?', !!(message.context && message.context.referral));
     
     console.log('📱 OBJETO MESSAGE COMPLETO PARA DEBUG:');
     console.log(JSON.stringify(message, null, 2));
@@ -1395,9 +1388,25 @@ async function processarMensagemRecebida(message, value, io) {
     console.log('');
     
     let adReferralData = null;
+    let origemReferral = null;
     
-    if (message.context && message.context.referral) {
-      const referral = message.context.referral;
+    // ✅ PRIORIDADE 1: message.referral (padrão oficial da Meta API)
+    // ✅ PRIORIDADE 2: message.context.referral (fallback para compatibilidade)
+    let referral = null;
+    
+    if (message.referral) {
+      referral = message.referral;
+      origemReferral = 'message.referral (✅ padrão Meta API 2024)';
+      console.log('✅ Dados de anúncio encontrados em message.referral (CORRETO)');
+    } else if (message.context && message.context.referral) {
+      referral = message.context.referral;
+      origemReferral = 'message.context.referral (fallback/compatibilidade)';
+      console.log('⚠️ Dados de anúncio encontrados em message.context.referral (formato antigo)');
+    } else {
+      console.log('ℹ️ Esta mensagem NÃO possui dados de anúncio');
+    }
+    
+    if (referral) {
       adReferralData = {
         source_url: referral.source_url || null,
         source_type: referral.source_type || null,
@@ -1412,6 +1421,7 @@ async function processarMensagemRecebida(message, value, io) {
       };
       
       console.log('🎯 ========== ANÚNCIO CLICK-TO-WHATSAPP DETECTADO ==========');
+      console.log('📊 Origem dos dados:', origemReferral);
       console.log('📊 Dados da campanha capturados:');
       console.log('   📰 Headline:', adReferralData.headline);
       console.log('   📝 Body:', adReferralData.body);
@@ -1421,9 +1431,8 @@ async function processarMensagemRecebida(message, value, io) {
       console.log('   🖼️ Image URL:', adReferralData.image_url);
       console.log('   🎬 Video URL:', adReferralData.video_url);
       console.log('   🏷️ CTWA Click ID:', adReferralData.ctwa_clid);
+      console.log('💾 ad_referral_data será salvo no banco:', JSON.stringify(adReferralData, null, 2));
       console.log('=========================================================');
-    } else {
-      console.log('ℹ️ Esta mensagem NÃO possui dados de anúncio (context.referral)');
     }
 
     const mensagemResult = await db.query(

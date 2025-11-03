@@ -69,6 +69,13 @@ Preferred communication style: Simple, everyday language.
 - `Chart.js`: Data visualization library.
 - `socket.io-client`: Socket.IO client library.
 
+## Future Improvements
+
+**WhatsApp Audio Cache System:**
+- Consider implementing cache retention policy (age-based cleanup) to prevent disk exhaustion in `/tmp/whatsapp_media`
+- Add concurrency control (per-mediaId locks) to prevent redundant downloads when multiple webhooks arrive simultaneously
+- Implement disk usage monitoring and alerts
+
 **Database:**
 - PostgreSQL database (connection via `DATABASE_URL` environment variable).
 

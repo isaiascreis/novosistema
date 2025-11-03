@@ -4896,23 +4896,32 @@ router.get('/dashboard/desempenho-atendentes', requireAuth, async (req, res) => 
 router.get('/config/:chave', requireAuth, async (req, res) => {
   try {
     const { chave } = req.params;
-    console.log(`📥 [CONFIG] Buscando configuração: ${chave}`);
+    console.log(`📥 [CONFIG] Buscando configuração: "${chave}"`);
+    console.log(`📥 [CONFIG] Tipo da chave: ${typeof chave}`);
+    console.log(`📥 [CONFIG] Chave trimmed: "${chave.trim()}"`);
+    
+    // Primeiro, vamos listar todas as configurações para ver o que existe
+    const allConfigs = await db.query('SELECT chave FROM config_sistema');
+    console.log(`📊 [CONFIG] Todas as configurações disponíveis:`, allConfigs.rows.map(r => r.chave));
     
     const result = await db.query(
       'SELECT * FROM config_sistema WHERE chave = $1',
       [chave]
     );
     
-    console.log(`📊 [CONFIG] Resultado da busca:`, result.rows.length > 0 ? result.rows[0] : 'Não encontrado');
+    console.log(`📊 [CONFIG] Resultado da busca para "${chave}":`, result.rows);
+    console.log(`📊 [CONFIG] Total de linhas retornadas: ${result.rows.length}`);
     
     if (result.rows.length === 0) {
       console.warn(`⚠️ [CONFIG] Configuração "${chave}" não encontrada no banco`);
       return res.status(404).json({ error: 'Configuração não encontrada' });
     }
     
+    console.log(`✅ [CONFIG] Configuração encontrada:`, result.rows[0]);
     res.json(result.rows[0]);
   } catch (error) {
     console.error('❌ [CONFIG] Erro ao buscar configuração:', error);
+    console.error('❌ [CONFIG] Stack trace:', error.stack);
     res.status(500).json({ error: error.message });
   }
 });

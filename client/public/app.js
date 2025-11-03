@@ -1960,7 +1960,16 @@ async function carregarDashboard() {
 
     carregarMetasAtivas();
     carregarRankingVendedores();
-    inicializarGraficosEvolucao();
+    
+    const ehDiretor = usuarioLogado && usuarioLogado.cargo && usuarioLogado.cargo.toLowerCase() === 'diretor';
+    const secaoEvolucao = document.getElementById('secao-evolucao-vendas');
+    if (secaoEvolucao) {
+      secaoEvolucao.style.display = ehDiretor ? 'block' : 'none';
+    }
+    
+    if (ehDiretor) {
+      inicializarGraficosEvolucao();
+    }
 
     const container = document.getElementById('vendas-recentes-list');
     

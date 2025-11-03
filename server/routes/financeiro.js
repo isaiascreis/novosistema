@@ -1460,9 +1460,9 @@ router.get('/analise-despesas', async (req, res) => {
     
     let query = `
       SELECT 
-        cat.id as categoria_id,
-        cat.codigo as categoria_codigo,
-        cat.descricao as categoria_descricao,
+        COALESCE(cat.id, 0) as categoria_id,
+        COALESCE(cat.codigo, 'SEM_CAT') as categoria_codigo,
+        COALESCE(cat.descricao, 'Sem Categoria') as categoria_descricao,
         SUM(cp.valor) as total_valor,
         COUNT(cp.id) as total_lancamentos,
         TO_CHAR(cp.data_vencimento, 'YYYY-MM') as mes_ano
@@ -1470,13 +1470,13 @@ router.get('/analise-despesas', async (req, res) => {
       LEFT JOIN categorias_plano_contas cat ON cp.categoria_id = cat.id
       WHERE cp.data_vencimento >= $1 
         AND cp.data_vencimento <= $2
-        AND cp.status != 'cancelado'
+        AND cp.status IN ('pendente', 'parcial', 'liquidado')
     `;
     
     const params = [data_inicio, data_fim];
     let paramIndex = 3;
     
-    if (categoria_id) {
+    if (categoria_id && categoria_id !== '0') {
       query += ` AND cp.categoria_id = $${paramIndex}`;
       params.push(categoria_id);
       paramIndex++;
@@ -1496,7 +1496,7 @@ router.get('/analise-despesas', async (req, res) => {
       FROM contas_pagar cp
       WHERE cp.data_vencimento >= $1 
         AND cp.data_vencimento <= $2
-        AND cp.status != 'cancelado'
+        AND cp.status IN ('pendente', 'parcial', 'liquidado')
     `;
     
     const totalResult = await db.pool.query(totalGeralQuery, [data_inicio, data_fim]);

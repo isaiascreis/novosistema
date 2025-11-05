@@ -2707,7 +2707,7 @@ router.get('/estatisticas-por-atendente', requireAuth, async (req, res) => {
     
     const blockedNumbersPlaceholder = BLOCKED_PHONE_NUMBER_IDS.map(id => `'${id}'`).join(',');
     const blockedFilter = BLOCKED_PHONE_NUMBER_IDS.length > 0 
-      ? `AND c.phone_number_id NOT IN (${blockedNumbersPlaceholder})` 
+      ? `AND (c.phone_number_id NOT IN (${blockedNumbersPlaceholder}) OR c.phone_number_id IS NULL)` 
       : '';
     
     console.log('📊 [STATS] Filtro de bloqueados:', blockedFilter || 'NENHUM');

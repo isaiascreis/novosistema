@@ -826,10 +826,12 @@ function getCorPorTempo(segundos) {
 }
 
 window.fecharTodosModais = function() {
-  const modal = document.getElementById('modal-performance');
+  const modalPerformance = document.getElementById('modal-performance');
+  const modalDistribuicao = document.getElementById('modal-distribuicao');
   const overlay = document.getElementById('modal-overlay');
   
-  if (modal) modal.style.display = 'none';
+  if (modalPerformance) modalPerformance.style.display = 'none';
+  if (modalDistribuicao) modalDistribuicao.style.display = 'none';
   if (overlay) overlay.style.display = 'none';
   
   modalPerformanceAberto = false;
@@ -14767,46 +14769,115 @@ async function carregarEstatisticasPorAtendente() {
 function renderizarTabsAtendentes(estatisticas) {
   console.log('🎨 renderizarTabsAtendentes chamada com:', estatisticas);
   
-  const container = document.getElementById('tabs-atendentes');
-  console.log('📦 Container encontrado:', container ? 'SIM' : 'NÃO');
+  const modalContent = document.getElementById('modal-distribuicao-content');
+  const badge = document.getElementById('distribuicao-total-badge');
   
-  if (!container) {
-    console.error('❌ Container tabs-atendentes NÃO encontrado!');
+  if (!modalContent) {
+    console.error('❌ Container modal-distribuicao-content NÃO encontrado!');
     return;
   }
   
   if (!estatisticas || estatisticas.length === 0) {
     console.log('⚠️ Nenhuma estatística para renderizar');
-    container.innerHTML = '';
+    modalContent.innerHTML = `
+      <div style="padding: 40px; text-align: center; color: #a0aec0;">
+        <div style="font-size: 48px; margin-bottom: 16px;">👥</div>
+        <div style="font-size: 14px; color: #718096;">Nenhuma conversa distribuída no momento</div>
+      </div>
+    `;
+    if (badge) {
+      badge.style.display = 'none';
+    }
     return;
   }
   
-  console.log(`✅ Renderizando ${estatisticas.length} tabs...`);
+  console.log(`✅ Renderizando ${estatisticas.length} atendentes no modal...`);
   
-  const html = estatisticas.map(stat => {
+  // Calcular total de conversas
+  const totalConversas = estatisticas.reduce((sum, stat) => sum + (parseInt(stat.total_conversas) || 0), 0);
+  
+  // Atualizar badge
+  if (badge) {
+    badge.textContent = totalConversas;
+    badge.style.display = totalConversas > 0 ? 'inline-block' : 'none';
+  }
+  
+  const html = estatisticas.map((stat, index) => {
     const atendenteId = stat.atendente_id;
     const nome = stat.atendente_nome;
     const total = parseInt(stat.total_conversas) || 0;
     const hoje = parseInt(stat.conversas_hoje) || 0;
     
-    const primeiroNome = nome.split(' ')[0];
-    
     const isAtivo = filtroAtendenteAtivo === atendenteId.toString();
-    const classAtivo = isAtivo ? 'notification-metric-active' : '';
     
-    console.log(`  👤 ${primeiroNome}: ${total} conversas (${hoje} hoje)`);
+    console.log(`  👤 ${nome}: ${total} conversas (${hoje} hoje)`);
+    
+    // Cores alternadas
+    const bgColor = index % 2 === 0 ? '#f9fafb' : '#ffffff';
+    const borderColor = isAtivo ? '#8b5cf6' : '#e5e7eb';
+    const borderWidth = isAtivo ? '2px' : '1px';
     
     return `
-      <div class="notification-metric ${classAtivo}" onclick="filtrarPorAtendente(${atendenteId}, '${escapeHtml(primeiroNome)}')">
-        <span class="notification-metric-icon">👤</span>
-        <span class="notification-metric-label">${escapeHtml(primeiroNome)} - ${total}</span>
-        ${hoje > 0 ? `<span class="notification-metric-badge">${hoje} hoje</span>` : ''}
+      <div onclick="filtrarPorAtendenteEFecharModal(${atendenteId}, '${escapeHtml(nome)}')" 
+           style="background: ${bgColor}; border: ${borderWidth} solid ${borderColor}; border-radius: 8px; padding: 16px; cursor: pointer; transition: all 0.2s; ${isAtivo ? 'box-shadow: 0 4px 12px rgba(139, 92, 246, 0.2);' : ''}"
+           onmouseover="this.style.background='#f3f4f6'; this.style.borderColor='#8b5cf6';"
+           onmouseout="this.style.background='${bgColor}'; this.style.borderColor='${borderColor}';">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div style="display: flex; align-items: center; gap: 12px; flex: 1;">
+            <div style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; font-weight: 700; box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);">
+              ${nome.charAt(0).toUpperCase()}
+            </div>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; font-size: 15px; color: #2d3748; margin-bottom: 2px;">${escapeHtml(nome)}</div>
+              <div style="font-size: 12px; color: #718096;">
+                ${total} ${total === 1 ? 'conversa' : 'conversas'} ativa${total === 1 ? '' : 's'}
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
+            <div style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%); color: white; padding: 6px 12px; border-radius: 20px; font-size: 16px; font-weight: 700; min-width: 40px; text-align: center;">
+              ${total}
+            </div>
+            ${hoje > 0 ? `
+              <div style="background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;">
+                ${hoje} ${hoje === 1 ? 'nova' : 'novas'} hoje
+              </div>
+            ` : ''}
+            ${isAtivo ? '<div style="color: #8b5cf6; font-size: 12px; font-weight: 600;">✓ Filtro ativo</div>' : ''}
+          </div>
+        </div>
       </div>
     `;
   }).join('');
   
-  container.innerHTML = html;
-  console.log('✅ Tabs renderizadas com sucesso!');
+  modalContent.innerHTML = html;
+  console.log('✅ Distribuição renderizada no modal!');
+}
+
+// Toggle modal de distribuição
+function toggleModalDistribuicao() {
+  const modal = document.getElementById('modal-distribuicao');
+  const overlay = document.getElementById('modal-overlay');
+  
+  if (!modal || !overlay) return;
+  
+  const isVisible = modal.style.display === 'block';
+  
+  if (isVisible) {
+    modal.style.display = 'none';
+    overlay.style.display = 'none';
+  } else {
+    modal.style.display = 'block';
+    overlay.style.display = 'block';
+    // Recarregar estatísticas ao abrir
+    carregarEstatisticasPorAtendente();
+  }
+}
+
+// Filtrar por atendente e fechar o modal
+function filtrarPorAtendenteEFecharModal(atendenteId, nomeAtendente) {
+  filtrarPorAtendente(atendenteId, nomeAtendente);
+  toggleModalDistribuicao();
 }
 
 function filtrarPorAtendente(atendenteId, nomeAtendente) {

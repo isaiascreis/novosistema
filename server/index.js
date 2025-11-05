@@ -267,6 +267,71 @@ io.on('connection', (socket) => {
 
 app.set('io', io);
 
+process.on('uncaughtException', (error) => {
+  console.error('❌❌❌ ERRO FATAL NÃO CAPTURADO (uncaughtException):', error);
+  console.error('Stack trace:', error.stack);
+  console.error('⚠️ O processo será encerrado para evitar estado corrompido');
+  
+  server.close(() => {
+    pool.pool.end().then(() => {
+      console.error('🔴 Encerrando processo após erro fatal');
+      process.exit(1);
+    }).catch(() => {
+      process.exit(1);
+    });
+  });
+  
+  setTimeout(() => {
+    console.error('🔴 Forçando encerramento após timeout');
+    process.exit(1);
+  }, 5000);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('❌❌❌ PROMISE REJEITADA NÃO TRATADA (unhandledRejection):', reason);
+  console.error('Promise:', promise);
+  console.error('⚠️ O processo será encerrado para evitar estado corrompido');
+  
+  server.close(() => {
+    pool.pool.end().then(() => {
+      console.error('🔴 Encerrando processo após promise rejeitada');
+      process.exit(1);
+    }).catch(() => {
+      process.exit(1);
+    });
+  });
+  
+  setTimeout(() => {
+    console.error('🔴 Forçando encerramento após timeout');
+    process.exit(1);
+  }, 5000);
+});
+
+const gracefulShutdown = async (signal) => {
+  console.log(`⚠️ ${signal} recebido - encerrando graciosamente...`);
+  
+  server.close(async () => {
+    console.log('✅ Servidor HTTP encerrado com sucesso');
+    
+    try {
+      await pool.pool.end();
+      console.log('✅ Pool de conexões do banco encerrado com sucesso');
+      process.exit(0);
+    } catch (error) {
+      console.error('❌ Erro ao encerrar pool de conexões:', error);
+      process.exit(1);
+    }
+  });
+  
+  setTimeout(() => {
+    console.error('⚠️ Encerramento forçado após timeout de 10s');
+    process.exit(1);
+  }, 10000);
+};
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Servidor rodando em http://0.0.0.0:${PORT}`);
   console.log(`🔌 WebSocket pronto para conexões`);

@@ -3205,8 +3205,9 @@ router.delete('/conversas/:id', requireAuth, async (req, res) => {
 });
 
 router.get('/media/:mediaId', requireAuth, async (req, res) => {
+  const { mediaId } = req.params;
+  
   try {
-    const { mediaId } = req.params;
     const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 
     if (!WHATSAPP_TOKEN) {

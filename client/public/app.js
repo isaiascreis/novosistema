@@ -2019,8 +2019,8 @@ async function carregarDashboard() {
 
 async function carregarMetasAtivas() {
   try {
-    console.log('[DEBUG] Iniciando carregamento de metas...');
-    const response = await fetch(`${API_URL}/metas/ativas-com-progresso`, {
+    console.log('[DEBUG] Iniciando carregamento de metas individuais...');
+    const response = await fetch(`${API_URL}/metas/meu-progresso/individual`, {
       credentials: 'include'
     });
     
@@ -2030,7 +2030,7 @@ async function carregarMetasAtivas() {
     }
     
     const metas = await response.json();
-    console.log('[DEBUG] Metas recebidas:', metas);
+    console.log('[DEBUG] Metas individuais recebidas:', metas);
     
     const widgetMetas = document.getElementById('widget-metas');
     

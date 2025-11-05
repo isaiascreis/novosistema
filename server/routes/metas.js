@@ -567,4 +567,98 @@ router.delete('/:id', requireAuth, async (req, res) => {
   }
 });
 
+// Endpoint para buscar o progresso individual do usuário logado
+router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
+  try {
+    const usuarioId = req.usuarioId;
+    
+    console.log(`📊 [MEU PROGRESSO] Buscando progresso individual do usuário ID: ${usuarioId}`);
+    
+    // Buscar metas ativas onde o usuário é participante
+    const query = `
+      SELECT m.*, 
+        COALESCE(
+          json_agg(
+            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+          ) FILTER (WHERE u.id IS NOT NULL), '[]'
+        ) as participantes
+      FROM metas m
+      INNER JOIN meta_participantes mp ON m.id = mp.meta_id
+      LEFT JOIN meta_participantes mp2 ON m.id = mp2.meta_id
+      LEFT JOIN usuarios u ON mp2.usuario_id = u.id
+      WHERE m.ativa = true 
+      AND CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim
+      AND mp.usuario_id = $1
+      GROUP BY m.id 
+      ORDER BY m.data_inicio DESC
+    `;
+    
+    const metasResult = await db.pool.query(query, [usuarioId]);
+    const metas = metasResult.rows;
+    
+    console.log(`📊 [MEU PROGRESSO] Encontradas ${metas.length} metas ativas para o usuário`);
+    
+    // Para cada meta, calcular o progresso individual do usuário logado
+    for (let meta of metas) {
+      let valorUsuario = 0;
+      
+      if (meta.tipo === 'vendas') {
+        const result = await db.pool.query(`
+          SELECT COALESCE(SUM(total_venda), 0) as total
+          FROM vendas
+          WHERE data_venda BETWEEN $1 AND $2
+          AND status != 'cancelada'
+          AND vendedor_id = $3
+        `, [meta.data_inicio, meta.data_fim, usuarioId]);
+        valorUsuario = parseFloat(result.rows[0].total);
+      } else if (meta.tipo === 'lucro') {
+        const result = await db.pool.query(`
+          SELECT COALESCE(SUM(total_venda - COALESCE(total_custo, 0)), 0) as total
+          FROM vendas
+          WHERE data_venda BETWEEN $1 AND $2
+          AND status != 'cancelada'
+          AND vendedor_id = $3
+        `, [meta.data_inicio, meta.data_fim, usuarioId]);
+        valorUsuario = parseFloat(result.rows[0].total);
+      } else if (meta.tipo === 'reservas') {
+        const result = await db.pool.query(`
+          SELECT COUNT(*) as total
+          FROM vendas
+          WHERE data_venda BETWEEN $1 AND $2
+          AND status != 'cancelada'
+          AND vendedor_id = $3
+        `, [meta.data_inicio, meta.data_fim, usuarioId]);
+        valorUsuario = parseInt(result.rows[0].total);
+      }
+      
+      console.log(`📊 [MEU PROGRESSO] Meta "${meta.titulo}" - Valor do usuário: R$ ${valorUsuario}`);
+      
+      // Atribuir valores específicos do usuário
+      meta.valor_atual = valorUsuario;
+      meta.valor_alvo_individual = parseFloat(meta.valor_alvo);
+      meta.percentual = meta.valor_alvo > 0 ? (valorUsuario / parseFloat(meta.valor_alvo)) * 100 : 0;
+      meta.atingida = valorUsuario >= parseFloat(meta.valor_alvo);
+      
+      // Calcular prêmios baseados no progresso individual
+      if (meta.dobra_comissao && meta.dobra_valor_minimo) {
+        meta.dobra_ativa = valorUsuario >= parseFloat(meta.dobra_valor_minimo);
+      } else {
+        meta.dobra_ativa = false;
+      }
+      
+      if (meta.bonus_fixo && meta.bonus_valor_minimo) {
+        meta.bonus_conquistado = valorUsuario >= parseFloat(meta.bonus_valor_minimo);
+      } else {
+        meta.bonus_conquistado = false;
+      }
+    }
+    
+    console.log(`✅ [MEU PROGRESSO] Retornando ${metas.length} metas com progresso individual`);
+    res.json(metas);
+  } catch (error) {
+    console.error('❌ [MEU PROGRESSO] Erro ao buscar progresso individual:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

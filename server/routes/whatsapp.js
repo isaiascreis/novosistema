@@ -898,9 +898,14 @@ function interpretarErroWhatsApp(errorCode, errorMessage) {
 // Função auxiliar para distribuição automática round-robin
 async function atribuirAtendenteAutomatico() {
   try {
-    // 🟢 Buscar APENAS atendentes ONLINE (conectados ao chat)
+    console.log('');
+    console.log('🔄 ========================================');
+    console.log('🔄 INICIANDO DISTRIBUIÇÃO AUTOMÁTICA');
+    console.log('🔄 ========================================');
+    
+    // 🟢 Buscar APENAS atendentes ONLINE (conectados ao chat) com detalhes completos
     const atendentes = await db.query(
-      `SELECT u.id 
+      `SELECT DISTINCT u.id, u.nome, u.cargo
        FROM usuarios u
        INNER JOIN usuarios_online uo ON u.id = uo.usuario_id
        WHERE u.ativo = true 
@@ -908,13 +913,26 @@ async function atribuirAtendenteAutomatico() {
        ORDER BY u.id ASC`
     );
     
+    console.log(`📊 Total de atendentes ONLINE encontrados: ${atendentes.rows.length}`);
+    
     if (atendentes.rows.length === 0) {
-      console.log('⚠️ Nenhum atendente ONLINE disponível para distribuição automática');
-      console.log('📋 Conversa será criada sem atendente (aguardando atendente online)');
+      console.log('⚠️ ========================================');
+      console.log('⚠️ NENHUM ATENDENTE ONLINE');
+      console.log('⚠️ ========================================');
+      console.log('❌ Não há vendedores ou supervisores conectados ao chat');
+      console.log('📋 A conversa será criada SEM atendente');
+      console.log('📋 Ficará aguardando até que alguém entre no chat');
+      console.log('⚠️ ========================================');
+      console.log('');
       return null;
     }
     
-    console.log(`🟢 ${atendentes.rows.length} atendente(s) ONLINE disponível(is) para distribuição`);
+    // Exibir lista completa de atendentes online
+    console.log('👥 ATENDENTES ONLINE:');
+    atendentes.rows.forEach((atendente, index) => {
+      console.log(`   ${index + 1}. ID ${atendente.id} - ${atendente.nome} (${atendente.cargo})`);
+    });
+    console.log('');
     
     // Buscar último atendente que recebeu atribuição
     const ultimoConfig = await db.query(
@@ -923,13 +941,29 @@ async function atribuirAtendenteAutomatico() {
     );
     
     const ultimoAtendenteId = parseInt(ultimoConfig.rows[0]?.valor || '0');
+    console.log(`📌 Último atendente que recebeu conversa: ID ${ultimoAtendenteId}`);
     
-    // Encontrar índice do último atendente
+    // Encontrar índice do último atendente na lista atual
     const ultimoIndex = atendentes.rows.findIndex(a => a.id === ultimoAtendenteId);
+    
+    if (ultimoIndex === -1) {
+      console.log(`⚠️ Último atendente (ID ${ultimoAtendenteId}) NÃO está mais online`);
+      console.log(`🔄 Reiniciando distribuição do primeiro atendente da lista`);
+    } else {
+      console.log(`✅ Último atendente encontrado na posição ${ultimoIndex + 1} da lista`);
+    }
     
     // Próximo atendente (round-robin cíclico)
     const proximoIndex = (ultimoIndex + 1) % atendentes.rows.length;
     const proximoAtendente = atendentes.rows[proximoIndex];
+    
+    console.log('');
+    console.log('🎯 CÁLCULO ROUND-ROBIN:');
+    console.log(`   Índice anterior: ${ultimoIndex === -1 ? 'N/A' : ultimoIndex}`);
+    console.log(`   Próximo índice: ${proximoIndex}`);
+    console.log(`   Total de atendentes: ${atendentes.rows.length}`);
+    console.log(`   Fórmula: (${ultimoIndex} + 1) % ${atendentes.rows.length} = ${proximoIndex}`);
+    console.log('');
     
     // Atualizar configuração
     await db.query(
@@ -939,11 +973,23 @@ async function atribuirAtendenteAutomatico() {
       [proximoAtendente.id.toString(), 'ultimo_atendente_distribuido']
     );
     
-    console.log(`🤖 Distribuição automática: atendente ID ${proximoAtendente.id} selecionado (round-robin)`);
+    console.log('✅ ========================================');
+    console.log('✅ DISTRIBUIÇÃO CONCLUÍDA');
+    console.log('✅ ========================================');
+    console.log(`🎯 Atendente selecionado: ID ${proximoAtendente.id} - ${proximoAtendente.nome} (${proximoAtendente.cargo})`);
+    console.log(`💾 Configuração atualizada: ultimo_atendente_distribuido = ${proximoAtendente.id}`);
+    console.log('✅ ========================================');
+    console.log('');
     
     return proximoAtendente.id;
   } catch (error) {
-    console.error('❌ Erro na distribuição automática:', error);
+    console.error('❌ ========================================');
+    console.error('❌ ERRO NA DISTRIBUIÇÃO AUTOMÁTICA');
+    console.error('❌ ========================================');
+    console.error('Erro:', error);
+    console.error('Stack:', error.stack);
+    console.error('❌ ========================================');
+    console.log('');
     return null;
   }
 }
@@ -1164,6 +1210,14 @@ async function processarMensagemRecebida(message, value, io) {
     const fotoPerfil = value.contacts?.[0]?.profile?.photo_url || null;
     
     if (conversa.rows.length === 0) {
+      console.log('');
+      console.log('🆕 ========================================');
+      console.log('🆕 NOVA CONVERSA DETECTADA');
+      console.log('🆕 ========================================');
+      console.log(`📱 Número WhatsApp: ${numeroWhatsapp}`);
+      console.log(`📞 Phone Number ID: ${phoneNumberId || 'N/A'}`);
+      console.log('');
+      
       const pessoa = await buscarOuCriarPessoa(numeroWhatsapp, value);
       
       // Verificar se distribuição automática está habilitada
@@ -1172,13 +1226,39 @@ async function processarMensagemRecebida(message, value, io) {
         ['distribuicao_automatica']
       );
       
+      const distribuicaoHabilitada = configDistribuicao.rows[0]?.valor === 'true';
+      
+      console.log('⚙️ CONFIGURAÇÃO DE DISTRIBUIÇÃO:');
+      console.log(`   Distribuição automática: ${distribuicaoHabilitada ? '✅ HABILITADA' : '❌ DESABILITADA'}`);
+      console.log('');
+      
       let atendenteId = null;
       
-      if (configDistribuicao.rows[0]?.valor === 'true') {
+      if (distribuicaoHabilitada) {
+        console.log('🤖 Distribuição automática está HABILITADA');
+        console.log('🔄 Chamando função atribuirAtendenteAutomatico()...');
+        console.log('');
+        
         // Buscar próximo atendente disponível (round-robin)
         atendenteId = await atribuirAtendenteAutomatico();
-        console.log('🤖 Distribuição automática: atendente', atendenteId, 'atribuído');
+        
+        if (atendenteId) {
+          console.log('✅ ========================================');
+          console.log(`✅ Atendente ID ${atendenteId} FOI ATRIBUÍDO à nova conversa`);
+          console.log('✅ ========================================');
+        } else {
+          console.log('⚠️ ========================================');
+          console.log('⚠️ NENHUM atendente foi atribuído (nenhum online)');
+          console.log('⚠️ Conversa será criada SEM atendente');
+          console.log('⚠️ ========================================');
+        }
+      } else {
+        console.log('⚠️ Distribuição automática está DESABILITADA');
+        console.log('📋 Conversa será criada SEM atendente (atribuição manual)');
       }
+      
+      console.log('');
+      console.log('💾 Criando nova conversa no banco de dados...');
       
       const novaConversa = await db.query(
         `INSERT INTO conversas (numero_whatsapp, pessoa_id, status, ultima_mensagem, ultima_mensagem_em, mensagens_nao_lidas, foto_perfil_url, atendente_id, pendente_resposta, pendente_resposta_em, phone_number_id) 
@@ -1187,6 +1267,11 @@ async function processarMensagemRecebida(message, value, io) {
         [numeroWhatsapp, pessoa?.id || null, 'ativa', conteudo.substring(0, 100), fotoPerfil, atendenteId, timestampWhatsApp, phoneNumberId]
       );
       conversa = novaConversa;
+      
+      console.log(`✅ Conversa ID ${conversa.rows[0]?.id} criada com sucesso!`);
+      console.log(`   Atendente ID: ${atendenteId || 'Nenhum (não atribuído)'}`);
+      console.log('🆕 ========================================');
+      console.log('');
       
       if (conversa.rows.length > 0 && conversa.rows[0].numero_whatsapp !== numeroWhatsapp) {
         await db.query(

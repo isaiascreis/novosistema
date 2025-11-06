@@ -232,6 +232,15 @@ function inicializarAtendimento() {
       renderizarListaConversas();
     });
     
+    // 🟢 Listener para atualização de status online dos usuários
+    socket.on('usuarios_online_atualizado', (data) => {
+      console.log('🟢 Usuários online atualizados:', data.usuariosOnline);
+      window.usuariosOnline = data.usuariosOnline || [];
+      
+      // Atualizar indicadores visuais na lista de conversas
+      atualizarIndicadoresOnline();
+    });
+    
     socket.on('chamada_recebida', (data) => {
       console.log('📞 Chamada recebida:', data);
       
@@ -15010,6 +15019,11 @@ function renderizarListaConversas() {
       const atendenteClass = c.atendente_nome ? '' : 'sem-atendente';
       const atendenteTexto = escapeHtml(c.atendente_nome || 'Sem atendente');
       
+      // 🟢 Indicador de status ONLINE do atendente
+      const usuariosOnlineList = window.usuariosOnline || [];
+      const atendenteOnline = c.atendente_id && usuariosOnlineList.some(u => u.id === c.atendente_id);
+      const indicadorOnline = atendenteOnline ? '<span class="status-online" title="Online agora">🟢</span> ' : '';
+      
       // ✅ CALCULAR SLA (tempo desde última mensagem)
       const agora = Date.now();
       const ultimaMensagemData = new Date(c.ultima_mensagem_em || c.criado_em);
@@ -15151,7 +15165,7 @@ function renderizarListaConversas() {
             ${etiquetasHtml}
             <p class="conversa-ultima-mensagem">${ultimaMensagemSafe}</p>
             <div class="conversa-atendente ${atendenteClass}">
-              <span>👤</span>
+              <span>${indicadorOnline}👤</span>
               <span>${atendenteTexto}</span>
             </div>
           </div>
@@ -15212,6 +15226,12 @@ function atualizarConversaCompleta(conversa) {
 }
 
 function atualizarListaConversas() {
+  renderizarListaConversas();
+}
+
+// 🟢 Função para atualizar indicadores visuais de status online
+function atualizarIndicadoresOnline() {
+  console.log('🟢 Atualizando indicadores de status online...');
   renderizarListaConversas();
 }
 

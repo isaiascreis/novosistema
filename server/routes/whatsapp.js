@@ -898,18 +898,23 @@ function interpretarErroWhatsApp(errorCode, errorMessage) {
 // Função auxiliar para distribuição automática round-robin
 async function atribuirAtendenteAutomatico() {
   try {
-    // Buscar atendentes ativos (não diretores, pois diretores gerenciam)
+    // 🟢 Buscar APENAS atendentes ONLINE (conectados ao chat)
     const atendentes = await db.query(
-      `SELECT id FROM usuarios 
-       WHERE ativo = true 
-       AND cargo IN ('Vendedor', 'Supervisor', 'vendedor', 'supervisor')
-       ORDER BY id ASC`
+      `SELECT u.id 
+       FROM usuarios u
+       INNER JOIN usuarios_online uo ON u.id = uo.usuario_id
+       WHERE u.ativo = true 
+       AND u.cargo IN ('Vendedor', 'Supervisor', 'vendedor', 'supervisor')
+       ORDER BY u.id ASC`
     );
     
     if (atendentes.rows.length === 0) {
-      console.log('⚠️ Nenhum atendente disponível para distribuição automática');
+      console.log('⚠️ Nenhum atendente ONLINE disponível para distribuição automática');
+      console.log('📋 Conversa será criada sem atendente (aguardando atendente online)');
       return null;
     }
+    
+    console.log(`🟢 ${atendentes.rows.length} atendente(s) ONLINE disponível(is) para distribuição`);
     
     // Buscar último atendente que recebeu atribuição
     const ultimoConfig = await db.query(
@@ -922,7 +927,7 @@ async function atribuirAtendenteAutomatico() {
     // Encontrar índice do último atendente
     const ultimoIndex = atendentes.rows.findIndex(a => a.id === ultimoAtendenteId);
     
-    // Próximo atendente (round-robin)
+    // Próximo atendente (round-robin cíclico)
     const proximoIndex = (ultimoIndex + 1) % atendentes.rows.length;
     const proximoAtendente = atendentes.rows[proximoIndex];
     
@@ -934,9 +939,11 @@ async function atribuirAtendenteAutomatico() {
       [proximoAtendente.id.toString(), 'ultimo_atendente_distribuido']
     );
     
+    console.log(`🤖 Distribuição automática: atendente ID ${proximoAtendente.id} selecionado (round-robin)`);
+    
     return proximoAtendente.id;
   } catch (error) {
-    console.error('Erro na distribuição automática:', error);
+    console.error('❌ Erro na distribuição automática:', error);
     return null;
   }
 }

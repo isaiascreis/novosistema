@@ -196,9 +196,39 @@ app.get('*', (req, res) => {
 io.on('connection', (socket) => {
   console.log('Cliente conectado ao WebSocket:', socket.id);
 
-  socket.on('entrar_atendimento', (usuarioId) => {
+  socket.on('entrar_atendimento', async (usuarioId) => {
     socket.join(`usuario_${usuarioId}`);
+    socket.usuarioId = usuarioId;
     console.log(`Usuário ${usuarioId} entrou no atendimento`);
+    
+    // 🟢 Registrar usuário como ONLINE
+    try {
+      await pool.query(
+        `INSERT INTO usuarios_online (usuario_id, socket_id, conectado_em, ultima_atividade) 
+         VALUES ($1, $2, NOW(), NOW())
+         ON CONFLICT (usuario_id) 
+         DO UPDATE SET socket_id = $2, ultima_atividade = NOW()`,
+        [usuarioId, socket.id]
+      );
+      
+      console.log(`🟢 Usuário ${usuarioId} marcado como ONLINE`);
+      
+      // Buscar lista atualizada de usuários online
+      const usuariosOnline = await pool.query(
+        `SELECT u.id, u.nome, u.cargo, uo.conectado_em
+         FROM usuarios_online uo
+         JOIN usuarios u ON u.id = uo.usuario_id
+         WHERE u.ativo = true
+         ORDER BY u.nome`
+      );
+      
+      // Notificar TODOS os usuários sobre atualização de status
+      io.emit('usuarios_online_atualizado', {
+        usuariosOnline: usuariosOnline.rows
+      });
+    } catch (error) {
+      console.error('❌ Erro ao registrar usuário online:', error);
+    }
   });
 
   socket.on('atendente_digitando', (data) => {
@@ -260,8 +290,36 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('disconnect', () => {
+  socket.on('disconnect', async () => {
     console.log('Cliente desconectado:', socket.id);
+    
+    // 🔴 Remover usuário de ONLINE
+    if (socket.usuarioId) {
+      try {
+        await pool.query(
+          'DELETE FROM usuarios_online WHERE usuario_id = $1',
+          [socket.usuarioId]
+        );
+        
+        console.log(`🔴 Usuário ${socket.usuarioId} marcado como OFFLINE`);
+        
+        // Buscar lista atualizada de usuários online
+        const usuariosOnline = await pool.query(
+          `SELECT u.id, u.nome, u.cargo, uo.conectado_em
+           FROM usuarios_online uo
+           JOIN usuarios u ON u.id = uo.usuario_id
+           WHERE u.ativo = true
+           ORDER BY u.nome`
+        );
+        
+        // Notificar TODOS os usuários sobre atualização de status
+        io.emit('usuarios_online_atualizado', {
+          usuariosOnline: usuariosOnline.rows
+        });
+      } catch (error) {
+        console.error('❌ Erro ao remover usuário online:', error);
+      }
+    }
   });
 });
 

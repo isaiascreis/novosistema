@@ -834,8 +834,18 @@ router.get('/:metaId/vendedor/:vendedorId/vendas', requireAuth, async (req, res)
         v.numero_venda,
         v.data_venda,
         v.total_venda,
-        v.total_recebido,
-        v.saldo_devedor,
+        COALESCE(
+          (SELECT SUM(valor_liquido) 
+           FROM parcelas 
+           WHERE venda_id = v.id AND status = 'liquidado'),
+          0
+        ) as total_recebido,
+        v.total_venda - COALESCE(
+          (SELECT SUM(valor_liquido) 
+           FROM parcelas 
+           WHERE venda_id = v.id AND status = 'liquidado'),
+          0
+        ) as saldo_devedor,
         v.status,
         v.data_viagem,
         v.data_inicio_viagem,

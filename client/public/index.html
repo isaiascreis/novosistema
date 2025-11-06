@@ -3477,10 +3477,6 @@
           <span class="nav-icon">📅</span>
           <span>Calendário de Reservas</span>
         </div>
-        <div class="nav-item" onclick="showPage('gerador-pacotes')">
-          <span class="nav-icon">✈️</span>
-          <span>Gerador de Pacotes</span>
-        </div>
       </div>
 
       <div class="nav-section" id="nav-financeiro">
@@ -7240,6 +7236,9 @@
           <button class="input-btn" onclick="abrirSeletorTemplates()" title="Mensagens Template (Alt+T)" style="background: #48bb78; color: white;">
             📋
           </button>
+          <button class="input-btn" onclick="abrirGeradorPacotes()" title="Gerar mensagem de pacote" style="background: #f97316; color: white;">
+            📦
+          </button>
           <button class="input-btn" onclick="abrirSeletorEmoji()" title="Adicionar emoji (Alt+E)">
             😊
           </button>
@@ -8771,6 +8770,104 @@
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Gerador de Pacotes -->
+  <div id="modal-gerador-pacotes" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2 class="modal-title">📦 Gerar Mensagem de Pacote</h2>
+        <span class="close" onclick="fecharModalGeradorPacotes()">&times;</span>
+      </div>
+      
+      <div class="modal-body" style="padding: 24px;">
+        <form id="form-pacote-chat" onsubmit="event.preventDefault(); inserirMensagemPacote();">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <!-- Destino -->
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label>🌴 Destino</label>
+              <input type="text" id="chat-pacote-destino" placeholder="Ex: PORTO DE GALINHAS" style="width: 100%; text-transform: uppercase;">
+            </div>
+            
+            <!-- Período -->
+            <div class="form-group">
+              <label>📅 Data Início</label>
+              <input type="date" id="chat-pacote-data-inicio" style="width: 100%;">
+            </div>
+            <div class="form-group">
+              <label>📅 Data Fim</label>
+              <input type="date" id="chat-pacote-data-fim" style="width: 100%;">
+            </div>
+            
+            <!-- Passageiros -->
+            <div class="form-group">
+              <label>👥 Adultos</label>
+              <input type="number" id="chat-pacote-adultos" min="0" value="2" style="width: 100%;">
+            </div>
+            <div class="form-group">
+              <label>👶 Crianças (opcional)</label>
+              <input type="text" id="chat-pacote-criancas" placeholder="Ex: 01 criança de 5 anos" style="width: 100%;">
+            </div>
+            
+            <!-- Hospedagem -->
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label>🏨 Hospedagem</label>
+              <input type="text" id="chat-pacote-hospedagem" placeholder="Ex: RESORT FULANO" style="width: 100%; text-transform: uppercase;">
+            </div>
+            
+            <!-- Trecho -->
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label>✈️ Trecho</label>
+              <input type="text" id="chat-pacote-trecho" placeholder="Ex: Goiânia - Recife - Goiânia" style="width: 100%;">
+            </div>
+            
+            <!-- Tipo de Voo e Companhia -->
+            <div class="form-group">
+              <label>Tipo de Voo</label>
+              <select id="chat-pacote-tipo-voo" style="width: 100%;">
+                <option value="direto">Direto</option>
+                <option value="conexao">Com conexão</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Companhia Aérea</label>
+              <input type="text" id="chat-pacote-companhia" placeholder="Ex: AZUL" style="width: 100%; text-transform: uppercase;">
+            </div>
+            
+            <!-- Bagagem -->
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label>🧳 Bagagem</label>
+              <textarea id="chat-pacote-bagagem" rows="2" placeholder="Ex: 01 mala de 23kg + 01 bagagem de mão de 10kg" style="width: 100%;"></textarea>
+            </div>
+            
+            <!-- Valor e Pagamento -->
+            <div class="form-group">
+              <label>💰 Valor Total</label>
+              <input type="text" id="chat-pacote-valor" placeholder="Ex: 5.800,00" style="width: 100%;">
+            </div>
+            <div class="form-group">
+              <label>💳 Formas de Pagamento</label>
+              <textarea id="chat-pacote-pagamento" rows="2" placeholder="Ex: PIX, Cartão, Boleto" style="width: 100%;"></textarea>
+            </div>
+            
+            <!-- Promoção -->
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label>⚫ Promoção (opcional)</label>
+              <input type="text" id="chat-pacote-promocao" placeholder="Ex: PROMOÇÃO VÁLIDA ATÉ 31/12" style="width: 100%; text-transform: uppercase;">
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 12px; margin-top: 24px;">
+            <button type="submit" class="btn btn-primary" style="flex: 1; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);">
+              📝 Inserir Mensagem
+            </button>
+            <button type="button" onclick="fecharModalGeradorPacotes()" class="btn btn-secondary">
+              Cancelar
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </div>

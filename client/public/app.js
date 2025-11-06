@@ -24268,3 +24268,116 @@ window.limparFormPacote = function() {
   document.getElementById('form-gerador-pacote').reset();
   atualizarPreviewPacote();
 }
+
+window.abrirGeradorPacotes = function() {
+  document.getElementById('modal-gerador-pacotes').style.display = 'flex';
+}
+
+window.fecharModalGeradorPacotes = function() {
+  document.getElementById('modal-gerador-pacotes').style.display = 'none';
+  document.getElementById('form-pacote-chat').reset();
+}
+
+window.inserirMensagemPacote = function() {
+  const destino = document.getElementById('chat-pacote-destino').value.trim().toUpperCase();
+  const dataInicio = document.getElementById('chat-pacote-data-inicio').value;
+  const dataFim = document.getElementById('chat-pacote-data-fim').value;
+  const adultos = parseInt(document.getElementById('chat-pacote-adultos').value) || 0;
+  const criancas = document.getElementById('chat-pacote-criancas').value.trim();
+  const hospedagem = document.getElementById('chat-pacote-hospedagem').value.trim().toUpperCase();
+  const trecho = document.getElementById('chat-pacote-trecho').value.trim();
+  const tipoVoo = document.getElementById('chat-pacote-tipo-voo').value;
+  const companhia = document.getElementById('chat-pacote-companhia').value.trim().toUpperCase();
+  const bagagem = document.getElementById('chat-pacote-bagagem').value.trim();
+  const valor = document.getElementById('chat-pacote-valor').value.trim();
+  const pagamento = document.getElementById('chat-pacote-pagamento').value.trim();
+  const promocao = document.getElementById('chat-pacote-promocao').value.trim().toUpperCase();
+  
+  if (!destino) {
+    mostrarAlerta('⚠️ Preencha pelo menos o destino do pacote', 'error');
+    return;
+  }
+  
+  let mensagem = '';
+  
+  if (destino) {
+    mensagem += `PACOTE AÉREO + HOTEL\n`;
+    
+    let periodo = '';
+    if (dataInicio && dataFim) {
+      const inicio = new Date(dataInicio + 'T00:00:00');
+      const fim = new Date(dataFim + 'T00:00:00');
+      const diaInicio = inicio.getDate();
+      const diaFim = fim.getDate();
+      const mesInicio = inicio.toLocaleDateString('pt-BR', { month: '2-digit' });
+      const mesFim = fim.toLocaleDateString('pt-BR', { month: '2-digit' });
+      const anoFim = fim.getFullYear();
+      
+      if (mesInicio === mesFim) {
+        periodo = `${diaInicio} À ${diaFim}/${mesFim}/${anoFim}`;
+      } else {
+        periodo = `${diaInicio}/${mesInicio} À ${diaFim}/${mesFim}/${anoFim}`;
+      }
+    }
+    
+    mensagem += `${destino} 🌴 ${periodo}\n\n`;
+  }
+  
+  if (adultos > 0 || criancas) {
+    let passageiros = '👥 Passageiros: ';
+    const partes = [];
+    
+    if (adultos > 0) {
+      partes.push(`${adultos < 10 ? '0' + adultos : adultos} adulto${adultos > 1 ? 's' : ''}`);
+    }
+    
+    if (criancas) {
+      partes.push(criancas);
+    }
+    
+    passageiros += partes.join(' e ');
+    mensagem += passageiros + '\n\n';
+  }
+  
+  if (hospedagem) {
+    mensagem += `🏨 Hospedagem ${hospedagem}\n\n`;
+  }
+  
+  if (trecho) {
+    const vooTipo = tipoVoo === 'direto' ? 'Voo direto.' : 'Voo com conexão.';
+    mensagem += `✈️ Trecho: ${trecho}. ${vooTipo}\n\n`;
+  }
+  
+  if (companhia) {
+    mensagem += `Companhia aérea: ${companhia}\n\n`;
+  }
+  
+  if (bagagem) {
+    mensagem += `🧳 Bagagem inclusa por passageiro:\n\n${bagagem}\n\n`;
+  }
+  
+  if (valor) {
+    const totalPessoas = adultos + (criancas ? criancas.split(',').length : 0);
+    const pessoasText = totalPessoas > 0 ? ` PARA ${totalPessoas < 10 ? '0' + totalPessoas : totalPessoas} PESSOA${totalPessoas > 1 ? 'S' : ''}` : '';
+    mensagem += `💰 VALOR TOTAL${pessoasText}:\nR$ ${valor}\n\n`;
+  }
+  
+  if (pagamento) {
+    mensagem += `💳 Formas de pagamento:\n\n${pagamento}\n\n`;
+  }
+  
+  if (promocao) {
+    mensagem += `⚫ ${promocao} ⚫\n\n`;
+  }
+  
+  mensagem += `📝 Isso é apenas um ORÇAMENTO! Sujeito à disponibilidade e alteração de tarifa.`;
+  
+  const campoMensagem = document.getElementById('mensagem-texto');
+  if (campoMensagem) {
+    campoMensagem.value = mensagem;
+    campoMensagem.focus();
+  }
+  
+  fecharModalGeradorPacotes();
+  mostrarAlerta('✅ Mensagem de pacote inserida! Revise e envie.', 'success');
+}

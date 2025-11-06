@@ -16544,6 +16544,7 @@ async function carregarDashboardMetas() {
                   <th style="padding: 12px; text-align: right; font-weight: 600; font-size: 13px; color: #4a5568;">Valor Atual</th>
                   <th style="padding: 12px; text-align: center; font-weight: 600; font-size: 13px; color: #4a5568;">Progresso</th>
                   <th style="padding: 12px; text-align: center; font-weight: 600; font-size: 13px; color: #4a5568;">Bonificações</th>
+                  <th style="padding: 12px; text-align: center; font-weight: 600; font-size: 13px; color: #4a5568;">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -16611,6 +16612,16 @@ async function carregarDashboardMetas() {
                             ${proximasBonificacoes.map(b => `<div style="margin-top: 2px;">${b}</div>`).join('')}
                           </div>
                         ` : bonificacoesIcons.length === 0 ? '<span style="color: #cbd5e0;">—</span>' : ''}
+                      </td>
+                      <td style="padding: 12px; text-align: center;">
+                        <button 
+                          onclick="abrirExtratoVendasMeta(${meta.id}, ${p.id}, '${p.nome.replace(/'/g, "\\'")}', '${meta.titulo.replace(/'/g, "\\'")}', '${meta.tipo}')"
+                          style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; border: none; border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;"
+                          onmouseover="this.style.transform='scale(1.05)'; this.style.boxShadow='0 4px 12px rgba(37,99,235,0.3)'"
+                          onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='none'"
+                          title="Ver vendas detalhadas">
+                          📊 Ver Vendas
+                        </button>
                       </td>
                     </tr>
                   `;
@@ -24276,6 +24287,147 @@ window.abrirGeradorPacotes = function() {
 window.fecharModalGeradorPacotes = function() {
   document.getElementById('modal-gerador-pacotes').style.display = 'none';
   document.getElementById('form-pacote-chat').reset();
+}
+
+window.abrirExtratoVendasMeta = async function(metaId, vendedorId, nomeVendedor, tituloMeta, tipoMeta) {
+  const modal = document.getElementById('modal-extrato-vendas-meta');
+  const tituloExtrato = document.getElementById('titulo-extrato-vendas');
+  const infoMeta = document.getElementById('info-meta-vendas');
+  const loading = document.getElementById('loading-vendas-meta');
+  const container = document.getElementById('container-tabela-vendas');
+  const empty = document.getElementById('empty-vendas-meta');
+  const tbody = document.getElementById('tbody-vendas-meta');
+  const totalizadores = document.getElementById('totalizadores-vendas');
+  
+  tituloExtrato.textContent = `📊 Extrato de Vendas - ${nomeVendedor}`;
+  
+  modal.style.display = 'flex';
+  loading.style.display = 'block';
+  container.style.display = 'none';
+  empty.style.display = 'none';
+  
+  try {
+    const response = await fetch(`${API_URL}/metas/${metaId}/vendedor/${vendedorId}/vendas`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao carregar vendas');
+    }
+    
+    const data = await response.json();
+    
+    infoMeta.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-size: 20px; font-weight: 700; margin-bottom: 6px;">🎯 ${escapeHtml(tituloMeta)}</div>
+          <div style="opacity: 0.9; font-size: 14px;">
+            ${new Date(data.meta.data_inicio).toLocaleDateString('pt-BR')} até ${new Date(data.meta.data_fim).toLocaleDateString('pt-BR')}
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 12px; opacity: 0.8; margin-bottom: 4px;">Meta</div>
+          <div style="font-size: 18px; font-weight: 700;">
+            ${tipoMeta === 'reservas' ? data.meta.valor_alvo : 'R$ ' + parseFloat(data.meta.valor_alvo).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+          </div>
+        </div>
+      </div>
+    `;
+    
+    loading.style.display = 'none';
+    
+    if (data.vendas.length === 0) {
+      empty.style.display = 'block';
+      return;
+    }
+    
+    container.style.display = 'block';
+    
+    tbody.innerHTML = data.vendas.map(venda => {
+      const statusConfig = {
+        'confirmada': { bg: '#d1fae5', color: '#065f46', text: 'Confirmada' },
+        'pendente': { bg: '#fef3c7', color: '#92400e', text: 'Pendente' },
+        'cancelada': { bg: '#fee2e2', color: '#991b1b', text: 'Cancelada' }
+      };
+      
+      const status = statusConfig[venda.status] || statusConfig['pendente'];
+      
+      return `
+        <tr style="border-bottom: 1px solid #e2e8f0;">
+          <td style="padding: 12px; font-weight: 600; color: #2563eb; cursor: pointer;" onclick="verDetalhes(${venda.id})">
+            #${venda.numero_venda}
+          </td>
+          <td style="padding: 12px; color: #2d3748; font-size: 13px;">
+            ${new Date(venda.data_venda).toLocaleDateString('pt-BR')}
+          </td>
+          <td style="padding: 12px;">
+            <div style="font-weight: 600; color: #2d3748; font-size: 13px;">${escapeHtml(venda.cliente_nome || 'N/A')}</div>
+            ${venda.cliente_cpf ? `<div style="font-size: 11px; color: #718096;">${escapeHtml(venda.cliente_cpf)}</div>` : ''}
+          </td>
+          <td style="padding: 12px; color: #2d3748; font-size: 13px;">
+            ${escapeHtml(venda.destino || 'N/A')}
+          </td>
+          <td style="padding: 12px; text-align: right; font-weight: 600; color: #2d3748; font-size: 14px;">
+            R$ ${parseFloat(venda.total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+          </td>
+          <td style="padding: 12px; text-align: right; font-weight: 600; color: #10b981; font-size: 14px;">
+            R$ ${parseFloat(venda.total_recebido || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+          </td>
+          <td style="padding: 12px; text-align: center;">
+            <span style="background: ${status.bg}; color: ${status.color}; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 600;">
+              ${status.text}
+            </span>
+          </td>
+        </tr>
+      `;
+    }).join('');
+    
+    let tipoLabel = '';
+    if (tipoMeta === 'vendas') {
+      tipoLabel = 'Valor Total de Vendas';
+    } else if (tipoMeta === 'recebimentos') {
+      tipoLabel = 'Valor Total Recebido';
+    } else if (tipoMeta === 'reservas') {
+      tipoLabel = 'Número de Reservas';
+    }
+    
+    totalizadores.innerHTML = `
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+        <div>
+          <div style="font-size: 13px; color: #718096; margin-bottom: 4px;">Quantidade</div>
+          <div style="font-size: 24px; font-weight: 700; color: #2d3748;">${data.totalizadores.quantidade}</div>
+        </div>
+        <div style="text-align: center;">
+          <div style="font-size: 13px; color: #718096; margin-bottom: 4px;">Valor Total Vendido</div>
+          <div style="font-size: 24px; font-weight: 700; color: #2563eb;">
+            R$ ${data.totalizadores.valor_total_vendas.toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 13px; color: #718096; margin-bottom: 4px;">Valor Total Recebido</div>
+          <div style="font-size: 24px; font-weight: 700; color: #10b981;">
+            R$ ${data.totalizadores.valor_total_recebido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+          </div>
+        </div>
+      </div>
+      <div style="margin-top: 16px; padding-top: 16px; border-top: 2px solid #e2e8f0;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-size: 14px; font-weight: 600; color: #4a5568;">${tipoLabel}</div>
+          <div style="font-size: 28px; font-weight: 700; color: #2563eb;">
+            ${tipoMeta === 'reservas' ? data.totalizadores.valor_principal : 'R$ ' + data.totalizadores.valor_principal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Erro ao carregar extrato de vendas:', error);
+    loading.style.display = 'none';
+    mostrarAlerta('Erro ao carregar extrato de vendas', 'error');
+  }
+}
+
+window.fecharModalExtratoVendas = function() {
+  document.getElementById('modal-extrato-vendas-meta').style.display = 'none';
 }
 
 window.inserirMensagemPacote = function() {

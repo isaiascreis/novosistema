@@ -8872,6 +8872,63 @@
     </div>
   </div>
 
+  <!-- Modal: Extrato de Vendas da Meta -->
+  <div id="modal-extrato-vendas-meta" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 1000px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="titulo-extrato-vendas">📊 Extrato de Vendas</h2>
+        <span class="close" onclick="fecharModalExtratoVendas()">&times;</span>
+      </div>
+      
+      <div class="modal-body" style="padding: 24px;">
+        <!-- Info da Meta -->
+        <div id="info-meta-vendas" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; padding: 20px; border-radius: 12px; margin-bottom: 24px;">
+          <!-- Será preenchido via JavaScript -->
+        </div>
+        
+        <!-- Loading State -->
+        <div id="loading-vendas-meta" style="text-align: center; padding: 40px; display: none;">
+          <div style="font-size: 48px; margin-bottom: 16px;">⏳</div>
+          <div style="color: #718096; font-size: 14px;">Carregando vendas...</div>
+        </div>
+        
+        <!-- Tabela de Vendas -->
+        <div id="container-tabela-vendas" style="display: none;">
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="background: #f7fafc; border-bottom: 2px solid #e2e8f0;">
+                  <th style="padding: 12px; text-align: left; font-weight: 600; font-size: 13px; color: #4a5568;">Nº Venda</th>
+                  <th style="padding: 12px; text-align: left; font-weight: 600; font-size: 13px; color: #4a5568;">Data</th>
+                  <th style="padding: 12px; text-align: left; font-weight: 600; font-size: 13px; color: #4a5568;">Cliente</th>
+                  <th style="padding: 12px; text-align: left; font-weight: 600; font-size: 13px; color: #4a5568;">Destino</th>
+                  <th style="padding: 12px; text-align: right; font-weight: 600; font-size: 13px; color: #4a5568;">Valor Total</th>
+                  <th style="padding: 12px; text-align: right; font-weight: 600; font-size: 13px; color: #4a5568;">Recebido</th>
+                  <th style="padding: 12px; text-align: center; font-weight: 600; font-size: 13px; color: #4a5568;">Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-vendas-meta">
+                <!-- Será preenchido via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+          
+          <!-- Totalizadores -->
+          <div id="totalizadores-vendas" style="margin-top: 24px; padding: 20px; background: #f7fafc; border-radius: 12px; border-left: 4px solid #2563eb;">
+            <!-- Será preenchido via JavaScript -->
+          </div>
+        </div>
+        
+        <!-- Empty State -->
+        <div id="empty-vendas-meta" style="text-align: center; padding: 60px 20px; display: none;">
+          <div style="font-size: 64px; margin-bottom: 16px; opacity: 0.5;">📭</div>
+          <div style="font-size: 18px; font-weight: 600; color: #2d3748; margin-bottom: 8px;">Nenhuma venda encontrada</div>
+          <div style="color: #718096; font-size: 14px;">Este vendedor ainda não realizou vendas no período desta meta.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ========== MODAL DE CHAMADA RECEBIDA ========== -->
   <div id="modal-chamada-recebida" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 999999; backdrop-filter: blur(8px);">
     <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); border-radius: 24px; padding: 48px 40px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.5); min-width: 380px; animation: slideDown 0.4s ease-out;">

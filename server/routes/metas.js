@@ -813,4 +813,85 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/:metaId/vendedor/:vendedorId/vendas', requireAuth, async (req, res) => {
+  try {
+    const { metaId, vendedorId } = req.params;
+    
+    const metaResult = await db.pool.query(
+      'SELECT * FROM metas WHERE id = $1',
+      [metaId]
+    );
+    
+    if (metaResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Meta não encontrada' });
+    }
+    
+    const meta = metaResult.rows[0];
+    
+    const vendasQuery = `
+      SELECT 
+        v.id,
+        v.numero_venda,
+        v.data_venda,
+        v.destino,
+        v.total_venda,
+        v.total_recebido,
+        v.saldo_devedor,
+        v.status,
+        v.data_viagem,
+        v.data_inicio_viagem,
+        v.data_fim_viagem,
+        c.nome as cliente_nome,
+        c.cpf as cliente_cpf,
+        u.nome as vendedor_nome
+      FROM vendas v
+      LEFT JOIN pessoas c ON v.cliente_id = c.id
+      LEFT JOIN usuarios u ON v.vendedor_id = u.id
+      WHERE v.vendedor_id = $1
+        AND v.data_venda BETWEEN $2 AND $3
+        AND v.status != 'cancelada'
+      ORDER BY v.data_venda DESC, v.numero_venda DESC
+    `;
+    
+    const vendasResult = await db.pool.query(vendasQuery, [
+      vendedorId,
+      meta.data_inicio,
+      meta.data_fim
+    ]);
+    
+    const totalVendas = vendasResult.rows.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0);
+    const totalRecebido = vendasResult.rows.reduce((sum, v) => sum + parseFloat(v.total_recebido || 0), 0);
+    
+    let valorPrincipal = 0;
+    if (meta.tipo === 'vendas') {
+      valorPrincipal = totalVendas;
+    } else if (meta.tipo === 'recebimentos') {
+      valorPrincipal = totalRecebido;
+    } else if (meta.tipo === 'reservas') {
+      valorPrincipal = vendasResult.rows.length;
+    }
+    
+    res.json({
+      vendas: vendasResult.rows,
+      meta: {
+        id: meta.id,
+        titulo: meta.titulo,
+        tipo: meta.tipo,
+        data_inicio: meta.data_inicio,
+        data_fim: meta.data_fim,
+        valor_alvo: meta.valor_alvo
+      },
+      totalizadores: {
+        quantidade: vendasResult.rows.length,
+        valor_total_vendas: totalVendas,
+        valor_total_recebido: totalRecebido,
+        valor_principal: valorPrincipal
+      }
+    });
+  } catch (error) {
+    console.error('Erro ao buscar vendas da meta:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

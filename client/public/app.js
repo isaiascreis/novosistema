@@ -16615,7 +16615,7 @@ async function carregarDashboardMetas() {
                       </td>
                       <td style="padding: 12px; text-align: center;">
                         <button 
-                          onclick="abrirExtratoVendasMeta(${meta.id}, ${p.id}, '${p.nome.replace(/'/g, "\\'")}', '${meta.titulo.replace(/'/g, "\\'")}', '${meta.tipo}')"
+                          onclick="abrirExtratoVendasMeta(${meta.id}, ${p.usuario_id}, '${p.nome.replace(/'/g, "\\'")}', '${meta.titulo.replace(/'/g, "\\'")}', '${meta.tipo}')"
                           style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; border: none; border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;"
                           onmouseover="this.style.transform='scale(1.05)'; this.style.boxShadow='0 4px 12px rgba(37,99,235,0.3)'"
                           onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='none'"

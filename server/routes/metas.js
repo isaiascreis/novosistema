@@ -845,7 +845,7 @@ router.get('/:metaId/vendedor/:vendedorId/vendas', requireAuth, async (req, res)
         c.cpf as cliente_cpf,
         u.nome as vendedor_nome
       FROM vendas v
-      LEFT JOIN pessoas c ON v.cliente_id = c.id
+      LEFT JOIN pessoas c ON v.pagante_id = c.id
       LEFT JOIN usuarios u ON v.vendedor_id = u.id
       WHERE v.vendedor_id = $1
         AND v.data_venda BETWEEN $2 AND $3

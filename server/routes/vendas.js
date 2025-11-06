@@ -3075,24 +3075,46 @@ router.get('/:id/contratos/status', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     
+    // Buscar informações da venda e verificar se algum fornecedor exige contrato
     const result = await db.query(`
       SELECT 
-        contrato_agencia_url,
-        contrato_fornecedor_url,
-        CASE 
-          WHEN contrato_agencia_url IS NOT NULL AND contrato_fornecedor_url IS NOT NULL THEN true
-          ELSE false
-        END as contratos_completos,
-        (SELECT COUNT(*) FROM venda_comissoes WHERE venda_id = $1) as total_comissoes
-      FROM vendas
-      WHERE id = $1
+        v.contrato_agencia_url,
+        v.contrato_fornecedor_url,
+        (SELECT COUNT(*) FROM venda_comissoes WHERE venda_id = $1) as total_comissoes,
+        COALESCE(
+          (SELECT bool_or(f.exige_contrato)
+           FROM venda_itens vi
+           LEFT JOIN fornecedores f ON vi.fornecedor_id = f.id
+           WHERE vi.venda_id = $1),
+          false
+        ) as algum_fornecedor_exige_contrato
+      FROM vendas v
+      WHERE v.id = $1
     `, [id]);
     
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Venda não encontrada' });
     }
     
-    res.json(result.rows[0]);
+    const venda = result.rows[0];
+    
+    // Lógica de contratos completos:
+    // - SEMPRE precisa do contrato da agência
+    // - Só precisa do contrato do fornecedor SE algum fornecedor exigir contrato
+    const contratoAgenciaOk = venda.contrato_agencia_url !== null;
+    const contratoFornecedorOk = venda.algum_fornecedor_exige_contrato 
+      ? venda.contrato_fornecedor_url !== null 
+      : true; // Se nenhum fornecedor exige, não precisa do contrato
+    
+    const contratos_completos = contratoAgenciaOk && contratoFornecedorOk;
+    
+    res.json({
+      contrato_agencia_url: venda.contrato_agencia_url,
+      contrato_fornecedor_url: venda.contrato_fornecedor_url,
+      algum_fornecedor_exige_contrato: venda.algum_fornecedor_exige_contrato,
+      contratos_completos: contratos_completos,
+      total_comissoes: venda.total_comissoes
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

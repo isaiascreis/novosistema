@@ -1714,7 +1714,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'analise-despesas', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'dashboard-metas', 'comissoes', 'configuracoes-empresa', 'taxas-cartao', 'calendario-reservas', 'leads-blackfriday'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'analise-despesas', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'dashboard-metas', 'comissoes', 'configuracoes-empresa', 'taxas-cartao', 'calendario-reservas', 'gerador-pacotes', 'leads-blackfriday'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -24045,4 +24045,226 @@ window.excluirContrato = async function(tipoContrato) {
     console.error('Erro ao excluir contrato:', error);
     mostrarAlerta('Erro ao excluir contrato: ' + error.message, 'error');
   }
+}
+
+function atualizarPreviewPacote() {
+  const destino = document.getElementById('pacote-destino').value.trim().toUpperCase();
+  const dataInicio = document.getElementById('pacote-data-inicio').value;
+  const dataFim = document.getElementById('pacote-data-fim').value;
+  const adultos = parseInt(document.getElementById('pacote-adultos').value) || 0;
+  const criancas = document.getElementById('pacote-criancas').value.trim();
+  const hospedagem = document.getElementById('pacote-hospedagem').value.trim().toUpperCase();
+  const trecho = document.getElementById('pacote-trecho').value.trim();
+  const tipoVoo = document.getElementById('pacote-tipo-voo').value;
+  const companhia = document.getElementById('pacote-companhia').value.trim().toUpperCase();
+  const bagagem = document.getElementById('pacote-bagagem').value.trim();
+  const valor = document.getElementById('pacote-valor').value.trim();
+  const pagamento = document.getElementById('pacote-pagamento').value.trim();
+  const promocao = document.getElementById('pacote-promocao').value.trim().toUpperCase();
+  
+  const preview = document.getElementById('preview-pacote');
+  
+  if (!destino && !dataInicio && !dataFim && adultos === 0 && !criancas && !hospedagem) {
+    preview.innerHTML = '<div style="text-align: center; padding: 40px 20px; color: rgba(255,255,255,0.6);">Preencha os campos para ver a mensagem formatada</div>';
+    return;
+  }
+  
+  let mensagem = '';
+  
+  if (destino) {
+    mensagem += `<strong style="font-size: 18px;">PACOTE AÉREO + HOTEL</strong>\n`;
+    
+    let periodo = '';
+    if (dataInicio && dataFim) {
+      const inicio = new Date(dataInicio + 'T00:00:00');
+      const fim = new Date(dataFim + 'T00:00:00');
+      const diaInicio = inicio.getDate();
+      const diaFim = fim.getDate();
+      const mesInicio = inicio.toLocaleDateString('pt-BR', { month: '2-digit' });
+      const mesFim = fim.toLocaleDateString('pt-BR', { month: '2-digit' });
+      const anoFim = fim.getFullYear();
+      
+      if (mesInicio === mesFim) {
+        periodo = `${diaInicio} À ${diaFim}/${mesFim}/${anoFim}`;
+      } else {
+        periodo = `${diaInicio}/${mesInicio} À ${diaFim}/${mesFim}/${anoFim}`;
+      }
+    }
+    
+    mensagem += `<strong>${destino}</strong> 🌴 ${periodo}\n\n`;
+  }
+  
+  if (adultos > 0 || criancas) {
+    let passageiros = '👥 <strong>Passageiros:</strong> ';
+    const partes = [];
+    
+    if (adultos > 0) {
+      partes.push(`${adultos < 10 ? '0' + adultos : adultos} adulto${adultos > 1 ? 's' : ''}`);
+    }
+    
+    if (criancas) {
+      partes.push(criancas);
+    }
+    
+    passageiros += partes.join(' e ');
+    mensagem += passageiros + '\n\n';
+  }
+  
+  if (hospedagem) {
+    mensagem += `🏨 <strong>Hospedagem ${hospedagem}</strong>\n\n`;
+  }
+  
+  if (trecho) {
+    const vooTipo = tipoVoo === 'direto' ? 'Voo direto.' : 'Voo com conexão.';
+    mensagem += `✈️ <strong>Trecho:</strong> ${trecho}. ${vooTipo}\n\n`;
+  }
+  
+  if (companhia) {
+    mensagem += `Companhia aérea: <strong>${companhia}</strong>\n\n`;
+  }
+  
+  if (bagagem) {
+    mensagem += `🧳 <strong>Bagagem inclusa por passageiro:</strong>\n\n${bagagem}\n\n`;
+  }
+  
+  if (valor) {
+    const totalPessoas = adultos + (criancas ? criancas.split(',').length : 0);
+    const pessoasText = totalPessoas > 0 ? ` PARA ${totalPessoas < 10 ? '0' + totalPessoas : totalPessoas} PESSOA${totalPessoas > 1 ? 'S' : ''}` : '';
+    mensagem += `💰 <strong>VALOR TOTAL${pessoasText}:</strong>\nR$ ${valor}\n\n`;
+  }
+  
+  if (pagamento) {
+    mensagem += `💳 <strong>Formas de pagamento:</strong>\n\n${pagamento}\n\n`;
+  }
+  
+  if (promocao) {
+    mensagem += `⚫ <strong>${promocao}</strong> ⚫\n\n`;
+  }
+  
+  mensagem += `📝 <em>Isso é apenas um ORÇAMENTO! Sujeito à disponibilidade e alteração de tarifa.</em>`;
+  
+  preview.innerHTML = mensagem;
+}
+
+window.copiarMensagemPacote = async function() {
+  const destino = document.getElementById('pacote-destino').value.trim().toUpperCase();
+  const dataInicio = document.getElementById('pacote-data-inicio').value;
+  const dataFim = document.getElementById('pacote-data-fim').value;
+  const adultos = parseInt(document.getElementById('pacote-adultos').value) || 0;
+  const criancas = document.getElementById('pacote-criancas').value.trim();
+  const hospedagem = document.getElementById('pacote-hospedagem').value.trim().toUpperCase();
+  const trecho = document.getElementById('pacote-trecho').value.trim();
+  const tipoVoo = document.getElementById('pacote-tipo-voo').value;
+  const companhia = document.getElementById('pacote-companhia').value.trim().toUpperCase();
+  const bagagem = document.getElementById('pacote-bagagem').value.trim();
+  const valor = document.getElementById('pacote-valor').value.trim();
+  const pagamento = document.getElementById('pacote-pagamento').value.trim();
+  const promocao = document.getElementById('pacote-promocao').value.trim().toUpperCase();
+  
+  if (!destino) {
+    mostrarAlerta('⚠️ Preencha pelo menos o destino do pacote', 'error');
+    return;
+  }
+  
+  let mensagem = '';
+  
+  if (destino) {
+    mensagem += `PACOTE AÉREO + HOTEL\n`;
+    
+    let periodo = '';
+    if (dataInicio && dataFim) {
+      const inicio = new Date(dataInicio + 'T00:00:00');
+      const fim = new Date(dataFim + 'T00:00:00');
+      const diaInicio = inicio.getDate();
+      const diaFim = fim.getDate();
+      const mesInicio = inicio.toLocaleDateString('pt-BR', { month: '2-digit' });
+      const mesFim = fim.toLocaleDateString('pt-BR', { month: '2-digit' });
+      const anoFim = fim.getFullYear();
+      
+      if (mesInicio === mesFim) {
+        periodo = `${diaInicio} À ${diaFim}/${mesFim}/${anoFim}`;
+      } else {
+        periodo = `${diaInicio}/${mesInicio} À ${diaFim}/${mesFim}/${anoFim}`;
+      }
+    }
+    
+    mensagem += `${destino} 🌴 ${periodo}\n\n`;
+  }
+  
+  if (adultos > 0 || criancas) {
+    let passageiros = '👥 Passageiros: ';
+    const partes = [];
+    
+    if (adultos > 0) {
+      partes.push(`${adultos < 10 ? '0' + adultos : adultos} adulto${adultos > 1 ? 's' : ''}`);
+    }
+    
+    if (criancas) {
+      partes.push(criancas);
+    }
+    
+    passageiros += partes.join(' e ');
+    mensagem += passageiros + '\n\n';
+  }
+  
+  if (hospedagem) {
+    mensagem += `🏨 Hospedagem ${hospedagem}\n\n`;
+  }
+  
+  if (trecho) {
+    const vooTipo = tipoVoo === 'direto' ? 'Voo direto.' : 'Voo com conexão.';
+    mensagem += `✈️ Trecho: ${trecho}. ${vooTipo}\n\n`;
+  }
+  
+  if (companhia) {
+    mensagem += `Companhia aérea: ${companhia}\n\n`;
+  }
+  
+  if (bagagem) {
+    mensagem += `🧳 Bagagem inclusa por passageiro:\n\n${bagagem}\n\n`;
+  }
+  
+  if (valor) {
+    const totalPessoas = adultos + (criancas ? criancas.split(',').length : 0);
+    const pessoasText = totalPessoas > 0 ? ` PARA ${totalPessoas < 10 ? '0' + totalPessoas : totalPessoas} PESSOA${totalPessoas > 1 ? 'S' : ''}` : '';
+    mensagem += `💰 VALOR TOTAL${pessoasText}:\nR$ ${valor}\n\n`;
+  }
+  
+  if (pagamento) {
+    mensagem += `💳 Formas de pagamento:\n\n${pagamento}\n\n`;
+  }
+  
+  if (promocao) {
+    mensagem += `⚫ ${promocao} ⚫\n\n`;
+  }
+  
+  mensagem += `📝 Isso é apenas um ORÇAMENTO! Sujeito à disponibilidade e alteração de tarifa.`;
+  
+  try {
+    await navigator.clipboard.writeText(mensagem);
+    mostrarAlerta('✅ Mensagem copiada! Cole no WhatsApp do cliente.', 'success');
+  } catch (error) {
+    console.error('Erro ao copiar:', error);
+    
+    const textArea = document.createElement('textarea');
+    textArea.value = mensagem;
+    textArea.style.position = 'fixed';
+    textArea.style.left = '-999999px';
+    document.body.appendChild(textArea);
+    textArea.select();
+    
+    try {
+      document.execCommand('copy');
+      mostrarAlerta('✅ Mensagem copiada! Cole no WhatsApp do cliente.', 'success');
+    } catch (err) {
+      mostrarAlerta('❌ Erro ao copiar mensagem', 'error');
+    }
+    
+    document.body.removeChild(textArea);
+  }
+}
+
+window.limparFormPacote = function() {
+  document.getElementById('form-gerador-pacote').reset();
+  atualizarPreviewPacote();
 }

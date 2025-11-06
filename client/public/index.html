@@ -3477,6 +3477,10 @@
           <span class="nav-icon">📅</span>
           <span>Calendário de Reservas</span>
         </div>
+        <div class="nav-item" onclick="showPage('gerador-pacotes')">
+          <span class="nav-icon">✈️</span>
+          <span>Gerador de Pacotes</span>
+        </div>
       </div>
 
       <div class="nav-section" id="nav-financeiro">
@@ -3741,6 +3745,114 @@
         <div class="content-card">
           <div id="calendario-reservas-content">
             <div class="loading">Carregando reservas...</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="gerador-pacotes-page" class="page-hidden">
+        <div class="header">
+          <h1>✈️ Gerador de Mensagens de Pacotes</h1>
+          <p>Crie mensagens formatadas para enviar aos clientes</p>
+        </div>
+
+        <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 24px; align-items: start;">
+          <div class="content-card">
+            <div class="card-header">
+              <h2 class="card-title">📝 Dados do Pacote</h2>
+            </div>
+            
+            <form id="form-gerador-pacote">
+              <div class="form-group">
+                <label>🏖️ Destino/Hotel</label>
+                <input type="text" id="pacote-destino" placeholder="Ex: PRAIA DO FORTE, BA" oninput="atualizarPreviewPacote()">
+              </div>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>📅 Data de Início</label>
+                  <input type="date" id="pacote-data-inicio" oninput="atualizarPreviewPacote()">
+                </div>
+                <div class="form-group">
+                  <label>📅 Data de Término</label>
+                  <input type="date" id="pacote-data-fim" oninput="atualizarPreviewPacote()">
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>👥 Adultos</label>
+                  <input type="number" id="pacote-adultos" min="0" value="0" oninput="atualizarPreviewPacote()">
+                </div>
+                <div class="form-group">
+                  <label>👶 Crianças</label>
+                  <input type="text" id="pacote-criancas" placeholder="Ex: 01 (4 anos), 01 (6 anos)" oninput="atualizarPreviewPacote()">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>🏨 Hospedagem</label>
+                <input type="text" id="pacote-hospedagem" placeholder="Ex: ALL INCLUSIVE: IBEROSTAR SELECTION" oninput="atualizarPreviewPacote()">
+              </div>
+
+              <div class="form-group">
+                <label>✈️ Trecho Aéreo</label>
+                <input type="text" id="pacote-trecho" placeholder="Ex: CNF X SSA (Belo Horizonte X Salvador)" oninput="atualizarPreviewPacote()">
+              </div>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>Tipo de Voo</label>
+                  <select id="pacote-tipo-voo" oninput="atualizarPreviewPacote()">
+                    <option value="direto">Voo direto</option>
+                    <option value="conexao">Voo com conexão</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>✈️ Companhia Aérea</label>
+                  <input type="text" id="pacote-companhia" placeholder="Ex: AZUL" oninput="atualizarPreviewPacote()">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>🧳 Bagagem Inclusa</label>
+                <textarea id="pacote-bagagem" rows="3" placeholder="Ex: Bolsa ou mochila pequena&#10;Bagagem de mão até 10 kg" oninput="atualizarPreviewPacote()"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label>💰 Valor Total</label>
+                <input type="text" id="pacote-valor" placeholder="Ex: 19.397,95" oninput="atualizarPreviewPacote()">
+              </div>
+
+              <div class="form-group">
+                <label>💳 Formas de Pagamento</label>
+                <textarea id="pacote-pagamento" rows="4" placeholder="Ex: Até 10x sem juros no cartão de crédito.&#10;&#10;Entrada e restante em até 12x sem juros no boleto bancário, mediante aprovação do banco." oninput="atualizarPreviewPacote()"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label>⚫ Observação Promocional (Opcional)</label>
+                <input type="text" id="pacote-promocao" placeholder="Ex: VALOR PROMOCIONAL BLACK FRIDAY" oninput="atualizarPreviewPacote()">
+              </div>
+
+              <div style="display: flex; gap: 12px; margin-top: 20px;">
+                <button type="button" class="btn btn-secondary" onclick="limparFormPacote()">
+                  🗑️ Limpar
+                </button>
+                <button type="button" class="btn btn-primary" onclick="copiarMensagemPacote()" style="flex: 1;">
+                  📋 Copiar Mensagem
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="content-card" style="position: sticky; top: 20px;">
+            <div class="card-header">
+              <h2 class="card-title">👁️ Pré-visualização</h2>
+            </div>
+            <div id="preview-pacote" style="background: linear-gradient(135deg, #1e5a3f 0%, #2d7a4f 100%); color: white; padding: 20px; border-radius: 8px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; min-height: 400px; white-space: pre-wrap; word-wrap: break-word;">
+              <div style="text-align: center; padding: 40px 20px; color: rgba(255,255,255,0.6);">
+                Preencha os campos para ver a mensagem formatada
+              </div>
+            </div>
           </div>
         </div>
       </div>

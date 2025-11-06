@@ -199,26 +199,25 @@ io.on('connection', (socket) => {
   socket.on('entrar_atendimento', async (usuarioId) => {
     socket.join(`usuario_${usuarioId}`);
     socket.usuarioId = usuarioId;
-    console.log(`Usuário ${usuarioId} entrou no atendimento`);
+    console.log(`Usuário ${usuarioId} entrou no atendimento (socket: ${socket.id})`);
     
-    // 🟢 Registrar usuário como ONLINE
+    // 🟢 Registrar socket como ONLINE (permite múltiplos sockets por usuário)
     try {
       await pool.query(
         `INSERT INTO usuarios_online (usuario_id, socket_id, conectado_em, ultima_atividade) 
-         VALUES ($1, $2, NOW(), NOW())
-         ON CONFLICT (usuario_id) 
-         DO UPDATE SET socket_id = $2, ultima_atividade = NOW()`,
+         VALUES ($1, $2, NOW(), NOW())`,
         [usuarioId, socket.id]
       );
       
-      console.log(`🟢 Usuário ${usuarioId} marcado como ONLINE`);
+      console.log(`🟢 Socket ${socket.id} registrado para usuário ${usuarioId}`);
       
-      // Buscar lista atualizada de usuários online
+      // Buscar lista atualizada de usuários online (DISTINCT para evitar duplicatas)
       const usuariosOnline = await pool.query(
-        `SELECT u.id, u.nome, u.cargo, uo.conectado_em
+        `SELECT DISTINCT u.id, u.nome, u.cargo, MIN(uo.conectado_em) as conectado_em
          FROM usuarios_online uo
          JOIN usuarios u ON u.id = uo.usuario_id
          WHERE u.ativo = true
+         GROUP BY u.id, u.nome, u.cargo
          ORDER BY u.nome`
       );
       
@@ -293,22 +292,32 @@ io.on('connection', (socket) => {
   socket.on('disconnect', async () => {
     console.log('Cliente desconectado:', socket.id);
     
-    // 🔴 Remover usuário de ONLINE
+    // 🔴 Remover APENAS este socket específico (usuário pode ter outros sockets ativos)
     if (socket.usuarioId) {
       try {
         await pool.query(
-          'DELETE FROM usuarios_online WHERE usuario_id = $1',
+          'DELETE FROM usuarios_online WHERE usuario_id = $1 AND socket_id = $2',
+          [socket.usuarioId, socket.id]
+        );
+        
+        console.log(`🔴 Socket ${socket.id} removido (usuário ${socket.usuarioId})`);
+        
+        // Verificar se usuário ainda tem outros sockets ativos
+        const socketsAtivos = await pool.query(
+          'SELECT COUNT(*) as count FROM usuarios_online WHERE usuario_id = $1',
           [socket.usuarioId]
         );
         
-        console.log(`🔴 Usuário ${socket.usuarioId} marcado como OFFLINE`);
+        const aindaOnline = socketsAtivos.rows[0].count > 0;
+        console.log(`   Usuário ${socket.usuarioId} ${aindaOnline ? 'ainda está ONLINE (outros sockets ativos)' : 'está OFFLINE (todos sockets desconectados)'}`);
         
-        // Buscar lista atualizada de usuários online
+        // Buscar lista atualizada de usuários online (DISTINCT para evitar duplicatas)
         const usuariosOnline = await pool.query(
-          `SELECT u.id, u.nome, u.cargo, uo.conectado_em
+          `SELECT DISTINCT u.id, u.nome, u.cargo, MIN(uo.conectado_em) as conectado_em
            FROM usuarios_online uo
            JOIN usuarios u ON u.id = uo.usuario_id
            WHERE u.ativo = true
+           GROUP BY u.id, u.nome, u.cargo
            ORDER BY u.nome`
         );
         

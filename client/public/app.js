@@ -1624,17 +1624,20 @@ function aplicarPermissoesInterface() {
   const navRelatorios = document.getElementById('nav-relatorios');
   const navConfiguracoes = document.getElementById('nav-configuracoes');
   const widgetAlertas = document.getElementById('widget-alertas');
+  const navDashboardMetas = document.getElementById('nav-dashboard-metas');
   
   if (cargo === 'diretor') {
     if (navFinanceiro) navFinanceiro.style.display = 'block';
     if (navRelatorios) navRelatorios.style.display = 'block';
     if (navConfiguracoes) navConfiguracoes.style.display = 'block';
     if (widgetAlertas) widgetAlertas.style.display = 'flex';
+    if (navDashboardMetas) navDashboardMetas.style.display = 'block';
   } else {
     if (navFinanceiro) navFinanceiro.style.display = 'none';
     if (navRelatorios) navRelatorios.style.display = 'none';
     if (navConfiguracoes) navConfiguracoes.style.display = 'none';
     if (widgetAlertas) widgetAlertas.style.display = 'none';
+    if (navDashboardMetas) navDashboardMetas.style.display = 'none';
   }
 }
 
@@ -1711,7 +1714,7 @@ function formatarPeriodoViagem(venda) {
 
 window.showPage = function(pageName) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'analise-despesas', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'comissoes', 'configuracoes-empresa', 'taxas-cartao', 'calendario-reservas', 'leads-blackfriday'];
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'analise-despesas', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'dashboard-metas', 'comissoes', 'configuracoes-empresa', 'taxas-cartao', 'calendario-reservas', 'leads-blackfriday'];
   
   pages.forEach(page => {
     const pageEl = document.getElementById(`${page}-page`);
@@ -1760,6 +1763,8 @@ window.showPage = function(pageName) {
     carregarClausulas();
   } else if (pageName === 'metas') {
     carregarMetas();
+  } else if (pageName === 'dashboard-metas') {
+    carregarDashboardMetas();
   } else if (pageName === 'comissoes') {
     carregarVendedoresComissoes();
     carregarComissoes();
@@ -16445,6 +16450,196 @@ async function carregarMetas() {
   } catch (error) {
     console.error('Erro ao carregar metas:', error);
     container.innerHTML = '<div class="error-state">Erro ao carregar metas</div>';
+  }
+}
+
+async function carregarDashboardMetas() {
+  const container = document.getElementById('dashboard-metas-container');
+  if (!container) return;
+  
+  try {
+    container.innerHTML = '<div style="text-align: center; padding: 40px; color: #718096;">⏳ Carregando dashboard...</div>';
+    
+    const response = await fetch('/api/metas/dashboard-diretor', {
+      credentials: 'include'
+    });
+    
+    if (response.status === 403) {
+      container.innerHTML = '<div style="text-align: center; padding: 40px; color: #e53e3e;">⚠️ Acesso negado. Apenas diretores podem acessar este dashboard.</div>';
+      return;
+    }
+    
+    if (!response.ok) throw new Error('Erro ao carregar dashboard');
+    
+    const metas = await response.json();
+    
+    if (metas.length === 0) {
+      container.innerHTML = `
+        <div style="text-align: center; padding: 60px 20px;">
+          <div style="font-size: 48px; margin-bottom: 16px;">📊</div>
+          <div style="font-size: 18px; font-weight: 600; color: #2d3748; margin-bottom: 8px;">Nenhuma meta ativa no momento</div>
+          <div style="color: #718096;">Crie metas para acompanhar o desempenho da equipe</div>
+        </div>
+      `;
+      return;
+    }
+    
+    const html = metas.map(meta => {
+      const tipoEmoji = meta.tipo === 'vendas' ? '💰' : meta.tipo === 'lucro' ? '📈' : '📋';
+      const tipoLabel = meta.tipo === 'vendas' ? 'Vendas' : meta.tipo === 'lucro' ? 'Lucro' : 'Reservas';
+      const modalidadeBadge = meta.modalidade === 'conjunta' 
+        ? '<span style="background: #bee3f8; color: #2c5282; padding: 4px 12px; border-radius: 16px; font-size: 13px; font-weight: 600;">🤝 EQUIPE</span>'
+        : '<span style="background: #feebc8; color: #7c2d12; padding: 4px 12px; border-radius: 16px; font-size: 13px; font-weight: 600;">👤 INDIVIDUAL</span>';
+      
+      const dataInicio = new Date(meta.data_inicio).toLocaleDateString('pt-BR');
+      const dataFim = new Date(meta.data_fim).toLocaleDateString('pt-BR');
+      
+      let progressoEquipeHTML = '';
+      if (meta.modalidade === 'conjunta') {
+        const percentual = Math.min(100, meta.percentual_equipe || 0);
+        const corBarra = percentual >= 100 ? '#10b981' : percentual >= 75 ? '#f59e0b' : '#3b82f6';
+        progressoEquipeHTML = `
+          <div style="margin-top: 16px; padding: 16px; background: #f7fafc; border-radius: 8px; border-left: 4px solid ${corBarra};">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-weight: 600; color: #2d3748;">Progresso da Equipe</span>
+              <span style="font-size: 18px; font-weight: 700; color: ${corBarra};">${percentual.toFixed(1)}%</span>
+            </div>
+            <div style="background: #e2e8f0; border-radius: 8px; height: 12px; overflow: hidden;">
+              <div style="background: ${corBarra}; height: 100%; width: ${percentual}%; transition: width 0.3s;"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: #718096;">
+              <span>Atual: ${meta.tipo === 'reservas' ? meta.valor_total_equipe : 'R$ ' + (meta.valor_total_equipe || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</span>
+              <span>Meta: ${meta.tipo === 'reservas' ? meta.valor_alvo : 'R$ ' + parseFloat(meta.valor_alvo).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</span>
+            </div>
+          </div>
+        `;
+      } else {
+        progressoEquipeHTML = `
+          <div style="margin-top: 16px; padding: 12px; background: #f7fafc; border-radius: 8px; text-align: center; color: #718096; font-size: 14px;">
+            ${meta.num_participantes_atingiram || 0} de ${meta.total_participantes || 0} participantes atingiram a meta
+          </div>
+        `;
+      }
+      
+      const tabelaParticipantes = meta.progresso_participantes && meta.progresso_participantes.length > 0 ? `
+        <div style="margin-top: 20px;">
+          <div style="font-weight: 600; font-size: 15px; color: #2d3748; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+            <span>👥</span>
+            <span>Progresso Individual (${meta.progresso_participantes.length} participantes)</span>
+          </div>
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="background: #f7fafc; border-bottom: 2px solid #e2e8f0;">
+                  <th style="padding: 12px; text-align: left; font-weight: 600; font-size: 13px; color: #4a5568;">#</th>
+                  <th style="padding: 12px; text-align: left; font-weight: 600; font-size: 13px; color: #4a5568;">Vendedor</th>
+                  <th style="padding: 12px; text-align: right; font-weight: 600; font-size: 13px; color: #4a5568;">Valor Atual</th>
+                  <th style="padding: 12px; text-align: center; font-weight: 600; font-size: 13px; color: #4a5568;">Progresso</th>
+                  <th style="padding: 12px; text-align: center; font-weight: 600; font-size: 13px; color: #4a5568;">Bonificações</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${meta.progresso_participantes.map((p, index) => {
+                  const percentual = Math.min(100, p.percentual);
+                  const corBarra = percentual >= 100 ? '#10b981' : percentual >= 75 ? '#f59e0b' : '#3b82f6';
+                  const atingiu = p.atingiu_meta;
+                  
+                  const bonificacoesIcons = [];
+                  if (p.bonificacoes.comissao_dobrada.habilitada && p.bonificacoes.comissao_dobrada.ativa) {
+                    bonificacoesIcons.push('📈');
+                  }
+                  if (p.bonificacoes.bonus_dinheiro.habilitado && p.bonificacoes.bonus_dinheiro.conquistado) {
+                    bonificacoesIcons.push('💰');
+                  }
+                  if (p.bonificacoes.ferias.habilitadas && p.bonificacoes.ferias.conquistadas) {
+                    bonificacoesIcons.push('🏖️');
+                  }
+                  
+                  const proximasBonificacoes = [];
+                  if (p.bonificacoes.comissao_dobrada.habilitada && !p.bonificacoes.comissao_dobrada.ativa && p.bonificacoes.comissao_dobrada.falta > 0) {
+                    const falta = meta.tipo === 'reservas' 
+                      ? `${Math.ceil(p.bonificacoes.comissao_dobrada.falta)} reservas`
+                      : `R$ ${p.bonificacoes.comissao_dobrada.falta.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+                    proximasBonificacoes.push(`📈 Comissão 2x: falta ${falta}`);
+                  }
+                  if (p.bonificacoes.bonus_dinheiro.habilitado && !p.bonificacoes.bonus_dinheiro.conquistado && p.bonificacoes.bonus_dinheiro.falta > 0) {
+                    const falta = meta.tipo === 'reservas' 
+                      ? `${Math.ceil(p.bonificacoes.bonus_dinheiro.falta)} reservas`
+                      : `R$ ${p.bonificacoes.bonus_dinheiro.falta.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+                    const bonus = `R$ ${(p.bonificacoes.bonus_dinheiro.valor_bonus || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+                    proximasBonificacoes.push(`💰 Bônus ${bonus}: falta ${falta}`);
+                  }
+                  if (!atingiu && p.falta_para_meta > 0) {
+                    const falta = meta.tipo === 'reservas' 
+                      ? `${Math.ceil(p.falta_para_meta)} reservas`
+                      : `R$ ${p.falta_para_meta.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+                    proximasBonificacoes.push(`🎯 Meta: falta ${falta}`);
+                  }
+                  
+                  return `
+                    <tr style="border-bottom: 1px solid #e2e8f0;">
+                      <td style="padding: 12px; font-weight: 600; color: #718096; font-size: 14px;">${index + 1}º</td>
+                      <td style="padding: 12px;">
+                        <div style="font-weight: 600; color: #2d3748; font-size: 14px;">${p.nome}</div>
+                        <div style="font-size: 12px; color: #718096; text-transform: capitalize;">${p.cargo}</div>
+                      </td>
+                      <td style="padding: 12px; text-align: right; font-weight: 600; font-size: 14px; color: ${atingiu ? '#10b981' : '#2d3748'};">
+                        ${meta.tipo === 'reservas' ? p.valor_atual : 'R$ ' + (p.valor_atual || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+                      </td>
+                      <td style="padding: 12px;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                          <div style="flex: 1; background: #e2e8f0; border-radius: 8px; height: 8px; overflow: hidden;">
+                            <div style="background: ${corBarra}; height: 100%; width: ${percentual}%;"></div>
+                          </div>
+                          <span style="font-weight: 600; font-size: 13px; color: ${corBarra}; min-width: 50px; text-align: right;">${percentual.toFixed(1)}%</span>
+                        </div>
+                      </td>
+                      <td style="padding: 12px; text-align: center;">
+                        ${bonificacoesIcons.length > 0 ? `
+                          <div style="font-size: 20px; margin-bottom: 4px;">${bonificacoesIcons.join(' ')}</div>
+                        ` : ''}
+                        ${proximasBonificacoes.length > 0 ? `
+                          <div style="font-size: 11px; color: #718096;">
+                            ${proximasBonificacoes.map(b => `<div style="margin-top: 2px;">${b}</div>`).join('')}
+                          </div>
+                        ` : bonificacoesIcons.length === 0 ? '<span style="color: #cbd5e0;">—</span>' : ''}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : '';
+      
+      return `
+        <div style="background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 16px;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+                <span style="font-size: 28px;">${tipoEmoji}</span>
+                <h2 style="margin: 0; font-size: 22px; font-weight: 700; color: #1a202c;">${meta.titulo}</h2>
+                ${modalidadeBadge}
+              </div>
+              <div style="display: flex; gap: 20px; color: #718096; font-size: 14px; margin-top: 8px;">
+                <span>📊 ${tipoLabel}</span>
+                <span>📅 ${dataInicio} até ${dataFim}</span>
+                <span>🎯 Meta: ${meta.tipo === 'reservas' ? meta.valor_alvo : 'R$ ' + parseFloat(meta.valor_alvo).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</span>
+              </div>
+            </div>
+          </div>
+          
+          ${progressoEquipeHTML}
+          ${tabelaParticipantes}
+        </div>
+      `;
+    }).join('');
+    
+    container.innerHTML = html;
+  } catch (error) {
+    console.error('Erro ao carregar dashboard de metas:', error);
+    container.innerHTML = '<div style="text-align: center; padding: 40px; color: #e53e3e;">❌ Erro ao carregar dashboard</div>';
   }
 }
 

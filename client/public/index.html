@@ -3553,6 +3553,10 @@
           <span class="nav-icon">🎯</span>
           <span>Metas e Premiações</span>
         </div>
+        <div class="nav-item" id="nav-dashboard-metas" onclick="showPage('dashboard-metas')" style="display: none;">
+          <span class="nav-icon">📊</span>
+          <span>Acompanhamento de Metas</span>
+        </div>
       </div>
 
       <div class="nav-section" style="margin-top: auto; padding-top: 20px; border-top: 1px solid #e2e8f0;">
@@ -5283,6 +5287,19 @@
             <button class="btn btn-primary btn-sm" onclick="mostrarFormMeta()">+ Nova Meta</button>
           </div>
           <div id="metas-list" class="loading">Carregando metas...</div>
+        </div>
+      </div>
+
+      <div id="dashboard-metas-page" class="page-hidden">
+        <div class="header">
+          <h1>📊 Acompanhamento de Metas</h1>
+          <p>Visão consolidada do progresso de todos os vendedores em cada meta ativa</p>
+        </div>
+
+        <div id="dashboard-metas-container" style="margin-top: 24px;">
+          <div style="text-align: center; padding: 40px; color: #718096;">
+            ⏳ Carregando dashboard...
+          </div>
         </div>
       </div>
 

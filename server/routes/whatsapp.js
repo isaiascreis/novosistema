@@ -4904,32 +4904,84 @@ router.get('/dashboard/desempenho-atendentes', requireAuth, async (req, res) => 
 router.get('/config/:chave', requireAuth, async (req, res) => {
   try {
     const { chave } = req.params;
-    console.log(`📥 [CONFIG] Buscando configuração: "${chave}"`);
-    console.log(`📥 [CONFIG] Tipo da chave: ${typeof chave}`);
-    console.log(`📥 [CONFIG] Chave trimmed: "${chave.trim()}"`);
     
-    // Primeiro, vamos listar todas as configurações para ver o que existe
-    const allConfigs = await db.query('SELECT chave FROM config_sistema');
-    console.log(`📊 [CONFIG] Todas as configurações disponíveis:`, allConfigs.rows.map(r => r.chave));
+    console.log(`\n${'='.repeat(80)}`);
+    console.log(`📥 [CONFIG DEBUG] INICIANDO BUSCA DE CONFIGURAÇÃO`);
+    console.log(`${'='.repeat(80)}`);
+    console.log(`📌 Chave recebida: "${chave}"`);
+    console.log(`📏 Comprimento: ${chave.length} caracteres`);
+    console.log(`🔤 Tipo: ${typeof chave}`);
+    console.log(`🔢 Códigos dos caracteres: [${Array.from(chave).map(c => c.charCodeAt(0)).join(', ')}]`);
+    console.log(`✂️  Chave trimmed: "${chave.trim()}" (comprimento: ${chave.trim().length})`);
+    console.log(`🔄 Chave lowercase: "${chave.toLowerCase()}"`);
+    console.log(`📋 Chave original === trimmed? ${chave === chave.trim()}`);
     
+    // Buscar todas as configurações para comparação detalhada
+    const allConfigs = await db.query('SELECT chave FROM config_sistema ORDER BY chave');
+    console.log(`\n📊 [CONFIG DEBUG] CONFIGURAÇÕES DISPONÍVEIS NO BANCO:`);
+    console.log(`📊 Total: ${allConfigs.rows.length} configurações`);
+    
+    allConfigs.rows.forEach((row, index) => {
+      const dbChave = row.chave;
+      const match = dbChave === chave;
+      const matchTrimmed = dbChave === chave.trim();
+      const matchLower = dbChave.toLowerCase() === chave.toLowerCase();
+      
+      console.log(`\n  ${index + 1}. "${dbChave}"`);
+      console.log(`     • Comprimento: ${dbChave.length}`);
+      console.log(`     • Códigos: [${Array.from(dbChave).map(c => c.charCodeAt(0)).join(', ')}]`);
+      console.log(`     • Match exato? ${match ? '✅ SIM' : '❌ NÃO'}`);
+      console.log(`     • Match trimmed? ${matchTrimmed ? '✅ SIM' : '❌ NÃO'}`);
+      console.log(`     • Match lowercase? ${matchLower ? '✅ SIM' : '❌ NÃO'}`);
+    });
+    
+    // Buscar configuração
     const result = await db.query(
       'SELECT * FROM config_sistema WHERE chave = $1',
       [chave]
     );
     
-    console.log(`📊 [CONFIG] Resultado da busca para "${chave}":`, result.rows);
-    console.log(`📊 [CONFIG] Total de linhas retornadas: ${result.rows.length}`);
+    console.log(`\n🔍 [CONFIG DEBUG] RESULTADO DA QUERY SQL:`);
+    console.log(`   Query: SELECT * FROM config_sistema WHERE chave = $1`);
+    console.log(`   Parâmetro: "${chave}"`);
+    console.log(`   Linhas retornadas: ${result.rows.length}`);
     
     if (result.rows.length === 0) {
-      console.warn(`⚠️ [CONFIG] Configuração "${chave}" não encontrada no banco`);
+      console.warn(`\n⚠️  [CONFIG DEBUG] CONFIGURAÇÃO NÃO ENCONTRADA!`);
+      console.warn(`⚠️  Chave buscada: "${chave}"`);
+      console.warn(`⚠️  Timestamp: ${new Date().toISOString()}`);
+      
+      // 🔧 FALLBACK AUTOMÁTICO: Criar configuração se for "distribuicao_automatica"
+      if (chave === 'distribuicao_automatica' || chave.trim() === 'distribuicao_automatica') {
+        console.log(`\n🔧 [CONFIG DEBUG] CRIANDO CONFIGURAÇÃO AUTOMATICAMENTE...`);
+        
+        const createResult = await db.query(
+          `INSERT INTO config_sistema (chave, valor, descricao, updated_at)
+           VALUES ('distribuicao_automatica', 'true', 'Habilitar distribuição automática de conversas', NOW())
+           ON CONFLICT (chave) DO UPDATE 
+           SET updated_at = NOW()
+           RETURNING *`
+        );
+        
+        console.log(`✅ [CONFIG DEBUG] Configuração criada/atualizada:`, createResult.rows[0]);
+        console.log(`${'='.repeat(80)}\n`);
+        return res.json(createResult.rows[0]);
+      }
+      
+      console.log(`${'='.repeat(80)}\n`);
       return res.status(404).json({ error: 'Configuração não encontrada' });
     }
     
-    console.log(`✅ [CONFIG] Configuração encontrada:`, result.rows[0]);
+    console.log(`\n✅ [CONFIG DEBUG] CONFIGURAÇÃO ENCONTRADA COM SUCESSO!`);
+    console.log(`✅ Dados:`, JSON.stringify(result.rows[0], null, 2));
+    console.log(`${'='.repeat(80)}\n`);
+    
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('❌ [CONFIG] Erro ao buscar configuração:', error);
-    console.error('❌ [CONFIG] Stack trace:', error.stack);
+    console.error(`\n❌ [CONFIG DEBUG] ERRO NA ROTA:`);
+    console.error(`❌ Mensagem:`, error.message);
+    console.error(`❌ Stack:`, error.stack);
+    console.log(`${'='.repeat(80)}\n`);
     res.status(500).json({ error: error.message });
   }
 });

@@ -188,6 +188,158 @@ router.get('/ativas-com-progresso', requireAuth, async (req, res) => {
   }
 });
 
+// Endpoint para dashboard de diretores - Visão consolidada de todas as metas e participantes (DEVE vir antes de /:id)
+router.get('/dashboard-diretor', requireAuth, async (req, res) => {
+  try {
+    const usuarioCargo = req.usuarioCargo ? req.usuarioCargo.toLowerCase() : '';
+    
+    // Apenas diretores podem acessar este dashboard
+    if (usuarioCargo !== 'diretor') {
+      return res.status(403).json({ error: 'Acesso negado. Apenas diretores podem acessar este dashboard.' });
+    }
+    
+    console.log(`📊 [DASHBOARD DIRETOR] Buscando todas as metas ativas com progresso detalhado`);
+    
+    // Buscar todas as metas ativas no período atual
+    const metasResult = await db.pool.query(`
+      SELECT m.*, 
+        COALESCE(
+          json_agg(
+            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+          ) FILTER (WHERE u.id IS NOT NULL), '[]'
+        ) as participantes
+      FROM metas m
+      LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
+      LEFT JOIN usuarios u ON mp.usuario_id = u.id
+      WHERE m.ativa = true 
+      AND CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim
+      GROUP BY m.id 
+      ORDER BY m.data_inicio DESC
+    `);
+    
+    const metas = metasResult.rows;
+    console.log(`📊 [DASHBOARD DIRETOR] Encontradas ${metas.length} metas ativas`);
+    
+    // Para cada meta, calcular o progresso detalhado de cada participante
+    for (let meta of metas) {
+      const progressoParticipantes = [];
+      const valorAlvo = parseFloat(meta.valor_alvo);
+      
+      for (let participante of meta.participantes) {
+        let valorAtual = 0;
+        
+        // Calcular valor atual do participante baseado no tipo de meta
+        if (meta.tipo === 'vendas') {
+          const result = await db.pool.query(`
+            SELECT COALESCE(SUM(total_venda), 0) as total
+            FROM vendas
+            WHERE data_venda BETWEEN $1 AND $2
+            AND status != 'cancelada'
+            AND vendedor_id = $3
+          `, [meta.data_inicio, meta.data_fim, participante.id]);
+          valorAtual = parseFloat(result.rows[0].total);
+        } else if (meta.tipo === 'lucro') {
+          const result = await db.pool.query(`
+            SELECT COALESCE(SUM(total_venda - COALESCE(total_custo, 0)), 0) as total
+            FROM vendas
+            WHERE data_venda BETWEEN $1 AND $2
+            AND status != 'cancelada'
+            AND vendedor_id = $3
+          `, [meta.data_inicio, meta.data_fim, participante.id]);
+          valorAtual = parseFloat(result.rows[0].total);
+        } else if (meta.tipo === 'reservas') {
+          const result = await db.pool.query(`
+            SELECT COUNT(*) as total
+            FROM vendas
+            WHERE data_venda BETWEEN $1 AND $2
+            AND status != 'cancelada'
+            AND vendedor_id = $3
+          `, [meta.data_inicio, meta.data_fim, participante.id]);
+          valorAtual = parseInt(result.rows[0].total);
+        }
+        
+        const percentual = valorAlvo > 0 ? (valorAtual / valorAlvo) * 100 : 0;
+        const atingiuMeta = valorAtual >= valorAlvo;
+        const faltaParaMeta = Math.max(0, valorAlvo - valorAtual);
+        
+        // Calcular status de bonificações
+        const bonificacoes = {
+          comissao_dobrada: {
+            habilitada: meta.dobra_comissao || false,
+            valor_minimo: meta.dobra_valor_minimo ? parseFloat(meta.dobra_valor_minimo) : null,
+            ativa: false,
+            falta: 0
+          },
+          bonus_dinheiro: {
+            habilitado: meta.bonus_fixo ? true : false,
+            valor_bonus: meta.bonus_fixo ? parseFloat(meta.bonus_fixo) : null,
+            valor_minimo: meta.bonus_valor_minimo ? parseFloat(meta.bonus_valor_minimo) : null,
+            conquistado: false,
+            falta: 0
+          },
+          ferias: {
+            habilitadas: meta.ferias || false,
+            conquistadas: false
+          }
+        };
+        
+        // Comissão dobrada
+        if (bonificacoes.comissao_dobrada.habilitada && bonificacoes.comissao_dobrada.valor_minimo) {
+          bonificacoes.comissao_dobrada.ativa = valorAtual >= bonificacoes.comissao_dobrada.valor_minimo;
+          bonificacoes.comissao_dobrada.falta = Math.max(0, bonificacoes.comissao_dobrada.valor_minimo - valorAtual);
+        }
+        
+        // Bônus em dinheiro
+        if (bonificacoes.bonus_dinheiro.habilitado && bonificacoes.bonus_dinheiro.valor_minimo) {
+          bonificacoes.bonus_dinheiro.conquistado = valorAtual >= bonificacoes.bonus_dinheiro.valor_minimo;
+          bonificacoes.bonus_dinheiro.falta = Math.max(0, bonificacoes.bonus_dinheiro.valor_minimo - valorAtual);
+        }
+        
+        // Férias
+        if (bonificacoes.ferias.habilitadas) {
+          bonificacoes.ferias.conquistadas = atingiuMeta;
+        }
+        
+        progressoParticipantes.push({
+          usuario_id: participante.id,
+          nome: participante.nome,
+          cargo: participante.cargo,
+          valor_atual: valorAtual,
+          valor_alvo: valorAlvo,
+          percentual: percentual,
+          atingiu_meta: atingiuMeta,
+          falta_para_meta: faltaParaMeta,
+          bonificacoes: bonificacoes
+        });
+      }
+      
+      // Ordenar por valor_atual decrescente (ranking)
+      progressoParticipantes.sort((a, b) => b.valor_atual - a.valor_atual);
+      
+      // Adicionar informação consolidada na meta
+      meta.progresso_participantes = progressoParticipantes;
+      
+      // Calcular estatísticas gerais da meta
+      if (meta.modalidade === 'conjunta') {
+        const valorTotal = progressoParticipantes.reduce((sum, p) => sum + p.valor_atual, 0);
+        meta.valor_total_equipe = valorTotal;
+        meta.percentual_equipe = valorAlvo > 0 ? (valorTotal / valorAlvo) * 100 : 0;
+        meta.atingida_equipe = valorTotal >= valorAlvo;
+      } else {
+        const participantesAtingiram = progressoParticipantes.filter(p => p.atingiu_meta).length;
+        meta.num_participantes_atingiram = participantesAtingiram;
+        meta.total_participantes = progressoParticipantes.length;
+      }
+    }
+    
+    console.log(`✅ [DASHBOARD DIRETOR] Retornando ${metas.length} metas com progresso detalhado`);
+    res.json(metas);
+  } catch (error) {
+    console.error('❌ [DASHBOARD DIRETOR] Erro ao buscar dashboard:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
@@ -563,158 +715,6 @@ router.delete('/:id', requireAuth, async (req, res) => {
     res.json({ message: 'Meta excluída com sucesso' });
   } catch (error) {
     console.error('Erro ao excluir meta:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// Endpoint para dashboard de diretores - Visão consolidada de todas as metas e participantes
-router.get('/dashboard-diretor', requireAuth, async (req, res) => {
-  try {
-    const usuarioCargo = req.usuarioCargo ? req.usuarioCargo.toLowerCase() : '';
-    
-    // Apenas diretores podem acessar este dashboard
-    if (usuarioCargo !== 'diretor') {
-      return res.status(403).json({ error: 'Acesso negado. Apenas diretores podem acessar este dashboard.' });
-    }
-    
-    console.log(`📊 [DASHBOARD DIRETOR] Buscando todas as metas ativas com progresso detalhado`);
-    
-    // Buscar todas as metas ativas no período atual
-    const metasResult = await db.pool.query(`
-      SELECT m.*, 
-        COALESCE(
-          json_agg(
-            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
-          ) FILTER (WHERE u.id IS NOT NULL), '[]'
-        ) as participantes
-      FROM metas m
-      LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
-      LEFT JOIN usuarios u ON mp.usuario_id = u.id
-      WHERE m.ativa = true 
-      AND CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim
-      GROUP BY m.id 
-      ORDER BY m.data_inicio DESC
-    `);
-    
-    const metas = metasResult.rows;
-    console.log(`📊 [DASHBOARD DIRETOR] Encontradas ${metas.length} metas ativas`);
-    
-    // Para cada meta, calcular o progresso detalhado de cada participante
-    for (let meta of metas) {
-      const progressoParticipantes = [];
-      
-      for (let participante of meta.participantes) {
-        let valorAtual = 0;
-        
-        // Calcular valor atual do participante baseado no tipo de meta
-        if (meta.tipo === 'vendas') {
-          const result = await db.pool.query(`
-            SELECT COALESCE(SUM(total_venda), 0) as total
-            FROM vendas
-            WHERE data_venda BETWEEN $1 AND $2
-            AND status != 'cancelada'
-            AND vendedor_id = $3
-          `, [meta.data_inicio, meta.data_fim, participante.id]);
-          valorAtual = parseFloat(result.rows[0].total);
-        } else if (meta.tipo === 'lucro') {
-          const result = await db.pool.query(`
-            SELECT COALESCE(SUM(total_venda - COALESCE(total_custo, 0)), 0) as total
-            FROM vendas
-            WHERE data_venda BETWEEN $1 AND $2
-            AND status != 'cancelada'
-            AND vendedor_id = $3
-          `, [meta.data_inicio, meta.data_fim, participante.id]);
-          valorAtual = parseFloat(result.rows[0].total);
-        } else if (meta.tipo === 'reservas') {
-          const result = await db.pool.query(`
-            SELECT COUNT(*) as total
-            FROM vendas
-            WHERE data_venda BETWEEN $1 AND $2
-            AND status != 'cancelada'
-            AND vendedor_id = $3
-          `, [meta.data_inicio, meta.data_fim, participante.id]);
-          valorAtual = parseInt(result.rows[0].total);
-        }
-        
-        const valorAlvo = parseFloat(meta.valor_alvo);
-        const percentual = valorAlvo > 0 ? (valorAtual / valorAlvo) * 100 : 0;
-        const atingiuMeta = valorAtual >= valorAlvo;
-        const faltaParaMeta = Math.max(0, valorAlvo - valorAtual);
-        
-        // Calcular status de bonificações
-        const bonificacoes = {
-          comissao_dobrada: {
-            habilitada: meta.dobra_comissao || false,
-            valor_minimo: meta.dobra_valor_minimo ? parseFloat(meta.dobra_valor_minimo) : null,
-            ativa: false,
-            falta: 0
-          },
-          bonus_dinheiro: {
-            habilitado: meta.bonus_fixo ? true : false,
-            valor_bonus: meta.bonus_fixo ? parseFloat(meta.bonus_fixo) : null,
-            valor_minimo: meta.bonus_valor_minimo ? parseFloat(meta.bonus_valor_minimo) : null,
-            conquistado: false,
-            falta: 0
-          },
-          ferias: {
-            habilitadas: meta.ferias || false,
-            conquistadas: false
-          }
-        };
-        
-        // Comissão dobrada
-        if (bonificacoes.comissao_dobrada.habilitada && bonificacoes.comissao_dobrada.valor_minimo) {
-          bonificacoes.comissao_dobrada.ativa = valorAtual >= bonificacoes.comissao_dobrada.valor_minimo;
-          bonificacoes.comissao_dobrada.falta = Math.max(0, bonificacoes.comissao_dobrada.valor_minimo - valorAtual);
-        }
-        
-        // Bônus em dinheiro
-        if (bonificacoes.bonus_dinheiro.habilitado && bonificacoes.bonus_dinheiro.valor_minimo) {
-          bonificacoes.bonus_dinheiro.conquistado = valorAtual >= bonificacoes.bonus_dinheiro.valor_minimo;
-          bonificacoes.bonus_dinheiro.falta = Math.max(0, bonificacoes.bonus_dinheiro.valor_minimo - valorAtual);
-        }
-        
-        // Férias
-        if (bonificacoes.ferias.habilitadas) {
-          bonificacoes.ferias.conquistadas = atingiuMeta;
-        }
-        
-        progressoParticipantes.push({
-          usuario_id: participante.id,
-          nome: participante.nome,
-          cargo: participante.cargo,
-          valor_atual: valorAtual,
-          valor_alvo: valorAlvo,
-          percentual: percentual,
-          atingiu_meta: atingiuMeta,
-          falta_para_meta: faltaParaMeta,
-          bonificacoes: bonificacoes
-        });
-      }
-      
-      // Ordenar por valor_atual decrescente (ranking)
-      progressoParticipantes.sort((a, b) => b.valor_atual - a.valor_atual);
-      
-      // Adicionar informação consolidada na meta
-      meta.progresso_participantes = progressoParticipantes;
-      
-      // Calcular estatísticas gerais da meta
-      if (meta.modalidade === 'conjunta') {
-        const valorTotal = progressoParticipantes.reduce((sum, p) => sum + p.valor_atual, 0);
-        meta.valor_total_equipe = valorTotal;
-        meta.percentual_equipe = valorAlvo > 0 ? (valorTotal / valorAlvo) * 100 : 0;
-        meta.atingida_equipe = valorTotal >= valorAlvo;
-      } else {
-        const participantesAtingiram = progressoParticipantes.filter(p => p.atingiu_meta).length;
-        meta.num_participantes_atingiram = participantesAtingiram;
-        meta.total_participantes = progressoParticipantes.length;
-      }
-    }
-    
-    console.log(`✅ [DASHBOARD DIRETOR] Retornando ${metas.length} metas com progresso detalhado`);
-    res.json(metas);
-  } catch (error) {
-    console.error('❌ [DASHBOARD DIRETOR] Erro ao buscar dashboard:', error);
     res.status(500).json({ error: error.message });
   }
 });

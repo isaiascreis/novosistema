@@ -16460,18 +16460,26 @@ async function carregarDashboardMetas() {
   try {
     container.innerHTML = '<div style="text-align: center; padding: 40px; color: #718096;">⏳ Carregando dashboard...</div>';
     
+    console.log('📊 [DEBUG] Carregando dashboard de metas diretor...');
     const response = await fetch('/api/metas/dashboard-diretor', {
       credentials: 'include'
     });
+    
+    console.log('📊 [DEBUG] Response status:', response.status);
     
     if (response.status === 403) {
       container.innerHTML = '<div style="text-align: center; padding: 40px; color: #e53e3e;">⚠️ Acesso negado. Apenas diretores podem acessar este dashboard.</div>';
       return;
     }
     
-    if (!response.ok) throw new Error('Erro ao carregar dashboard');
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('📊 [DEBUG] Error response:', errorText);
+      throw new Error(`Erro ao carregar dashboard: ${response.status} - ${errorText}`);
+    }
     
     const metas = await response.json();
+    console.log('📊 [DEBUG] Metas recebidas:', metas);
     
     if (metas.length === 0) {
       container.innerHTML = `

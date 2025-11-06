@@ -833,7 +833,6 @@ router.get('/:metaId/vendedor/:vendedorId/vendas', requireAuth, async (req, res)
         v.id,
         v.numero_venda,
         v.data_venda,
-        v.destino,
         v.total_venda,
         v.total_recebido,
         v.saldo_devedor,
@@ -843,7 +842,18 @@ router.get('/:metaId/vendedor/:vendedorId/vendas', requireAuth, async (req, res)
         v.data_fim_viagem,
         c.nome as cliente_nome,
         c.cpf as cliente_cpf,
-        u.nome as vendedor_nome
+        u.nome as vendedor_nome,
+        (
+          SELECT COALESCE(
+            vi.campos_especificos->>'destino',
+            vi.campos_especificos->>'cidade_destino',
+            ''
+          )
+          FROM venda_itens vi
+          WHERE vi.venda_id = v.id
+          AND (vi.campos_especificos->>'destino' IS NOT NULL OR vi.campos_especificos->>'cidade_destino' IS NOT NULL)
+          LIMIT 1
+        ) as destino
       FROM vendas v
       LEFT JOIN pessoas c ON v.pagante_id = c.id
       LEFT JOIN usuarios u ON v.vendedor_id = u.id

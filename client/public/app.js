@@ -8,6 +8,8 @@ let pollingInterval = null; // Intervalo de polling para novas mensagens
 let mensagensProntas = []; // Mensagens prontas para autocomplete
 let enviandoMensagem = false; // Flag para bloquear polling durante envio
 let audioTocando = false; // Flag para pausar polling quando áudio está tocando
+let autocompleteCliente = null; // Autocomplete de cliente na nova venda
+let autocompleteClienteEdicao = null; // Autocomplete de cliente na edição de venda
 
 // 📞 Variáveis para sistema de alerta de chamada
 let ringtoneAudio = null; // Áudio do toque
@@ -23,6 +25,200 @@ function escapeHtml(unsafe) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+// Função para formatar CPF
+function formatarCPF(cpf) {
+  if (!cpf) return '';
+  const cleaned = String(cpf).replace(/\D/g, '');
+  if (cleaned.length !== 11) return cpf;
+  return cleaned.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+}
+
+// Função para normalizar texto para busca (remove acentos e converte para lowercase)
+function normalizarTexto(texto) {
+  if (!texto) return '';
+  return String(texto)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+// Função para criar autocomplete de busca de clientes
+function criarAutocompleteCliente(inputId, clientes, onSelect) {
+  const input = document.getElementById(inputId);
+  if (!input) {
+    console.warn(`Campo ${inputId} não encontrado`);
+    return null;
+  }
+
+  // Criar container do autocomplete se não existir
+  let container = input.parentElement.querySelector('.autocomplete-cliente-container');
+  if (!container) {
+    // Substituir select por input se necessário
+    if (input.tagName === 'SELECT') {
+      const newInput = document.createElement('input');
+      newInput.type = 'text';
+      newInput.id = input.id;
+      newInput.className = input.className;
+      newInput.placeholder = 'Digite o nome ou CPF do cliente...';
+      newInput.style.cssText = input.style.cssText;
+      
+      // Preservar todos os atributos do select original
+      Array.from(input.attributes).forEach(attr => {
+        if (!['type', 'id', 'class', 'style'].includes(attr.name)) {
+          newInput.setAttribute(attr.name, attr.value);
+        }
+      });
+      
+      input.replaceWith(newInput);
+      // Atualizar referência
+      return criarAutocompleteCliente(inputId, clientes, onSelect);
+    }
+
+    // Criar estrutura do autocomplete
+    const wrapper = document.createElement('div');
+    wrapper.className = 'autocomplete-cliente-wrapper';
+    wrapper.style.position = 'relative';
+    wrapper.style.width = '100%';
+    
+    input.parentElement.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+    
+    container = document.createElement('div');
+    container.className = 'autocomplete-cliente-container';
+    container.style.cssText = `
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      max-height: 300px;
+      overflow-y: auto;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.375rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      z-index: 1000;
+      display: none;
+      margin-top: 4px;
+    `;
+    wrapper.appendChild(container);
+  }
+
+  // Estado do autocomplete
+  let clienteSelecionado = null;
+  let listaPessoas = clientes || [];
+
+  // Atualizar lista de clientes
+  const atualizarLista = (novaLista) => {
+    listaPessoas = novaLista || [];
+  };
+
+  // Função para filtrar e mostrar sugestões
+  const mostrarSugestoes = (termoBusca) => {
+    const termo = normalizarTexto(termoBusca.trim());
+    
+    if (termo.length === 0) {
+      container.style.display = 'none';
+      return;
+    }
+
+    // Filtrar clientes por nome ou CPF
+    const sugestoes = listaPessoas.filter(pessoa => {
+      const nome = normalizarTexto(pessoa.nome || '');
+      const cpf = String(pessoa.cpf || '').replace(/\D/g, '');
+      const termoLimpo = termo.replace(/\D/g, '');
+      
+      return nome.includes(termo) || cpf.includes(termoLimpo);
+    });
+
+    // Limpar container
+    container.innerHTML = '';
+
+    if (sugestoes.length === 0) {
+      container.innerHTML = '<div style="padding: 12px; color: #718096; font-size: 14px;">Nenhum cliente encontrado</div>';
+      container.style.display = 'block';
+      return;
+    }
+
+    // Criar itens de sugestão
+    sugestoes.forEach(pessoa => {
+      const item = document.createElement('div');
+      item.className = 'autocomplete-cliente-item';
+      item.style.cssText = `
+        padding: 10px 12px;
+        cursor: pointer;
+        border-bottom: 1px solid #f7fafc;
+        transition: background 0.2s;
+      `;
+      
+      const cpfFormatado = pessoa.cpf ? formatarCPF(pessoa.cpf) : 'Sem CPF';
+      item.innerHTML = `
+        <div style="font-weight: 500; color: #2d3748; font-size: 14px;">${escapeHtml(pessoa.nome)}</div>
+        <div style="color: #718096; font-size: 12px; margin-top: 2px;">CPF: ${cpfFormatado}</div>
+      `;
+
+      item.addEventListener('mouseenter', () => {
+        item.style.backgroundColor = '#f7fafc';
+      });
+
+      item.addEventListener('mouseleave', () => {
+        item.style.backgroundColor = 'white';
+      });
+
+      item.addEventListener('click', () => {
+        clienteSelecionado = pessoa;
+        input.value = `${pessoa.nome}${pessoa.cpf ? ` (CPF: ${formatarCPF(pessoa.cpf)})` : ''}`;
+        container.style.display = 'none';
+        
+        if (onSelect) {
+          onSelect(pessoa);
+        }
+      });
+
+      container.appendChild(item);
+    });
+
+    container.style.display = 'block';
+  };
+
+  // Event listeners
+  input.addEventListener('input', (e) => {
+    clienteSelecionado = null;
+    mostrarSugestoes(e.target.value);
+  });
+
+  input.addEventListener('focus', () => {
+    if (input.value) {
+      mostrarSugestoes(input.value);
+    }
+  });
+
+  // Fechar ao clicar fora
+  document.addEventListener('click', (e) => {
+    if (!input.contains(e.target) && !container.contains(e.target)) {
+      container.style.display = 'none';
+    }
+  });
+
+  // API pública
+  return {
+    setClientes: atualizarLista,
+    getClienteSelecionado: () => clienteSelecionado,
+    setCliente: (pessoa) => {
+      clienteSelecionado = pessoa;
+      if (pessoa) {
+        input.value = `${pessoa.nome}${pessoa.cpf ? ` (CPF: ${formatarCPF(pessoa.cpf)})` : ''}`;
+      } else {
+        input.value = '';
+      }
+    },
+    limpar: () => {
+      clienteSelecionado = null;
+      input.value = '';
+      container.style.display = 'none';
+    }
+  };
 }
 
 // Mapeamento de phone_number_ids para informações das linhas
@@ -2440,36 +2636,10 @@ async function carregarDadosFormulario() {
     canais = await canaisRes.json();
     moedas = await moedasRes.json();
 
-    const clienteSelect = document.getElementById('cliente-select');
-    clienteSelect.innerHTML = '<option value="">Selecione um cliente</option>' +
-      pessoas.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
-
-    // Adicionar funcionalidade de busca de cliente
-    const clienteBusca = document.getElementById('cliente-busca');
-    if (clienteBusca) {
-      clienteBusca.addEventListener('input', function() {
-        const busca = this.value.toLowerCase().trim();
-        const options = clienteSelect.options;
-        
-        for (let i = 1; i < options.length; i++) {
-          const option = options[i];
-          const texto = option.textContent.toLowerCase();
-          
-          if (texto.includes(busca)) {
-            option.style.display = '';
-          } else {
-            option.style.display = 'none';
-          }
-        }
-      });
-      
-      // Limpar busca quando selecionar um cliente
-      clienteSelect.addEventListener('change', function() {
-        if (this.value) {
-          clienteBusca.value = this.options[this.selectedIndex].text;
-        }
-      });
-    }
+    // Inicializar autocomplete de cliente
+    autocompleteCliente = criarAutocompleteCliente('cliente-select', pessoas, (cliente) => {
+      console.log('Cliente selecionado:', cliente);
+    });
 
     const vendedorSelect = document.getElementById('vendedor-select');
     const vendedoresAtivos = vendedores.filter(v => v.ativo !== false);
@@ -4000,8 +4170,15 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
     }
   });
   
+  // Obter cliente selecionado do autocomplete
+  const clienteSelecionado = autocompleteCliente?.getClienteSelecionado();
+  if (!clienteSelecionado || !clienteSelecionado.id) {
+    mostrarAlerta('Por favor, selecione um cliente válido', 'warning');
+    return;
+  }
+
   const vendaData = {
-    pagante_id: parseInt(document.getElementById('cliente-select').value),
+    pagante_id: parseInt(clienteSelecionado.id),
     vendedor_id: vendedorId ? parseInt(vendedorId) : null,
     canal_venda_id: canalId ? parseInt(canalId) : null,
     moeda_base_id: moedaId ? parseInt(moedaId) : null,
@@ -6790,15 +6967,20 @@ window.editarReserva = async function() {
     const usuarios = await usuariosResp.json();
     const canais = await canaisResp.json();
     
-    const paganteSelect = document.getElementById('edit-pagante');
-    paganteSelect.innerHTML = '<option value="">Selecione o cliente...</option>';
-    clientes.forEach(c => {
-      const option = document.createElement('option');
-      option.value = c.id;
-      option.textContent = c.nome;
-      if (c.id === venda.pagante_id) option.selected = true;
-      paganteSelect.appendChild(option);
-    });
+    // Inicializar ou atualizar autocomplete de edição
+    if (!autocompleteClienteEdicao) {
+      autocompleteClienteEdicao = criarAutocompleteCliente('edit-pagante', clientes, (cliente) => {
+        console.log('Cliente selecionado na edição:', cliente);
+      });
+    } else {
+      autocompleteClienteEdicao.setClientes(clientes);
+    }
+    
+    // Setar cliente atual
+    const clienteAtual = clientes.find(c => c.id === venda.pagante_id);
+    if (clienteAtual) {
+      autocompleteClienteEdicao.setCliente(clienteAtual);
+    }
     
     const vendedorSelect = document.getElementById('edit-vendedor');
     vendedorSelect.innerHTML = '<option value="">Selecione o vendedor...</option>';
@@ -6842,6 +7024,13 @@ window.salvarEdicaoReserva = async function(event) {
   if (!vendaAtualId) return;
   
   try {
+    // Obter cliente selecionado do autocomplete de edição
+    const clienteSelecionadoEdicao = autocompleteClienteEdicao?.getClienteSelecionado();
+    if (!clienteSelecionadoEdicao || !clienteSelecionadoEdicao.id) {
+      mostrarAlerta('Por favor, selecione um cliente válido', 'warning');
+      return;
+    }
+
     const descontoPercentual = document.getElementById('edit-desconto-percentual').value;
     const descontoValor = document.getElementById('edit-desconto-valor').value;
     const canalValue = document.getElementById('edit-canal').value;
@@ -6849,7 +7038,7 @@ window.salvarEdicaoReserva = async function(event) {
     const acrescimoValor = document.getElementById('edit-acrescimo').value;
     
     const body = {
-      pagante_id: parseInt(document.getElementById('edit-pagante').value),
+      pagante_id: parseInt(clienteSelecionadoEdicao.id),
       vendedor_id: parseInt(document.getElementById('edit-vendedor').value),
       canal_venda_id: canalValue ? parseInt(canalValue) : null,
       tarifa_reembolsavel: document.getElementById('edit-tarifa-reembolsavel').value,
@@ -8051,9 +8240,9 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
       }
       
       if (!eraEdicao) {
-        const clienteSelect = document.getElementById('cliente-select');
-        if (clienteSelect) {
-          clienteSelect.value = novaPessoa.id;
+        // Atualizar autocomplete de cliente com nova pessoa
+        if (autocompleteCliente) {
+          autocompleteCliente.setCliente(novaPessoa);
         }
         
         const itemPassageirosSelect = document.getElementById('item-passageiros');

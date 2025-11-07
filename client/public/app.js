@@ -27,12 +27,23 @@ function escapeHtml(unsafe) {
     .replace(/'/g, "&#039;");
 }
 
-// Função para formatar CPF
-function formatarCPF(cpf) {
-  if (!cpf) return '';
-  const cleaned = String(cpf).replace(/\D/g, '');
-  if (cleaned.length !== 11) return cpf;
-  return cleaned.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+// Função para formatar CPF ou CNPJ
+function formatarCPF(cpfCnpj) {
+  if (!cpfCnpj) return '';
+  const cleaned = String(cpfCnpj).replace(/\D/g, '');
+  
+  // CPF (11 dígitos)
+  if (cleaned.length === 11) {
+    return cleaned.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+  }
+  
+  // CNPJ (14 dígitos)
+  if (cleaned.length === 14) {
+    return cleaned.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+  }
+  
+  // Retorna o valor original se não for CPF nem CNPJ
+  return cpfCnpj;
 }
 
 // Função para normalizar texto para busca (remove acentos e converte para lowercase)
@@ -126,7 +137,7 @@ function criarAutocompleteCliente(inputId, clientes, onSelect) {
     // Filtrar clientes por nome ou CPF
     const sugestoes = listaPessoas.filter(pessoa => {
       const nome = normalizarTexto(pessoa.nome || '');
-      const cpf = String(pessoa.cpf || '').replace(/\D/g, '');
+      const cpf = String(pessoa.cpf_cnpj || '').replace(/\D/g, '');
       const termoLimpo = termo.replace(/\D/g, '');
       
       return nome.includes(termo) || cpf.includes(termoLimpo);
@@ -152,7 +163,7 @@ function criarAutocompleteCliente(inputId, clientes, onSelect) {
         transition: background 0.2s;
       `;
       
-      const cpfFormatado = pessoa.cpf ? formatarCPF(pessoa.cpf) : 'Sem CPF';
+      const cpfFormatado = pessoa.cpf_cnpj ? formatarCPF(pessoa.cpf_cnpj) : 'Sem CPF';
       item.innerHTML = `
         <div style="font-weight: 500; color: #2d3748; font-size: 14px;">${escapeHtml(pessoa.nome)}</div>
         <div style="color: #718096; font-size: 12px; margin-top: 2px;">CPF: ${cpfFormatado}</div>
@@ -168,7 +179,7 @@ function criarAutocompleteCliente(inputId, clientes, onSelect) {
 
       item.addEventListener('click', () => {
         clienteSelecionado = pessoa;
-        input.value = `${pessoa.nome}${pessoa.cpf ? ` (CPF: ${formatarCPF(pessoa.cpf)})` : ''}`;
+        input.value = `${pessoa.nome}${pessoa.cpf_cnpj ? ` (CPF: ${formatarCPF(pessoa.cpf_cnpj)})` : ''}`;
         container.style.display = 'none';
         
         if (onSelect) {
@@ -208,7 +219,7 @@ function criarAutocompleteCliente(inputId, clientes, onSelect) {
     setCliente: (pessoa) => {
       clienteSelecionado = pessoa;
       if (pessoa) {
-        input.value = `${pessoa.nome}${pessoa.cpf ? ` (CPF: ${formatarCPF(pessoa.cpf)})` : ''}`;
+        input.value = `${pessoa.nome}${pessoa.cpf_cnpj ? ` (CPF: ${formatarCPF(pessoa.cpf_cnpj)})` : ''}`;
       } else {
         input.value = '';
       }

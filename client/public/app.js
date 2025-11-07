@@ -129,6 +129,10 @@ function criarAutocompleteCliente(inputId, clientes, onSelect) {
   const mostrarSugestoes = (termoBusca) => {
     const termo = normalizarTexto(termoBusca.trim());
     
+    console.log('🔍 [AUTOCOMPLETE] Termo de busca:', termoBusca);
+    console.log('🔍 [AUTOCOMPLETE] Termo normalizado:', termo);
+    console.log('📋 [AUTOCOMPLETE] Total de pessoas na lista:', listaPessoas.length);
+    
     if (termo.length === 0) {
       container.style.display = 'none';
       return;
@@ -140,8 +144,19 @@ function criarAutocompleteCliente(inputId, clientes, onSelect) {
       const cpf = String(pessoa.cpf_cnpj || '').replace(/\D/g, '');
       const termoLimpo = termo.replace(/\D/g, '');
       
+      console.log('🔍 [AUTOCOMPLETE] Comparando:', { 
+        pessoaNome: pessoa.nome, 
+        nomeNormalizado: nome, 
+        cpf: pessoa.cpf_cnpj,
+        cpfLimpo: cpf,
+        incluiNome: nome.includes(termo),
+        incluiCPF: cpf.includes(termoLimpo)
+      });
+      
       return nome.includes(termo) || cpf.includes(termoLimpo);
     });
+    
+    console.log('✅ [AUTOCOMPLETE] Sugestões encontradas:', sugestoes.length);
 
     // Limpar container
     container.innerHTML = '';

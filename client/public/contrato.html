@@ -677,6 +677,39 @@
       <div id="clausulas-content"></div>
     </div>
 
+    <div id="assinaturas-digitais-section" style="display: none; margin-top: 50px; page-break-before: always;">
+      <h2 style="color: #8b5cf6; border-color: #e9d5ff;">✍️ ASSINATURAS DIGITAIS</h2>
+      <p style="font-size: 11px; color: #64748b; margin-bottom: 20px; text-align: center;">
+        Este contrato foi assinado digitalmente conforme a Lei nº 14.063/2020
+      </p>
+      
+      <div id="assinatura-cliente-digital" style="display: none; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+        <h3 style="color: #2563eb; margin-bottom: 10px;">Assinatura do Cliente</h3>
+        <div id="assinatura-cliente-img-container" style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; text-align: center;"></div>
+        <p id="assinatura-cliente-metadata" style="font-size: 11px; color: #64748b; margin: 0;"></p>
+      </div>
+      
+      <div id="assinatura-diretor-digital" style="display: none; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+        <h3 style="color: #2563eb; margin-bottom: 10px;">Assinatura do Diretor</h3>
+        <div id="assinatura-diretor-img-container" style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; text-align: center;"></div>
+        <p id="assinatura-diretor-metadata" style="font-size: 11px; color: #64748b; margin: 0;"></p>
+      </div>
+      
+      <div id="documentos-digitais" style="display: none;">
+        <h3 style="color: #2563eb; margin-bottom: 15px;">📄 Documentos de Identificação</h3>
+        <p style="font-size: 11px; color: #64748b; margin-bottom: 15px;">Documentos enviados pelo cliente para validação da assinatura eletrônica</p>
+        <div id="documentos-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 20px;"></div>
+      </div>
+      
+      <div style="background: #eff6ff; border: 2px solid #2563eb; border-radius: 8px; padding: 15px; margin-top: 20px;">
+        <p style="font-size: 11px; color: #1e40af; margin: 0; line-height: 1.6;">
+          <strong>Validação Legal:</strong> Este documento foi assinado digitalmente em conformidade com a Lei nº 14.063/2020, 
+          que regulamenta o uso de assinaturas eletrônicas avançadas. Os elementos de autenticidade incluem: assinaturas 
+          eletrônicas, registro de data/hora, IP do signatário, documentos de identificação e hash criptográfico SHA-256.
+        </p>
+      </div>
+    </div>
+
     <div class="assinaturas">
       <div class="assinatura">
         <div class="assinatura-linha">
@@ -1018,6 +1051,103 @@
 
       document.getElementById('loading').style.display = 'none';
       document.getElementById('contrato').style.display = 'block';
+      
+      carregarAssinaturasDigitais();
+    }
+    
+    async function carregarAssinaturasDigitais() {
+      try {
+        const response = await fetch(`/api/assinaturas/contratos/${vendaId}/status-assinatura`, {
+          credentials: 'include'
+        });
+        
+        if (!response.ok) return;
+        
+        const data = await response.json();
+        
+        if (!data.existe || data.status !== 'completo') return;
+        
+        const section = document.getElementById('assinaturas-digitais-section');
+        section.style.display = 'block';
+        
+        if (data.assinatura_cliente) {
+          const clienteDiv = document.getElementById('assinatura-cliente-digital');
+          clienteDiv.style.display = 'block';
+          
+          const imgContainer = document.getElementById('assinatura-cliente-img-container');
+          imgContainer.innerHTML = `<img src="${data.assinatura_cliente}" style="max-width: 400px; max-height: 150px; border: 1px solid #cbd5e1; border-radius: 6px;" alt="Assinatura do Cliente">`;
+          
+          let metadata = [];
+          if (data.data_assinatura_cliente) {
+            metadata.push(`📅 Assinado em: ${new Date(data.data_assinatura_cliente).toLocaleString('pt-BR')}`);
+          }
+          if (data.metadados_cliente && data.metadados_cliente.ip) {
+            metadata.push(`🌐 IP: ${data.metadados_cliente.ip}`);
+          }
+          if (data.metadados_cliente && data.metadados_cliente.geolocalizacao_cliente) {
+            const geo = data.metadados_cliente.geolocalizacao_cliente;
+            metadata.push(`📍 Localização: Lat ${geo.latitude}, Long ${geo.longitude}`);
+          }
+          
+          document.getElementById('assinatura-cliente-metadata').innerHTML = metadata.join(' • ');
+        }
+        
+        if (data.assinatura_diretor) {
+          const diretorDiv = document.getElementById('assinatura-diretor-digital');
+          diretorDiv.style.display = 'block';
+          
+          const imgContainer = document.getElementById('assinatura-diretor-img-container');
+          imgContainer.innerHTML = `<img src="${data.assinatura_diretor}" style="max-width: 400px; max-height: 150px; border: 1px solid #cbd5e1; border-radius: 6px;" alt="Assinatura do Diretor">`;
+          
+          let metadata = [];
+          if (data.data_assinatura_diretor) {
+            metadata.push(`📅 Assinado em: ${new Date(data.data_assinatura_diretor).toLocaleString('pt-BR')}`);
+          }
+          if (data.metadados_diretor && data.metadados_diretor.ip) {
+            metadata.push(`🌐 IP: ${data.metadados_diretor.ip}`);
+          }
+          
+          document.getElementById('assinatura-diretor-metadata').innerHTML = metadata.join(' • ');
+        }
+        
+        const documentos = [];
+        if (data.documento_rg_frente) documentos.push({ nome: 'RG - Frente', arquivo: data.documento_rg_frente });
+        if (data.documento_rg_verso) documentos.push({ nome: 'RG - Verso', arquivo: data.documento_rg_verso });
+        if (data.documento_cnh_frente) documentos.push({ nome: 'CNH', arquivo: data.documento_cnh_frente });
+        if (data.documento_selfie) documentos.push({ nome: 'Selfie', arquivo: data.documento_selfie });
+        
+        if (documentos.length > 0) {
+          const docDiv = document.getElementById('documentos-digitais');
+          docDiv.style.display = 'block';
+          
+          const grid = document.getElementById('documentos-grid');
+          grid.innerHTML = documentos.map(doc => {
+            const extensao = doc.arquivo.split('.').pop().toLowerCase();
+            const isImage = ['jpg', 'jpeg', 'png', 'gif'].includes(extensao);
+            const isPDF = extensao === 'pdf';
+            
+            if (isImage) {
+              return `
+                <div style="border: 2px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: white;">
+                  <img src="/uploads/assinaturas/${doc.arquivo}" style="width: 100%; height: 200px; object-fit: cover;">
+                  <p style="padding: 10px; font-size: 11px; font-weight: 600; color: #475569; text-align: center; margin: 0; background: #f8fafc;">${doc.nome}</p>
+                </div>
+              `;
+            } else if (isPDF) {
+              return `
+                <div style="border: 2px solid #e2e8f0; border-radius: 8px; padding: 20px; background: white; text-align: center;">
+                  <div style="font-size: 48px; color: #dc2626; margin-bottom: 10px;">📄</div>
+                  <p style="font-size: 11px; font-weight: 600; color: #475569; margin: 0;">${doc.nome}</p>
+                  <p style="font-size: 10px; color: #64748b; margin-top: 5px;">Arquivo PDF enviado</p>
+                </div>
+              `;
+            }
+            return '';
+          }).join('');
+        }
+      } catch (error) {
+        console.log('Sem assinaturas digitais para esta venda');
+      }
     }
 
     function criarCardVoo(item, todosPassageiros, valor) {

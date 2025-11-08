@@ -24918,13 +24918,13 @@ window.inserirMensagemPacote = function() {
 
 // Abrir modal de visualização de contrato
 window.abrirModalContrato = function(url) {
-  const modal = document.getElementById('modal-visualizar-contrato');
-  const iframe = document.getElementById('iframe-contrato');
-  
-  if (modal && iframe) {
-    iframe.src = url;
-    modal.style.display = 'flex';
+  if (!url) {
+    mostrarAlerta('URL do contrato não encontrada', 'error');
+    return;
   }
+  
+  // Abrir o PDF em uma nova aba
+  window.open(url, '_blank');
 };
 
 // Fechar modal de contrato

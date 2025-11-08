@@ -8949,11 +8949,11 @@
             <!-- Passageiros -->
             <div class="form-group">
               <label>👥 Adultos</label>
-              <input type="number" id="chat-pacote-adultos" min="0" value="2" style="width: 100%;">
+              <input type="number" id="chat-pacote-adultos" min="0" value="2" style="width: 100%;" oninput="calcularValorPorPessoaCotacao()">
             </div>
             <div class="form-group">
               <label>👶 Crianças (opcional)</label>
-              <input type="text" id="chat-pacote-criancas" placeholder="Ex: 01 criança de 5 anos" style="width: 100%;">
+              <input type="text" id="chat-pacote-criancas" placeholder="Ex: 01 criança de 5 anos" style="width: 100%;" oninput="calcularValorPorPessoaCotacao()">
             </div>
             
             <!-- Hospedagem -->
@@ -8987,12 +8987,31 @@
               <textarea id="chat-pacote-bagagem" rows="2" placeholder="Ex: 01 mala de 23kg + 01 bagagem de mão de 10kg" style="width: 100%;"></textarea>
             </div>
             
+            <!-- Regime de Alimentação -->
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label>🍽️ Regime de Alimentação</label>
+              <select id="chat-pacote-regime" style="width: 100%;">
+                <option value="">Selecione...</option>
+                <option value="Somente Café da Manhã">Somente Café da Manhã</option>
+                <option value="Meia Pensão">Meia Pensão (Café + Almoço ou Jantar)</option>
+                <option value="Pensão Completa">Pensão Completa (Café + Almoço + Jantar)</option>
+                <option value="All Inclusive">All Inclusive</option>
+                <option value="Sem Alimentação">Sem Alimentação</option>
+              </select>
+            </div>
+            
             <!-- Valor e Pagamento -->
             <div class="form-group">
               <label>💰 Valor Total</label>
-              <input type="text" id="chat-pacote-valor" placeholder="Ex: 5.800,00" style="width: 100%;">
+              <input type="text" id="chat-pacote-valor" placeholder="Ex: 5.800,00" style="width: 100%;" oninput="calcularValorPorPessoaCotacao()">
             </div>
             <div class="form-group">
+              <label>👤 Valor por Pessoa</label>
+              <input type="text" id="chat-pacote-valor-pessoa" placeholder="Calculado automaticamente" style="width: 100%; background: #f7fafc; font-weight: 600;" readonly>
+            </div>
+            
+            <!-- Formas de Pagamento -->
+            <div class="form-group" style="grid-column: 1 / -1;">
               <label>💳 Formas de Pagamento</label>
               <textarea id="chat-pacote-pagamento" rows="2" placeholder="Ex: PIX, Cartão, Boleto" style="width: 100%;"></textarea>
             </div>

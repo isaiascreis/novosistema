@@ -24548,10 +24548,21 @@ window.copiarMensagemPacote = async function() {
     mensagem += `🧳 Bagagem inclusa por passageiro:\n\n${bagagem}\n\n`;
   }
   
+  if (regime) {
+    mensagem += `🍽️ Regime de alimentação: ${regime}\n\n`;
+  }
+  
   if (valor) {
-    const totalPessoas = adultos + (criancas ? criancas.split(',').length : 0);
-    const pessoasText = totalPessoas > 0 ? ` PARA ${totalPessoas < 10 ? '0' + totalPessoas : totalPessoas} PESSOA${totalPessoas > 1 ? 'S' : ''}` : '';
-    mensagem += `💰 VALOR TOTAL${pessoasText}:\nR$ ${valor}\n\n`;
+    const numeroCriancas = criancas ? (criancas.match(/\d+/g) || []).reduce((sum, num) => sum + parseInt(num), 0) : 0;
+    const totalPessoas = adultos + numeroCriancas;
+    const pessoasText = totalPessoas > 0 ? ` (${totalPessoas < 10 ? '0' + totalPessoas : totalPessoas} pessoa${totalPessoas > 1 ? 's' : ''})` : '';
+    mensagem += `💰 VALOR TOTAL${pessoasText}:\nR$ ${valor}\n`;
+    
+    if (valorPorPessoa && totalPessoas > 0) {
+      mensagem += `👤 Valor por pessoa: ${valorPorPessoa}\n`;
+    }
+    
+    mensagem += '\n';
   }
   
   if (pagamento) {
@@ -24743,6 +24754,32 @@ window.fecharModalExtratoVendas = function() {
   document.getElementById('modal-extrato-vendas-meta').style.display = 'none';
 }
 
+window.calcularValorPorPessoaCotacao = function() {
+  const valorInput = document.getElementById('chat-pacote-valor').value.trim();
+  const adultos = parseInt(document.getElementById('chat-pacote-adultos').value) || 0;
+  const criancasTexto = document.getElementById('chat-pacote-criancas').value.trim();
+  
+  const valorPorPessoaField = document.getElementById('chat-pacote-valor-pessoa');
+  
+  if (!valorInput || valorInput === '') {
+    valorPorPessoaField.value = '';
+    return;
+  }
+  
+  const valorNumerico = parseFloat(valorInput.replace(/\./g, '').replace(',', '.')) || 0;
+  
+  const numeroCriancas = criancasTexto ? (criancasTexto.match(/\d+/g) || []).reduce((sum, num) => sum + parseInt(num), 0) : 0;
+  const totalPessoas = adultos + numeroCriancas;
+  
+  if (totalPessoas === 0 || valorNumerico === 0) {
+    valorPorPessoaField.value = '';
+    return;
+  }
+  
+  const valorPorPessoa = valorNumerico / totalPessoas;
+  valorPorPessoaField.value = `R$ ${valorPorPessoa.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+}
+
 window.inserirMensagemPacote = function() {
   const destino = document.getElementById('chat-pacote-destino').value.trim().toUpperCase();
   const dataInicio = document.getElementById('chat-pacote-data-inicio').value;
@@ -24754,7 +24791,9 @@ window.inserirMensagemPacote = function() {
   const tipoVoo = document.getElementById('chat-pacote-tipo-voo').value;
   const companhia = document.getElementById('chat-pacote-companhia').value.trim().toUpperCase();
   const bagagem = document.getElementById('chat-pacote-bagagem').value.trim();
+  const regime = document.getElementById('chat-pacote-regime').value;
   const valor = document.getElementById('chat-pacote-valor').value.trim();
+  const valorPorPessoa = document.getElementById('chat-pacote-valor-pessoa').value.trim();
   const pagamento = document.getElementById('chat-pacote-pagamento').value.trim();
   const promocao = document.getElementById('chat-pacote-promocao').value.trim().toUpperCase();
   
@@ -24821,10 +24860,21 @@ window.inserirMensagemPacote = function() {
     mensagem += `🧳 Bagagem inclusa por passageiro:\n\n${bagagem}\n\n`;
   }
   
+  if (regime) {
+    mensagem += `🍽️ Regime de alimentação: ${regime}\n\n`;
+  }
+  
   if (valor) {
-    const totalPessoas = adultos + (criancas ? criancas.split(',').length : 0);
-    const pessoasText = totalPessoas > 0 ? ` PARA ${totalPessoas < 10 ? '0' + totalPessoas : totalPessoas} PESSOA${totalPessoas > 1 ? 'S' : ''}` : '';
-    mensagem += `💰 VALOR TOTAL${pessoasText}:\nR$ ${valor}\n\n`;
+    const numeroCriancas = criancas ? (criancas.match(/\d+/g) || []).reduce((sum, num) => sum + parseInt(num), 0) : 0;
+    const totalPessoas = adultos + numeroCriancas;
+    const pessoasText = totalPessoas > 0 ? ` (${totalPessoas < 10 ? '0' + totalPessoas : totalPessoas} pessoa${totalPessoas > 1 ? 's' : ''})` : '';
+    mensagem += `💰 VALOR TOTAL${pessoasText}:\nR$ ${valor}\n`;
+    
+    if (valorPorPessoa && totalPessoas > 0) {
+      mensagem += `👤 Valor por pessoa: ${valorPorPessoa}\n`;
+    }
+    
+    mensagem += '\n';
   }
   
   if (pagamento) {

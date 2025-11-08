@@ -11,15 +11,24 @@ const requireAuth = (req, res, next) => {
   if (!req.session || !req.session.usuarioId) {
     return res.status(401).json({ error: 'Não autenticado' });
   }
+  console.log('🔐 [ASSINATURAS AUTH] Session:', {
+    usuarioId: req.session.usuarioId,
+    usuarioCargo: req.session.usuarioCargo,
+    cargo: req.session.cargo,
+    allKeys: Object.keys(req.session)
+  });
   req.usuarioId = req.session.usuarioId;
   req.usuarioCargo = req.session.usuarioCargo;
   next();
 };
 
 const requireDiretor = (req, res, next) => {
+  console.log('🔐 [REQUIRE DIRETOR] Verificando permissão. Cargo:', req.usuarioCargo, 'Tipo:', typeof req.usuarioCargo);
   if (!req.usuarioCargo || req.usuarioCargo.toLowerCase() !== 'diretor') {
+    console.error('❌ [REQUIRE DIRETOR] Acesso negado. Cargo fornecido:', req.usuarioCargo);
     return res.status(403).json({ error: 'Acesso restrito a diretores' });
   }
+  console.log('✅ [REQUIRE DIRETOR] Acesso permitido!');
   next();
 };
 

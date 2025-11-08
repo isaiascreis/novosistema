@@ -5013,7 +5013,13 @@ document.addEventListener('click', function(e) {
 });
 
 function abrirModal(modalId) {
-  document.getElementById(modalId).style.display = 'flex';
+  const modal = document.getElementById(modalId);
+  if (!modal) {
+    console.error(`❌ Modal não encontrado: ${modalId}`);
+    mostrarAlerta(`Erro: Modal ${modalId} não encontrado. Recarregue a página.`, 'error');
+    return;
+  }
+  modal.style.display = 'flex';
 }
 
 function fecharModal(modalId) {

@@ -2404,9 +2404,19 @@ router.post('/:vendaId/comissoes', async (req, res) => {
     } = req.body;
     
     const vendaResult = await client.query(`
-      SELECT numero_venda, contrato_agencia_url, contrato_fornecedor_url 
-      FROM vendas 
-      WHERE id = $1
+      SELECT 
+        v.numero_venda, 
+        v.contrato_agencia_url, 
+        v.contrato_fornecedor_url,
+        COALESCE(
+          (SELECT bool_or(f.exige_contrato)
+           FROM venda_itens vi
+           LEFT JOIN fornecedores f ON vi.fornecedor_id = f.id
+           WHERE vi.venda_id = $1),
+          false
+        ) as algum_fornecedor_exige_contrato
+      FROM vendas v
+      WHERE v.id = $1
     `, [vendaId]);
     
     if (vendaResult.rows.length === 0) {
@@ -2415,11 +2425,24 @@ router.post('/:vendaId/comissoes', async (req, res) => {
     
     const venda = vendaResult.rows[0];
     
-    if (!venda.contrato_agencia_url || !venda.contrato_fornecedor_url) {
+    const contratoAgenciaOk = venda.contrato_agencia_url !== null;
+    const contratoFornecedorOk = venda.algum_fornecedor_exige_contrato 
+      ? venda.contrato_fornecedor_url !== null 
+      : true;
+    
+    if (!contratoAgenciaOk || !contratoFornecedorOk) {
       await client.query('ROLLBACK');
-      return res.status(400).json({ 
-        error: 'Não é possível cadastrar comissões sem os contratos assinados. Faça o upload dos contratos de agência e fornecedor primeiro.' 
-      });
+      
+      let mensagemErro = 'Não é possível cadastrar comissões sem os contratos assinados. ';
+      if (!contratoAgenciaOk && !contratoFornecedorOk) {
+        mensagemErro += 'Faça o upload dos contratos de agência e fornecedor primeiro.';
+      } else if (!contratoAgenciaOk) {
+        mensagemErro += 'Faça o upload do contrato de agência primeiro.';
+      } else {
+        mensagemErro += 'Faça o upload do contrato do fornecedor primeiro.';
+      }
+      
+      return res.status(400).json({ error: mensagemErro });
     }
     
     const numeroVenda = venda.numero_venda;

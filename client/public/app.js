@@ -24893,9 +24893,26 @@ window.abrirModalAssinatura = async function() {
     return;
   }
   
+  resetarModalAssinatura();
   abrirModal('modal-assinatura-digital');
   await carregarStatusAssinatura();
 };
+
+function resetarModalAssinatura() {
+  document.getElementById('status-atual-assinatura').innerHTML = '';
+  document.getElementById('btn-iniciar-assinatura').style.display = 'block';
+  document.getElementById('links-assinatura').style.display = 'none';
+  document.getElementById('link-diretor-container').style.display = 'none';
+  document.getElementById('visualizacao-assinaturas').style.display = 'none';
+  document.getElementById('assinatura-cliente-preview').style.display = 'none';
+  document.getElementById('assinatura-diretor-preview').style.display = 'none';
+  document.getElementById('documentos-preview').style.display = 'none';
+  document.getElementById('assinatura-cliente-img').innerHTML = '';
+  document.getElementById('assinatura-diretor-img').innerHTML = '';
+  document.getElementById('documentos-lista').innerHTML = '';
+  document.getElementById('assinatura-loading').style.display = 'none';
+  document.getElementById('assinatura-content').style.opacity = '1';
+}
 
 window.visualizarContratoAntes = async function() {
   if (!vendaAtualId) {

@@ -7888,21 +7888,31 @@ window.confirmarCancelamentoVenda = async function() {
   }
 };
 
-function podeEditarLancamento(status) {
-  if (!usuarioLogado || !usuarioLogado.cargo) return false;
+function podeEditarLancamento(lancamento, cargo) {
+  if (!window.usuarioLogado || !window.usuarioLogado.cargo) {
+    return false;
+  }
   
-  const cargo = usuarioLogado.cargo.toLowerCase();
+  if (!lancamento || typeof lancamento !== 'object') {
+    return false;
+  }
+  
+  if (!cargo) {
+    cargo = window.usuarioLogado.cargo.toLowerCase();
+  } else {
+    cargo = cargo.toLowerCase();
+  }
   
   if (cargo === 'vendedor' || cargo === 'supervisor') {
     return false;
   }
   
+  const statusEditaveis = ['pendente', 'parcial'];
   if (cargo === 'diretor') {
     return true;
   }
   
-  const statusEditaveis = ['pendente', 'parcial'];
-  return statusEditaveis.includes(status);
+  return statusEditaveis.includes(lancamento.status);
 }
 
 function aplicarPermissoesLancamentos() {
@@ -7966,11 +7976,13 @@ window.carregarLancamentosVenda = async function() {
       const metodoInfo = r.metodo_pagamento ? `<br><small style="color: #718096;">${getMetodoPagamentoLabel(r.metodo_pagamento)}</small>` : '';
       const dataRecebimento = r.data_recebimento ? new Date(r.data_recebimento).toLocaleDateString('pt-BR') : '-';
       
-      const acaoBtn = (r.status === 'pendente' && r.tipo !== 'informativo') 
+      const cargo = window.usuarioLogado?.cargo?.toLowerCase() || '';
+      const podeLancar = podeEditarLancamento(r, cargo);
+      const acaoBtn = (r.status === 'pendente' && r.tipo !== 'informativo' && podeLancar) 
         ? `<button onclick='abrirDetalhesLancamento("receber", ${r.id})' style="padding: 4px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">💰 Lançar</button>`
         : '-';
       
-      const podeEditar = podeEditarLancamento(r.status);
+      const podeEditar = podeEditarLancamento(r, cargo);
       const acoesHtml = podeEditar ? `
         <div style="display: flex; gap: 6px; justify-content: center;">
           <button onclick="abrirDetalhesLancamento('receber', ${r.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>
@@ -8011,7 +8023,8 @@ window.carregarLancamentosVenda = async function() {
       const tipoLabel = getTipoOrigemLabel(p.tipo_origem);
       const comprovante = p.comprovante_anexado ? '📎' : '-';
       
-      const podeEditar = podeEditarLancamento(p.status);
+      const cargo = window.usuarioLogado?.cargo?.toLowerCase() || '';
+      const podeEditar = podeEditarLancamento(p, cargo);
       const acoesHtml = podeEditar ? `
         <div style="display: flex; gap: 6px; justify-content: center;">
           <button onclick="abrirDetalhesLancamento('pagar', ${p.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>

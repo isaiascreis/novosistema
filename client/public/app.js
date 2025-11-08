@@ -25091,10 +25091,21 @@ window.baixarContratoAssinado = async function() {
 };
 
 async function carregarContratosPendentes() {
+  console.log('🔍 [CONTRATOS PENDENTES] Iniciando carregamento...');
+  console.log('🔍 [CONTRATOS PENDENTES] URL:', `${API_URL}/assinaturas/contratos-pendentes`);
   try {
     const response = await fetch(`${API_URL}/assinaturas/contratos-pendentes`, {
       credentials: 'include'
     });
+    
+    console.log('🔍 [CONTRATOS PENDENTES] Response status:', response.status);
+    console.log('🔍 [CONTRATOS PENDENTES] Response OK:', response.ok);
+    
+    if (!response.ok) {
+      const error = await response.json();
+      console.log('🔍 [CONTRATOS PENDENTES] Erro do servidor:', error);
+      throw new Error(error.error || 'Erro ao carregar contratos');
+    }
     
     const contratos = await response.json();
     
@@ -25151,11 +25162,16 @@ async function carregarContratosPendentes() {
     
   } catch (error) {
     console.error('Erro ao carregar contratos pendentes:', error);
-    document.getElementById('contratos-pendentes-container').innerHTML = `
-      <div style="text-align: center; padding: 40px; color: #ef4444;">
-        ❌ Erro ao carregar contratos pendentes
-      </div>
-    `;
+    console.error('Erro detalhado:', error.message);
+    const container = document.getElementById('contratos-pendentes-container');
+    if (container) {
+      container.innerHTML = `
+        <div style="text-align: center; padding: 40px; color: #ef4444;">
+          ❌ Erro ao carregar contratos pendentes
+          <br><small>${error.message || 'Erro desconhecido'}</small>
+        </div>
+      `;
+    }
   }
 }
 

@@ -400,6 +400,7 @@
     let assinaturaValida = false;
     let stream = null;
     let selfieCapturada = false;
+    let selfieBlob = null;
     let token = '';
     let contratoData = {};
 
@@ -552,10 +553,8 @@
       tempCtx.drawImage(video, 0, 0);
 
       tempCanvas.toBlob(function(blob) {
-        const file = new File([blob], 'selfie.jpg', { type: 'image/jpeg' });
-        const dataTransfer = new DataTransfer();
-        dataTransfer.items.add(file);
-
+        selfieBlob = blob;
+        
         const preview = document.getElementById('preview-selfie');
         preview.innerHTML = '<strong>✅ Selfie capturada com sucesso!</strong>';
         
@@ -617,16 +616,10 @@
         if (rgFrente) formData.append('rg_frente', rgFrente);
         if (rgVerso) formData.append('rg_verso', rgVerso);
         if (cnh) formData.append('cnh_frente', cnh);
-
-        const video = document.getElementById('video');
-        const selfieCanvas = document.createElement('canvas');
-        selfieCanvas.width = video.videoWidth;
-        selfieCanvas.height = video.videoHeight;
-        const selfieCtx = selfieCanvas.getContext('2d');
-        selfieCtx.drawImage(video, 0, 0);
-
-        const selfieBlob = await new Promise(resolve => selfieCanvas.toBlob(resolve, 'image/jpeg', 0.95));
-        formData.append('selfie', selfieBlob, 'selfie.jpg');
+        
+        if (selfieBlob) {
+          formData.append('selfie', selfieBlob, 'selfie.jpg');
+        }
 
         const response = await fetch(`${API_URL}/api/assinaturas/assinaturas/cliente/${token}`, {
           method: 'POST',

@@ -12,7 +12,7 @@ const requireAuth = (req, res, next) => {
     return res.status(401).json({ error: 'Não autenticado' });
   }
   req.usuarioId = req.session.usuarioId;
-  req.usuarioCargo = req.session.cargo;
+  req.usuarioCargo = req.session.usuarioCargo;
   next();
 };
 
@@ -555,6 +555,7 @@ router.get('/contratos/:vendaId/status-assinatura', requireAuth, async (req, res
 });
 
 router.get('/contratos-pendentes', requireAuth, requireDiretor, async (req, res) => {
+  console.log('🔍 [CONTRATOS PENDENTES] Endpoint chamado. Usuário:', req.usuarioId, 'Cargo:', req.usuarioCargo);
   try {
     const result = await db.pool.query(`
       SELECT a.*, 

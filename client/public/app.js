@@ -7101,7 +7101,7 @@ window.salvarEdicaoReserva = async function(event) {
 window.gerarContrato = async function() {
   if (!vendaAtualId) return;
   
-  window.open(`/contrato.html?id=${vendaAtualId}`, '_blank');
+  abrirModalContrato(`/contrato.html?id=${vendaAtualId}`);
 };
 
 window.auditarVenda = async function() {
@@ -24158,7 +24158,7 @@ window.carregarStatusContratos = async function(vendaId, venda) {
         <div style="display: flex; align-items: center; gap: 12px;">
           <div style="display: flex; align-items: center; gap: 8px; color: #48bb78; flex: 1;">
             <span style="font-size: 20px;">✅</span>
-            <a href="${data.contrato_agencia_url}" target="_blank" style="color: #4299e1; text-decoration: none;">Ver Contrato</a>
+            <a href="javascript:void(0)" onclick="abrirModalContrato('${data.contrato_agencia_url}')" style="color: #4299e1; text-decoration: none; cursor: pointer;">Ver Contrato</a>
           </div>
           ${podeExcluir ? `
             <button onclick="excluirContrato('agencia')" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">
@@ -24184,7 +24184,7 @@ window.carregarStatusContratos = async function(vendaId, venda) {
           <div style="display: flex; align-items: center; gap: 12px;">
             <div style="display: flex; align-items: center; gap: 8px; color: #48bb78; flex: 1;">
               <span style="font-size: 20px;">✅</span>
-              <a href="${data.contrato_fornecedor_url}" target="_blank" style="color: #4299e1; text-decoration: none;">Ver Contrato</a>
+              <a href="javascript:void(0)" onclick="abrirModalContrato('${data.contrato_fornecedor_url}')" style="color: #4299e1; text-decoration: none; cursor: pointer;">Ver Contrato</a>
             </div>
             ${podeExcluir ? `
               <button onclick="excluirContrato('fornecedor')" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">
@@ -24748,3 +24748,45 @@ window.inserirMensagemPacote = function() {
   fecharModalGeradorPacotes();
   mostrarAlerta('✅ Mensagem de pacote inserida! Revise e envie.', 'success');
 }
+
+// ========== FUNÇÕES DO MODAL DE CONTRATO ==========
+
+// Abrir modal de visualização de contrato
+window.abrirModalContrato = function(url) {
+  const modal = document.getElementById('modal-visualizar-contrato');
+  const iframe = document.getElementById('iframe-contrato');
+  
+  if (modal && iframe) {
+    iframe.src = url;
+    modal.style.display = 'flex';
+  }
+};
+
+// Fechar modal de contrato
+window.fecharModalContrato = function() {
+  const modal = document.getElementById('modal-visualizar-contrato');
+  const iframe = document.getElementById('iframe-contrato');
+  
+  if (modal) {
+    modal.style.display = 'none';
+  }
+  
+  if (iframe) {
+    iframe.src = '';
+  }
+};
+
+// Imprimir contrato do iframe
+window.imprimirContrato = function() {
+  const iframe = document.getElementById('iframe-contrato');
+  
+  if (iframe && iframe.contentWindow) {
+    try {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } catch (error) {
+      console.error('Erro ao imprimir contrato:', error);
+      mostrarAlerta('Erro ao imprimir contrato. Tente novamente.', 'error');
+    }
+  }
+};

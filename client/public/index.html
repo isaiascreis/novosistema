@@ -9125,5 +9125,42 @@
     </div>
   </div>
 
+  <!-- ========== MODAL DE VISUALIZAÇÃO DE CONTRATO ========== -->
+  <div id="modal-visualizar-contrato" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 1200px; max-height: 90vh; height: 90vh;">
+      <div class="modal-header">
+        <h2 class="modal-title" style="margin: 0; display: flex; align-items: center; gap: 10px;">
+          📄 Visualizar Contrato
+        </h2>
+        <span class="close" onclick="fecharModalContrato()">&times;</span>
+      </div>
+      
+      <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column; padding: 0 24px 24px 24px;">
+        <iframe 
+          id="iframe-contrato" 
+          style="width: 100%; flex: 1; border: 1px solid #e2e8f0; border-radius: 8px; background: white;"
+        ></iframe>
+        
+        <div style="margin-top: 16px; display: flex; gap: 12px; justify-content: flex-end;">
+          <button 
+            type="button" 
+            class="btn btn-secondary" 
+            onclick="fecharModalContrato()"
+          >
+            Fechar
+          </button>
+          <button 
+            type="button" 
+            class="btn btn-primary" 
+            onclick="imprimirContrato()"
+            style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);"
+          >
+            🖨️ Imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

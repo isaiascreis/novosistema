@@ -71,10 +71,48 @@ function gerarHash(data) {
   return crypto.createHash('sha256').update(JSON.stringify(data)).digest('hex');
 }
 
+function formatarCamposEspecificos(item) {
+  if (!item.campos_especificos) return '';
+  
+  const campos = item.campos_especificos;
+  let detalhes = '';
+  
+  switch(item.tipo_servico) {
+    case 'aereo':
+      if (campos.cia_aerea) detalhes += `\n   Cia Aérea: ${campos.cia_aerea}`;
+      if (campos.localizador_pnr) detalhes += `\n   Localizador: ${campos.localizador_pnr}`;
+      if (campos.voos && campos.voos.length > 0) {
+        detalhes += `\n   Voos:`;
+        campos.voos.forEach((voo, idx) => {
+          detalhes += `\n     ${idx + 1}. ${voo.origem || ''} → ${voo.destino || ''} - Voo ${voo.numero_voo || 'N/A'}`;
+          if (voo.data_partida) {
+            const dataPartida = new Date(voo.data_partida);
+            detalhes += ` (${dataPartida.toLocaleString('pt-BR')})`;
+          }
+        });
+      }
+      break;
+    case 'hotel':
+      if (campos.nome_hotel) detalhes += `\n   Hotel: ${campos.nome_hotel}`;
+      if (campos.cidade_uf) detalhes += `\n   Cidade/UF: ${campos.cidade_uf}`;
+      if (campos.data_checkin) {
+        const checkin = new Date(campos.data_checkin);
+        detalhes += `\n   Check-in: ${checkin.toLocaleDateString('pt-BR')}`;
+      }
+      if (campos.data_checkout) {
+        const checkout = new Date(campos.data_checkout);
+        detalhes += `\n   Check-out: ${checkout.toLocaleDateString('pt-BR')}`;
+      }
+      break;
+  }
+  
+  return detalhes;
+}
+
 async function gerarESalvarPDFAssinado(vendaId, assinaturaData) {
   try {
     const vendaResult = await db.pool.query(`
-      SELECT v.*, p.nome as cliente_nome, p.cpf_cnpj as cliente_cpf, u.nome as vendedor_nome
+      SELECT v.*, p.nome as cliente_nome, p.cpf_cnpj as cliente_cpf, p.email as cliente_email, p.telefone as cliente_telefone, u.nome as vendedor_nome
       FROM vendas v
       LEFT JOIN pessoas p ON v.pagante_id = p.id
       LEFT JOIN usuarios u ON v.vendedor_id = u.id
@@ -86,6 +124,14 @@ async function gerarESalvarPDFAssinado(vendaId, assinaturaData) {
     }
     
     const venda = vendaResult.rows[0];
+    
+    const itensResult = await db.pool.query(`
+      SELECT vi.*, f.nome as fornecedor_nome
+      FROM venda_itens vi
+      LEFT JOIN fornecedores f ON vi.fornecedor_id = f.id
+      WHERE vi.venda_id = $1
+      ORDER BY vi.id
+    `, [vendaId]);
     
     const pdfDir = path.join(__dirname, '../../uploads/contratos_assinados');
     await fs.mkdir(pdfDir, { recursive: true });
@@ -125,19 +171,52 @@ async function gerarESalvarPDFAssinado(vendaId, assinaturaData) {
       doc.moveDown();
       
       doc.fontSize(12).fillColor('#000000');
-      doc.text(`Número do Contrato: ${venda.numero_venda}`);
-      doc.text(`Data de Emissão: ${new Date().toLocaleDateString('pt-BR')}`);
+      doc.text(`Número: ${venda.numero_venda}`);
+      doc.text(`Data: ${new Date().toLocaleDateString('pt-BR')}`);
+      doc.text(`Status: ${venda.status}`);
       doc.moveDown();
       
-      doc.fontSize(14).fillColor('#2563eb').text('CONTRATANTE:', { underline: true });
+      doc.fontSize(14).fillColor('#2563eb').text('Dados do Cliente:', { underline: true });
       doc.fontSize(12).fillColor('#000000');
       doc.text(`Nome: ${venda.cliente_nome || 'N/A'}`);
-      if (venda.cliente_cpf) doc.text(`CPF/CNPJ: ${venda.cliente_cpf}`);
+      doc.text(`Email: ${venda.cliente_email || 'N/A'}`);
+      doc.text(`Telefone: ${venda.cliente_telefone || 'N/A'}`);
       doc.moveDown();
       
-      doc.fontSize(14).fillColor('#2563eb').text('VALOR TOTAL:', { underline: true });
-      doc.fontSize(12).fillColor('#f97316');
-      doc.text(`R$ ${parseFloat(venda.total_venda || 0).toFixed(2)}`);
+      doc.fontSize(14).fillColor('#2563eb').text('Itens da Venda:', { underline: true });
+      doc.moveDown(0.5);
+      
+      itensResult.rows.forEach((item, index) => {
+        doc.fillColor('#2563eb').fontSize(12).text(`${index + 1}. ${item.tipo_servico.toUpperCase()} - ${item.descricao || 'N/A'}`);
+        doc.fillColor('#000000').fontSize(10).text(`   Fornecedor: ${item.fornecedor_nome || 'N/A'}`);
+        doc.text(`   Quantidade: ${item.quantidade} | Custo Unit.: R$ ${parseFloat(item.custo_unitario || 0).toFixed(2)}`);
+        doc.text(`   Preço Venda Unit.: R$ ${parseFloat(item.preco_venda_unitario || 0).toFixed(2)}`);
+        
+        const detalhesEspecificos = formatarCamposEspecificos(item);
+        if (detalhesEspecificos) {
+          doc.fillColor('#666666').fontSize(9).text(detalhesEspecificos);
+        }
+        
+        doc.moveDown(0.5);
+      });
+      
+      doc.moveDown();
+      doc.fontSize(14).fillColor('#2563eb').text('Resumo Financeiro:', { underline: true });
+      doc.fontSize(12).fillColor('#000000');
+      doc.text(`Total Custo: R$ ${parseFloat(venda.total_custo || 0).toFixed(2)}`);
+      doc.text(`Total Venda: R$ ${parseFloat(venda.total_venda || 0).toFixed(2)}`);
+      doc.text(`Markup: ${parseFloat(venda.markup_percentual || 0).toFixed(2)}%`);
+      doc.text(`Desconto: R$ ${parseFloat(venda.desconto || 0).toFixed(2)}`);
+      
+      const valorFinal = parseFloat(venda.total_venda || 0) - parseFloat(venda.desconto || 0);
+      doc.fillColor('#f97316').fontSize(14).text(`Valor Final: R$ ${valorFinal.toFixed(2)}`, { underline: true });
+      
+      if (venda.observacoes) {
+        doc.moveDown();
+        doc.fillColor('#2563eb').fontSize(12).text('Observações:');
+        doc.fillColor('#000000').fontSize(10).text(venda.observacoes);
+      }
+      
       doc.moveDown(2);
       
       doc.fontSize(14).fillColor('#2563eb').text('ASSINATURAS DIGITAIS', { align: 'center' });
@@ -185,6 +264,78 @@ async function gerarESalvarPDFAssinado(vendaId, assinaturaData) {
           if (meta.ip) doc.text(`IP: ${meta.ip}`);
         }
         doc.moveDown(2);
+      }
+      
+      doc.addPage();
+      doc.fontSize(16).fillColor('#2563eb').text('DOCUMENTOS DE IDENTIFICAÇÃO', { align: 'center' });
+      doc.moveDown();
+      doc.fontSize(10).fillColor('#64748b').text('Documentos enviados pelo cliente para validação da assinatura eletrônica', { align: 'center' });
+      doc.moveDown(2);
+      
+      const fsSync = require('fs');
+      
+      if (assinaturaData.documento_rg_frente) {
+        try {
+          const rgFrentePath = path.join(__dirname, '../../uploads/assinaturas', assinaturaData.documento_rg_frente);
+          if (fsSync.existsSync(rgFrentePath)) {
+            doc.fontSize(12).fillColor('#2563eb').text('RG - Frente:', { underline: true });
+            doc.moveDown(0.5);
+            doc.image(rgFrentePath, { fit: [400, 250], align: 'center' });
+            doc.moveDown(1.5);
+          } else {
+            console.warn(`⚠️ RG frente não encontrado: ${rgFrentePath}`);
+          }
+        } catch (e) {
+          console.error('❌ Erro ao adicionar RG frente:', e);
+        }
+      }
+      
+      if (assinaturaData.documento_rg_verso) {
+        try {
+          const rgVersoPath = path.join(__dirname, '../../uploads/assinaturas', assinaturaData.documento_rg_verso);
+          if (fsSync.existsSync(rgVersoPath)) {
+            doc.fontSize(12).fillColor('#2563eb').text('RG - Verso:', { underline: true });
+            doc.moveDown(0.5);
+            doc.image(rgVersoPath, { fit: [400, 250], align: 'center' });
+            doc.moveDown(1.5);
+          } else {
+            console.warn(`⚠️ RG verso não encontrado: ${rgVersoPath}`);
+          }
+        } catch (e) {
+          console.error('❌ Erro ao adicionar RG verso:', e);
+        }
+      }
+      
+      if (assinaturaData.documento_cnh_frente) {
+        try {
+          const cnhPath = path.join(__dirname, '../../uploads/assinaturas', assinaturaData.documento_cnh_frente);
+          if (fsSync.existsSync(cnhPath)) {
+            doc.fontSize(12).fillColor('#2563eb').text('CNH:', { underline: true });
+            doc.moveDown(0.5);
+            doc.image(cnhPath, { fit: [400, 250], align: 'center' });
+            doc.moveDown(1.5);
+          } else {
+            console.warn(`⚠️ CNH não encontrada: ${cnhPath}`);
+          }
+        } catch (e) {
+          console.error('❌ Erro ao adicionar CNH:', e);
+        }
+      }
+      
+      if (assinaturaData.documento_selfie) {
+        try {
+          const selfiePath = path.join(__dirname, '../../uploads/assinaturas', assinaturaData.documento_selfie);
+          if (fsSync.existsSync(selfiePath)) {
+            doc.fontSize(12).fillColor('#2563eb').text('Selfie do Cliente:', { underline: true });
+            doc.moveDown(0.5);
+            doc.image(selfiePath, { fit: [250, 300], align: 'center' });
+            doc.moveDown(1.5);
+          } else {
+            console.warn(`⚠️ Selfie não encontrada: ${selfiePath}`);
+          }
+        } catch (e) {
+          console.error('❌ Erro ao adicionar selfie:', e);
+        }
       }
       
       doc.addPage();

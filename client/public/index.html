@@ -4090,15 +4090,36 @@
         </div>
 
         <div class="content-card">
-          <div class="tabs-container" style="border-bottom: 1px solid #e2e8f0; margin-bottom: 24px;">
-            <div class="tabs" style="display: flex; gap: 16px;">
-              <button class="tab-btn active" onclick="trocarAba('info')" data-tab="info" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Informações</button>
-              <button class="tab-btn" onclick="trocarAba('itens')" data-tab="itens" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Itens</button>
-              <button class="tab-btn" onclick="trocarAba('tarefas')" data-tab="tarefas" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Tarefas</button>
-              <button class="tab-btn" onclick="trocarAba('lancamentos')" data-tab="lancamentos" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Lançamentos Financeiros</button>
-              <button class="tab-btn" onclick="trocarAba('comissoes')" data-tab="comissoes" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Comissões</button>
-              <button class="tab-btn" onclick="trocarAba('anexos')" data-tab="anexos" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Anexos</button>
-              <button class="tab-btn" onclick="trocarAba('historico')" data-tab="historico" style="padding: 16px 8px; border: none; background: none; cursor: pointer; color: #718096; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s;">Histórico</button>
+          <div class="tabs-container" style="border-bottom: 2px solid #e2e8f0; margin-bottom: 32px; background: linear-gradient(to bottom, #f8fafc 0%, #ffffff 100%); padding: 8px 0;">
+            <div class="tabs" style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="tab-btn active" onclick="trocarAba('info')" data-tab="info" style="padding: 14px 20px; border: none; background: white; cursor: pointer; color: #64748b; font-weight: 600; font-size: 13px; border-radius: 8px 8px 0 0; transition: all 0.3s; display: flex; align-items: center; gap: 8px; box-shadow: 0 -2px 8px rgba(0,0,0,0.05);">
+                <span style="font-size: 16px;">📋</span>
+                <span>Informações</span>
+              </button>
+              <button class="tab-btn" onclick="trocarAba('itens')" data-tab="itens" style="padding: 14px 20px; border: none; background: transparent; cursor: pointer; color: #64748b; font-weight: 600; font-size: 13px; border-radius: 8px 8px 0 0; transition: all 0.3s; display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 16px;">📦</span>
+                <span>Itens</span>
+              </button>
+              <button class="tab-btn" onclick="trocarAba('tarefas')" data-tab="tarefas" style="padding: 14px 20px; border: none; background: transparent; cursor: pointer; color: #64748b; font-weight: 600; font-size: 13px; border-radius: 8px 8px 0 0; transition: all 0.3s; display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 16px;">✅</span>
+                <span>Tarefas</span>
+              </button>
+              <button class="tab-btn" onclick="trocarAba('lancamentos')" data-tab="lancamentos" style="padding: 14px 20px; border: none; background: transparent; cursor: pointer; color: #64748b; font-weight: 600; font-size: 13px; border-radius: 8px 8px 0 0; transition: all 0.3s; display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 16px;">💰</span>
+                <span>Lançamentos Financeiros</span>
+              </button>
+              <button class="tab-btn" onclick="trocarAba('comissoes')" data-tab="comissoes" style="padding: 14px 20px; border: none; background: transparent; cursor: pointer; color: #64748b; font-weight: 600; font-size: 13px; border-radius: 8px 8px 0 0; transition: all 0.3s; display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 16px;">💵</span>
+                <span>Comissões</span>
+              </button>
+              <button class="tab-btn" onclick="trocarAba('anexos')" data-tab="anexos" style="padding: 14px 20px; border: none; background: transparent; cursor: pointer; color: #64748b; font-weight: 600; font-size: 13px; border-radius: 8px 8px 0 0; transition: all 0.3s; display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 16px;">📎</span>
+                <span>Anexos</span>
+              </button>
+              <button class="tab-btn" onclick="trocarAba('historico')" data-tab="historico" style="padding: 14px 20px; border: none; background: transparent; cursor: pointer; color: #64748b; font-weight: 600; font-size: 13px; border-radius: 8px 8px 0 0; transition: all 0.3s; display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 16px;">📜</span>
+                <span>Histórico</span>
+              </button>
             </div>
           </div>
 
@@ -4139,7 +4160,7 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                   <h3 style="font-size: 13px; font-weight: 600; color: #2d3748;">Pagamentos</h3>
                   <div style="display: flex; gap: 12px; align-items: center;">
-                    <button onclick="abrirPaginaNovoLancamento()" style="padding: 8px 16px; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                    <button id="btn-novo-lancamento-venda" onclick="abrirPaginaNovoLancamento()" style="padding: 8px 16px; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                       <span style="font-size: 14px;">+</span> Novo Lançamento
                     </button>
                   </div>
@@ -4884,7 +4905,7 @@
           <div class="content-card" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15); overflow: hidden;">
             <div class="card-header" style="padding: 24px; border-bottom: 2px solid #f1f5f9;">
               <h2 class="card-title" style="font-size: 22px; color: #1e293b; font-weight: 700;">Contas a Receber</h2>
-              <button class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('receber')" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); border: none; padding: 12px 24px; font-size: 15px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: transform 0.2s;">+ Novo Lançamento</button>
+              <button id="btn-novo-lancamento-receber" class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('receber')" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); border: none; padding: 12px 24px; font-size: 15px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: transform 0.2s;">+ Novo Lançamento</button>
             </div>
             <div style="background: linear-gradient(135deg, #f8f9ff 0%, #faf5ff 100%); padding: 16px; margin: 16px; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 12px; width: calc(100% - 32px);">
               <div class="form-group" style="margin: 0; flex: 1 1 220px; min-width: 200px;">
@@ -4942,7 +4963,7 @@
           <div class="content-card" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15); overflow: hidden;">
             <div class="card-header" style="padding: 24px; border-bottom: 2px solid #f1f5f9;">
               <h2 class="card-title" style="font-size: 22px; color: #1e293b; font-weight: 700;">Contas a Pagar</h2>
-              <button class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('pagar')" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); border: none; padding: 12px 24px; font-size: 15px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: transform 0.2s;">+ Novo Lançamento</button>
+              <button id="btn-novo-lancamento-pagar" class="btn btn-primary btn-sm" onclick="abrirDetalhesLancamento('pagar')" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); border: none; padding: 12px 24px; font-size: 15px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: transform 0.2s;">+ Novo Lançamento</button>
             </div>
             <div style="background: linear-gradient(135deg, #f8f9ff 0%, #faf5ff 100%); padding: 16px; margin: 16px; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 12px; width: calc(100% - 32px);">
               <div class="form-group" style="margin: 0; flex: 1 1 220px; min-width: 200px;">

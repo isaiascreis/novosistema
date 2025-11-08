@@ -6553,8 +6553,9 @@ window.trocarAba = async function(aba) {
   
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.classList.remove('active');
-    btn.style.color = '#718096';
-    btn.style.borderBottom = '2px solid transparent';
+    btn.style.background = 'transparent';
+    btn.style.color = '#64748b';
+    btn.style.boxShadow = 'none';
   });
   
   document.querySelectorAll('.tab-content').forEach(content => {
@@ -6564,8 +6565,9 @@ window.trocarAba = async function(aba) {
   const btnAtivo = document.querySelector(`[data-tab="${aba}"]`);
   if (btnAtivo) {
     btnAtivo.classList.add('active');
-    btnAtivo.style.color = '#4299e1';
-    btnAtivo.style.borderBottom = '2px solid #4299e1';
+    btnAtivo.style.background = 'white';
+    btnAtivo.style.color = '#2563eb';
+    btnAtivo.style.boxShadow = '0 -2px 8px rgba(0,0,0,0.05)';
   }
   
   const contentAtivo = document.getElementById(`tab-${aba}`);
@@ -6971,6 +6973,7 @@ window.verDetalhes = async function(vendaId) {
     
     trocarAba('info');
     showPage('detalhes-venda');
+    aplicarPermissoesLancamentos();
     
   } catch (error) {
     alert('Erro ao carregar detalhes da venda: ' + error.message);
@@ -7885,6 +7888,43 @@ window.confirmarCancelamentoVenda = async function() {
   }
 };
 
+function podeEditarLancamento(status) {
+  if (!usuarioLogado || !usuarioLogado.cargo) return false;
+  
+  const cargo = usuarioLogado.cargo.toLowerCase();
+  
+  if (cargo === 'vendedor' || cargo === 'supervisor') {
+    return false;
+  }
+  
+  if (cargo === 'diretor') {
+    return true;
+  }
+  
+  const statusEditaveis = ['pendente', 'parcial'];
+  return statusEditaveis.includes(status);
+}
+
+function aplicarPermissoesLancamentos() {
+  if (!usuarioLogado || !usuarioLogado.cargo) return;
+  
+  const cargo = usuarioLogado.cargo.toLowerCase();
+  const ehVendedorOuSupervisor = cargo === 'vendedor' || cargo === 'supervisor';
+  
+  const botoesNovoLancamento = [
+    'btn-novo-lancamento-venda',
+    'btn-novo-lancamento-receber',
+    'btn-novo-lancamento-pagar'
+  ];
+  
+  botoesNovoLancamento.forEach(btnId => {
+    const btn = document.getElementById(btnId);
+    if (btn) {
+      btn.style.display = ehVendedorOuSupervisor ? 'none' : 'flex';
+    }
+  });
+}
+
 window.carregarLancamentosVenda = async function() {
   if (!vendaAtualId) return;
   
@@ -7930,12 +7970,13 @@ window.carregarLancamentosVenda = async function() {
         ? `<button onclick='abrirDetalhesLancamento("receber", ${r.id})' style="padding: 4px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">💰 Lançar</button>`
         : '-';
       
-      const acoesHtml = `
+      const podeEditar = podeEditarLancamento(r.status);
+      const acoesHtml = podeEditar ? `
         <div style="display: flex; gap: 6px; justify-content: center;">
           <button onclick="abrirDetalhesLancamento('receber', ${r.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>
           <button onclick="excluirLancamento('receber', ${r.id})" title="Excluir" style="padding: 4px 8px; background: #fee2e2; color: #e53e3e; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑️</button>
         </div>
-      `;
+      ` : '-';
       
       tr.innerHTML = `
         <td style="padding: 12px;">${getTipoOrigemLabel(r.tipo_origem)} ${r.tipo === 'informativo' ? '(Informativo)' : ''}</td>
@@ -7970,12 +8011,13 @@ window.carregarLancamentosVenda = async function() {
       const tipoLabel = getTipoOrigemLabel(p.tipo_origem);
       const comprovante = p.comprovante_anexado ? '📎' : '-';
       
-      const acoesHtml = `
+      const podeEditar = podeEditarLancamento(p.status);
+      const acoesHtml = podeEditar ? `
         <div style="display: flex; gap: 6px; justify-content: center;">
           <button onclick="abrirDetalhesLancamento('pagar', ${p.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>
           <button onclick="excluirLancamento('pagar', ${p.id})" title="Excluir" style="padding: 4px 8px; background: #fee2e2; color: #e53e3e; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑️</button>
         </div>
-      `;
+      ` : '-';
       
       tr.innerHTML = `
         <td style="padding: 12px;">${tipoLabel}</td>

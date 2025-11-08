@@ -97,8 +97,14 @@ router.get('/contas-receber/:id', async (req, res) => {
   }
 });
 
-router.post('/contas-receber', async (req, res) => {
+router.post('/contas-receber', requireAuth, async (req, res) => {
   try {
+    const usuarioCargo = req.usuarioCargo?.toLowerCase() || '';
+    
+    if (usuarioCargo === 'vendedor' || usuarioCargo === 'supervisor') {
+      return res.status(403).json({ error: 'Vendedores e supervisores não podem criar lançamentos financeiros' });
+    }
+    
     let {
       venda_id,
       venda_item_id,
@@ -250,14 +256,20 @@ router.put('/contas-receber/:id', requireAuth, async (req, res) => {
     const usuarioCargo = req.usuarioCargo?.toLowerCase() || '';
     console.log('✅ Conta atual:', { id: conta.id, status: conta.status, conciliado: conta.conciliado, valor: conta.valor, saldo_em_aberto: conta.saldo_em_aberto, usuario_cargo: usuarioCargo });
     
+    if (usuarioCargo === 'vendedor' || usuarioCargo === 'supervisor') {
+      console.error('❌ Vendedores e supervisores não podem editar lançamentos financeiros');
+      return res.status(403).json({ error: 'Vendedores e supervisores não podem editar lançamentos financeiros' });
+    }
+    
     if (conta.conciliado) {
       console.error('❌ Tentativa de editar lançamento conciliado');
       return res.status(400).json({ error: 'Não é possível editar um lançamento conciliado' });
     }
     
-    if (conta.status === 'liquidado' && usuarioCargo !== 'diretor') {
-      console.error('❌ Tentativa de editar conta liquidada sem permissão. Cargo:', usuarioCargo);
-      return res.status(403).json({ error: 'Apenas diretores podem editar lançamentos liquidados' });
+    const statusEditaveis = ['pendente', 'parcial'];
+    if (!statusEditaveis.includes(conta.status) && usuarioCargo !== 'diretor') {
+      console.error('❌ Tentativa de editar lançamento não editável. Status:', conta.status, 'Cargo:', usuarioCargo);
+      return res.status(403).json({ error: 'Apenas lançamentos pendentes ou parciais podem ser editados. Lançamentos liquidados ou cancelados só podem ser editados por diretores.' });
     }
     
     const valorRecebido = parseFloat(conta.valor) - parseFloat(conta.saldo_em_aberto || conta.valor);
@@ -536,10 +548,12 @@ router.patch('/contas-receber/:id/reverter', async (req, res) => {
   }
 });
 
-router.delete('/contas-receber/:id', async (req, res) => {
+router.delete('/contas-receber/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const { motivo_cancelamento } = req.body;
+    
+    const usuarioCargo = req.usuarioCargo?.toLowerCase() || '';
     
     if (!motivo_cancelamento) {
       return res.status(400).json({ error: 'Motivo do cancelamento é obrigatório' });
@@ -554,8 +568,18 @@ router.delete('/contas-receber/:id', async (req, res) => {
       return res.status(404).json({ error: 'Conta a receber não encontrada' });
     }
     
-    if (contaAtual.rows[0].conciliado) {
+    const conta = contaAtual.rows[0];
+    
+    if (usuarioCargo === 'vendedor' || usuarioCargo === 'supervisor') {
+      return res.status(403).json({ error: 'Vendedores e supervisores não podem excluir lançamentos financeiros' });
+    }
+    
+    if (conta.conciliado) {
       return res.status(400).json({ error: 'Não é possível excluir um lançamento conciliado' });
+    }
+    
+    if (conta.status === 'liquidado' && usuarioCargo !== 'diretor') {
+      return res.status(403).json({ error: 'Apenas diretores podem excluir lançamentos liquidados' });
     }
     
     const result = await db.pool.query(`
@@ -737,9 +761,15 @@ router.get('/saldo-operadora/:venda_id/:fornecedor_id', async (req, res) => {
   }
 });
 
-router.post('/contas-pagar', async (req, res) => {
+router.post('/contas-pagar', requireAuth, async (req, res) => {
   try {
     console.log('📥 Dados recebidos em POST /contas-pagar:', JSON.stringify(req.body, null, 2));
+    
+    const usuarioCargo = req.usuarioCargo?.toLowerCase() || '';
+    
+    if (usuarioCargo === 'vendedor' || usuarioCargo === 'supervisor') {
+      return res.status(403).json({ error: 'Vendedores e supervisores não podem criar lançamentos financeiros' });
+    }
     
     let {
       venda_id,
@@ -899,12 +929,17 @@ router.put('/contas-pagar/:id', requireAuth, async (req, res) => {
     const conta = contaAtual.rows[0];
     const usuarioCargo = req.usuarioCargo?.toLowerCase() || '';
     
+    if (usuarioCargo === 'vendedor' || usuarioCargo === 'supervisor') {
+      return res.status(403).json({ error: 'Vendedores e supervisores não podem editar lançamentos financeiros' });
+    }
+    
     if (conta.conciliado) {
       return res.status(400).json({ error: 'Não é possível editar um lançamento conciliado' });
     }
     
-    if (conta.status === 'liquidado' && usuarioCargo !== 'diretor') {
-      return res.status(403).json({ error: 'Apenas diretores podem editar lançamentos liquidados' });
+    const statusEditaveis = ['pendente', 'parcial'];
+    if (!statusEditaveis.includes(conta.status) && usuarioCargo !== 'diretor') {
+      return res.status(403).json({ error: 'Apenas lançamentos pendentes ou parciais podem ser editados. Lançamentos liquidados ou cancelados só podem ser editados por diretores.' });
     }
     
     const valorPago = parseFloat(conta.valor) - parseFloat(conta.saldo_em_aberto || conta.valor);
@@ -1170,10 +1205,12 @@ router.patch('/contas-pagar/:id/reverter', async (req, res) => {
   }
 });
 
-router.delete('/contas-pagar/:id', async (req, res) => {
+router.delete('/contas-pagar/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const { motivo_cancelamento } = req.body;
+    
+    const usuarioCargo = req.usuarioCargo?.toLowerCase() || '';
     
     if (!motivo_cancelamento) {
       return res.status(400).json({ error: 'Motivo do cancelamento é obrigatório' });
@@ -1188,8 +1225,18 @@ router.delete('/contas-pagar/:id', async (req, res) => {
       return res.status(404).json({ error: 'Conta a pagar não encontrada' });
     }
     
-    if (contaAtual.rows[0].conciliado) {
+    const conta = contaAtual.rows[0];
+    
+    if (usuarioCargo === 'vendedor' || usuarioCargo === 'supervisor') {
+      return res.status(403).json({ error: 'Vendedores e supervisores não podem excluir lançamentos financeiros' });
+    }
+    
+    if (conta.conciliado) {
       return res.status(400).json({ error: 'Não é possível excluir um lançamento conciliado' });
+    }
+    
+    if (conta.status === 'liquidado' && usuarioCargo !== 'diretor') {
+      return res.status(403).json({ error: 'Apenas diretores podem excluir lançamentos liquidados' });
     }
     
     const result = await db.pool.query(`

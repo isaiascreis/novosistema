@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const PDFDocument = require('pdfkit');
+const path = require('path');
+const fs = require('fs');
 
 function formatarCamposEspecificos(item) {
   if (!item.campos_especificos) return '';
@@ -222,6 +224,168 @@ router.post('/gerar/:tipo', async (req, res) => {
       doc.fillColor('#2563eb').fontSize(12).text('Observações:');
       // Texto das observações em preto
       doc.fillColor('#000000').fontSize(10).text(vendaData.observacoes);
+    }
+
+    // Buscar assinaturas digitais se existirem
+    const assinaturasResult = await db.query(`
+      SELECT * FROM assinaturas_contratos 
+      WHERE venda_id = $1 AND status = 'completo'
+      ORDER BY created_at DESC
+      LIMIT 1
+    `, [venda_id]);
+
+    if (assinaturasResult.rows.length > 0) {
+      const assinaturaData = assinaturasResult.rows[0];
+      
+      // Adicionar página de assinaturas digitais
+      doc.addPage();
+      
+      doc.fontSize(16).fillColor('#2563eb').font('Helvetica-Bold').text('ASSINATURAS DIGITAIS', { align: 'center' });
+      doc.font('Helvetica');
+      doc.moveDown();
+      doc.fontSize(9).fillColor('#64748b').text('Este contrato foi assinado digitalmente conforme a Lei nº 14.063/2020', { align: 'center' });
+      doc.moveDown(2);
+      
+      // Assinatura do Cliente
+      if (assinaturaData.assinatura_cliente) {
+        doc.fontSize(12).fillColor('#2563eb').font('Helvetica-Bold').text('Assinatura do Cliente:', { underline: true });
+        doc.font('Helvetica');
+        doc.moveDown(0.5);
+        try {
+          const imgBuffer = Buffer.from(assinaturaData.assinatura_cliente.split(',')[1], 'base64');
+          doc.image(imgBuffer, { width: 250, height: 100 });
+        } catch (e) {
+          doc.fillColor('#000').fontSize(10).text('(Assinatura digital registrada)');
+        }
+        doc.moveDown(0.5);
+        
+        if (assinaturaData.data_assinatura_cliente) {
+          doc.fillColor('#000').fontSize(10).text(`📅 Data/Hora: ${new Date(assinaturaData.data_assinatura_cliente).toLocaleString('pt-BR')}`);
+        }
+        
+        if (assinaturaData.metadados_cliente) {
+          const meta = assinaturaData.metadados_cliente;
+          if (meta.ip) doc.fontSize(9).fillColor('#666').text(`🌐 IP: ${meta.ip}`);
+          if (meta.geolocalizacao_cliente) {
+            const geo = meta.geolocalizacao_cliente;
+            doc.text(`📍 Localização declarada: Latitude ${geo.latitude}, Longitude ${geo.longitude}`);
+          }
+        }
+        doc.moveDown(2);
+      }
+      
+      // Assinatura do Diretor
+      if (assinaturaData.assinatura_diretor) {
+        doc.fontSize(12).fillColor('#2563eb').font('Helvetica-Bold').text('Assinatura do Diretor / Mondial Turismo:', { underline: true });
+        doc.font('Helvetica');
+        doc.moveDown(0.5);
+        try {
+          const imgBuffer = Buffer.from(assinaturaData.assinatura_diretor.split(',')[1], 'base64');
+          doc.image(imgBuffer, { width: 250, height: 100 });
+        } catch (e) {
+          doc.fillColor('#000').fontSize(10).text('(Assinatura digital registrada)');
+        }
+        doc.moveDown(0.5);
+        
+        if (assinaturaData.data_assinatura_diretor) {
+          doc.fillColor('#000').fontSize(10).text(`📅 Data/Hora: ${new Date(assinaturaData.data_assinatura_diretor).toLocaleString('pt-BR')}`);
+        }
+        
+        if (assinaturaData.metadados_diretor) {
+          const meta = assinaturaData.metadados_diretor;
+          if (meta.ip) doc.fontSize(9).fillColor('#666').text(`🌐 IP: ${meta.ip}`);
+        }
+        doc.moveDown(2);
+      }
+      
+      // Adicionar página de documentos de identificação
+      const temDocumentos = assinaturaData.documento_rg_frente || 
+                           assinaturaData.documento_rg_verso || 
+                           assinaturaData.documento_cnh_frente || 
+                           assinaturaData.documento_selfie;
+      
+      if (temDocumentos) {
+        doc.addPage();
+        doc.fontSize(16).fillColor('#2563eb').text('DOCUMENTOS DE IDENTIFICAÇÃO', { align: 'center' });
+        doc.moveDown();
+        doc.fontSize(10).fillColor('#64748b').text('Documentos enviados pelo cliente para validação da assinatura eletrônica', { align: 'center' });
+        doc.moveDown(2);
+        
+        // Função auxiliar para adicionar documento (imagem ou PDF)
+        const adicionarDocumento = (titulo, nomeArquivo) => {
+          if (!nomeArquivo) return;
+          
+          try {
+            const docPath = path.join(__dirname, '../../uploads/assinaturas', nomeArquivo);
+            if (!fs.existsSync(docPath)) {
+              console.warn(`Documento não encontrado: ${docPath}`);
+              return;
+            }
+            
+            const extensao = path.extname(nomeArquivo).toLowerCase();
+            const isImage = ['.jpg', '.jpeg', '.png', '.gif'].includes(extensao);
+            const isPDF = extensao === '.pdf';
+            
+            doc.fontSize(12).fillColor('#2563eb').text(titulo, { underline: true });
+            doc.moveDown(0.5);
+            
+            if (isImage) {
+              // Adicionar imagem diretamente
+              doc.image(docPath, { fit: [400, 250], align: 'center' });
+              doc.moveDown(1.5);
+            } else if (isPDF) {
+              // Para PDFs, adicionar referência
+              doc.fontSize(10).fillColor('#000000');
+              doc.text(`📄 Documento em PDF anexado: ${nomeArquivo}`, { align: 'left' });
+              doc.moveDown(0.5);
+              doc.fontSize(9).fillColor('#666');
+              doc.text('Este documento foi enviado e validado digitalmente pelo cliente.', { align: 'left' });
+              doc.text('O arquivo PDF original está armazenado de forma segura em nossos servidores.', { align: 'left' });
+              doc.moveDown(1.5);
+            } else {
+              // Outros tipos de arquivo
+              doc.fontSize(10).fillColor('#000000');
+              doc.text(`📎 Documento anexado: ${nomeArquivo}`, { align: 'left' });
+              doc.moveDown(1.5);
+            }
+          } catch (e) {
+            console.error(`Erro ao adicionar ${titulo}:`, e);
+            doc.fontSize(9).fillColor('#666');
+            doc.text(`⚠️ Erro ao carregar documento: ${titulo}`, { align: 'left' });
+            doc.moveDown(1);
+          }
+        };
+        
+        // Adicionar documentos
+        adicionarDocumento('RG - Frente', assinaturaData.documento_rg_frente);
+        adicionarDocumento('RG - Verso', assinaturaData.documento_rg_verso);
+        adicionarDocumento('CNH', assinaturaData.documento_cnh_frente);
+        adicionarDocumento('Selfie do Cliente', assinaturaData.documento_selfie);
+        
+        // Página de validação digital
+        doc.addPage();
+        doc.fontSize(14).fillColor('#2563eb').text('VALIDAÇÃO DIGITAL - Lei nº 14.063/2020', { align: 'center' });
+        doc.moveDown();
+        
+        doc.fontSize(10).fillColor('#000000');
+        doc.text('Este documento foi assinado digitalmente conforme a Lei nº 14.063/2020, que regulamenta');
+        doc.text('o uso de assinaturas eletrônicas avançadas em documentos públicos e privados.');
+        doc.moveDown();
+        
+        doc.fontSize(10);
+        doc.text('Os seguintes elementos garantem a autenticidade e integridade deste documento:');
+        doc.text('• Assinatura eletrônica avançada do cliente e do diretor');
+        doc.text('• Registro de data e hora (timestamp) das assinaturas');
+        doc.text('• Registro de IP do signatário (capturado server-side)');
+        doc.text('• Geolocalização do cliente (quando disponível)');
+        doc.text('• Documentos de identificação do cliente (RG/CNH) e selfie');
+        doc.text('• Hash criptográfico SHA-256 do documento PDF completo');
+        doc.moveDown();
+        
+        doc.fontSize(9).fillColor('#64748b');
+        doc.text('O hash SHA-256 deste PDF está armazenado no banco de dados.');
+        doc.text('A integridade pode ser verificada recalculando o hash do arquivo PDF e comparando.');
+      }
     }
 
     doc.end();

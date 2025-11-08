@@ -6992,6 +6992,11 @@ window.verDetalhes = async function(vendaId) {
     const btnDesauditar = document.getElementById('btn-desauditar');
     const btnCancelar = document.getElementById('btn-cancelar-venda');
     
+    const menuEditar = document.getElementById('menu-editar-reserva');
+    const menuAuditar = document.getElementById('menu-auditar');
+    const menuDesauditar = document.getElementById('menu-desauditar');
+    const menuCancelar = document.getElementById('menu-cancelar-venda');
+    
     if (vendaAuditada) {
       const tituloHeader = document.querySelector('#detalhes-venda-page .header h1');
       if (tituloHeader && !tituloHeader.textContent.includes('AUDITADA')) {
@@ -7001,17 +7006,25 @@ window.verDetalhes = async function(vendaId) {
       if (!ehDiretor) {
         if (btnEditar) btnEditar.style.display = 'none';
         if (btnCancelar) btnCancelar.style.display = 'none';
+        if (menuEditar) menuEditar.style.display = 'none';
+        if (menuCancelar) menuCancelar.style.display = 'none';
         const botoesItem = document.querySelectorAll('#conteudo-itens button[onclick*="editarItem"], #conteudo-itens button[onclick*="excluirItem"], #conteudo-itens button[onclick*="abrirMenuIncluirServico"]');
         botoesItem.forEach(btn => btn.style.display = 'none');
       }
       
       if (btnAuditar) btnAuditar.style.display = 'none';
       if (btnDesauditar) btnDesauditar.style.display = ehDiretor ? 'inline-block' : 'none';
+      if (menuAuditar) menuAuditar.style.display = 'none';
+      if (menuDesauditar) menuDesauditar.style.display = ehDiretor ? 'flex' : 'none';
     } else {
       if (btnEditar) btnEditar.style.display = 'inline-block';
       if (btnCancelar) btnCancelar.style.display = 'inline-block';
       if (btnAuditar) btnAuditar.style.display = ehDiretor ? 'inline-block' : 'none';
       if (btnDesauditar) btnDesauditar.style.display = 'none';
+      if (menuEditar) menuEditar.style.display = 'flex';
+      if (menuCancelar) menuCancelar.style.display = 'flex';
+      if (menuAuditar) menuAuditar.style.display = ehDiretor ? 'flex' : 'none';
+      if (menuDesauditar) menuDesauditar.style.display = 'none';
     }
     
     trocarAba('info');
@@ -8025,6 +8038,10 @@ window.carregarLancamentosVenda = async function() {
         ? `<button onclick='abrirDetalhesLancamento("receber", ${r.id})' style="padding: 4px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">💰 Lançar</button>`
         : '-';
       
+      const valorTotal = parseFloat(r.valor || 0);
+      const valorLiquidado = (r.status === 'recebido' || r.data_recebimento) ? valorTotal : (r.status === 'parcial' ? parseFloat(r.valor_liquidado || 0) : 0);
+      const valorEmAberto = valorTotal - valorLiquidado;
+      
       const podeEditar = podeEditarLancamento(r, cargo);
       const acoesHtml = podeEditar ? `
         <div style="display: flex; gap: 6px; justify-content: center;">
@@ -8037,10 +8054,11 @@ window.carregarLancamentosVenda = async function() {
         <td style="padding: 12px;">${getTipoOrigemLabel(r.tipo_origem)} ${r.tipo === 'informativo' ? '(Informativo)' : ''}</td>
         <td style="padding: 12px;">${r.descricao || '-'}</td>
         <td style="padding: 12px;">${formatarDataSemTimezone(r.data_vencimento)}</td>
-        <td style="padding: 12px;">${dataRecebimento}</td>
+        <td style="padding: 12px; text-align: right; font-weight: 600;">R$ ${valorTotal.toFixed(2)}</td>
+        <td style="padding: 12px; text-align: right; color: #48bb78;">R$ ${valorLiquidado.toFixed(2)}</td>
+        <td style="padding: 12px; text-align: right; color: #f56565;">R$ ${valorEmAberto.toFixed(2)}</td>
         <td style="padding: 12px;">${statusBadge}${metodoInfo}</td>
-        <td style="padding: 12px; text-align: right; font-weight: 600; color: #48bb78;">R$ ${parseFloat(r.valor || 0).toFixed(2)}</td>
-        <td style="padding: 12px; text-align: center;">${acaoBtn}</td>
+        <td style="padding: 12px; text-align: center;">-</td>
         <td style="padding: 12px; text-align: center;">${acoesHtml}</td>
       `;
       tbody.appendChild(tr);
@@ -25390,3 +25408,26 @@ async function verificarContratosPendentesParaDiretores() {
 }
 
 setInterval(verificarContratosPendentesParaDiretores, 60000);
+
+window.toggleMenuAcoes = function() {
+  const menu = document.getElementById('menu-acoes-dropdown');
+  if (menu) {
+    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+  }
+};
+
+window.fecharMenuAcoes = function() {
+  const menu = document.getElementById('menu-acoes-dropdown');
+  if (menu) {
+    menu.style.display = 'none';
+  }
+};
+
+document.addEventListener('click', function(event) {
+  const menu = document.getElementById('menu-acoes-dropdown');
+  const btnAcoes = document.getElementById('btn-acoes-header');
+  
+  if (menu && btnAcoes && !menu.contains(event.target) && !btnAcoes.contains(event.target)) {
+    menu.style.display = 'none';
+  }
+});

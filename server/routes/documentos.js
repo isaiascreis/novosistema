@@ -386,6 +386,25 @@ router.post('/gerar/:tipo', async (req, res) => {
         doc.text('O hash SHA-256 deste PDF está armazenado no banco de dados.');
         doc.text('A integridade pode ser verificada recalculando o hash do arquivo PDF e comparando.');
       }
+    } else {
+      // Adicionar marca d'água se não houver assinatura completa
+      const totalPages = doc.bufferedPageRange().count;
+      
+      for (let i = 0; i < totalPages; i++) {
+        doc.switchToPage(i);
+        
+        doc.save();
+        doc.translate(doc.page.width / 2, doc.page.height / 2);
+        doc.rotate(-45);
+        doc.fontSize(80)
+          .fillColor('#dc2626', 0.12)
+          .font('Helvetica-Bold')
+          .text('CONTRATO SEM VALIDADE', -350, -40, {
+            width: 700,
+            align: 'center'
+          });
+        doc.restore();
+      }
     }
 
     doc.end();

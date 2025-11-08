@@ -8033,6 +8033,10 @@ window.carregarLancamentosVenda = async function() {
       const dataRecebimento = r.data_recebimento ? new Date(r.data_recebimento).toLocaleDateString('pt-BR') : '-';
       
       const cargo = window.usuarioLogado?.cargo?.toLowerCase() || '';
+      console.log('[LANCAMENTOS] Usuario logado:', window.usuarioLogado);
+      console.log('[LANCAMENTOS] Cargo:', cargo);
+      console.log('[LANCAMENTOS] Lancamento:', r);
+      
       const podeLancar = podeEditarLancamento(r, cargo);
       const acaoBtn = (r.status === 'pendente' && r.tipo !== 'informativo' && podeLancar) 
         ? `<button onclick='abrirDetalhesLancamento("receber", ${r.id})' style="padding: 4px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">💰 Lançar</button>`
@@ -8043,6 +8047,8 @@ window.carregarLancamentosVenda = async function() {
       const valorEmAberto = valorTotal - valorLiquidado;
       
       const podeEditar = podeEditarLancamento(r, cargo);
+      console.log('[LANCAMENTOS] Pode editar?', podeEditar, 'Cargo:', cargo);
+      
       const acoesHtml = podeEditar ? `
         <div style="display: flex; gap: 6px; justify-content: center;">
           <button onclick="abrirDetalhesLancamento('receber', ${r.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>

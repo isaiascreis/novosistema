@@ -322,6 +322,11 @@
           <p><strong>Cliente:</strong> <span id="nome-cliente">-</span></p>
           <p><strong>Valor:</strong> <span id="valor-contrato">-</span></p>
         </div>
+        
+        <button class="btn btn-secondary" onclick="visualizarContrato()" style="width: 100%; margin-top: 15px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          <span style="font-size: 18px;">👁️</span>
+          <span>Visualizar Contrato Completo</span>
+        </button>
       </div>
 
       <div class="section">
@@ -444,6 +449,14 @@
 
       } catch (error) {
         mostrarAlerta('Erro ao carregar contrato: ' + error.message, 'error');
+      }
+    }
+    
+    function visualizarContrato() {
+      if (contratoData && contratoData.venda_id) {
+        window.open(`/contrato.html?id=${contratoData.venda_id}`, '_blank');
+      } else {
+        mostrarAlerta('Aguarde o carregamento dos dados do contrato', 'error');
       }
     }
 

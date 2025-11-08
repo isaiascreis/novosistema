@@ -606,10 +606,18 @@
       letter-spacing: 8px;
     }
     
+    body.contrato-assinado #marca-dagua {
+      display: none !important;
+    }
+    
     @media print {
       #marca-dagua {
         display: block !important;
         color: rgba(220, 38, 38, 0.12);
+      }
+      
+      body.contrato-assinado #marca-dagua {
+        display: none !important;
       }
     }
   </style>
@@ -1096,7 +1104,7 @@
         
         if (!data.existe || data.status !== 'completo') return;
         
-        document.getElementById('marca-dagua').style.display = 'none';
+        document.body.classList.add('contrato-assinado');
         
         const section = document.getElementById('assinaturas-digitais-section');
         section.style.display = 'block';

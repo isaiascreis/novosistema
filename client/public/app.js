@@ -24367,7 +24367,7 @@ window.carregarStatusContratos = async function(vendaId, venda) {
     });
     const data = await response.json();
     
-    const podeExcluir = parseInt(data.total_comissoes || 0) === 0;
+    const podeExcluir = window.usuarioLogado?.cargo === 'diretor' || parseInt(data.total_comissoes || 0) === 0;
     
     const statusAgencia = document.getElementById('status-contrato-agencia');
     const statusFornecedor = document.getElementById('status-contrato-fornecedor');

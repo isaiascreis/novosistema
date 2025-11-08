@@ -24897,6 +24897,47 @@ window.abrirModalAssinatura = async function() {
   await carregarStatusAssinatura();
 };
 
+window.visualizarContratoAntes = async function() {
+  if (!vendaAtualId) {
+    mostrarAlerta('Nenhuma venda selecionada', 'error');
+    return;
+  }
+  
+  try {
+    const btn = document.getElementById('btn-visualizar-contrato');
+    const textOriginal = btn.innerHTML;
+    btn.innerHTML = '⏳ Gerando PDF...';
+    btn.disabled = true;
+    
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/contrato/pdf`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao gerar contrato');
+    }
+    
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `contrato-${vendaAtualId}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+    
+    mostrarAlerta('Contrato baixado com sucesso! Confira o arquivo antes de iniciar a assinatura.', 'success');
+    btn.innerHTML = textOriginal;
+    btn.disabled = false;
+  } catch (error) {
+    console.error('Erro ao visualizar contrato:', error);
+    mostrarAlerta('Erro ao baixar o contrato. Tente novamente.', 'error');
+    document.getElementById('btn-visualizar-contrato').disabled = false;
+    document.getElementById('btn-visualizar-contrato').innerHTML = '👁️ Visualizar Contrato (antes de enviar)';
+  }
+};
+
 async function carregarStatusAssinatura() {
   try {
     document.getElementById('assinatura-loading').style.display = 'block';

@@ -78,6 +78,35 @@ function formatarCamposEspecificos(item) {
   let detalhes = '';
   
   switch(item.tipo_servico) {
+    case 'aluguel-carro':
+      if (campos.locadora) detalhes += `\n   Locadora: ${campos.locadora}`;
+      if (campos.categoria_veiculo) detalhes += `\n   Categoria: ${campos.categoria_veiculo}`;
+      if (campos.modelo_veiculo) detalhes += `\n   Modelo: ${campos.modelo_veiculo}`;
+      if (campos.localizador_carro) detalhes += `\n   Localizador: ${campos.localizador_carro}`;
+      if (campos.local_retirada || campos.data_retirada) {
+        detalhes += `\n   Retirada: `;
+        if (campos.local_retirada) detalhes += campos.local_retirada;
+        if (campos.data_retirada) {
+          const dataRetirada = new Date(campos.data_retirada);
+          detalhes += (campos.local_retirada ? ' - ' : '') + dataRetirada.toLocaleString('pt-BR');
+        }
+      }
+      if (campos.local_devolucao || campos.data_devolucao) {
+        detalhes += `\n   Devolução: `;
+        if (campos.local_devolucao) detalhes += campos.local_devolucao;
+        if (campos.data_devolucao) {
+          const dataDevolucao = new Date(campos.data_devolucao);
+          detalhes += (campos.local_devolucao ? ' - ' : '') + dataDevolucao.toLocaleString('pt-BR');
+        }
+      }
+      if (campos.diarias_carro) detalhes += `\n   Diárias: ${campos.diarias_carro}`;
+      if (campos.protecao_carro) detalhes += `\n   Proteção: ${campos.protecao_carro}`;
+      if (campos.politica_combustivel) detalhes += `\n   Combustível: ${campos.politica_combustivel}`;
+      if (campos.km_carro) detalhes += `\n   Quilometragem: ${campos.km_carro}`;
+      if (campos.adicionais_carro) detalhes += `\n   Adicionais: ${campos.adicionais_carro}`;
+      if (campos.obs_carro) detalhes += `\n   Observações: ${campos.obs_carro}`;
+      break;
+      
     case 'aereo':
       if (campos.cia_aerea) detalhes += `\n   Cia Aérea: ${campos.cia_aerea}`;
       if (campos.localizador_pnr) detalhes += `\n   Localizador: ${campos.localizador_pnr}`;
@@ -91,10 +120,25 @@ function formatarCamposEspecificos(item) {
           }
         });
       }
+      if (campos.franquia_mao || campos.franquia_porao) {
+        detalhes += `\n   Franquia de Bagagem:`;
+        if (campos.franquia_mao) detalhes += `\n     • Bagagem de Mão: ${campos.franquia_mao}`;
+        if (campos.franquia_porao) detalhes += `\n     • Bagagem de Porão: ${campos.franquia_porao}`;
+      }
+      if (campos.assentos_ssr) detalhes += `\n   Assentos/SSR: ${campos.assentos_ssr}`;
+      if (campos.tarifa_base) detalhes += `\n   Tarifa Base: R$ ${campos.tarifa_base}`;
+      if (campos.taxas_aereo) detalhes += `\n   Taxas: R$ ${campos.taxas_aereo}`;
+      if (campos.servicos_emd) detalhes += `\n   Serviços EMD: ${campos.servicos_emd}`;
+      if (campos.politicas_aereo) detalhes += `\n   Políticas: ${campos.politicas_aereo}`;
+      if (campos.obs_passageiro) detalhes += `\n   Observações: ${campos.obs_passageiro}`;
+      if (campos.classe_tarifa) detalhes += `\n   Classe: ${campos.classe_tarifa}`;
       break;
+      
     case 'hotel':
       if (campos.nome_hotel) detalhes += `\n   Hotel: ${campos.nome_hotel}`;
       if (campos.cidade_uf) detalhes += `\n   Cidade/UF: ${campos.cidade_uf}`;
+      if (campos.localizador_hotel) detalhes += `\n   Localizador: ${campos.localizador_hotel}`;
+      if (campos.categoria) detalhes += `\n   Categoria: ${campos.categoria}`;
       if (campos.data_checkin) {
         const checkin = new Date(campos.data_checkin);
         detalhes += `\n   Check-in: ${checkin.toLocaleDateString('pt-BR')}`;
@@ -103,6 +147,55 @@ function formatarCamposEspecificos(item) {
         const checkout = new Date(campos.data_checkout);
         detalhes += `\n   Check-out: ${checkout.toLocaleDateString('pt-BR')}`;
       }
+      if (campos.noites) detalhes += `\n   Noites: ${campos.noites}`;
+      if (campos.regime_hospedagem) detalhes += `\n   Regime: ${campos.regime_hospedagem}`;
+      if (campos.tipo_apto) detalhes += `\n   Tipo Apartamento: ${campos.tipo_apto}`;
+      if (campos.qtd_apartamentos) detalhes += `\n   Qtd Apartamentos: ${campos.qtd_apartamentos}`;
+      if (campos.rooming_list) detalhes += `\n   Rooming: ${campos.rooming_list}`;
+      if (campos.cama_extra) detalhes += `\n   Cama Extra: ${campos.cama_extra}`;
+      if (campos.berco) detalhes += `\n   Berço: ${campos.berco}`;
+      if (campos.politica_hotel) detalhes += `\n   Política: ${campos.politica_hotel}`;
+      if (campos.taxas_hotel) detalhes += `\n   Taxas: ${campos.taxas_hotel}`;
+      if (campos.inclusoes_hotel) detalhes += `\n   Inclusões: ${campos.inclusoes_hotel}`;
+      if (campos.obs_passageiro) detalhes += `\n   Observações: ${campos.obs_passageiro}`;
+      break;
+      
+    case 'transfer':
+      if (campos.tipo_terrestre) detalhes += `\n   Tipo: ${campos.tipo_terrestre}`;
+      if (campos.origem) detalhes += `\n   Origem: ${campos.origem}`;
+      if (campos.destino) detalhes += `\n   Destino: ${campos.destino}`;
+      if (campos.data_servico || campos.hora_servico) {
+        detalhes += `\n   Data/Hora: `;
+        if (campos.data_servico) {
+          const dataServico = new Date(campos.data_servico);
+          detalhes += dataServico.toLocaleDateString('pt-BR');
+        }
+        if (campos.hora_servico) {
+          detalhes += (campos.data_servico ? ' ' : '') + campos.hora_servico;
+        }
+      }
+      break;
+      
+    case 'ingresso':
+      if (campos.tipo_ingresso) detalhes += `\n   Tipo: ${campos.tipo_ingresso}`;
+      if (campos.local_experiencia) detalhes += `\n   Local: ${campos.local_experiencia}`;
+      if (campos.data_ingresso) {
+        const dataIngresso = new Date(campos.data_ingresso);
+        detalhes += `\n   Data: ${dataIngresso.toLocaleDateString('pt-BR')}`;
+      }
+      break;
+      
+    case 'seguro':
+      if (campos.tipo_seguro) detalhes += `\n   Tipo: ${campos.tipo_seguro}`;
+      if (campos.cobertura) detalhes += `\n   Cobertura: ${campos.cobertura}`;
+      break;
+      
+    case 'pacote':
+      if (campos.descricao_pacote) detalhes += `\n   Descrição: ${campos.descricao_pacote}`;
+      break;
+      
+    case 'taxa':
+      if (campos.tipo_taxa) detalhes += `\n   Tipo: ${campos.tipo_taxa}`;
       break;
   }
   
@@ -111,38 +204,101 @@ function formatarCamposEspecificos(item) {
 
 async function gerarESalvarPDFAssinado(vendaId, assinaturaData) {
   try {
-    const vendaResult = await db.pool.query(`
-      SELECT v.*, p.nome as cliente_nome, p.cpf_cnpj as cliente_cpf, p.email as cliente_email, p.telefone as cliente_telefone, u.nome as vendedor_nome
+    const venda = await db.pool.query(`
+      SELECT v.*, 
+        p.nome as pagante_nome, 
+        p.cpf_cnpj as pagante_cpf_cnpj, 
+        p.email as pagante_email, 
+        p.telefone as pagante_telefone,
+        p.endereco as pagante_endereco,
+        p.data_nascimento as pagante_data_nascimento,
+        vend.nome as vendedor_nome
       FROM vendas v
       LEFT JOIN pessoas p ON v.pagante_id = p.id
-      LEFT JOIN usuarios u ON v.vendedor_id = u.id
+      LEFT JOIN usuarios vend ON v.vendedor_id = vend.id
       WHERE v.id = $1
     `, [vendaId]);
-    
-    if (vendaResult.rows.length === 0) {
+
+    if (venda.rows.length === 0) {
       throw new Error('Venda não encontrada');
     }
-    
-    const venda = vendaResult.rows[0];
-    
-    const itensResult = await db.pool.query(`
+
+    const itens = await db.pool.query(`
       SELECT vi.*, f.nome as fornecedor_nome
       FROM venda_itens vi
       LEFT JOIN fornecedores f ON vi.fornecedor_id = f.id
       WHERE vi.venda_id = $1
       ORDER BY vi.id
     `, [vendaId]);
+
+    const passageirosVenda = await db.pool.query(`
+      SELECT p.*, vp.papel
+      FROM pessoas p
+      INNER JOIN venda_pessoas vp ON p.id = vp.pessoa_id
+      WHERE vp.venda_id = $1 AND vp.papel IN ('passageiro', 'pagante_passageiro')
+      ORDER BY p.nome
+    `, [vendaId]);
+
+    const passageirosIdsSet = new Set();
+    passageirosVenda.rows.forEach(p => passageirosIdsSet.add(p.id));
+    
+    itens.rows.forEach(item => {
+      const passageirosVinculados = item.passageiros_vinculados || [];
+      passageirosVinculados.forEach(id => passageirosIdsSet.add(id));
+    });
+
+    const passageirosIds = Array.from(passageirosIdsSet);
+    
+    let passageirosCompletos = [];
+    if (passageirosIds.length > 0) {
+      const result = await db.pool.query(`
+        SELECT * FROM pessoas 
+        WHERE id = ANY($1)
+        ORDER BY nome
+      `, [passageirosIds]);
+      passageirosCompletos = result.rows;
+    }
+
+    const passageirosComDocumento = passageirosCompletos.map(p => {
+      let documento_tipo = null;
+      let documento_numero = null;
+      
+      if (p.passaporte_numero) {
+        documento_tipo = 'Passaporte';
+        documento_numero = p.passaporte_numero;
+      } else if (p.rg) {
+        documento_tipo = 'RG';
+        documento_numero = p.rg;
+      } else if (p.cpf_cnpj) {
+        documento_tipo = p.cpf_cnpj.length > 14 ? 'CNPJ' : 'CPF';
+        documento_numero = p.cpf_cnpj;
+      }
+      
+      return {
+        ...p,
+        documento_tipo,
+        documento_numero
+      };
+    });
+
+    const clausulas = await db.pool.query(`
+      SELECT * FROM clausulas 
+      WHERE tipo_documento = 'contrato' AND ativo = true
+      ORDER BY created_at ASC, id ASC
+    `);
+    
+    const vendaData = venda.rows[0];
     
     const pdfDir = path.join(__dirname, '../../uploads/contratos_assinados');
     await fs.mkdir(pdfDir, { recursive: true });
     
-    const fileName = `contrato-${venda.numero_venda}-${Date.now()}.pdf`;
+    const fileName = `contrato-${vendaData.id}-${Date.now()}.pdf`;
     const relativePath = `uploads/contratos_assinados/${fileName}`;
     const absolutePath = path.join(__dirname, '../../', relativePath);
     
     return new Promise((resolve, reject) => {
       const chunks = [];
-      const doc = new PDFDocument({ margin: 50 });
+      const doc = new PDFDocument({ size: 'A4', margin: 50 });
       
       doc.on('data', (chunk) => chunks.push(chunk));
       doc.on('end', async () => {
@@ -154,7 +310,7 @@ async function gerarESalvarPDFAssinado(vendaId, assinaturaData) {
           
           const pdfHash = crypto.createHash('sha256').update(pdfBuffer).digest('hex');
           
-          console.log(`✅ PDF salvo: ${relativePath}, Hash: ${pdfHash}`);
+          console.log(`✅ PDF assinado salvo: ${relativePath}, Hash: ${pdfHash}`);
           
           resolve({ pdfPath: relativePath, pdfHash });
         } catch (error) {
@@ -167,101 +323,257 @@ async function gerarESalvarPDFAssinado(vendaId, assinaturaData) {
         reject(err);
       });
       
-      doc.fontSize(20).fillColor('#2563eb').text('CONTRATO DE PRESTAÇÃO DE SERVIÇOS', { align: 'center' });
+      const mondialRed = '#C41E3A';
+      const mondialDarkRed = '#8B0000';
+      const lightGray = '#F5F5F5';
+
+      const logoPath = path.join(__dirname, '../../client/public/logo-mondial.png');
+      try {
+        doc.image(logoPath, 50, 45, { width: 150 });
+      } catch (err) {
+        console.log('Logo não encontrado:', err.message);
+      }
+
+      doc.fontSize(20).fillColor(mondialRed).text('CONTRATO DE VIAGEM', 350, 60, { align: 'right' });
+      doc.fontSize(10).fillColor('#666').text(`Contrato Nº ${vendaData.id}`, 350, 85, { align: 'right' });
+      doc.fontSize(10).text(`Data: ${new Date(vendaData.data_criacao).toLocaleDateString('pt-BR')}`, 350, 100, { align: 'right' });
+
+      doc.moveDown(4);
+      doc.strokeColor(mondialRed).lineWidth(2).moveTo(50, doc.y).lineTo(545, doc.y).stroke();
       doc.moveDown();
-      
-      doc.fontSize(12).fillColor('#000000');
-      doc.text(`Número: ${venda.numero_venda}`);
-      doc.text(`Data: ${new Date().toLocaleDateString('pt-BR')}`);
-      doc.text(`Status: ${venda.status}`);
-      doc.moveDown();
-      
-      doc.fontSize(14).fillColor('#2563eb').text('Dados do Cliente:', { underline: true });
-      doc.fontSize(12).fillColor('#000000');
-      doc.text(`Nome: ${venda.cliente_nome || 'N/A'}`);
-      doc.text(`Email: ${venda.cliente_email || 'N/A'}`);
-      doc.text(`Telefone: ${venda.cliente_telefone || 'N/A'}`);
-      doc.moveDown();
-      
-      doc.fontSize(14).fillColor('#2563eb').text('Itens da Venda:', { underline: true });
+
+      doc.fontSize(14).fillColor(mondialRed).text('DADOS DO CLIENTE', { underline: true });
       doc.moveDown(0.5);
+      doc.fontSize(10).fillColor('#000');
+      doc.text(`Nome: ${vendaData.pagante_nome || '-'}`);
+      doc.text(`CPF/CNPJ: ${vendaData.pagante_cpf_cnpj || '-'}`);
+      doc.text(`E-mail: ${vendaData.pagante_email || '-'}`);
+      doc.text(`Telefone: ${vendaData.pagante_telefone || '-'}`);
+      doc.text(`Endereço: ${vendaData.pagante_endereco || '-'}`);
       
-      itensResult.rows.forEach((item, index) => {
-        doc.fillColor('#2563eb').fontSize(12).text(`${index + 1}. ${item.tipo_servico.toUpperCase()} - ${item.descricao || 'N/A'}`);
-        doc.fillColor('#000000').fontSize(10).text(`   Fornecedor: ${item.fornecedor_nome || 'N/A'}`);
-        doc.text(`   Quantidade: ${item.quantidade} | Custo Unit.: R$ ${parseFloat(item.custo_unitario || 0).toFixed(2)}`);
-        doc.text(`   Preço Venda Unit.: R$ ${parseFloat(item.preco_venda_unitario || 0).toFixed(2)}`);
+      doc.moveDown();
+      doc.fontSize(14).fillColor(mondialRed).text('PASSAGEIROS', { underline: true });
+      doc.moveDown(0.5);
+      doc.fontSize(9).fillColor('#000');
+
+      passageirosComDocumento.forEach(p => {
+        const dataNasc = p.data_nascimento ? new Date(p.data_nascimento).toLocaleDateString('pt-BR') : '-';
+        doc.text(`• ${p.nome} - Nascimento: ${dataNasc} - ${p.documento_tipo || '-'}: ${p.documento_numero || '-'}`);
+      });
+
+      doc.moveDown(1.5);
+      doc.fontSize(14).fillColor(mondialRed).text('SERVIÇOS CONTRATADOS', { underline: true });
+      doc.moveDown(1);
+
+      function desenharCartaoEmbarque(doc, item, passageirosList, yPos) {
+        const campos = item.campos_especificos || {};
         
-        const detalhesEspecificos = formatarCamposEspecificos(item);
-        if (detalhesEspecificos) {
-          doc.fillColor('#666666').fontSize(9).text(detalhesEspecificos);
+        const primeiroVoo = (campos.voos && campos.voos.length > 0) ? campos.voos[0] : {};
+        const origem = primeiroVoo.origem || campos.origem || 'N/A';
+        const destino = primeiroVoo.destino || campos.destino || 'N/A';
+        const dataPartida = primeiroVoo.data_partida || campos.data_partida || campos.data_ida;
+        const horario = primeiroVoo.hora_partida || campos.horario || (dataPartida ? new Date(dataPartida).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'N/A');
+        const localizador = campos.localizador_pnr || campos.localizador || campos.codigo_localizador || 'N/A';
+        const voo = primeiroVoo.numero_voo || primeiroVoo.voo || campos.numero_voo || campos.voo || '';
+        
+        const cardWidth = 495;
+        const cardHeight = 120;
+        const xStart = 50;
+        
+        doc.roundedRect(xStart, yPos, cardWidth, cardHeight, 8).fillAndStroke(lightGray, mondialRed);
+        
+        doc.roundedRect(xStart, yPos, cardWidth, 30, 8).fill(mondialRed);
+        doc.fontSize(12).fillColor('#FFFFFF').text('BOARDING PASS - CARTÃO DE EMBARQUE', xStart + 10, yPos + 10);
+        
+        doc.fontSize(8).fillColor('#666').text('PASSAGEIRO(S)', xStart + 15, yPos + 42);
+        doc.fontSize(10).fillColor('#000').font('Helvetica-Bold');
+        
+        const maxPassageiros = 3;
+        const passageirosExibir = passageirosList.slice(0, maxPassageiros);
+        passageirosExibir.forEach((pax, idx) => {
+          doc.text(pax.nome.toUpperCase(), xStart + 15, yPos + 52 + (idx * 10));
+        });
+        if (passageirosList.length > maxPassageiros) {
+          doc.fontSize(8).text(`+${passageirosList.length - maxPassageiros} passageiro(s)`, xStart + 15, yPos + 52 + (maxPassageiros * 10));
+        }
+        doc.font('Helvetica');
+        
+        const centerX = xStart + 200;
+        doc.fontSize(24).fillColor(mondialDarkRed).font('Helvetica-Bold');
+        doc.text(origem, centerX, yPos + 50, { width: 65, align: 'center' });
+        
+        doc.fontSize(18).fillColor('#000');
+        doc.text('✈', centerX + 70, yPos + 54, { width: 20, align: 'center' });
+        
+        doc.fontSize(24).fillColor(mondialDarkRed);
+        doc.text(destino, centerX + 95, yPos + 50, { width: 65, align: 'center' });
+        doc.font('Helvetica');
+        
+        const infoX = xStart + 380;
+        doc.fontSize(7).fillColor('#666').text('VOO', infoX, yPos + 42);
+        doc.fontSize(10).fillColor('#000').text(voo || '-', infoX, yPos + 50);
+        
+        doc.fontSize(7).fillColor('#666').text('HORÁRIO', infoX, yPos + 65);
+        doc.fontSize(10).fillColor(mondialRed).font('Helvetica-Bold').text(horario, infoX, yPos + 73);
+        doc.font('Helvetica');
+        
+        doc.fontSize(7).fillColor('#666').text('LOCALIZADOR', infoX, yPos + 88);
+        doc.fontSize(10).fillColor('#000').font('Helvetica-Bold').text(localizador, infoX, yPos + 96);
+        doc.font('Helvetica');
+        
+        return cardHeight + 15;
+      }
+
+      let valorTotal = 0;
+      itens.rows.forEach(item => {
+        const valor = parseFloat(item.total_venda) || parseFloat(item.preco_venda_unitario) || 0;
+        valorTotal += valor;
+        
+        const isAereo = item.tipo_servico && (
+          item.tipo_servico.toLowerCase().includes('aéreo') || 
+          item.tipo_servico.toLowerCase().includes('aereo') ||
+          item.tipo_servico.toLowerCase().includes('voo') ||
+          item.tipo_servico.toLowerCase().includes('passagem')
+        );
+        
+        if (isAereo) {
+          const passageirosVinculados = item.passageiros_vinculados || [];
+          const passageirosList = passageirosComDocumento.filter(p => 
+            passageirosVinculados.includes(p.id)
+          );
+          
+          if (passageirosList.length === 0 && passageirosComDocumento.length > 0) {
+            passageirosList.push(...passageirosComDocumento);
+          }
+          
+          if (doc.y > 650) {
+            doc.addPage();
+          }
+          
+          const alturaUsada = desenharCartaoEmbarque(doc, item, passageirosList, doc.y);
+          doc.moveDown(alturaUsada / 12);
+          
+          doc.fontSize(9).fillColor('#666');
+          doc.text(`${item.descricao || 'Passagem aérea'} - ${item.fornecedor_nome || 'Cia Aérea'} - R$ ${valor.toFixed(2)}`, 50);
+          doc.moveDown(0.8);
+        } else {
+          doc.fontSize(10).fillColor('#000');
+          doc.text(`• ${item.tipo_servico}: ${item.descricao || '-'} - ${item.fornecedor_nome || '-'} - R$ ${valor.toFixed(2)}`);
+          
+          const detalhesEspecificos = formatarCamposEspecificos(item);
+          if (detalhesEspecificos) {
+            doc.fontSize(9).fillColor('#666').text(detalhesEspecificos);
+          }
+          
+          doc.fillColor('#000');
+          doc.moveDown(0.5);
+        }
+      });
+
+      doc.moveDown();
+      doc.fontSize(12).fillColor(mondialRed).font('Helvetica-Bold').text(`VALOR TOTAL: R$ ${valorTotal.toFixed(2)}`, { align: 'right' });
+      doc.font('Helvetica');
+
+      if (clausulas.rows.length > 0) {
+        if (doc.y > 600) {
+          doc.addPage();
         }
         
-        doc.moveDown(0.5);
-      });
-      
-      doc.moveDown();
-      doc.fontSize(14).fillColor('#2563eb').text('Resumo Financeiro:', { underline: true });
-      doc.fontSize(12).fillColor('#000000');
-      doc.text(`Total Custo: R$ ${parseFloat(venda.total_custo || 0).toFixed(2)}`);
-      doc.text(`Total Venda: R$ ${parseFloat(venda.total_venda || 0).toFixed(2)}`);
-      doc.text(`Markup: ${parseFloat(venda.markup_percentual || 0).toFixed(2)}%`);
-      doc.text(`Desconto: R$ ${parseFloat(venda.desconto || 0).toFixed(2)}`);
-      
-      const valorFinal = parseFloat(venda.total_venda || 0) - parseFloat(venda.desconto || 0);
-      doc.fillColor('#f97316').fontSize(14).text(`Valor Final: R$ ${valorFinal.toFixed(2)}`, { underline: true });
-      
-      if (venda.observacoes) {
         doc.moveDown();
-        doc.fillColor('#2563eb').fontSize(12).text('Observações:');
-        doc.fillColor('#000000').fontSize(10).text(venda.observacoes);
+        doc.fontSize(14).fillColor(mondialRed).text('CLÁUSULAS E CONDIÇÕES GERAIS', { underline: true });
+        doc.moveDown(0.5);
+
+        const clausulasPorTopico = {};
+        clausulas.rows.forEach(c => {
+          if (!clausulasPorTopico[c.topico]) {
+            clausulasPorTopico[c.topico] = [];
+          }
+          clausulasPorTopico[c.topico].push(c);
+        });
+
+        Object.entries(clausulasPorTopico).forEach(([topico, items]) => {
+          if (doc.y > 700) {
+            doc.addPage();
+          }
+          
+          doc.fontSize(11).fillColor(mondialRed).font('Helvetica-Bold').text(topico);
+          doc.font('Helvetica');
+          doc.moveDown(0.3);
+          doc.fontSize(9).fillColor('#000');
+          items.forEach(c => {
+            doc.text(`• ${c.texto}`, { align: 'justify' });
+            doc.moveDown(0.3);
+          });
+          doc.moveDown(0.5);
+        });
       }
+
+      if (doc.y > 680) {
+        doc.addPage();
+      }
+
+      doc.moveDown(3);
+      doc.fontSize(10).fillColor('#000');
+      doc.text('_____________________________________', 100, doc.y, { width: 150, align: 'center' });
+      doc.text('Mondial Turismo', 100, doc.y + 5, { width: 150, align: 'center' });
       
+      doc.text('_____________________________________', 350, doc.y - 20, { width: 150, align: 'center' });
+      doc.text(vendaData.pagante_nome || 'Cliente', 350, doc.y + 5, { width: 150, align: 'center' });
+      
+      doc.addPage();
+      
+      doc.fontSize(16).fillColor(mondialRed).font('Helvetica-Bold').text('ASSINATURAS DIGITAIS', { align: 'center' });
+      doc.font('Helvetica');
+      doc.moveDown();
+      doc.fontSize(9).fillColor('#64748b').text('Este contrato foi assinado digitalmente conforme a Lei nº 14.063/2020', { align: 'center' });
       doc.moveDown(2);
       
-      doc.fontSize(14).fillColor('#2563eb').text('ASSINATURAS DIGITAIS', { align: 'center' });
-      doc.moveDown();
-      
       if (assinaturaData.assinatura_cliente) {
-        doc.fontSize(12).fillColor('#000000').text('Assinatura do Cliente:', { underline: true });
+        doc.fontSize(12).fillColor(mondialRed).font('Helvetica-Bold').text('Assinatura do Cliente:', { underline: true });
+        doc.font('Helvetica');
+        doc.moveDown(0.5);
         try {
           const imgBuffer = Buffer.from(assinaturaData.assinatura_cliente.split(',')[1], 'base64');
-          doc.image(imgBuffer, { width: 200, height: 80 });
+          doc.image(imgBuffer, { width: 250, height: 100 });
         } catch (e) {
-          doc.text('(Assinatura digital registrada)');
+          doc.fillColor('#000').fontSize(10).text('(Assinatura digital registrada)');
         }
+        doc.moveDown(0.5);
         
         if (assinaturaData.data_assinatura_cliente) {
-          doc.fontSize(10).text(`Data: ${new Date(assinaturaData.data_assinatura_cliente).toLocaleString('pt-BR')}`);
+          doc.fillColor('#000').fontSize(10).text(`📅 Data/Hora: ${new Date(assinaturaData.data_assinatura_cliente).toLocaleString('pt-BR')}`);
         }
         
         if (assinaturaData.metadados_cliente) {
           const meta = assinaturaData.metadados_cliente;
-          if (meta.ip) doc.text(`IP: ${meta.ip}`);
+          if (meta.ip) doc.fontSize(9).fillColor('#666').text(`🌐 IP: ${meta.ip}`);
           if (meta.geolocalizacao_cliente) {
             const geo = meta.geolocalizacao_cliente;
-            doc.text(`Localização (informada): Lat ${geo.latitude}, Long ${geo.longitude}`);
+            doc.text(`📍 Localização declarada: Latitude ${geo.latitude}, Longitude ${geo.longitude}`);
           }
         }
         doc.moveDown(2);
       }
       
       if (assinaturaData.assinatura_diretor) {
-        doc.fontSize(12).fillColor('#000000').text('Assinatura do Diretor:', { underline: true });
+        doc.fontSize(12).fillColor(mondialRed).font('Helvetica-Bold').text('Assinatura do Diretor / Mondial Turismo:', { underline: true });
+        doc.font('Helvetica');
+        doc.moveDown(0.5);
         try {
           const imgBuffer = Buffer.from(assinaturaData.assinatura_diretor.split(',')[1], 'base64');
-          doc.image(imgBuffer, { width: 200, height: 80 });
+          doc.image(imgBuffer, { width: 250, height: 100 });
         } catch (e) {
-          doc.text('(Assinatura digital registrada)');
+          doc.fillColor('#000').fontSize(10).text('(Assinatura digital registrada)');
         }
+        doc.moveDown(0.5);
         
         if (assinaturaData.data_assinatura_diretor) {
-          doc.fontSize(10).text(`Data: ${new Date(assinaturaData.data_assinatura_diretor).toLocaleString('pt-BR')}`);
+          doc.fillColor('#000').fontSize(10).text(`📅 Data/Hora: ${new Date(assinaturaData.data_assinatura_diretor).toLocaleString('pt-BR')}`);
         }
         
         if (assinaturaData.metadados_diretor) {
           const meta = assinaturaData.metadados_diretor;
-          if (meta.ip) doc.text(`IP: ${meta.ip}`);
+          if (meta.ip) doc.fontSize(9).fillColor('#666').text(`🌐 IP: ${meta.ip}`);
         }
         doc.moveDown(2);
       }

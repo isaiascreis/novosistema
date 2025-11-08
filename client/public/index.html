@@ -6265,6 +6265,29 @@
               📥 Baixar Contrato Assinado
             </button>
           </div>
+          
+          <div id="visualizacao-assinaturas" style="display: none; margin-top: 24px;">
+            <div style="border-top: 2px solid #e2e8f0; padding-top: 20px;">
+              <h3 style="color: #2563eb; font-size: 16px; margin-bottom: 16px;">✍️ Assinaturas e Documentos</h3>
+              
+              <div id="assinatura-cliente-preview" style="display: none; background: #f8fafc; padding: 16px; border-radius: 8px; margin-bottom: 16px;">
+                <p style="font-weight: 600; color: #1e293b; margin-bottom: 8px;">Assinatura do Cliente</p>
+                <div id="assinatura-cliente-img"></div>
+                <p id="assinatura-cliente-data" style="font-size: 12px; color: #64748b; margin-top: 8px;"></p>
+              </div>
+              
+              <div id="assinatura-diretor-preview" style="display: none; background: #f8fafc; padding: 16px; border-radius: 8px; margin-bottom: 16px;">
+                <p style="font-weight: 600; color: #1e293b; margin-bottom: 8px;">Assinatura do Diretor</p>
+                <div id="assinatura-diretor-img"></div>
+                <p id="assinatura-diretor-data" style="font-size: 12px; color: #64748b; margin-top: 8px;"></p>
+              </div>
+              
+              <div id="documentos-preview" style="display: none;">
+                <p style="font-weight: 600; color: #1e293b; margin-bottom: 12px;">📄 Documentos de Identificação</p>
+                <div id="documentos-lista" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px;"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

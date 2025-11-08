@@ -25028,9 +25028,69 @@ async function carregarStatusAssinatura() {
       }
       
       document.getElementById('download-contrato-assinado').style.display = 'none';
+      document.getElementById('visualizacao-assinaturas').style.display = 'none';
     } else {
       document.getElementById('links-assinatura').style.display = 'none';
       document.getElementById('download-contrato-assinado').style.display = 'block';
+      
+      document.getElementById('visualizacao-assinaturas').style.display = 'block';
+      
+      if (data.assinatura_cliente) {
+        document.getElementById('assinatura-cliente-preview').style.display = 'block';
+        document.getElementById('assinatura-cliente-img').innerHTML = `<img src="${data.assinatura_cliente}" style="max-width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; background: white; padding: 8px;">`;
+        if (data.data_assinatura_cliente) {
+          document.getElementById('assinatura-cliente-data').textContent = `📅 Assinado em: ${new Date(data.data_assinatura_cliente).toLocaleString('pt-BR')}`;
+        }
+      }
+      
+      if (data.assinatura_diretor) {
+        document.getElementById('assinatura-diretor-preview').style.display = 'block';
+        document.getElementById('assinatura-diretor-img').innerHTML = `<img src="${data.assinatura_diretor}" style="max-width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; background: white; padding: 8px;">`;
+        if (data.data_assinatura_diretor) {
+          document.getElementById('assinatura-diretor-data').textContent = `📅 Assinado em: ${new Date(data.data_assinatura_diretor).toLocaleString('pt-BR')}`;
+        }
+      }
+      
+      const documentos = [];
+      if (data.documento_rg_frente) documentos.push({ nome: 'RG - Frente', arquivo: data.documento_rg_frente });
+      if (data.documento_rg_verso) documentos.push({ nome: 'RG - Verso', arquivo: data.documento_rg_verso });
+      if (data.documento_cnh_frente) documentos.push({ nome: 'CNH', arquivo: data.documento_cnh_frente });
+      if (data.documento_selfie) documentos.push({ nome: 'Selfie', arquivo: data.documento_selfie });
+      
+      if (documentos.length > 0) {
+        document.getElementById('documentos-preview').style.display = 'block';
+        const listaHTML = documentos.map(doc => {
+          const extensao = doc.arquivo.split('.').pop().toLowerCase();
+          const isImage = ['jpg', 'jpeg', 'png', 'gif'].includes(extensao);
+          const isPDF = extensao === 'pdf';
+          
+          if (isImage) {
+            return `
+              <div style="border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: white;">
+                <img src="/uploads/assinaturas/${doc.arquivo}" style="width: 100%; height: 150px; object-fit: cover;">
+                <p style="padding: 8px; font-size: 12px; font-weight: 600; color: #475569; text-align: center; background: #f8fafc;">${doc.nome}</p>
+              </div>
+            `;
+          } else if (isPDF) {
+            return `
+              <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; background: white; text-align: center;">
+                <div style="font-size: 48px; color: #dc2626; margin-bottom: 8px;">📄</div>
+                <p style="font-size: 12px; font-weight: 600; color: #475569;">${doc.nome}</p>
+                <p style="font-size: 10px; color: #64748b; margin-top: 4px;">Arquivo PDF</p>
+              </div>
+            `;
+          } else {
+            return `
+              <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; background: white; text-align: center;">
+                <div style="font-size: 48px; color: #64748b; margin-bottom: 8px;">📎</div>
+                <p style="font-size: 12px; font-weight: 600; color: #475569;">${doc.nome}</p>
+              </div>
+            `;
+          }
+        }).join('');
+        
+        document.getElementById('documentos-lista').innerHTML = listaHTML;
+      }
     }
     
   } catch (error) {

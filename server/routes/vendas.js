@@ -2902,6 +2902,13 @@ router.get('/:id/contrato/pdf', async (req, res) => {
       ORDER BY created_at ASC, id ASC
     `);
 
+    const assinaturaDigital = await db.query(`
+      SELECT assinatura_cliente, assinatura_diretor, data_assinatura_cliente, data_assinatura_diretor
+      FROM assinaturas_contratos
+      WHERE venda_id = $1 AND status = 'completo'
+      LIMIT 1
+    `, [req.params.id]);
+
     const vendaData = venda.rows[0];
     const doc = new PDFDocument({ size: 'A4', margin: 50 });
 
@@ -3177,11 +3184,43 @@ router.get('/:id/contrato/pdf', async (req, res) => {
 
     doc.moveDown(3);
     doc.fontSize(10).fillColor('#000');
-    doc.text('_____________________________________', 100, doc.y, { width: 150, align: 'center' });
-    doc.text('Mondial Turismo', 100, doc.y + 5, { width: 150, align: 'center' });
-    
-    doc.text('_____________________________________', 350, doc.y - 20, { width: 150, align: 'center' });
-    doc.text(vendaData.pagante_nome || 'Cliente', 350, doc.y + 5, { width: 150, align: 'center' });
+
+    const hasAssinaturas = assinaturaDigital.rows.length > 0 && 
+                          assinaturaDigital.rows[0].assinatura_cliente && 
+                          assinaturaDigital.rows[0].assinatura_diretor;
+
+    if (hasAssinaturas) {
+      const assinatura = assinaturaDigital.rows[0];
+      
+      const assinaturaClienteBuffer = Buffer.from(assinatura.assinatura_cliente.replace(/^data:image\/\w+;base64,/, ''), 'base64');
+      const assinaturaDiretorBuffer = Buffer.from(assinatura.assinatura_diretor.replace(/^data:image\/\w+;base64,/, ''), 'base64');
+
+      const yPos = doc.y;
+      
+      doc.image(assinaturaClienteBuffer, 350, yPos, { width: 150, height: 60 });
+      doc.fontSize(8).fillColor('#666');
+      if (assinatura.data_assinatura_cliente) {
+        const dataFormatada = new Date(assinatura.data_assinatura_cliente).toLocaleString('pt-BR');
+        doc.text(`Assinado em: ${dataFormatada}`, 350, yPos + 65, { width: 150, align: 'center' });
+      }
+      doc.fontSize(10).fillColor('#000');
+      doc.text(vendaData.pagante_nome || 'Cliente', 350, yPos + 80, { width: 150, align: 'center' });
+      
+      doc.image(assinaturaDiretorBuffer, 100, yPos, { width: 150, height: 60 });
+      doc.fontSize(8).fillColor('#666');
+      if (assinatura.data_assinatura_diretor) {
+        const dataFormatada = new Date(assinatura.data_assinatura_diretor).toLocaleString('pt-BR');
+        doc.text(`Assinado em: ${dataFormatada}`, 100, yPos + 65, { width: 150, align: 'center' });
+      }
+      doc.fontSize(10).fillColor('#000');
+      doc.text('Mondial Turismo', 100, yPos + 80, { width: 150, align: 'center' });
+    } else {
+      doc.text('_____________________________________', 100, doc.y, { width: 150, align: 'center' });
+      doc.text('Mondial Turismo', 100, doc.y + 5, { width: 150, align: 'center' });
+      
+      doc.text('_____________________________________', 350, doc.y - 20, { width: 150, align: 'center' });
+      doc.text(vendaData.pagante_nome || 'Cliente', 350, doc.y + 5, { width: 150, align: 'center' });
+    }
 
     doc.end();
   } catch (error) {

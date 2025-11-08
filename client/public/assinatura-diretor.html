@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assinatura do Diretor - Mondial Turismo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 40px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 3px solid #2563eb;
+    }
+
+    .logo {
+      font-size: 32px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #2563eb, #f97316);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-bottom: 30px;
+    }
+
+    .section {
+      margin-bottom: 30px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title .icon {
+      font-size: 24px;
+    }
+
+    .info-box {
+      background: #f8fafc;
+      border-left: 4px solid #2563eb;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .info-box p {
+      color: #475569;
+      line-height: 1.6;
+      margin-bottom: 5px;
+    }
+
+    .info-box strong {
+      color: #1e293b;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    .status-cliente-assinado {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .canvas-container {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      padding: 10px;
+      margin-bottom: 15px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 150px;
+      border-radius: 8px;
+      background: white;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .canvas-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      color: white;
+      flex: 1;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+
+    .assinatura-cliente {
+      border: 2px solid #10b981;
+      border-radius: 12px;
+      padding: 15px;
+      background: #ecfdf5;
+    }
+
+    .assinatura-cliente img {
+      width: 100%;
+      max-height: 150px;
+      object-fit: contain;
+      background: white;
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .metadados {
+      margin-top: 15px;
+      padding: 10px;
+      background: white;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .metadados div {
+      margin-bottom: 5px;
+    }
+
+    .alert {
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    .alert-error {
+      background: #fee2e2;
+      color: #991b1b;
+      border-left: 4px solid #ef4444;
+    }
+
+    .alert-success {
+      background: #dcfce7;
+      color: #166534;
+      border-left: 4px solid #10b981;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 40px;
+    }
+
+    .loading.show {
+      display: block;
+    }
+
+    .spinner {
+      border: 4px solid #f3f4f6;
+      border-top: 4px solid #2563eb;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 20px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .container {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">🌍 MONDIAL TURISMO</div>
+      <div class="subtitle">Assinatura do Diretor</div>
+    </div>
+
+    <div id="alert" class="alert"></div>
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <p>Processando assinatura...</p>
+    </div>
+
+    <div id="main-content">
+      <div class="section">
+        <div class="info-box">
+          <p><strong>Número do Contrato:</strong> <span id="numero-contrato">-</span></p>
+          <p><strong>Cliente:</strong> <span id="nome-cliente">-</span></p>
+          <p><strong>Valor:</strong> <span id="valor-contrato">-</span></p>
+          <p><strong>Status:</strong> <span id="status-assinatura" class="status-badge">-</span></p>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="section">
+          <div class="section-title">
+            <span class="icon">✅</span>
+            Assinatura do Cliente
+          </div>
+          <div class="assinatura-cliente" id="assinatura-cliente-container">
+            <p style="text-align: center; color: #64748b;">Carregando...</p>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            <span class="icon">✍️</span>
+            Sua Assinatura
+          </div>
+          <div class="canvas-container">
+            <canvas id="canvas-assinatura"></canvas>
+            <div class="canvas-actions">
+              <button class="btn btn-secondary" onclick="limparAssinatura()">🗑️ Limpar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="enviarAssinatura()" style="width: 100%; margin-top: 30px;">
+        ✅ Assinar e Finalizar Contrato
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = '';
+    let canvas, ctx;
+    let isDrawing = false;
+    let assinaturaValida = false;
+    let token = '';
+    let contratoData = {};
+
+    window.onload = async function() {
+      const params = new URLSearchParams(window.location.search);
+      token = params.get('token');
+
+      if (!token) {
+        mostrarAlerta('Token inválido', 'error');
+        return;
+      }
+
+      await verificarAutenticacao();
+      await carregarContrato();
+      inicializarCanvas();
+    };
+
+    async function verificarAutenticacao() {
+      try {
+        const response = await fetch(`${API_URL}/api/auth/me`, {
+          credentials: 'include'
+        });
+
+        if (!response.ok) {
+          window.location.href = '/';
+          return;
+        }
+
+        const usuario = await response.json();
+        
+        if (usuario.cargo.toLowerCase() !== 'diretor') {
+          mostrarAlerta('Acesso restrito a diretores', 'error');
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 2000);
+          return;
+        }
+
+      } catch (error) {
+        window.location.href = '/';
+      }
+    }
+
+    async function carregarContrato() {
+      try {
+        const response = await fetch(`${API_URL}/api/assinaturas/assinaturas/por-token/${token}`, {
+          credentials: 'include'
+        });
+        
+        const data = await response.json();
+
+        if (!response.ok) {
+          mostrarAlerta(data.error || 'Erro ao carregar contrato', 'error');
+          return;
+        }
+
+        contratoData = data;
+        document.getElementById('numero-contrato').textContent = data.numero_venda || '-';
+        document.getElementById('nome-cliente').textContent = data.cliente_nome || '-';
+        document.getElementById('valor-contrato').textContent = `R$ ${parseFloat(data.total_venda || 0).toFixed(2)}`;
+
+        const statusBadge = document.getElementById('status-assinatura');
+        statusBadge.textContent = data.status === 'cliente_assinado' ? '✅ Cliente Assinado' : data.status;
+        statusBadge.className = 'status-badge status-' + data.status;
+
+        if (data.status === 'completo') {
+          mostrarAlerta('Este contrato já foi completamente assinado!', 'success');
+          document.getElementById('main-content').style.display = 'none';
+          return;
+        }
+
+        if (data.status !== 'cliente_assinado') {
+          mostrarAlerta('Aguardando assinatura do cliente', 'error');
+          document.getElementById('main-content').style.display = 'none';
+          return;
+        }
+
+        if (data.assinatura_cliente) {
+          const container = document.getElementById('assinatura-cliente-container');
+          container.innerHTML = `
+            <img src="${data.assinatura_cliente}" alt="Assinatura do Cliente">
+            <div class="metadados">
+              <div><strong>Data:</strong> ${new Date(data.data_assinatura_cliente).toLocaleString('pt-BR')}</div>
+              ${data.metadados_cliente?.ip ? `<div><strong>IP:</strong> ${data.metadados_cliente.ip}</div>` : ''}
+              ${data.metadados_cliente?.localizacao?.latitude ? `<div><strong>Localização:</strong> ${data.metadados_cliente.localizacao.latitude.toFixed(4)}, ${data.metadados_cliente.localizacao.longitude.toFixed(4)}</div>` : ''}
+            </div>
+          `;
+        }
+
+      } catch (error) {
+        mostrarAlerta('Erro ao carregar contrato: ' + error.message, 'error');
+      }
+    }
+
+    function inicializarCanvas() {
+      canvas = document.getElementById('canvas-assinatura');
+      ctx = canvas.getContext('2d');
+
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+
+      canvas.addEventListener('mousedown', startDrawing);
+      canvas.addEventListener('mousemove', draw);
+      canvas.addEventListener('mouseup', stopDrawing);
+      canvas.addEventListener('mouseout', stopDrawing);
+
+      canvas.addEventListener('touchstart', handleTouch);
+      canvas.addEventListener('touchmove', handleTouch);
+      canvas.addEventListener('touchend', stopDrawing);
+    }
+
+    function startDrawing(e) {
+      isDrawing = true;
+      assinaturaValida = true;
+      const rect = canvas.getBoundingClientRect();
+      ctx.beginPath();
+      ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      const rect = canvas.getBoundingClientRect();
+      ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+      ctx.stroke();
+    }
+
+    function stopDrawing() {
+      isDrawing = false;
+    }
+
+    function handleTouch(e) {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+
+      if (e.type === 'touchstart') {
+        isDrawing = true;
+        assinaturaValida = true;
+        ctx.beginPath();
+        ctx.moveTo(touch.clientX - rect.left, touch.clientY - rect.top);
+      } else if (e.type === 'touchmove' && isDrawing) {
+        ctx.lineTo(touch.clientX - rect.left, touch.clientY - rect.top);
+        ctx.stroke();
+      }
+    }
+
+    function limparAssinatura() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      assinaturaValida = false;
+    }
+
+    async function enviarAssinatura() {
+      if (!assinaturaValida) {
+        mostrarAlerta('Por favor, assine no campo acima', 'error');
+        return;
+      }
+
+      if (!confirm('Confirma a assinatura deste contrato? Esta ação não pode ser desfeita.')) {
+        return;
+      }
+
+      try {
+        document.getElementById('loading').classList.add('show');
+        document.getElementById('main-content').style.opacity = '0.5';
+
+        const response = await fetch(`${API_URL}/api/assinaturas/assinaturas/diretor/${token}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            assinatura: canvas.toDataURL()
+          })
+        });
+
+        const data = await response.json();
+
+        document.getElementById('loading').classList.remove('show');
+        document.getElementById('main-content').style.opacity = '1';
+
+        if (!response.ok) {
+          mostrarAlerta(data.error || 'Erro ao enviar assinatura', 'error');
+          return;
+        }
+
+        mostrarAlerta('✅ Contrato assinado e finalizado com sucesso!', 'success');
+        document.getElementById('main-content').innerHTML = `
+          <div style="text-align: center; padding: 40px;">
+            <div style="font-size: 64px; margin-bottom: 20px;">✅</div>
+            <h2 style="color: #10b981; margin-bottom: 10px;">Contrato Finalizado!</h2>
+            <p style="color: #64748b; margin-bottom: 20px;">O contrato foi assinado por ambas as partes.</p>
+            <p style="color: #64748b; font-size: 14px;"><strong>Hash de Verificação:</strong></p>
+            <p style="color: #64748b; font-size: 12px; font-family: monospace; word-break: break-all;">${data.hash}</p>
+            <button class="btn btn-primary" onclick="window.close()" style="margin-top: 30px;">
+              Fechar
+            </button>
+          </div>
+        `;
+
+      } catch (error) {
+        document.getElementById('loading').classList.remove('show');
+        document.getElementById('main-content').style.opacity = '1';
+        mostrarAlerta('Erro: ' + error.message, 'error');
+      }
+    }
+
+    function mostrarAlerta(mensagem, tipo) {
+      const alert = document.getElementById('alert');
+      alert.textContent = mensagem;
+      alert.className = `alert alert-${tipo} show`;
+      setTimeout(() => {
+        alert.classList.remove('show');
+      }, 5000);
+    }
+  </script>
+</body>
+</html>

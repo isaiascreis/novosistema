@@ -5565,6 +5565,9 @@
           <div class="card-header">
             <h2 class="card-title">📋 Extrato Detalhado</h2>
             <div style="display: flex; gap: 8px;">
+              <button class="btn btn-primary btn-sm" onclick="abrirModalComissaoAvulsa()" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);">
+                <span style="font-size: 14px;">+</span> Nova Comissão/Premiação
+              </button>
               <button class="btn btn-secondary btn-sm" onclick="exportarComissoesPDF()">
                 📥 Exportar PDF
               </button>
@@ -9348,6 +9351,104 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL DE COMISSÃO/PREMIAÇÃO AVULSA ========== -->
+  <div id="modal-comissao-avulsa" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2 class="modal-title" style="margin: 0; display: flex; align-items: center; gap: 10px;">
+          💰 Nova Comissão/Premiação
+        </h2>
+        <span class="close" onclick="fecharModalComissaoAvulsa()">&times;</span>
+      </div>
+      
+      <form id="form-comissao-avulsa" style="padding: 24px;">
+        <div class="form-group">
+          <label for="avulsa-vendedor">Vendedor/Supervisor *</label>
+          <select id="avulsa-vendedor" required style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 14px;">
+            <option value="">Selecione...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="avulsa-tipo">Tipo *</label>
+          <select id="avulsa-tipo" required style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 14px;">
+            <option value="comissao">💰 Comissão</option>
+            <option value="premiacao">🏆 Premiação</option>
+            <option value="bonus">🎁 Bônus</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="avulsa-valor">Valor da Comissão/Premiação *</label>
+          <input 
+            type="number" 
+            id="avulsa-valor" 
+            placeholder="0.00" 
+            step="0.01" 
+            min="0"
+            required
+            style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 14px;"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="avulsa-data">Data de Referência *</label>
+          <input 
+            type="date" 
+            id="avulsa-data" 
+            required
+            style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 14px;"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="avulsa-observacoes">Descrição/Observações *</label>
+          <textarea 
+            id="avulsa-observacoes" 
+            rows="3" 
+            placeholder="Ex: Premiação por meta atingida, Comissão especial evento X, etc."
+            required
+            style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 14px; resize: vertical;"
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="avulsa-status">Status de Pagamento *</label>
+          <select id="avulsa-status" required style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 14px;" onchange="toggleDataPagamentoAvulsa()">
+            <option value="Em Aberto">💵 Em Aberto</option>
+            <option value="Pago">✅ Pago</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="avulsa-data-pagamento-container" style="display: none;">
+          <label for="avulsa-data-pagamento">Data de Pagamento</label>
+          <input 
+            type="date" 
+            id="avulsa-data-pagamento"
+            style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 14px;"
+          />
+        </div>
+
+        <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+          <button 
+            type="button" 
+            class="btn btn-secondary" 
+            onclick="fecharModalComissaoAvulsa()"
+          >
+            Cancelar
+          </button>
+          <button 
+            type="submit" 
+            class="btn btn-primary" 
+            style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);"
+          >
+            💾 Salvar Comissão/Premiação
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 

@@ -17372,13 +17372,19 @@ async function carregarComissoes(filtros = {}) {
                   <tr>
                     <td>${new Date(c.data_venda).toLocaleDateString('pt-BR')}</td>
                     <td>
-                      <a href="#" onclick="verDetalhes(${c.venda_id}); showPage('vendas'); return false;" 
-                         style="color: #667eea; font-weight: 600; text-decoration: none;">
-                        #${c.numero_venda.replace('VND-', '')}
-                      </a>
+                      ${c.is_comissao_avulsa ? `
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                          <span style="background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: white; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">💰 COMISSÃO AVULSA</span>
+                        </div>
+                      ` : `
+                        <a href="#" onclick="verDetalhes(${c.venda_id}); showPage('vendas'); return false;" 
+                           style="color: #667eea; font-weight: 600; text-decoration: none;">
+                          #${c.numero_venda.replace('VND-', '')}
+                        </a>
+                      `}
                     </td>
-                    <td style="font-weight: 600;">R$ ${parseFloat(c.valor_venda).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                    <td>${parseFloat(c.percentual).toFixed(2)}%</td>
+                    <td style="font-weight: 600;">${c.is_comissao_avulsa ? '-' : `R$ ${parseFloat(c.valor_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`}</td>
+                    <td>${c.is_comissao_avulsa ? '-' : parseFloat(c.percentual || 0).toFixed(2) + '%'}</td>
                     <td>
                       ${temPagamentoParcial ? `
                         <div style="font-size: 11px; color: #718096; margin-bottom: 2px;">Total: R$ ${valorTotal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
@@ -17479,6 +17485,106 @@ function exportarComissoesPDF() {
 function exportarComissoesExcel() {
   alert('Funcionalidade de exportação Excel em desenvolvimento');
 }
+
+// ========== FUNÇÕES DE COMISSÃO/PREMIAÇÃO AVULSA ==========
+
+window.abrirModalComissaoAvulsa = async function() {
+  const modal = document.getElementById('modal-comissao-avulsa');
+  const selectVendedor = document.getElementById('avulsa-vendedor');
+  
+  // Carregar vendedores/supervisores
+  try {
+    const response = await fetch(`${API_URL}/usuarios`, {
+      credentials: 'include'
+    });
+    const usuarios = await response.json();
+    
+    // Filtrar apenas vendedores e supervisores
+    const vendedoreseSupervisores = usuarios.filter(u => 
+      u.cargo && (u.cargo.toLowerCase() === 'vendedor' || u.cargo.toLowerCase() === 'supervisor')
+    );
+    
+    selectVendedor.innerHTML = '<option value="">Selecione...</option>' + 
+      vendedoreseSupervisores.map(u => 
+        `<option value="${u.id}">${u.nome} (${u.cargo.charAt(0).toUpperCase() + u.cargo.slice(1)})</option>`
+      ).join('');
+    
+  } catch (error) {
+    console.error('Erro ao carregar vendedores:', error);
+    selectVendedor.innerHTML = '<option value="">Erro ao carregar vendedores</option>';
+  }
+  
+  // Definir data de hoje como padrão
+  document.getElementById('avulsa-data').valueAsDate = new Date();
+  
+  modal.style.display = 'flex';
+};
+
+window.fecharModalComissaoAvulsa = function() {
+  const modal = document.getElementById('modal-comissao-avulsa');
+  const form = document.getElementById('form-comissao-avulsa');
+  
+  modal.style.display = 'none';
+  form.reset();
+  document.getElementById('avulsa-data-pagamento-container').style.display = 'none';
+};
+
+window.toggleDataPagamentoAvulsa = function() {
+  const status = document.getElementById('avulsa-status').value;
+  const container = document.getElementById('avulsa-data-pagamento-container');
+  
+  if (status === 'Pago') {
+    container.style.display = 'block';
+    document.getElementById('avulsa-data-pagamento').valueAsDate = new Date();
+  } else {
+    container.style.display = 'none';
+    document.getElementById('avulsa-data-pagamento').value = '';
+  }
+};
+
+// Handler do form de comissão avulsa
+document.addEventListener('DOMContentLoaded', function() {
+  const form = document.getElementById('form-comissao-avulsa');
+  if (form) {
+    form.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const dados = {
+        vendedor_id: document.getElementById('avulsa-vendedor').value,
+        tipo: document.getElementById('avulsa-tipo').value,
+        valor_comissao: parseFloat(document.getElementById('avulsa-valor').value),
+        data_referencia: document.getElementById('avulsa-data').value,
+        observacoes: document.getElementById('avulsa-observacoes').value,
+        status_pagamento: document.getElementById('avulsa-status').value,
+        data_pagamento: document.getElementById('avulsa-data-pagamento').value || null
+      };
+      
+      try {
+        const response = await fetch(`${API_URL}/comissoes/avulsa`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(dados)
+        });
+        
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || 'Erro ao salvar comissão');
+        }
+        
+        mostrarAlerta('✅ Comissão/Premiação cadastrada com sucesso!', 'success');
+        fecharModalComissaoAvulsa();
+        
+        // Recarregar lista de comissões
+        aplicarFiltrosComissoes();
+        
+      } catch (error) {
+        console.error('Erro ao salvar comissão:', error);
+        mostrarAlerta('❌ ' + error.message, 'error');
+      }
+    });
+  }
+});
 
 window.carregarTaxasCartao = async function() {
   try {

@@ -26,12 +26,13 @@ router.get('/relatorio', async (req, res) => {
         vc.created_at,
         v.numero_venda,
         v.total_venda AS valor_venda,
-        v.data_venda,
+        COALESCE(v.data_venda, cp.data_vencimento) AS data_venda,
         v.status AS status_venda,
         u.nome AS vendedor_nome,
-        u.cargo AS vendedor_cargo
+        u.cargo AS vendedor_cargo,
+        CASE WHEN vc.venda_id IS NULL THEN true ELSE false END AS is_comissao_avulsa
       FROM venda_comissoes vc
-      INNER JOIN vendas v ON vc.venda_id = v.id
+      LEFT JOIN vendas v ON vc.venda_id = v.id
       INNER JOIN usuarios u ON vc.usuario_id = u.id
       LEFT JOIN contas_pagar cp ON cp.id = vc.conta_pagar_id
       WHERE 1=1
@@ -48,13 +49,13 @@ router.get('/relatorio', async (req, res) => {
     }
     
     if (data_inicio) {
-      query += ` AND v.data_venda >= $${paramCount}`;
+      query += ` AND COALESCE(v.data_venda, cp.data_vencimento) >= $${paramCount}`;
       params.push(data_inicio);
       paramCount++;
     }
     
     if (data_fim) {
-      query += ` AND v.data_venda <= $${paramCount}`;
+      query += ` AND COALESCE(v.data_venda, cp.data_vencimento) <= $${paramCount}`;
       params.push(data_fim);
       paramCount++;
     }
@@ -63,15 +64,15 @@ router.get('/relatorio', async (req, res) => {
       if (status === 'prejuizo') {
         query += ` AND (v.total_venda < 0 OR (cp.status = 'liquidado' AND v.status = 'cancelada'))`;
       } else if (status === 'liquidado') {
-        query += ` AND cp.status = 'liquidado' AND v.total_venda >= 0 AND v.status != 'cancelada'`;
+        query += ` AND cp.status = 'liquidado' AND (vc.venda_id IS NULL OR (v.total_venda >= 0 AND v.status != 'cancelada'))`;
       } else if (status === 'cancelado') {
         query += ` AND v.status = 'cancelada' AND NOT (cp.status = 'liquidado' AND v.status = 'cancelada') AND v.total_venda >= 0`;
       } else if (status === 'em_aberto') {
-        query += ` AND (cp.status IS NULL OR cp.status = 'em_aberto') AND v.status != 'cancelada' AND v.total_venda >= 0`;
+        query += ` AND (cp.status IS NULL OR cp.status = 'em_aberto') AND (vc.venda_id IS NULL OR (v.status != 'cancelada' AND v.total_venda >= 0))`;
       }
     }
     
-    query += ' ORDER BY v.data_venda DESC, vc.created_at DESC';
+    query += ' ORDER BY COALESCE(v.data_venda, cp.data_vencimento) DESC, vc.created_at DESC';
     
     const result = await db.query(query, params);
     
@@ -165,6 +166,110 @@ router.post('/liquidar/:id', async (req, res) => {
     res.json({ success: true, message: 'Comissão liquidada com sucesso' });
   } catch (error) {
     console.error('Erro ao liquidar comissão:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/avulsa', async (req, res) => {
+  try {
+    const { 
+      vendedor_id, 
+      tipo, 
+      valor_comissao, 
+      data_referencia, 
+      observacoes, 
+      status_pagamento,
+      data_pagamento 
+    } = req.body;
+    
+    // Validações
+    if (!vendedor_id || !tipo || !valor_comissao || !data_referencia || !observacoes) {
+      return res.status(400).json({ 
+        error: 'Campos obrigatórios faltando: vendedor, tipo, valor, data e descrição' 
+      });
+    }
+    
+    if (valor_comissao <= 0) {
+      return res.status(400).json({ error: 'Valor da comissão deve ser maior que zero' });
+    }
+    
+    // Verificar se o vendedor existe
+    const vendedorResult = await db.query(
+      'SELECT id, nome, cargo FROM usuarios WHERE id = $1',
+      [vendedor_id]
+    );
+    
+    if (vendedorResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Vendedor não encontrado' });
+    }
+    
+    const vendedor = vendedorResult.rows[0];
+    
+    // Iniciar transação
+    await db.query('BEGIN');
+    
+    try {
+      // Criar conta a pagar para a comissão
+      const tipoBeneficiario = vendedor.cargo?.toLowerCase() === 'supervisor' ? 'supervisor' : 'vendedor';
+      const tipoDescricao = tipo === 'premiacao' ? '🏆 Premiação' : 
+                           tipo === 'bonus' ? '🎁 Bônus' : 
+                           '💰 Comissão';
+      
+      const descricaoCompleta = `${tipoDescricao} AVULSA - ${observacoes}`;
+      
+      const contaPagarResult = await db.query(
+        `INSERT INTO contas_pagar (
+          usuario_id, descricao, valor, data_vencimento, 
+          status, data_pagamento, tipo_origem, observacao
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        RETURNING id`,
+        [
+          vendedor_id,
+          descricaoCompleta,
+          valor_comissao,
+          data_referencia,
+          status_pagamento === 'Pago' ? 'liquidado' : 'em_aberto',
+          data_pagamento || null,
+          'agencia_vendedor',
+          observacoes
+        ]
+      );
+      
+      const contaPagarId = contaPagarResult.rows[0].id;
+      
+      // Criar registro na tabela venda_comissoes com venda_id = NULL (indica comissão avulsa)
+      await db.query(
+        `INSERT INTO venda_comissoes (
+          venda_id, usuario_id, tipo_beneficiario, tipo_valor,
+          valor_fixo, valor_calculado, conta_pagar_id, observacoes
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          null, // venda_id NULL indica comissão avulsa
+          vendedor_id,
+          tipoBeneficiario,
+          'fixo',
+          valor_comissao,
+          valor_comissao,
+          contaPagarId,
+          observacoes
+        ]
+      );
+      
+      await db.query('COMMIT');
+      
+      res.json({ 
+        success: true, 
+        message: 'Comissão/Premiação avulsa cadastrada com sucesso',
+        conta_pagar_id: contaPagarId
+      });
+      
+    } catch (error) {
+      await db.query('ROLLBACK');
+      throw error;
+    }
+    
+  } catch (error) {
+    console.error('Erro ao criar comissão avulsa:', error);
     res.status(500).json({ error: error.message });
   }
 });

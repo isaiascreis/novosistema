@@ -851,7 +851,7 @@ router.get('/:metaId/vendedor/:vendedorId/vendas', requireAuth, async (req, res)
         v.data_inicio_viagem,
         v.data_fim_viagem,
         c.nome as cliente_nome,
-        c.cpf as cliente_cpf,
+        c.cpf_cnpj as cliente_cpf,
         u.nome as vendedor_nome,
         (
           SELECT COALESCE(

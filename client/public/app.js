@@ -6720,7 +6720,7 @@ window.verDetalhes = async function(vendaId) {
     
     const conteudoInfo = document.getElementById('conteudo-info');
     conteudoInfo.innerHTML = `
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
         <div style="padding: 16px; background: #f7fafc; border-radius: 8px;">
           <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Status</div>
           <div style="font-size: 16px; font-weight: 600; color: #2d3748;">${formatarStatus(venda.status)}</div>
@@ -6731,6 +6731,10 @@ window.verDetalhes = async function(vendaId) {
             ${venda.pagante_nome || 'N/A'}
             ${venda.pagante_data_nascimento ? `<span style="font-size: 13px; color: #718096; font-weight: 400; margin-left: 8px;">(${calcularIdade(venda.pagante_data_nascimento)} anos)</span>` : ''}
           </div>
+        </div>
+        <div style="padding: 16px; background: #f7fafc; border-radius: 8px;">
+          <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Vendedor</div>
+          <div style="font-size: 16px; font-weight: 600; color: #2d3748;">${venda.vendedor_nome || 'N/A'}</div>
         </div>
         <div style="padding: 16px; background: #f7fafc; border-radius: 8px;">
           <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">Valor Total</div>

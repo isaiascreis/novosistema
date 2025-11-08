@@ -2785,37 +2785,98 @@ router.get('/:id/contrato/pdf', async (req, res) => {
 
     const logoPath = path.join(__dirname, '../../client/public/logo-mondial.png');
     try {
-      doc.image(logoPath, 50, 45, { width: 150 });
+      doc.image(logoPath, 50, 45, { width: 120 });
     } catch (err) {
       console.log('Logo não encontrado:', err.message);
     }
 
-    doc.fontSize(20).fillColor(mondialRed).text('CONTRATO DE VIAGEM', 350, 60, { align: 'right' });
-    doc.fontSize(10).fillColor('#666').text(`Contrato Nº ${vendaData.id}`, 350, 85, { align: 'right' });
-    doc.fontSize(10).text(`Data: ${new Date(vendaData.data_criacao).toLocaleDateString('pt-BR')}`, 350, 100, { align: 'right' });
-
-    doc.moveDown(4);
-    doc.strokeColor(mondialRed).lineWidth(2).moveTo(50, doc.y).lineTo(545, doc.y).stroke();
-    doc.moveDown();
-
-    doc.fontSize(14).fillColor(mondialRed).text('DADOS DO CLIENTE', { underline: true });
-    doc.moveDown(0.5);
-    doc.fontSize(10).fillColor('#000');
-    doc.text(`Nome: ${vendaData.pagante_nome || '-'}`);
-    doc.text(`CPF/CNPJ: ${vendaData.pagante_cpf_cnpj || '-'}`);
-    doc.text(`E-mail: ${vendaData.pagante_email || '-'}`);
-    doc.text(`Telefone: ${vendaData.pagante_telefone || '-'}`);
-    doc.text(`Endereço: ${vendaData.pagante_endereco || '-'}`);
+    doc.fontSize(16).fillColor(mondialRed).font('Helvetica-Bold').text('Mondial Turismo', 350, 50, { align: 'right' });
+    doc.font('Helvetica');
+    doc.fontSize(9).fillColor('#000').text('Mondial Turismo - CNPJ: 31191812000195', 350, 68, { align: 'right' });
+    doc.text('xxxx', 350, 80, { align: 'right' });
+    doc.text('Telefone: 64992489263', 350, 92, { align: 'right' });
+    doc.text('E-mail: contato@mondialturismo.com.br', 350, 104, { align: 'right' });
     
-    doc.moveDown();
-    doc.fontSize(14).fillColor(mondialRed).text('PASSAGEIROS', { underline: true });
-    doc.moveDown(0.5);
-    doc.fontSize(9).fillColor('#000');
+    doc.moveDown(3);
+    doc.strokeColor(mondialRed).lineWidth(1.5).moveTo(50, doc.y).lineTo(545, doc.y).stroke();
+    doc.moveDown(1);
 
-    passageirosComDocumento.forEach(p => {
-      const dataNasc = p.data_nascimento ? new Date(p.data_nascimento).toLocaleDateString('pt-BR') : '-';
-      doc.text(`• ${p.nome} - Nascimento: ${dataNasc} - ${p.documento_tipo || '-'}: ${p.documento_numero || '-'}`);
-    });
+    doc.fontSize(18).fillColor(mondialRed).font('Helvetica-Bold').text('CONTRATO DE VIAGEM', { align: 'center' });
+    doc.font('Helvetica');
+    doc.moveDown(0.5);
+    doc.fontSize(10).fillColor('#666').text(`Contrato Nº ${vendaData.numero_venda || vendaData.id}`, { align: 'center' });
+    doc.text(`Data: ${new Date(vendaData.data_criacao).toLocaleDateString('pt-BR')}`, { align: 'center' });
+    
+    doc.moveDown(1.5);
+    doc.strokeColor(mondialRed).lineWidth(1.5).moveTo(50, doc.y).lineTo(545, doc.y).stroke();
+    doc.moveDown(1);
+
+    doc.fontSize(13).fillColor(mondialRed).font('Helvetica-Bold').text('DADOS DO CLIENTE', { underline: false });
+    doc.font('Helvetica');
+    doc.moveDown(0.8);
+    
+    let clientDataY = doc.y;
+    doc.fontSize(10).fillColor('#000').font('Helvetica-Bold').text('Nome:', 50, clientDataY, { width: 90, continued: false });
+    const nomeHeight = doc.heightOfString(vendaData.pagante_nome || '-', { width: 200 });
+    doc.font('Helvetica').text(vendaData.pagante_nome || '-', 100, clientDataY, { width: 200, continued: false });
+    
+    doc.font('Helvetica-Bold').text('CPF/CNPJ:', 310, clientDataY, { width: 70, continued: false });
+    const cpfHeight = doc.heightOfString(vendaData.pagante_cpf_cnpj || '-', { width: 160 });
+    doc.font('Helvetica').text(vendaData.pagante_cpf_cnpj || '-', 385, clientDataY, { width: 160, continued: false });
+    
+    clientDataY += Math.max(nomeHeight, cpfHeight, 12) + 3;
+    doc.font('Helvetica-Bold').text('E-mail:', 50, clientDataY, { width: 90, continued: false });
+    const emailHeight = doc.heightOfString(vendaData.pagante_email || '-', { width: 200 });
+    doc.font('Helvetica').text(vendaData.pagante_email || '-', 100, clientDataY, { width: 200, continued: false });
+    
+    doc.font('Helvetica-Bold').text('Telefone:', 310, clientDataY, { width: 70, continued: false });
+    const telefoneHeight = doc.heightOfString(vendaData.pagante_telefone || '-', { width: 160 });
+    doc.font('Helvetica').text(vendaData.pagante_telefone || '-', 385, clientDataY, { width: 160, continued: false });
+    
+    clientDataY += Math.max(emailHeight, telefoneHeight, 12) + 3;
+    doc.font('Helvetica-Bold').text('Endereço:', 50, clientDataY, { width: 90, continued: false });
+    const enderecoHeight = doc.heightOfString(vendaData.pagante_endereco || '-', { width: 445 });
+    doc.font('Helvetica').text(vendaData.pagante_endereco || '-', 100, clientDataY, { width: 445, continued: false });
+    
+    doc.y = clientDataY + enderecoHeight + 5;
+    doc.moveDown(1);
+    
+    doc.fontSize(13).fillColor(mondialRed).font('Helvetica-Bold').text('PASSAGEIROS', { underline: false });
+    doc.font('Helvetica');
+    doc.moveDown(0.8);
+
+    if (passageirosComDocumento.length === 0) {
+      doc.fontSize(10).fillColor('#666').text('Nenhum passageiro cadastrado nesta venda', { align: 'center' });
+    } else {
+      const tableTop = doc.y;
+      const colWidths = [140, 100, 60, 120];
+      const headers = ['Nome', 'Data Nascimento', 'Idade', 'Documento'];
+      
+      doc.fontSize(9).fillColor('#000').font('Helvetica-Bold');
+      headers.forEach((header, i) => {
+        const x = 50 + colWidths.slice(0, i).reduce((a, b) => a + b, 0);
+        doc.text(header, x, tableTop, { width: colWidths[i], align: i === 0 ? 'left' : 'center' });
+      });
+      
+      doc.font('Helvetica');
+      let currentY = tableTop + 15;
+      
+      passageirosComDocumento.forEach(p => {
+        const dataNasc = p.data_nascimento ? new Date(p.data_nascimento).toLocaleDateString('pt-BR') : '-';
+        const idade = p.data_nascimento ? Math.floor((new Date() - new Date(p.data_nascimento)) / (365.25 * 24 * 60 * 60 * 1000)) : '-';
+        const documento = p.documento_tipo && p.documento_numero ? `${p.documento_tipo}: ${p.documento_numero}` : '-';
+        
+        doc.fontSize(8).fillColor('#000');
+        doc.text(p.nome || '-', 50, currentY, { width: colWidths[0] });
+        doc.text(dataNasc, 50 + colWidths[0], currentY, { width: colWidths[1], align: 'center' });
+        doc.text(String(idade), 50 + colWidths[0] + colWidths[1], currentY, { width: colWidths[2], align: 'center' });
+        doc.text(documento, 50 + colWidths[0] + colWidths[1] + colWidths[2], currentY, { width: colWidths[3], align: 'left' });
+        
+        currentY += 15;
+      });
+      
+      doc.y = currentY;
+    }
 
     doc.moveDown(1.5);
     doc.fontSize(14).fillColor(mondialRed).text('SERVIÇOS CONTRATADOS', { underline: true });

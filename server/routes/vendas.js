@@ -8,6 +8,137 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs').promises;
 
+function formatarCamposEspecificos(item) {
+  if (!item.campos_especificos) return '';
+  
+  const campos = item.campos_especificos;
+  let detalhes = '';
+  
+  switch(item.tipo_servico) {
+    case 'aluguel-carro':
+      if (campos.locadora) detalhes += `\n   Locadora: ${campos.locadora}`;
+      if (campos.categoria_veiculo) detalhes += `\n   Categoria: ${campos.categoria_veiculo}`;
+      if (campos.modelo_veiculo) detalhes += `\n   Modelo: ${campos.modelo_veiculo}`;
+      if (campos.localizador_carro) detalhes += `\n   Localizador: ${campos.localizador_carro}`;
+      if (campos.local_retirada || campos.data_retirada) {
+        detalhes += `\n   Retirada: `;
+        if (campos.local_retirada) detalhes += campos.local_retirada;
+        if (campos.data_retirada) {
+          const dataRetirada = new Date(campos.data_retirada);
+          detalhes += (campos.local_retirada ? ' - ' : '') + dataRetirada.toLocaleString('pt-BR');
+        }
+      }
+      if (campos.local_devolucao || campos.data_devolucao) {
+        detalhes += `\n   Devolução: `;
+        if (campos.local_devolucao) detalhes += campos.local_devolucao;
+        if (campos.data_devolucao) {
+          const dataDevolucao = new Date(campos.data_devolucao);
+          detalhes += (campos.local_devolucao ? ' - ' : '') + dataDevolucao.toLocaleString('pt-BR');
+        }
+      }
+      if (campos.diarias_carro) detalhes += `\n   Diárias: ${campos.diarias_carro}`;
+      if (campos.protecao_carro) detalhes += `\n   Proteção: ${campos.protecao_carro}`;
+      if (campos.politica_combustivel) detalhes += `\n   Combustível: ${campos.politica_combustivel}`;
+      if (campos.km_carro) detalhes += `\n   Quilometragem: ${campos.km_carro}`;
+      if (campos.adicionais_carro) detalhes += `\n   Adicionais: ${campos.adicionais_carro}`;
+      if (campos.obs_carro) detalhes += `\n   Observações: ${campos.obs_carro}`;
+      break;
+      
+    case 'aereo':
+      if (campos.cia_aerea) detalhes += `\n   Cia Aérea: ${campos.cia_aerea}`;
+      if (campos.localizador_pnr) detalhes += `\n   Localizador: ${campos.localizador_pnr}`;
+      if (campos.voos && campos.voos.length > 0) {
+        detalhes += `\n   Voos:`;
+        campos.voos.forEach((voo, idx) => {
+          detalhes += `\n     ${idx + 1}. ${voo.origem || ''} → ${voo.destino || ''} - Voo ${voo.numero_voo || 'N/A'}`;
+          if (voo.data_partida) {
+            const dataPartida = new Date(voo.data_partida);
+            detalhes += ` (${dataPartida.toLocaleString('pt-BR')})`;
+          }
+        });
+      }
+      if (campos.franquia_mao || campos.franquia_porao) {
+        detalhes += `\n   Franquia de Bagagem:`;
+        if (campos.franquia_mao) detalhes += `\n     • Bagagem de Mão: ${campos.franquia_mao}`;
+        if (campos.franquia_porao) detalhes += `\n     • Bagagem de Porão: ${campos.franquia_porao}`;
+      }
+      if (campos.assentos_ssr) detalhes += `\n   Assentos/SSR: ${campos.assentos_ssr}`;
+      if (campos.tarifa_base) detalhes += `\n   Tarifa Base: R$ ${campos.tarifa_base}`;
+      if (campos.taxas_aereo) detalhes += `\n   Taxas: R$ ${campos.taxas_aereo}`;
+      if (campos.servicos_emd) detalhes += `\n   Serviços EMD: ${campos.servicos_emd}`;
+      if (campos.politicas_aereo) detalhes += `\n   Políticas: ${campos.politicas_aereo}`;
+      if (campos.obs_passageiro) detalhes += `\n   Observações: ${campos.obs_passageiro}`;
+      if (campos.classe_tarifa) detalhes += `\n   Classe: ${campos.classe_tarifa}`;
+      break;
+      
+    case 'hotel':
+      if (campos.nome_hotel) detalhes += `\n   Hotel: ${campos.nome_hotel}`;
+      if (campos.cidade_uf) detalhes += `\n   Cidade/UF: ${campos.cidade_uf}`;
+      if (campos.localizador_hotel) detalhes += `\n   Localizador: ${campos.localizador_hotel}`;
+      if (campos.categoria) detalhes += `\n   Categoria: ${campos.categoria}`;
+      if (campos.data_checkin) {
+        const checkin = new Date(campos.data_checkin);
+        detalhes += `\n   Check-in: ${checkin.toLocaleDateString('pt-BR')}`;
+      }
+      if (campos.data_checkout) {
+        const checkout = new Date(campos.data_checkout);
+        detalhes += `\n   Check-out: ${checkout.toLocaleDateString('pt-BR')}`;
+      }
+      if (campos.noites) detalhes += `\n   Noites: ${campos.noites}`;
+      if (campos.regime_hospedagem) detalhes += `\n   Regime: ${campos.regime_hospedagem}`;
+      if (campos.tipo_apto) detalhes += `\n   Tipo Apartamento: ${campos.tipo_apto}`;
+      if (campos.qtd_apartamentos) detalhes += `\n   Qtd Apartamentos: ${campos.qtd_apartamentos}`;
+      if (campos.rooming_list) detalhes += `\n   Rooming: ${campos.rooming_list}`;
+      if (campos.cama_extra) detalhes += `\n   Cama Extra: ${campos.cama_extra}`;
+      if (campos.berco) detalhes += `\n   Berço: ${campos.berco}`;
+      if (campos.politica_hotel) detalhes += `\n   Política: ${campos.politica_hotel}`;
+      if (campos.taxas_hotel) detalhes += `\n   Taxas: ${campos.taxas_hotel}`;
+      if (campos.inclusoes_hotel) detalhes += `\n   Inclusões: ${campos.inclusoes_hotel}`;
+      if (campos.obs_passageiro) detalhes += `\n   Observações: ${campos.obs_passageiro}`;
+      break;
+      
+    case 'transfer':
+      if (campos.tipo_terrestre) detalhes += `\n   Tipo: ${campos.tipo_terrestre}`;
+      if (campos.origem) detalhes += `\n   Origem: ${campos.origem}`;
+      if (campos.destino) detalhes += `\n   Destino: ${campos.destino}`;
+      if (campos.data_servico || campos.hora_servico) {
+        detalhes += `\n   Data/Hora: `;
+        if (campos.data_servico) {
+          const dataServico = new Date(campos.data_servico);
+          detalhes += dataServico.toLocaleDateString('pt-BR');
+        }
+        if (campos.hora_servico) {
+          detalhes += (campos.data_servico ? ' ' : '') + campos.hora_servico;
+        }
+      }
+      break;
+      
+    case 'ingresso':
+      if (campos.tipo_ingresso) detalhes += `\n   Tipo: ${campos.tipo_ingresso}`;
+      if (campos.local_experiencia) detalhes += `\n   Local: ${campos.local_experiencia}`;
+      if (campos.data_ingresso) {
+        const dataIngresso = new Date(campos.data_ingresso);
+        detalhes += `\n   Data: ${dataIngresso.toLocaleDateString('pt-BR')}`;
+      }
+      break;
+      
+    case 'seguro':
+      if (campos.tipo_seguro) detalhes += `\n   Tipo: ${campos.tipo_seguro}`;
+      if (campos.cobertura) detalhes += `\n   Cobertura: ${campos.cobertura}`;
+      break;
+      
+    case 'pacote':
+      if (campos.descricao_pacote) detalhes += `\n   Descrição: ${campos.descricao_pacote}`;
+      break;
+      
+    case 'taxa':
+      if (campos.tipo_taxa) detalhes += `\n   Tipo: ${campos.tipo_taxa}`;
+      break;
+  }
+  
+  return detalhes;
+}
+
 const contratoStorage = multer.diskStorage({
   destination: async (req, file, cb) => {
     const uploadDir = path.join(__dirname, '../../uploads/contratos');
@@ -2974,9 +3105,31 @@ router.get('/:id/contrato/pdf', async (req, res) => {
         doc.text(`${item.descricao || 'Passagem aérea'} - ${item.fornecedor_nome || 'Cia Aérea'} - R$ ${valor.toFixed(2)}`, 50);
         doc.moveDown(0.8);
       } else {
-        doc.fontSize(10).fillColor('#000');
+        doc.fontSize(10).fillColor('#000').font('Helvetica-Bold');
         doc.text(`• ${item.tipo_servico}: ${item.descricao || '-'} - ${item.fornecedor_nome || '-'} - R$ ${valor.toFixed(2)}`);
-        doc.moveDown(0.5);
+        doc.font('Helvetica');
+        
+        const detalhesEspecificos = formatarCamposEspecificos(item);
+        if (detalhesEspecificos) {
+          doc.fontSize(9).fillColor('#666').text(detalhesEspecificos);
+        }
+        
+        const passageirosVinculados = item.passageiros_vinculados || [];
+        if (passageirosVinculados.length > 0) {
+          const passageirosList = passageirosComDocumento.filter(p => 
+            passageirosVinculados.includes(p.id)
+          );
+          
+          if (passageirosList.length > 0) {
+            doc.fontSize(9).fillColor('#666').text(`   Passageiros:`, { continued: false });
+            passageirosList.forEach(pax => {
+              doc.text(`     • ${pax.nome}`, { continued: false });
+            });
+          }
+        }
+        
+        doc.fillColor('#000');
+        doc.moveDown(0.8);
       }
     });
 

@@ -518,16 +518,31 @@ async function gerarESalvarPDFAssinado(vendaId, assinaturaData) {
           doc.text(`${item.descricao || 'Passagem aérea'} - ${item.fornecedor_nome || 'Cia Aérea'} - R$ ${valor.toFixed(2)}`, 50);
           doc.moveDown(0.8);
         } else {
-          doc.fontSize(10).fillColor('#000');
+          doc.fontSize(10).fillColor('#000').font('Helvetica-Bold');
           doc.text(`• ${item.tipo_servico}: ${item.descricao || '-'} - ${item.fornecedor_nome || '-'} - R$ ${valor.toFixed(2)}`);
+          doc.font('Helvetica');
           
           const detalhesEspecificos = formatarCamposEspecificos(item);
           if (detalhesEspecificos) {
             doc.fontSize(9).fillColor('#666').text(detalhesEspecificos);
           }
           
+          const passageirosVinculados = item.passageiros_vinculados || [];
+          if (passageirosVinculados.length > 0) {
+            const passageirosList = passageirosComDocumento.filter(p => 
+              passageirosVinculados.includes(p.id)
+            );
+            
+            if (passageirosList.length > 0) {
+              doc.fontSize(9).fillColor('#666').text(`   Passageiros:`, { continued: false });
+              passageirosList.forEach(pax => {
+                doc.text(`     • ${pax.nome}`, { continued: false });
+              });
+            }
+          }
+          
           doc.fillColor('#000');
-          doc.moveDown(0.5);
+          doc.moveDown(0.8);
         }
       });
 

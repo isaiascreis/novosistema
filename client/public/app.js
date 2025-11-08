@@ -1,6 +1,6 @@
 const API_URL = '/api';
 
-let usuarioLogado = null;
+window.usuarioLogado = null;
 let modoAtual = 'erp';
 let socket = null;
 let conversaAtiva = null;
@@ -1835,10 +1835,10 @@ async function verificarAutenticacao() {
       return false;
     }
 
-    usuarioLogado = await response.json();
+    window.usuarioLogado = await response.json();
     
     // Salvar no localStorage para acesso em outras funções
-    localStorage.setItem('usuario', JSON.stringify(usuarioLogado));
+    localStorage.setItem('usuario', JSON.stringify(window.usuarioLogado));
     
     atualizarInfoUsuario();
     return true;
@@ -1853,21 +1853,21 @@ function atualizarInfoUsuario() {
   const usuarioNomeEl = document.getElementById('usuarioNome');
   const usuarioCargoEl = document.getElementById('usuarioCargo');
   
-  if (usuarioNomeEl && usuarioLogado) {
-    usuarioNomeEl.textContent = usuarioLogado.nome;
+  if (usuarioNomeEl && window.usuarioLogado) {
+    usuarioNomeEl.textContent = window.usuarioLogado.nome;
   }
   
-  if (usuarioCargoEl && usuarioLogado) {
-    usuarioCargoEl.textContent = usuarioLogado.cargo || 'Usuário';
+  if (usuarioCargoEl && window.usuarioLogado) {
+    usuarioCargoEl.textContent = window.usuarioLogado.cargo || 'Usuário';
   }
   
   aplicarPermissoesInterface();
 }
 
 function aplicarPermissoesInterface() {
-  if (!usuarioLogado) return;
+  if (!window.usuarioLogado) return;
   
-  const cargo = (usuarioLogado.cargo || '').toLowerCase();
+  const cargo = (window.usuarioLogado.cargo || '').toLowerCase();
   
   const navFinanceiro = document.getElementById('nav-financeiro');
   const navRelatorios = document.getElementById('nav-relatorios');
@@ -6983,8 +6983,7 @@ window.verDetalhes = async function(vendaId) {
     
     await carregarResumoLucratividade(vendaId, venda);
     
-    const usuarioLogado = JSON.parse(localStorage.getItem('usuario') || '{}');
-    const ehDiretor = usuarioLogado.cargo === 'diretor';
+    const ehDiretor = window.usuarioLogado?.cargo === 'diretor';
     const vendaAuditada = venda.auditada === true;
     
     const btnEditar = document.getElementById('btn-editar-reserva');
@@ -7972,9 +7971,9 @@ function podeEditarLancamento(lancamento, cargo) {
 }
 
 function aplicarPermissoesLancamentos() {
-  if (!usuarioLogado || !usuarioLogado.cargo) return;
+  if (!window.usuarioLogado || !window.usuarioLogado.cargo) return;
   
-  const cargo = usuarioLogado.cargo.toLowerCase();
+  const cargo = window.usuarioLogado.cargo.toLowerCase();
   const ehVendedorOuSupervisor = cargo === 'vendedor' || cargo === 'supervisor';
   
   const botoesNovoLancamento = [
@@ -8033,10 +8032,6 @@ window.carregarLancamentosVenda = async function() {
       const dataRecebimento = r.data_recebimento ? new Date(r.data_recebimento).toLocaleDateString('pt-BR') : '-';
       
       const cargo = window.usuarioLogado?.cargo?.toLowerCase() || '';
-      console.log('[LANCAMENTOS] Usuario logado:', window.usuarioLogado);
-      console.log('[LANCAMENTOS] Cargo:', cargo);
-      console.log('[LANCAMENTOS] Lancamento:', r);
-      
       const podeLancar = podeEditarLancamento(r, cargo);
       const acaoBtn = (r.status === 'pendente' && r.tipo !== 'informativo' && podeLancar) 
         ? `<button onclick='abrirDetalhesLancamento("receber", ${r.id})' style="padding: 4px 12px; background: #4299e1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">💰 Lançar</button>`
@@ -8047,8 +8042,6 @@ window.carregarLancamentosVenda = async function() {
       const valorEmAberto = valorTotal - valorLiquidado;
       
       const podeEditar = podeEditarLancamento(r, cargo);
-      console.log('[LANCAMENTOS] Pode editar?', podeEditar, 'Cargo:', cargo);
-      
       const acoesHtml = podeEditar ? `
         <div style="display: flex; gap: 6px; justify-content: center;">
           <button onclick="abrirDetalhesLancamento('receber', ${r.id})" title="Editar" style="padding: 4px 8px; background: #edf2f7; color: #4a5568; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️</button>

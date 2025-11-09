@@ -6915,10 +6915,9 @@ window.verDetalhes = async function(vendaId) {
       
       const passageiros = passageirosIds
         .map(id => todosPassageiros.find(p => p.id === id))
-        .filter(p => p)
-        .map(p => p.nome);
+        .filter(p => p);
       
-      return passageiros.length > 0 ? passageiros.join(', ') : null;
+      return passageiros.length > 0 ? passageiros : null;
     }
     
     const conteudoItens = document.getElementById('conteudo-itens');
@@ -6953,7 +6952,21 @@ window.verDetalhes = async function(vendaId) {
                       <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">${item.descricao}</div>
                       <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">${item.fornecedor_nome || 'Sem fornecedor'} • ${item.tipo_servico}</div>
                       ${periodo ? `<div style="font-size: 12px; color: #4299e1; margin-bottom: 4px;">📅 ${periodo}</div>` : ''}
-                      ${passageiros ? `<div style="font-size: 12px; color: #805ad5;">👤 ${passageiros}</div>` : ''}
+                      ${passageiros ? `
+                        <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0;">
+                          ${passageiros.map(p => {
+                            const idade = calcularIdade(p.data_nascimento);
+                            const cpfFormatado = formatarCPF(p.cpf_cnpj || '');
+                            return `
+                              <div style="font-size: 12px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                <span style="color: #805ad5; font-weight: 600;">👤 ${p.nome}</span>
+                                ${cpfFormatado ? `<span style="color: #718096;">• CPF: ${cpfFormatado}</span>` : ''}
+                                ${idade !== null ? `<span style="color: #4299e1;">• ${idade > 0 ? idade + ' anos' : (idade === 0 ? 'Recém-nascido' : '')}</span>` : ''}
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      ` : ''}
                     </div>
                   </div>
                   ${item.fornecedor_logo_url ? `

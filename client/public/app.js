@@ -4792,6 +4792,7 @@ async function carregarFornecedores() {
       <table>
         <thead>
           <tr>
+            <th>Logo</th>
             <th>Nome</th>
             <th>Tipos de Serviço</th>
             <th>Contato</th>
@@ -4802,6 +4803,12 @@ async function carregarFornecedores() {
         <tbody>
           ${fornecedores.map(f => `
             <tr>
+              <td style="text-align: center; padding: 8px;">
+                ${f.logo_url 
+                  ? `<img src="${f.logo_url}" alt="${f.nome}" style="width: 48px; height: 48px; object-fit: contain; border-radius: 4px;">`
+                  : '<span style="font-size: 32px;">🏢</span>'
+                }
+              </td>
               <td style="font-weight: 500;">${f.nome}</td>
               <td>
                 <div style="display: flex; flex-wrap: wrap; gap: 4px;">

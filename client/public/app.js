@@ -4915,10 +4915,17 @@ window.excluirFornecedor = async function(fornecedorId) {
   }
 
 window.handleLogoUpload = async function(event) {
+  console.log('🖼️ [LOGO UPLOAD] Função chamada');
   const file = event.target.files[0];
-  if (!file) return;
+  if (!file) {
+    console.log('❌ [LOGO UPLOAD] Nenhum arquivo selecionado');
+    return;
+  }
+  
+  console.log('📁 [LOGO UPLOAD] Arquivo:', file.name, 'Tipo:', file.type, 'Tamanho:', file.size, 'bytes');
   
   if (file.size > 1024 * 1024) {
+    console.log('❌ [LOGO UPLOAD] Arquivo muito grande:', file.size);
     alert('A imagem deve ter no máximo 1MB');
     event.target.value = '';
     return;
@@ -4926,14 +4933,19 @@ window.handleLogoUpload = async function(event) {
   
   const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg'];
   if (!allowedTypes.includes(file.type)) {
+    console.log('❌ [LOGO UPLOAD] Tipo não permitido:', file.type);
     alert('Apenas imagens PNG e JPG são permitidas');
     event.target.value = '';
     return;
   }
   
+  console.log('✅ [LOGO UPLOAD] Validações OK, iniciando upload...');
+  
   try {
     const formData = new FormData();
     formData.append('logo', file);
+    
+    console.log('📤 [LOGO UPLOAD] Enviando para:', `${API_URL}/fornecedores/upload-logo`);
     
     const response = await fetch(`${API_URL}/fornecedores/upload-logo`, {
       method: 'POST',
@@ -4941,19 +4953,26 @@ window.handleLogoUpload = async function(event) {
       body: formData
     });
     
+    console.log('📥 [LOGO UPLOAD] Resposta recebida. Status:', response.status);
+    
     if (response.ok) {
       const data = await response.json();
+      console.log('✅ [LOGO UPLOAD] Upload bem-sucedido! URL:', data.logoUrl);
       document.getElementById('fornecedor-logo-url').value = data.logoUrl;
       
       const preview = document.getElementById('logo-preview');
       preview.src = data.logoUrl;
       document.getElementById('logo-preview-container').style.display = 'block';
+      
+      alert('Logo carregada com sucesso!');
     } else {
       const error = await response.json();
+      console.error('❌ [LOGO UPLOAD] Erro na resposta:', error);
       alert('Erro ao fazer upload: ' + (error.error || 'Erro desconhecido'));
       event.target.value = '';
     }
   } catch (error) {
+    console.error('❌ [LOGO UPLOAD] Exceção:', error);
     alert('Erro ao fazer upload: ' + error.message);
     event.target.value = '';
   }

@@ -2371,9 +2371,9 @@ function toggleFornecedores() {
 async function carregarDashboard() {
   try {
     const [vendasRes, pessoasRes, fornecedoresRes] = await Promise.all([
-      fetch(`${API_URL}/vendas?incluir_itens=true`),
-      fetch(`${API_URL}/pessoas`),
-      fetch(`${API_URL}/fornecedores`)
+      fetch(`${API_URL}/vendas?incluir_itens=true`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/pessoas`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' })
     ]);
 
     const vendas = await vendasRes.json();
@@ -10951,8 +10951,44 @@ window.excluirCategoria = async function(id) {
   }
 };
 
-carregarDashboard();
-carregarDadosFormulario();
+// Função para validar sessão antes de carregar dashboard
+async function inicializarDashboard() {
+  try {
+    // Verificar se há sessão válida
+    const response = await fetch(`${API_URL}/meu-progresso/individual`, {
+      credentials: 'same-origin'
+    });
+    
+    if (response.ok) {
+      // Sessão válida, carregar dashboard e formulários
+      await carregarDashboard();
+      await carregarDadosFormulario();
+    } else if (response.status === 401 || response.status === 403) {
+      // Sessão inválida, redirecionar para login
+      console.warn('Sessão expirada. Redirecionando para login...');
+      window.location.href = '/login.html';
+    } else {
+      console.error('Erro ao validar sessão:', response.status);
+    }
+  } catch (error) {
+    console.error('Erro ao inicializar dashboard:', error);
+    // Em caso de erro de rede, tentar carregar mesmo assim
+    // O middleware do backend vai proteger os dados sensíveis
+    try {
+      await carregarDashboard();
+      await carregarDadosFormulario();
+    } catch (e) {
+      console.error('Falha ao carregar dashboard:', e);
+    }
+  }
+}
+
+// Garantir que dashboard carrega após DOM estar pronto
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', inicializarDashboard);
+} else {
+  inicializarDashboard();
+}
 
 window.trocarAbaFinanceiro = function(aba) {
   const tabReceber = document.getElementById('tab-receber');

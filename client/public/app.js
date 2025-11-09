@@ -4699,6 +4699,14 @@ window.editarFornecedor = async function(fornecedorId) {
     });
     
     window.comissoesEspecificas = comissoesEspecificas;
+    
+    if (fornecedor.logo_url) {
+      document.getElementById('fornecedor-logo-url').value = fornecedor.logo_url;
+      document.getElementById('logo-preview').src = fornecedor.logo_url;
+      document.getElementById('logo-preview-container').style.display = 'block';
+    } else {
+      window.removerLogo();
+    }
     atualizarComissoesEspecificas();
     
     document.querySelector('#modal-fornecedor h2').textContent = 'Editar Fornecedor';
@@ -4735,6 +4743,58 @@ window.excluirFornecedor = async function(fornecedorId) {
   } catch (error) {
     alert('Erro ao excluir fornecedor: ' + error.message);
   }
+
+window.handleLogoUpload = async function(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  if (file.size > 1024 * 1024) {
+    alert('A imagem deve ter no máximo 1MB');
+    event.target.value = '';
+    return;
+  }
+  
+  const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg'];
+  if (!allowedTypes.includes(file.type)) {
+    alert('Apenas imagens PNG e JPG são permitidas');
+    event.target.value = '';
+    return;
+  }
+  
+  try {
+    const formData = new FormData();
+    formData.append('logo', file);
+    
+    const response = await fetch(`${API_URL}/fornecedores/upload-logo`, {
+      method: 'POST',
+      credentials: 'include',
+      body: formData
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      document.getElementById('fornecedor-logo-url').value = data.logoUrl;
+      
+      const preview = document.getElementById('logo-preview');
+      preview.src = data.logoUrl;
+      document.getElementById('logo-preview-container').style.display = 'block';
+    } else {
+      const error = await response.json();
+      alert('Erro ao fazer upload: ' + (error.error || 'Erro desconhecido'));
+      event.target.value = '';
+    }
+  } catch (error) {
+    alert('Erro ao fazer upload: ' + error.message);
+    event.target.value = '';
+  }
+};
+
+window.removerLogo = function() {
+  document.getElementById('fornecedor-logo-input').value = '';
+  document.getElementById('fornecedor-logo-url').value = '';
+  document.getElementById('logo-preview').src = '';
+  document.getElementById('logo-preview-container').style.display = 'none';
+};
 };
 
 async function carregarPassageiros() {
@@ -8441,6 +8501,7 @@ document.getElementById('fornecedor-form').addEventListener('submit', async (e) 
     nome: document.getElementById('fornecedor-nome').value,
     contato: document.getElementById('fornecedor-contato').value,
     comissao_padrao: parseFloat(document.getElementById('fornecedor-comissao').value) || 0,
+    logo_url: document.getElementById('fornecedor-logo-url').value || null,
     exige_contrato: document.getElementById('fornecedor-exige-contrato').checked,
     tipos_servico: tiposSelecionados,
     comissoes_especificas: comissoesEspecificas

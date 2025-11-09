@@ -8780,9 +8780,17 @@ async function carregarComissoesVenda() {
     }
     
     container.innerHTML = comissoes.map(comissao => {
-      const statusBadge = comissao.status_pagamento === 'pago' 
-        ? '<span style="background: #c6f6d5; color: #22543d; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">Pago</span>'
-        : '<span style="background: #fed7d7; color: #742a2a; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">Pendente</span>';
+      // Status baseado no status real da conta (liquidado, pendente, parcial, cancelado)
+      let statusBadge = '';
+      if (comissao.status_pagamento === 'liquidado') {
+        statusBadge = '<span style="background: #c6f6d5; color: #22543d; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">✓ Liquidado</span>';
+      } else if (comissao.status_pagamento === 'parcial') {
+        statusBadge = '<span style="background: #fef5e7; color: #d68910; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">⊙ Parcial</span>';
+      } else if (comissao.status_pagamento === 'cancelado') {
+        statusBadge = '<span style="background: #e2e8f0; color: #4a5568; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">✗ Cancelado</span>';
+      } else {
+        statusBadge = '<span style="background: #fed7d7; color: #742a2a; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">◷ Pendente</span>';
+      }
       
       const tipoBadge = comissao.tipo_beneficiario === 'parceiro' 
         ? '<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; margin-bottom: 8px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">🤝 COMISSÃO POR INDICAÇÃO</div>'

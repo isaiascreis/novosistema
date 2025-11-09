@@ -1,6 +1,40 @@
 const express = require('express');
 const router = express.Router();
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs').promises;
 const db = require('../db');
+
+const storage = multer.diskStorage({
+  destination: async (req, file, cb) => {
+    const uploadDir = path.join(__dirname, '../../uploads/fornecedores');
+    await fs.mkdir(uploadDir, { recursive: true });
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname);
+    cb(null, `logo-${uniqueSuffix}${ext}`);
+  }
+});
+
+const upload = multer({
+  storage: storage,
+  limits: {
+    fileSize: 1 * 1024 * 1024
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = /image\/(jpeg|png)/.test(file.mimetype);
+    
+    if (mimetype && extname) {
+      return cb(null, true);
+    } else {
+      cb(new Error('Apenas imagens PNG e JPG são permitidas'));
+    }
+  }
+});
 
 router.get('/', async (req, res) => {
   try {
@@ -49,12 +83,30 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+router.post('/upload-logo', upload.single('logo'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Nenhum arquivo enviado' });
+    }
+    
+    const logoUrl = `/uploads/fornecedores/${req.file.filename}`;
+    
+    res.json({ 
+      success: true,
+      logoUrl: logoUrl,
+      message: 'Logo enviada com sucesso'
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.post('/', async (req, res) => {
   const client = await db.pool.connect();
   try {
     await client.query('BEGIN');
     
-    const { nome, contato, comissao_padrao, tipos_servico, comissoes_especificas, exige_contrato } = req.body;
+    const { nome, contato, comissao_padrao, tipos_servico, comissoes_especificas, exige_contrato, logo_url } = req.body;
     
     if (!tipos_servico || tipos_servico.length === 0) {
       await client.query('ROLLBACK');
@@ -62,8 +114,8 @@ router.post('/', async (req, res) => {
     }
     
     const fornecedorResult = await client.query(
-      'INSERT INTO fornecedores (nome, contato, comissao_padrao, exige_contrato) VALUES ($1, $2, $3, $4) RETURNING *',
-      [nome, contato, comissao_padrao || 0, exige_contrato !== false]
+      'INSERT INTO fornecedores (nome, contato, comissao_padrao, exige_contrato, logo_url) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+      [nome, contato, comissao_padrao || 0, exige_contrato !== false, logo_url || null]
     );
     
     const fornecedor = fornecedorResult.rows[0];
@@ -101,7 +153,7 @@ router.put('/:id', async (req, res) => {
     await client.query('BEGIN');
     
     const { id } = req.params;
-    const { nome, contato, comissao_padrao, tipos_servico, comissoes_especificas, exige_contrato } = req.body;
+    const { nome, contato, comissao_padrao, tipos_servico, comissoes_especificas, exige_contrato, logo_url } = req.body;
     
     if (!tipos_servico || tipos_servico.length === 0) {
       await client.query('ROLLBACK');
@@ -109,8 +161,8 @@ router.put('/:id', async (req, res) => {
     }
     
     const fornecedorResult = await client.query(
-      'UPDATE fornecedores SET nome = $1, contato = $2, comissao_padrao = $3, exige_contrato = $4 WHERE id = $5 RETURNING *',
-      [nome, contato, comissao_padrao || 0, exige_contrato !== false, id]
+      'UPDATE fornecedores SET nome = $1, contato = $2, comissao_padrao = $3, exige_contrato = $4, logo_url = $5 WHERE id = $6 RETURNING *',
+      [nome, contato, comissao_padrao || 0, exige_contrato !== false, logo_url || null, id]
     );
     
     if (fornecedorResult.rows.length === 0) {

@@ -3609,11 +3609,11 @@
 
           <div class="metric-card">
             <div class="metric-header">
-              <div class="metric-icon" style="background: #e6f7ff; color: #2c5282;">👥</div>
-              <span class="metric-badge badge-info">+150%</span>
+              <div class="metric-icon" style="background: #fef5e7; color: #d68910;">💰</div>
+              <span class="metric-badge badge-info" id="badge-ticket-medio">-</span>
             </div>
-            <div class="metric-value" id="total-clientes">0</div>
-            <div class="metric-label">Pessoas</div>
+            <div class="metric-value" id="total-clientes">R$ 0,00</div>
+            <div class="metric-label">Ticket Médio</div>
           </div>
 
           <div class="metric-card">
@@ -3625,6 +3625,16 @@
             <div class="metric-label">Fornecedores</div>
           </div>
         </div>
+
+        <section id="fornecedores-dashboard" class="content-card" style="margin-bottom: 24px;">
+          <div class="card-header">
+            <h2 class="card-title">🏢 Vendas por Fornecedor</h2>
+            <span style="font-size: 11px; color: #718096; font-weight: 400;">Distribuição de vendas por fornecedor no período</span>
+          </div>
+          <div id="fornecedores-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; padding: 20px;">
+            <div style="text-align: center; color: #a0aec0; padding: 40px;">Carregando...</div>
+          </div>
+        </section>
 
         <div id="widget-metas" style="display: none; margin-bottom: 24px;"></div>
 

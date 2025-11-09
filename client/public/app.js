@@ -2247,8 +2247,8 @@ function calcularVendasPorFornecedor(vendas) {
           };
         }
         
-        // Soma o valor proporcional do item no total da venda
-        const valorItem = parseFloat(item.total_valor || item.valor_venda || 0);
+        // Usar total_venda do item (campo correto da tabela venda_itens)
+        const valorItem = parseFloat(item.total_venda || 0);
         agrupamento[fornecedorId].valor += valorItem;
       });
     } else {
@@ -2340,7 +2340,7 @@ function renderizarVendasPorFornecedor(stats, totalVendas) {
 async function carregarDashboard() {
   try {
     const [vendasRes, pessoasRes, fornecedoresRes] = await Promise.all([
-      fetch(`${API_URL}/vendas`),
+      fetch(`${API_URL}/vendas?incluir_itens=true`),
       fetch(`${API_URL}/pessoas`),
       fetch(`${API_URL}/fornecedores`)
     ]);
@@ -2354,8 +2354,14 @@ async function carregarDashboard() {
     const valorTotal = Array.isArray(vendas) ? vendas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0) : 0;
     document.getElementById('valor-total').textContent = `R$ ${valorTotal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
     
-    document.getElementById('total-clientes').textContent = pessoasData.length;
+    const ticketMedio = calcularTicketMedio(vendas, valorTotal);
+    document.getElementById('total-clientes').textContent = `R$ ${ticketMedio.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    document.getElementById('badge-ticket-medio').textContent = '-';
+    
     document.getElementById('total-fornecedores').textContent = fornecedoresData.length;
+    
+    const statsFornecedores = calcularVendasPorFornecedor(vendas);
+    renderizarVendasPorFornecedor(statsFornecedores, valorTotal);
 
     carregarMetasAtivas();
     carregarRankingVendedores();

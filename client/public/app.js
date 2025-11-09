@@ -2401,7 +2401,19 @@ async function carregarDashboard() {
     
     document.getElementById('total-fornecedores').textContent = fornecedoresData.length;
     
-    const statsFornecedores = calcularVendasPorFornecedor(vendas);
+    // Criar mapa de fornecedores por ID para incluir logos
+    const fornecedoresById = {};
+    if (Array.isArray(fornecedoresData)) {
+      fornecedoresData.forEach(f => {
+        fornecedoresById[f.id] = {
+          id: f.id,
+          nome: f.nome,
+          logo_url: f.logo_url
+        };
+      });
+    }
+    
+    const statsFornecedores = calcularVendasPorFornecedor(vendas, fornecedoresById);
     renderizarVendasPorFornecedor(statsFornecedores, valorTotal);
 
     carregarMetasAtivas();

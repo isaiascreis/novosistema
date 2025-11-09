@@ -2221,7 +2221,7 @@ function calcularTicketMedio(vendas, total) {
 }
 
 // Função utilitária: agrupa vendas por fornecedor
-function calcularVendasPorFornecedor(vendas) {
+function calcularVendasPorFornecedor(vendas, fornecedoresById = {}) {
   if (!Array.isArray(vendas) || vendas.length === 0) {
     return { fornecedores: [], totalGeral: 0 };
   }
@@ -2238,12 +2238,14 @@ function calcularVendasPorFornecedor(vendas) {
       venda.itens.forEach(item => {
         const fornecedorId = item.fornecedor_id || 'sem_fornecedor';
         const fornecedorNome = item.fornecedor_nome || 'Sem Fornecedor';
+        const fornecedorData = fornecedoresById[fornecedorId] || {};
         
         if (!agrupamento[fornecedorId]) {
           agrupamento[fornecedorId] = {
             id: fornecedorId,
             nome: fornecedorNome,
-            valor: 0
+            valor: 0,
+            logoUrl: fornecedorData.logo_url || null
           };
         }
         
@@ -2258,7 +2260,8 @@ function calcularVendasPorFornecedor(vendas) {
         agrupamento[fornecedorId] = {
           id: fornecedorId,
           nome: 'Sem Fornecedor',
-          valor: 0
+          valor: 0,
+          logoUrl: null
         };
       }
       agrupamento[fornecedorId].valor += valorVenda;
@@ -2316,15 +2319,22 @@ function renderizarVendasPorFornecedor(stats, totalVendas) {
       " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 6px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 1px 3px rgba(0,0,0,0.1)'">
         <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
           <div style="
-            width: 40px;
-            height: 40px;
+            width: 48px;
+            height: 48px;
             background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
             border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
-          ">🏢</div>
+            font-size: 24px;
+            flex-shrink: 0;
+            overflow: hidden;
+          ">
+            ${fornecedor.logoUrl 
+              ? `<img src="${fornecedor.logoUrl}" alt="${fornecedor.nome}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.parentElement.innerHTML='🏢';">`
+              : '🏢'
+            }
+          </div>
           <div style="flex: 1; min-width: 0;">
             <div style="font-weight: 600; font-size: 14px; color: #1a202c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${fornecedor.nome}">
               ${fornecedor.nome}

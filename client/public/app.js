@@ -2378,6 +2378,121 @@ function toggleFornecedores() {
   carregarDashboard();
 }
 
+
+// Estado global para filtro de período
+window._filtroPeriodo = window._filtroPeriodo || {
+  inicio: null,
+  fim: null,
+  tipo: 'tudo'
+};
+
+// Função para selecionar período predefinido
+function selecionarPeriodo(tipo) {
+  const agora = new Date();
+  let inicio, fim;
+  
+  switch(tipo) {
+    case 'hoje':
+      inicio = new Date(agora.setHours(0, 0, 0, 0));
+      fim = new Date(agora.setHours(23, 59, 59, 999));
+      break;
+    case 'semana':
+      const diaAtual = agora.getDay();
+      const diasParaDomingo = diaAtual === 0 ? 0 : -diaAtual;
+      inicio = new Date(agora);
+      inicio.setDate(agora.getDate() + diasParaDomingo);
+      inicio.setHours(0, 0, 0, 0);
+      fim = new Date(inicio);
+      fim.setDate(inicio.getDate() + 6);
+      fim.setHours(23, 59, 59, 999);
+      break;
+    case 'mes':
+      inicio = new Date(agora.getFullYear(), agora.getMonth(), 1, 0, 0, 0, 0);
+      fim = new Date(agora.getFullYear(), agora.getMonth() + 1, 0, 23, 59, 59, 999);
+      break;
+    case 'ano':
+      inicio = new Date(agora.getFullYear(), 0, 1, 0, 0, 0, 0);
+      fim = new Date(agora.getFullYear(), 11, 31, 23, 59, 59, 999);
+      break;
+    case 'tudo':
+    default:
+      inicio = null;
+      fim = null;
+      break;
+  }
+  
+  window._filtroPeriodo = { inicio, fim, tipo };
+  
+  // Atualizar campos de data personalizados
+  if (inicio && fim) {
+    document.getElementById('periodo-inicio').value = inicio.toISOString().split('T')[0];
+    document.getElementById('periodo-fim').value = fim.toISOString().split('T')[0];
+  } else {
+    document.getElementById('periodo-inicio').value = '';
+    document.getElementById('periodo-fim').value = '';
+  }
+  
+  // Atualizar estilos dos botões
+  document.querySelectorAll('.periodo-btn').forEach(btn => {
+    const periodo = btn.getAttribute('data-periodo');
+    if (periodo === tipo) {
+      btn.style.background = 'white';
+      btn.style.color = '#2563eb';
+      btn.style.border = 'none';
+    } else {
+      btn.style.background = 'rgba(255,255,255,0.2)';
+      btn.style.color = 'white';
+      btn.style.border = '2px solid white';
+    }
+  });
+  
+  carregarDashboard();
+}
+
+// Função para aplicar período personalizado
+function aplicarPeriodoPersonalizado() {
+  const inicioInput = document.getElementById('periodo-inicio').value;
+  const fimInput = document.getElementById('periodo-fim').value;
+  
+  if (!inicioInput || !fimInput) {
+    alert('Por favor, selecione as datas de início e fim');
+    return;
+  }
+  
+  const inicio = new Date(inicioInput + 'T00:00:00');
+  const fim = new Date(fimInput + 'T23:59:59');
+  
+  if (inicio > fim) {
+    alert('A data de início não pode ser maior que a data de fim');
+    return;
+  }
+  
+  window._filtroPeriodo = { inicio, fim, tipo: 'personalizado' };
+  
+  // Desmarcar todos os botões
+  document.querySelectorAll('.periodo-btn').forEach(btn => {
+    btn.style.background = 'rgba(255,255,255,0.2)';
+    btn.style.color = 'white';
+    btn.style.border = '2px solid white';
+  });
+  
+  carregarDashboard();
+}
+
+// Função para filtrar vendas por período
+function filtrarVendasPorPeriodo(vendas) {
+  const filtro = window._filtroPeriodo;
+  
+  if (!filtro.inicio || !filtro.fim) {
+    return vendas; // Sem filtro, retorna todas
+  }
+  
+  return vendas.filter(venda => {
+    const dataVenda = new Date(venda.data_emissao || venda.created_at);
+    return dataVenda >= filtro.inicio && dataVenda <= filtro.fim;
+  });
+}
+
 async function carregarDashboard() {
   try {
     const [vendasRes, pessoasRes, fornecedoresRes] = await Promise.all([
@@ -2386,9 +2501,12 @@ async function carregarDashboard() {
       fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' })
     ]);
 
-    const vendas = await vendasRes.json();
+    let vendas = await vendasRes.json();
     const pessoasData = await pessoasRes.json();
     const fornecedoresData = await fornecedoresRes.json();
+
+    // Aplicar filtro de período
+    vendas = filtrarVendasPorPeriodo(vendas);
 
     document.getElementById('total-vendas').textContent = Array.isArray(vendas) ? vendas.length : 0;
     

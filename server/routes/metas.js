@@ -86,6 +86,7 @@ router.get('/ativas-com-progresso', requireAuth, async (req, res) => {
             FROM vendas
             WHERE data_venda BETWEEN $1 AND $2
             AND status != 'cancelada'
+            AND auditada = true
             ${filtroVendedores}
           `, [meta.data_inicio, meta.data_fim]);
           valorAtual = parseFloat(result.rows[0].total);
@@ -95,6 +96,7 @@ router.get('/ativas-com-progresso', requireAuth, async (req, res) => {
             FROM vendas
             WHERE data_venda BETWEEN $1 AND $2
             AND status != 'cancelada'
+            AND auditada = true
             ${filtroVendedores}
           `, [meta.data_inicio, meta.data_fim]);
           valorAtual = parseFloat(result.rows[0].total);
@@ -104,6 +106,7 @@ router.get('/ativas-com-progresso', requireAuth, async (req, res) => {
             FROM vendas
             WHERE data_venda BETWEEN $1 AND $2
             AND status != 'cancelada'
+            AND auditada = true
             ${filtroVendedores}
           `, [meta.data_inicio, meta.data_fim]);
           valorAtual = parseInt(result.rows[0].total);
@@ -121,6 +124,7 @@ router.get('/ativas-com-progresso', requireAuth, async (req, res) => {
               FROM vendas
               WHERE data_venda BETWEEN $1 AND $2
               AND status != 'cancelada'
+              AND auditada = true
               AND vendedor_id = $3
             `, [meta.data_inicio, meta.data_fim, participante.id]);
             valorParticipante = parseFloat(result.rows[0].total);
@@ -130,6 +134,7 @@ router.get('/ativas-com-progresso', requireAuth, async (req, res) => {
               FROM vendas
               WHERE data_venda BETWEEN $1 AND $2
               AND status != 'cancelada'
+              AND auditada = true
               AND vendedor_id = $3
             `, [meta.data_inicio, meta.data_fim, participante.id]);
             valorParticipante = parseFloat(result.rows[0].total);
@@ -139,6 +144,7 @@ router.get('/ativas-com-progresso', requireAuth, async (req, res) => {
               FROM vendas
               WHERE data_venda BETWEEN $1 AND $2
               AND status != 'cancelada'
+              AND auditada = true
               AND vendedor_id = $3
             `, [meta.data_inicio, meta.data_fim, participante.id]);
             valorParticipante = parseInt(result.rows[0].total);
@@ -235,6 +241,7 @@ router.get('/dashboard-diretor', requireAuth, async (req, res) => {
             FROM vendas
             WHERE data_venda BETWEEN $1 AND $2
             AND status != 'cancelada'
+            AND auditada = true
             AND vendedor_id = $3
           `, [meta.data_inicio, meta.data_fim, participante.id]);
           valorAtual = parseFloat(result.rows[0].total);
@@ -244,6 +251,7 @@ router.get('/dashboard-diretor', requireAuth, async (req, res) => {
             FROM vendas
             WHERE data_venda BETWEEN $1 AND $2
             AND status != 'cancelada'
+            AND auditada = true
             AND vendedor_id = $3
           `, [meta.data_inicio, meta.data_fim, participante.id]);
           valorAtual = parseFloat(result.rows[0].total);
@@ -253,6 +261,7 @@ router.get('/dashboard-diretor', requireAuth, async (req, res) => {
             FROM vendas
             WHERE data_venda BETWEEN $1 AND $2
             AND status != 'cancelada'
+            AND auditada = true
             AND vendedor_id = $3
           `, [meta.data_inicio, meta.data_fim, participante.id]);
           valorAtual = parseInt(result.rows[0].total);
@@ -405,6 +414,7 @@ router.get('/:id/progresso', requireAuth, async (req, res) => {
             FROM vendas
             WHERE data_venda BETWEEN $1 AND $2
             AND status != 'cancelada'
+            AND auditada = true
             AND vendedor_id = $3
           `, [meta.data_inicio, meta.data_fim, participante.id]);
           valorAtual = parseFloat(result.rows[0].total);
@@ -414,6 +424,7 @@ router.get('/:id/progresso', requireAuth, async (req, res) => {
             FROM vendas
             WHERE data_venda BETWEEN $1 AND $2
             AND status != 'cancelada'
+            AND auditada = true
             AND vendedor_id = $3
           `, [meta.data_inicio, meta.data_fim, participante.id]);
           valorAtual = parseFloat(result.rows[0].total);
@@ -423,6 +434,7 @@ router.get('/:id/progresso', requireAuth, async (req, res) => {
             FROM vendas
             WHERE data_venda BETWEEN $1 AND $2
             AND status != 'cancelada'
+            AND auditada = true
             AND vendedor_id = $3
           `, [meta.data_inicio, meta.data_fim, participante.id]);
           valorAtual = parseInt(result.rows[0].total);
@@ -457,6 +469,7 @@ router.get('/:id/progresso', requireAuth, async (req, res) => {
             FROM vendas
             WHERE data_venda BETWEEN $1 AND $2
             AND status != 'cancelada'
+            AND auditada = true
             AND vendedor_id = ANY($3)
           `, [meta.data_inicio, meta.data_fim, participantesIds]);
           valorTotal = parseFloat(result.rows[0].total);
@@ -466,6 +479,7 @@ router.get('/:id/progresso', requireAuth, async (req, res) => {
             FROM vendas
             WHERE data_venda BETWEEN $1 AND $2
             AND status != 'cancelada'
+            AND auditada = true
             AND vendedor_id = ANY($3)
           `, [meta.data_inicio, meta.data_fim, participantesIds]);
           valorTotal = parseFloat(result.rows[0].total);
@@ -475,6 +489,7 @@ router.get('/:id/progresso', requireAuth, async (req, res) => {
             FROM vendas
             WHERE data_venda BETWEEN $1 AND $2
             AND status != 'cancelada'
+            AND auditada = true
             AND vendedor_id = ANY($3)
           `, [meta.data_inicio, meta.data_fim, participantesIds]);
           valorTotal = parseInt(result.rows[0].total);
@@ -760,6 +775,7 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
           FROM vendas
           WHERE data_venda BETWEEN $1 AND $2
           AND status != 'cancelada'
+          AND auditada = true
           AND vendedor_id = $3
         `, [meta.data_inicio, meta.data_fim, usuarioId]);
         valorUsuario = parseFloat(result.rows[0].total);
@@ -769,6 +785,7 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
           FROM vendas
           WHERE data_venda BETWEEN $1 AND $2
           AND status != 'cancelada'
+          AND auditada = true
           AND vendedor_id = $3
         `, [meta.data_inicio, meta.data_fim, usuarioId]);
         valorUsuario = parseFloat(result.rows[0].total);
@@ -778,6 +795,7 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
           FROM vendas
           WHERE data_venda BETWEEN $1 AND $2
           AND status != 'cancelada'
+          AND auditada = true
           AND vendedor_id = $3
         `, [meta.data_inicio, meta.data_fim, usuarioId]);
         valorUsuario = parseInt(result.rows[0].total);

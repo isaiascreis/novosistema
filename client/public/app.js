@@ -2290,7 +2290,18 @@ function renderizarVendasPorFornecedor(stats, totalVendas) {
     minimumFractionDigits: 2
   });
 
-  const html = stats.fornecedores.map(fornecedor => {
+  const LIMITE_INICIAL = 10;
+  const todosFornecedores = stats.fornecedores;
+  const temMais = todosFornecedores.length > LIMITE_INICIAL;
+  
+  // Estado global para controlar expansão
+  window._fornecedoresExpandido = window._fornecedoresExpandido || false;
+  
+  const fornecedoresExibir = window._fornecedoresExpandido 
+    ? todosFornecedores 
+    : todosFornecedores.slice(0, LIMITE_INICIAL);
+
+  const cardsHtml = fornecedoresExibir.map(fornecedor => {
     const percentual = totalVendas > 0 ? (fornecedor.valor / totalVendas * 100).toFixed(1) : 0;
     const corBorda = fornecedor.id === 'sem_fornecedor' ? '#e2e8f0' : '#2563eb';
     
@@ -2334,7 +2345,27 @@ function renderizarVendasPorFornecedor(stats, totalVendas) {
     `;
   }).join('');
 
-  container.innerHTML = html;
+  const botaoHtml = temMais ? `
+    <div style="grid-column: 1 / -1; text-align: center; padding-top: 12px;">
+      <button 
+        onclick="toggleFornecedores()"
+        class="btn btn-secondary"
+        style="min-width: 200px;"
+      >
+        ${window._fornecedoresExpandido 
+          ? `Ver Menos (${LIMITE_INICIAL} principais)` 
+          : `Ver Todos (${todosFornecedores.length} fornecedores)`}
+      </button>
+    </div>
+  ` : '';
+
+  container.innerHTML = cardsHtml + botaoHtml;
+}
+
+// Função para toggle de expansão
+function toggleFornecedores() {
+  window._fornecedoresExpandido = !window._fornecedoresExpandido;
+  carregarDashboard();
 }
 
 async function carregarDashboard() {

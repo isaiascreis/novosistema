@@ -2211,6 +2211,132 @@ window.confirmarAjusteSaldo = async function() {
   }
 }
 
+
+// Função utilitária: calcula ticket médio
+function calcularTicketMedio(vendas, total) {
+  if (!Array.isArray(vendas) || vendas.length === 0) {
+    return 0;
+  }
+  return total / vendas.length;
+}
+
+// Função utilitária: agrupa vendas por fornecedor
+function calcularVendasPorFornecedor(vendas) {
+  if (!Array.isArray(vendas) || vendas.length === 0) {
+    return { fornecedores: [], totalGeral: 0 };
+  }
+
+  const agrupamento = {};
+  let totalGeral = 0;
+
+  vendas.forEach(venda => {
+    const valorVenda = parseFloat(venda.total_venda || 0);
+    totalGeral += valorVenda;
+
+    // Verificar se há itens na venda
+    if (Array.isArray(venda.itens) && venda.itens.length > 0) {
+      venda.itens.forEach(item => {
+        const fornecedorId = item.fornecedor_id || 'sem_fornecedor';
+        const fornecedorNome = item.fornecedor_nome || 'Sem Fornecedor';
+        
+        if (!agrupamento[fornecedorId]) {
+          agrupamento[fornecedorId] = {
+            id: fornecedorId,
+            nome: fornecedorNome,
+            valor: 0
+          };
+        }
+        
+        // Soma o valor proporcional do item no total da venda
+        const valorItem = parseFloat(item.total_valor || item.valor_venda || 0);
+        agrupamento[fornecedorId].valor += valorItem;
+      });
+    } else {
+      // Se não tem itens, atribuir a "Sem Fornecedor"
+      const fornecedorId = 'sem_fornecedor';
+      if (!agrupamento[fornecedorId]) {
+        agrupamento[fornecedorId] = {
+          id: fornecedorId,
+          nome: 'Sem Fornecedor',
+          valor: 0
+        };
+      }
+      agrupamento[fornecedorId].valor += valorVenda;
+    }
+  });
+
+  // Converter para array e ordenar por valor (maior para menor)
+  const fornecedores = Object.values(agrupamento).sort((a, b) => b.valor - a.valor);
+
+  return { fornecedores, totalGeral };
+}
+
+// Função utilitária: renderiza vendas por fornecedor
+function renderizarVendasPorFornecedor(stats, totalVendas) {
+  const container = document.getElementById('fornecedores-grid');
+  
+  if (!container) {
+    return;
+  }
+
+  if (!stats.fornecedores || stats.fornecedores.length === 0) {
+    container.innerHTML = '<div style="text-align: center; color: #a0aec0; padding: 40px;">Sem dados de fornecedores no período</div>';
+    return;
+  }
+
+  const formatter = new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2
+  });
+
+  const html = stats.fornecedores.map(fornecedor => {
+    const percentual = totalVendas > 0 ? (fornecedor.valor / totalVendas * 100).toFixed(1) : 0;
+    const corBorda = fornecedor.id === 'sem_fornecedor' ? '#e2e8f0' : '#2563eb';
+    
+    return `
+      <div style="
+        background: white;
+        border: 1px solid ${corBorda};
+        border-radius: 8px;
+        padding: 16px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+      " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 6px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 1px 3px rgba(0,0,0,0.1)'">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+          <div style="
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+          ">🏢</div>
+          <div style="flex: 1; min-width: 0;">
+            <div style="font-weight: 600; font-size: 14px; color: #1a202c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${fornecedor.nome}">
+              ${fornecedor.nome}
+            </div>
+          </div>
+        </div>
+        <div style="border-top: 1px solid #e2e8f0; padding-top: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-size: 12px; color: #718096;">Valor Total:</span>
+            <span style="font-size: 16px; font-weight: 700; color: #2563eb;">${formatter.format(fornecedor.valor)}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 12px; color: #718096;">% do Total:</span>
+            <span style="font-size: 14px; font-weight: 600; color: #f97316;">${percentual}%</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.innerHTML = html;
+}
+
 async function carregarDashboard() {
   try {
     const [vendasRes, pessoasRes, fornecedoresRes] = await Promise.all([

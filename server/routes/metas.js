@@ -888,6 +888,7 @@ router.get('/:metaId/vendedor/:vendedorId/vendas', requireAuth, async (req, res)
       WHERE v.vendedor_id = $1
         AND v.data_venda BETWEEN $2 AND $3
         AND v.status != 'cancelada'
+        AND v.auditada = true
       ORDER BY v.data_venda DESC, v.numero_venda DESC
     `;
     

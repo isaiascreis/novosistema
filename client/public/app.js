@@ -4913,6 +4913,7 @@ window.excluirFornecedor = async function(fornecedorId) {
   } catch (error) {
     alert('Erro ao excluir fornecedor: ' + error.message);
   }
+};
 
 window.handleLogoUpload = async function(event) {
   console.log('🖼️ [LOGO UPLOAD] Função chamada');
@@ -4976,8 +4977,6 @@ window.handleLogoUpload = async function(event) {
     alert('Erro ao fazer upload: ' + error.message);
     event.target.value = '';
   }
-};
-
 };
 
 window.removerLogo = function() {

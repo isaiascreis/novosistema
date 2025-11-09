@@ -3588,6 +3588,34 @@
           <p>Visão geral do sistema de vendas</p>
         </div>
 
+        <!-- Seletor de Períodos -->
+        <div class="content-card" style="margin-bottom: 24px; padding: 20px; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);">
+          <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+            <div style="color: white; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 20px;">📅</span>
+              <span>Período:</span>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; flex: 1;">
+              <button class="periodo-btn" data-periodo="hoje" onclick="selecionarPeriodo('hoje')" style="background: white; color: #2563eb; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-size: 13px;">Hoje</button>
+              <button class="periodo-btn" data-periodo="semana" onclick="selecionarPeriodo('semana')" style="background: rgba(255,255,255,0.2); color: white; border: 2px solid white; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-size: 13px;">Esta Semana</button>
+              <button class="periodo-btn" data-periodo="mes" onclick="selecionarPeriodo('mes')" style="background: rgba(255,255,255,0.2); color: white; border: 2px solid white; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-size: 13px;">Este Mês</button>
+              <button class="periodo-btn" data-periodo="ano" onclick="selecionarPeriodo('ano')" style="background: rgba(255,255,255,0.2); color: white; border: 2px solid white; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-size: 13px;">Este Ano</button>
+              <button class="periodo-btn" data-periodo="tudo" onclick="selecionarPeriodo('tudo')" style="background: rgba(255,255,255,0.2); color: white; border: 2px solid white; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-size: 13px;">Tudo</button>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: center; background: rgba(255,255,255,0.15); padding: 8px 16px; border-radius: 8px; backdrop-filter: blur(10px);">
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <label style="font-size: 11px; color: rgba(255,255,255,0.9); font-weight: 600;">De:</label>
+                <input type="date" id="periodo-inicio" class="form-control" style="padding: 8px; font-size: 13px; border: none; border-radius: 4px; width: 150px;">
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <label style="font-size: 11px; color: rgba(255,255,255,0.9); font-weight: 600;">Até:</label>
+                <input type="date" id="periodo-fim" class="form-control" style="padding: 8px; font-size: 13px; border: none; border-radius: 4px; width: 150px;">
+              </div>
+              <button onclick="aplicarPeriodoPersonalizado()" style="background: #f97316; color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-size: 13px; align-self: flex-end;">Aplicar</button>
+            </div>
+          </div>
+        </div>
+
         <div class="metrics-grid" id="metrics-grid">
           <div class="metric-card">
             <div class="metric-header">

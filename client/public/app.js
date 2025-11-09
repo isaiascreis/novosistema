@@ -4952,12 +4952,13 @@ window.handleLogoUpload = async function(event) {
   }
 };
 
+};
+
 window.removerLogo = function() {
   document.getElementById('fornecedor-logo-input').value = '';
   document.getElementById('fornecedor-logo-url').value = '';
   document.getElementById('logo-preview').src = '';
   document.getElementById('logo-preview-container').style.display = 'none';
-};
 };
 
 async function carregarPassageiros() {

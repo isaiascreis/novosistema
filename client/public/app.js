@@ -6956,6 +6956,12 @@ window.verDetalhes = async function(vendaId) {
                       ${passageiros ? `<div style="font-size: 12px; color: #805ad5;">👤 ${passageiros}</div>` : ''}
                     </div>
                   </div>
+                  ${item.fornecedor_logo_url ? `
+                    <img src="${item.fornecedor_logo_url}" style="width: 48px; height: 48px; object-fit: contain; border: 2px solid #e2e8f0; border-radius: 8px; background: white; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);" alt="Logo ${item.fornecedor_nome || 'Fornecedor'}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div style="width: 48px; height: 48px; display: none; align-items: center; justify-content: center; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; flex-shrink: 0; font-size: 24px;">🏢</div>
+                  ` : `
+                    <div style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; flex-shrink: 0; font-size: 24px;">🏢</div>
+                  `}
                 </div>
                 
                 <!-- Cálculos Detalhados -->

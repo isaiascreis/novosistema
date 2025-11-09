@@ -31,7 +31,7 @@ Preferred communication style: Simple, everyday language.
 - **Commissions System:** Manages commissions based on **net profit** (gross profit minus card fees) with detailed breakdowns for sellers/supervisors.
 - **Expense Analysis Dashboard:** Visual dashboard for expense tracking.
 - **Client Assignment System:** Hierarchical client assignment with access control.
-- **Supplier Management:** Comprehensive supplier system with service type selection and commission tracking.
+- **Supplier Management:** Comprehensive supplier system with service type selection, commission tracking, and logo upload/display functionality. Supplier logos (PNG/JPG, max 1MB) are displayed at 48x48px in the sales items tab with automatic fallback to 🏢 icon when unavailable.
 - **Data Validation & Normalization:** Automatic normalization and validation of payment methods.
 - **Visual Chart of Accounts Selector:** Modern modal interface for selecting chart of accounts categories with hierarchical tree structure, search, and colored icons.
 - **Chart of Accounts Repasse Field:** Categories can be marked as "Repasse" (pass-through) to exclude them and their subcategories from financial result calculations.

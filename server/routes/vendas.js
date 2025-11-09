@@ -333,7 +333,7 @@ router.get('/:id', requireAuth, async (req, res) => {
     }
 
     const itens = await db.query(`
-      SELECT vi.*, f.nome as fornecedor_nome, f.exige_contrato as fornecedor_exige_contrato, m.codigo as moeda_codigo, m.simbolo as moeda_simbolo
+      SELECT vi.*, f.nome as fornecedor_nome, f.exige_contrato as fornecedor_exige_contrato, f.logo_url as fornecedor_logo_url, m.codigo as moeda_codigo, m.simbolo as moeda_simbolo
       FROM venda_itens vi
       LEFT JOIN fornecedores f ON vi.fornecedor_id = f.id
       LEFT JOIN moedas m ON vi.moeda_id = m.id

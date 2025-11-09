@@ -3404,11 +3404,14 @@ router.delete('/:id/contratos/:tipo', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Tipo de contrato inválido' });
     }
     
+    const usuarioCargo = req.session?.usuarioCargo?.toLowerCase();
+    const ehDiretor = usuarioCargo === 'diretor';
+    
     const comissoesCheck = await db.query(`
       SELECT COUNT(*) as total FROM venda_comissoes WHERE venda_id = $1
     `, [id]);
     
-    if (parseInt(comissoesCheck.rows[0].total) > 0) {
+    if (parseInt(comissoesCheck.rows[0].total) > 0 && !ehDiretor) {
       return res.status(400).json({ 
         error: 'Não é possível excluir contrato após cadastrar comissões' 
       });

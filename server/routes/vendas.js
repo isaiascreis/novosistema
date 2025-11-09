@@ -239,6 +239,27 @@ router.get('/', requireAuth, async (req, res) => {
     
     const whereClause = filtro || 'WHERE 1=1';
     
+    const incluirItens = req.query.incluir_itens === 'true';
+    const itensColumn = incluirItens ? `,
+        COALESCE(
+          (SELECT json_agg(
+            json_build_object(
+              'id', vi.id,
+              'fornecedor_id', vi.fornecedor_id,
+              'fornecedor_nome', f.nome,
+              'total_venda', vi.total_venda,
+              'preco_venda_unitario', vi.preco_venda_unitario,
+              'quantidade', vi.quantidade,
+              'tipo_servico', vi.tipo_servico,
+              'descricao', vi.descricao
+            ) ORDER BY vi.ordem
+          )
+          FROM venda_itens vi
+          LEFT JOIN fornecedores f ON vi.fornecedor_id = f.id
+          WHERE vi.venda_id = v.id
+          ), '[]'::json
+        ) as itens` : '';
+    
     const result = await db.query(`
       SELECT v.*, 
         p.nome as cliente_nome, 
@@ -248,6 +269,7 @@ router.get('/', requireAuth, async (req, res) => {
         v.created_at,
         (SELECT COUNT(*) FROM venda_itens WHERE venda_id = v.id) as total_itens,
         (SELECT COUNT(DISTINCT pessoa_id) FROM venda_pessoas WHERE venda_id = v.id AND papel IN ('passageiro', 'pagante_passageiro')) as total_passageiros
+        ${itensColumn}
       FROM vendas v
       LEFT JOIN pessoas p ON v.pagante_id = p.id
       LEFT JOIN usuarios vend ON v.vendedor_id = vend.id

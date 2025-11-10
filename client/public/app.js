@@ -9443,6 +9443,7 @@ async function toggleTooltipVenda(event) {
   const vendaId = icon.getAttribute('data-venda-id');
 
   const tooltip = document.getElementById(`tooltip-${vendaId}`);
+  console.log("🔍 [TOOLTIP] Tooltip encontrado?", tooltip ? "SIM" : "NÃO", "ID:", `tooltip-${vendaId}`);
 
   
 
@@ -9787,6 +9788,7 @@ document.addEventListener('click', (event) => {
   if (tooltipAberto && !event.target.closest('.venda-info-icon') && !event.target.closest('.venda-tooltip')) {
 
     const tooltip = document.getElementById(`tooltip-${tooltipAberto}`);
+  console.log("🔍 [TOOLTIP] Tooltip encontrado?", tooltip ? "SIM" : "NÃO", "ID:", `tooltip-${vendaId}`);
 
     if (tooltip) fecharTooltip(tooltip);
 

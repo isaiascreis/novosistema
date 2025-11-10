@@ -3,6 +3,46 @@ const router = express.Router();
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
 
+// Endpoint específico para busca rápida de pessoas por nome ou CPF
+router.get('/buscar', requireAuth, async (req, res) => {
+  try {
+    const { termo } = req.query;
+    
+    if (!termo || termo.trim().length < 2) {
+      return res.json([]);
+    }
+    
+    const termoLimpo = termo.trim();
+    const cpfLimpo = termoLimpo.replace(/[^0-9]/g, '');
+    
+    // Buscar por nome OU CPF
+    const query = `
+      SELECT 
+        id,
+        nome,
+        cpf_cnpj,
+        telefone,
+        email,
+        data_nascimento,
+        EXTRACT(YEAR FROM AGE(CURRENT_DATE, data_nascimento))::int AS idade
+      FROM pessoas
+      WHERE 
+        nome ILIKE $1
+        OR REGEXP_REPLACE(cpf_cnpj, '[^0-9]', '', 'g') LIKE $2
+      ORDER BY nome
+      LIMIT 20
+    `;
+    
+    const result = await db.query(query, [`%${termoLimpo}%`, `%${cpfLimpo}%`]);
+    
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Erro ao buscar pessoas:', error);
+    res.status(500).json({ error: 'Erro ao buscar pessoas' });
+  }
+});
+
+
 router.get('/', requireAuth, async (req, res) => {
   try {
     const { tipo, nome, cpf, telefone, ids } = req.query;

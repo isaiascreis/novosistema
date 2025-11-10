@@ -52360,15 +52360,21 @@ setInterval(verificarContratosPendentesParaDiretores, 60000);
 
 
 window.toggleMenuAcoes = function() {
+  console.log('🔧 [MENU AÇÕES] toggleMenuAcoes chamada');
+  console.log('🔧 [MENU AÇÕES] Procurando elemento menu-acoes-dropdown...');
 
   const menu = document.getElementById('menu-acoes-dropdown');
 
+  console.log('🔧 [MENU AÇÕES] Menu encontrado:', menu);
+  console.log('🔧 [MENU AÇÕES] Display atual:', menu ? menu.style.display : 'MENU NÃO EXISTE');
+  
   if (menu) {
-
+    const oldDisplay = menu.style.display;
     menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
-
+    console.log('✅ [MENU AÇÕES] Menu toggled. Display: ' + oldDisplay + ' → ' + menu.style.display);
+  } else {
+    console.log('❌ [MENU AÇÕES] Menu não encontrado no DOM');
   }
-
 };
 
 

@@ -5164,6 +5164,7 @@ async function carregarDashboard() {
               <td>
 
               <span class="venda-info-icon" data-venda-id="${v.id}" style="cursor: pointer; font-size: 1.2em; color: #3b82f6;" title="Ver informações">ℹ️</span>
+              <div id="tooltip-${v.id}" class="venda-tooltip" style="display: none;"></div>
 
             </td>
 
@@ -9432,6 +9433,7 @@ let tooltipAberto = null;
 
 
 async function toggleTooltipVenda(event) {
+  console.log("🔔 [TOOLTIP] Click detectado! Event:", event);
 
 
   event.stopPropagation();
@@ -9886,6 +9888,7 @@ function renderizarListaVendas(vendas) {
             <td>
 
               <span class="venda-info-icon" data-venda-id="${v.id}" style="cursor: pointer; font-size: 1.2em; color: #3b82f6;" title="Ver informações">ℹ️</span>
+              <div id="tooltip-${v.id}" class="venda-tooltip" style="display: none;"></div>
 
             </td>
 

@@ -9439,21 +9439,6 @@ async function carregarVendas(filtros = {}) {
 
 
 
-// Fechar ao clicar fora
-
-document.addEventListener('click', (event) => {
-
-  if (tooltipAberto && !event.target.closest('.venda-info-icon') && !event.target.closest('.venda-tooltip')) {
-
-    const tooltip = document.getElementById(`tooltip-${tooltipAberto}`);
-
-    if (tooltip) fecharTooltip(tooltip);
-
-    tooltipAberto = null;
-
-  }
-
-});
 
 
 

@@ -4711,6 +4711,7 @@ const tooltipCache = {};
 let tooltipAberto = null;
 
 async function toggleTooltipVenda(event) {
+  console.log("🔔 [TOOLTIP] Click detectado!", event);
   event.stopPropagation();
   const icon = event.currentTarget;
   const vendaId = icon.getAttribute('data-venda-id');

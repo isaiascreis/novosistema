@@ -20,27 +20,53 @@ router.get('/buscar', requireAuth, async (req, res) => {
     
     console.log('🔍 [BUSCAR PESSOAS] Termo limpo:', termoLimpo);
     console.log('🔍 [BUSCAR PESSOAS] CPF limpo:', cpfLimpo);
-    console.log('🔍 [BUSCAR PESSOAS] Parâmetros SQL:', [`%${termoLimpo}%`, `%${cpfLimpo}%`]);
     
-    // Buscar por nome OU CPF
-    const query = `
-      SELECT 
-        id,
-        nome,
-        cpf_cnpj,
-        telefone,
-        email,
-        data_nascimento,
-        EXTRACT(YEAR FROM AGE(CURRENT_DATE, data_nascimento))::int AS idade
-      FROM pessoas
-      WHERE 
-        nome ILIKE $1
-        OR REGEXP_REPLACE(cpf_cnpj, '[^0-9]', '', 'g') LIKE $2
-      ORDER BY nome
-      LIMIT 20
-    `;
+    // Buscar por nome OU CPF (somente se houver números)
+    let query;
+    let params;
     
-    const result = await db.query(query, [`%${termoLimpo}%`, `%${cpfLimpo}%`]);
+    if (cpfLimpo.length > 0) {
+      // Se tem números, busca por nome OU CPF
+      query = `
+        SELECT 
+          id,
+          nome,
+          cpf_cnpj,
+          telefone,
+          email,
+          data_nascimento,
+          EXTRACT(YEAR FROM AGE(CURRENT_DATE, data_nascimento))::int AS idade
+        FROM pessoas
+        WHERE 
+          nome ILIKE $1
+          OR REGEXP_REPLACE(cpf_cnpj, '[^0-9]', '', 'g') LIKE $2
+        ORDER BY nome
+        LIMIT 20
+      `;
+      params = [`%${termoLimpo}%`, `%${cpfLimpo}%`];
+      console.log('🔍 [BUSCAR PESSOAS] Buscando por nome E CPF:', params);
+    } else {
+      // Se não tem números, busca SOMENTE por nome
+      query = `
+        SELECT 
+          id,
+          nome,
+          cpf_cnpj,
+          telefone,
+          email,
+          data_nascimento,
+          EXTRACT(YEAR FROM AGE(CURRENT_DATE, data_nascimento))::int AS idade
+        FROM pessoas
+        WHERE 
+          nome ILIKE $1
+        ORDER BY nome
+        LIMIT 20
+      `;
+      params = [`%${termoLimpo}%`];
+      console.log('🔍 [BUSCAR PESSOAS] Buscando SOMENTE por nome:', params);
+    }
+    
+    const result = await db.query(query, params);
     
     console.log('✅ [BUSCAR PESSOAS] Resultados encontrados:', result.rows.length);
     

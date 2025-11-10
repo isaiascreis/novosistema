@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   
   <!-- Scripts principais - defer garante execução após DOM -->
-  <script defer src="/app.js?v=20251110173718"></script>
+  <script defer src="/app.js?v=20251110205526"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -4128,10 +4128,13 @@
             </div>
             <div style="display: flex; gap: 12px;">
               <div style="position: relative;">
-                <button id="btn-acoes-header" class="btn btn-primary" onclick="toggleMenuAcoes()" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 10px 20px;">
+                <button id="btn-acoes-header" class="btn btn-primary" onclick="toggleMenuAcoes(event)" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 10px 20px;">
                   ⚙️ AÇÕES ▼
                 </button>
                 <div id="menu-acoes-dropdown" style="display: none; position: absolute; top: 100%; right: 0; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); min-width: 220px; z-index: 1000; margin-top: 8px;">
+                  <button onclick="confirmarVenda(); fecharMenuAcoes();" id="menu-confirmar-reserva" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); cursor: pointer; display: none; align-items: center; gap: 8px; font-size: 14px; color: white; font-weight: 600; transition: all 0.2s; border-radius: 8px 8px 0 0;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+                    ✓ Confirmar Reserva
+                  </button>
                   <button onclick="editarReserva(); fecharMenuAcoes();" id="menu-editar-reserva" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
                     ✏️ Editar Reserva
                   </button>
@@ -4195,12 +4198,6 @@
 
           <div class="tabs-content">
             <div id="tab-info" class="tab-content" style="display: block;">
-              <div id="confirmar-venda-container" style="margin-bottom: 16px; display: none;">
-                <button onclick="confirmarVenda()" style="background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: transform 0.2s; box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);">
-                  ✓ Confirmar Venda
-                </button>
-                <p style="margin-top: 8px; font-size: 12px; color: #718096;">Após confirmar, você pode criar os lançamentos financeiros manualmente na aba "Lançamentos Financeiros".</p>
-              </div>
               <div id="conteudo-info"></div>
             </div>
 
@@ -6145,17 +6142,28 @@
         
         <div class="grid">
           <div class="form-group">
+            <label>Data da Venda *</label>
+            <input type="date" id="edit-data-venda" required>
+          </div>
+          <div class="form-group">
             <label>Canal de Venda</label>
             <select id="edit-canal">
               <option value="">Carregando...</option>
             </select>
           </div>
+        </div>
+        
+        <div class="grid">
           <div class="form-group">
             <label>Tipo de Tarifa *</label>
             <select id="edit-tarifa-reembolsavel" required>
               <option value="reembolsavel">Tarifa Reembolsável</option>
               <option value="nao_reembolsavel">Tarifa Não Reembolsável</option>
             </select>
+          </div>
+          <div class="form-group">
+            <label>Validade da Proposta</label>
+            <input type="date" id="edit-validade-proposta">
           </div>
         </div>
 
@@ -6190,11 +6198,6 @@
             <label>Acréscimo (R$)</label>
             <input type="number" id="edit-acrescimo" step="0.01" min="0" value="0">
           </div>
-        </div>
-
-        <div class="form-group">
-          <label>Validade da Proposta</label>
-          <input type="date" id="edit-validade-proposta">
         </div>
 
         <div class="form-group">

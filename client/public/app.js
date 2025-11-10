@@ -15175,21 +15175,24 @@ window.verDetalhes = async function(vendaId) {
 
     
 
-    const confirmarVendaContainer = document.getElementById('confirmar-venda-container');
+    
+
+    const menuConfirmarReserva = document.getElementById('menu-confirmar-reserva');
 
     if (venda.status === 'cotacao' && venda.itens && venda.itens.length > 0) {
 
-      confirmarVendaContainer.style.display = 'block';
+      menuConfirmarReserva.style.display = 'flex';
 
     } else {
 
-      confirmarVendaContainer.style.display = 'none';
+      menuConfirmarReserva.style.display = 'none';
 
     }
 
     
 
     await carregarResumoLucratividade(vendaId, venda);
+
 
     
 
@@ -15400,6 +15403,8 @@ window.editarReserva = async function() {
     
 
     document.getElementById('edit-tarifa-reembolsavel').value = venda.tarifa_reembolsavel || 'reembolsavel';
+    document.getElementById('edit-data-venda').value = venda.data_venda ? venda.data_venda.split('T')[0] : '';
+
 
     document.getElementById('edit-data-inicio').value = venda.data_inicio_viagem ? venda.data_inicio_viagem.split('T')[0] : '';
 
@@ -15476,6 +15481,8 @@ window.salvarEdicaoReserva = async function(event) {
       vendedor_id: parseInt(document.getElementById('edit-vendedor').value),
 
       canal_venda_id: canalValue ? parseInt(canalValue) : null,
+      data_venda: document.getElementById('edit-data-venda').value || null,
+
 
       tarifa_reembolsavel: document.getElementById('edit-tarifa-reembolsavel').value,
 
@@ -52395,24 +52402,26 @@ setInterval(verificarContratosPendentesParaDiretores, 60000);
 
 
 
-window.toggleMenuAcoes = function() {
+window.toggleMenuAcoes = function(event) {
+  if (event) {
+    event.stopPropagation();
+  }
+  
   console.log('🔧 [MENU AÇÕES] toggleMenuAcoes chamada');
-  console.log('🔧 [MENU AÇÕES] Procurando elemento menu-acoes-dropdown...');
-
   const menu = document.getElementById('menu-acoes-dropdown');
 
-  console.log('🔧 [MENU AÇÕES] Menu encontrado:', menu);
-  console.log('🔧 [MENU AÇÕES] Display atual:', menu ? menu.style.display : 'MENU NÃO EXISTE');
-  
-  if (menu) {
-    const oldDisplay = menu.style.display;
-    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
-    console.log('✅ [MENU AÇÕES] Menu toggled. Display: ' + oldDisplay + ' → ' + menu.style.display);
-  } else {
+  if (!menu) {
     console.log('❌ [MENU AÇÕES] Menu não encontrado no DOM');
+    return;
   }
-};
 
+  // Normalizar display: se não está definido ou é string vazia, considerar como 'none'
+  const currentDisplay = menu.style.display || 'none';
+  const newDisplay = (currentDisplay === 'none' || currentDisplay === '') ? 'block' : 'none';
+  
+  console.log('🔧 [MENU AÇÕES] Display: ' + currentDisplay + ' → ' + newDisplay);
+  menu.style.display = newDisplay;
+};
 
 
 window.fecharMenuAcoes = function() {

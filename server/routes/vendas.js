@@ -2386,20 +2386,13 @@ router.get('/:vendaId/taxas-cartao', requireAuth, async (req, res) => {
     const { vendaId } = req.params;
     console.log(`📊 [TAXAS CARTÃO] Carregando taxas para venda ID: ${vendaId}`);
     
-    const resultPagar = await db.pool.query(`
-      SELECT COALESCE(SUM(taxa_cartao_valor), 0) as total_taxas
-      FROM contas_pagar
-      WHERE venda_id = $1 AND taxa_cartao_valor IS NOT NULL AND taxa_cartao_valor > 0
+    const result = await db.pool.query(`
+      SELECT COALESCE(SUM(valor_taxa), 0) as total_taxas
+      FROM taxas_cartao
+      WHERE venda_id = $1
     `, [vendaId]);
     
-    const resultReceber = await db.pool.query(`
-      SELECT COALESCE(SUM(taxa_cartao_valor), 0) as total_taxas
-      FROM contas_receber
-      WHERE venda_id = $1 AND taxa_cartao_valor IS NOT NULL AND taxa_cartao_valor > 0
-    `, [vendaId]);
-    
-    const totalTaxas = parseFloat(resultPagar.rows[0].total_taxas || 0) + 
-                       parseFloat(resultReceber.rows[0].total_taxas || 0);
+    const totalTaxas = parseFloat(result.rows[0]?.total_taxas || 0);
     
     console.log(`✅ [TAXAS CARTÃO] Total calculado: R$ ${totalTaxas.toFixed(2)}`);
     res.json({ total: totalTaxas });

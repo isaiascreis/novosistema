@@ -9478,7 +9478,7 @@ async function toggleTooltipVenda(event) {
 
   tooltipAberto = vendaId;
 
-  tooltip.className = 'venda-tooltip-visible';
+  tooltip.classList.add('venda-tooltip-visible');
   console.log("🎨 [TOOLTIP] Classe aplicada:", tooltip.className);
 
   tooltip.style.display = 'block';
@@ -9764,7 +9764,7 @@ function posicionarTooltip(icon, tooltip) {
 
 function fecharTooltip(tooltip) {
 
-  tooltip.className = 'venda-tooltip';
+  tooltip.classList.remove('venda-tooltip-visible');
 
   setTimeout(() => {
 

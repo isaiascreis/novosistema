@@ -9797,6 +9797,7 @@ document.addEventListener('click', (event) => {
 
 
 function renderizarListaVendas(vendas) {
+  console.log("🎯 [VENDAS] renderizarListaVendas chamada. Total de vendas:", vendas.length);
 
   const container = document.getElementById('vendas-list');
 

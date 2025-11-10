@@ -4729,6 +4729,7 @@ function renderizarListaVendas(vendas) {
           <th>Status</th>
           <th title="Venda auditada">Auditada</th>
           <th>Cadastrada Em</th>
+          <th title="Informações rápidas">Info</th>
           <th>Ações</th>
         </tr>
       </thead>
@@ -4749,6 +4750,10 @@ function renderizarListaVendas(vendas) {
             <td style="font-size: 0.9em; color: #a0aec0;">
               ${v.created_at ? new Date(v.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'N/A'}
             </td>
+            <td style="text-align: center; position: relative;">
+              <span class="venda-info-icon" data-venda-id="${v.id}" style="cursor: pointer; font-size: 1.3em; color: #2563eb;">ℹ️</span>
+              <div class="venda-tooltip" id="tooltip-${v.id}" style="display: none;"></div>
+            </td>
             <td>
               <button class="btn btn-primary btn-sm" onclick="verDetalhes(${v.id})">Ver Detalhes</button>
             </td>
@@ -4757,8 +4762,12 @@ function renderizarListaVendas(vendas) {
       </tbody>
     </table>
   `;
+  
+  document.querySelectorAll('.venda-info-icon').forEach(icon => {
+    icon.addEventListener('mouseenter', carregarTooltipVenda);
+    icon.addEventListener('mouseleave', ocultarTooltipVenda);
+  });
 }
-
 function aplicarFiltrosVendas() {
   const filtros = {};
   
@@ -4827,6 +4836,163 @@ async function carregarFiltrosVendas() {
 }
 
 async function carregarPessoas(filtros = {}) {
+
+
+const tooltipCache = {};
+
+async function carregarTooltipVenda(event) {
+  const icon = event.target;
+  const vendaId = icon.getAttribute('data-venda-id');
+  const tooltip = document.getElementById(`tooltip-${vendaId}`);
+  
+  if (!tooltip) return;
+  
+  tooltip.className = 'venda-tooltip-visible';
+  tooltip.style.display = 'block';
+  
+  if (tooltipCache[vendaId]) {
+    tooltip.innerHTML = tooltipCache[vendaId];
+    posicionarTooltip(icon, tooltip);
+    return;
+  }
+  
+  try {
+    tooltip.innerHTML = '<div style="padding: 8px; color: #a0aec0;">Carregando...</div>';
+    posicionarTooltip(icon, tooltip);
+    
+    const response = await fetch(`${API_URL}/vendas/${vendaId}/tooltip-info`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao carregar informações');
+    }
+    
+    const data = await response.json();
+    
+    let tooltipContent = '<div style="font-size: 0.9em;">';
+    
+    tooltipContent += '<div style="margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb;">';
+    tooltipContent += '<strong style="color: #1f2937; font-size: 1.1em;">📋 Assinaturas</strong>';
+    tooltipContent += '</div>';
+    
+    tooltipContent += '<div style="margin-bottom: 6px;">';
+    tooltipContent += data.assinatura_cliente 
+      ? '✅ <strong>Cliente:</strong> <span style="color: #10b981;">Assinado</span>' 
+      : '⏳ <strong>Cliente:</strong> <span style="color: #f59e0b;">Pendente</span>';
+    tooltipContent += '</div>';
+    
+    tooltipContent += '<div style="margin-bottom: 10px;">';
+    tooltipContent += data.assinatura_diretor 
+      ? '✅ <strong>Diretor:</strong> <span style="color: #10b981;">Assinado</span>' 
+      : '⏳ <strong>Diretor:</strong> <span style="color: #f59e0b;">Pendente</span>';
+    tooltipContent += '</div>';
+    
+    if (data.comissoes && data.comissoes.length > 0) {
+      tooltipContent += '<div style="margin-top: 12px; padding-top: 8px; border-top: 2px solid #e5e7eb;">';
+      tooltipContent += '<strong style="color: #1f2937; font-size: 1.1em;">💰 Comissões</strong>';
+      tooltipContent += '</div>';
+      
+      data.comissoes.forEach(com => {
+        const cargo = com.beneficiario_cargo === 'vendedor' ? '👤 Vendedor' : '👨‍💼 Supervisor';
+        const valorFormatado = parseFloat(com.valor_calculado || 0).toLocaleString('pt-BR', {
+          style: 'currency',
+          currency: 'BRL'
+        });
+        const statusPagamento = com.status_pagamento === 'pago' 
+          ? '<span style="color: #10b981;">● Pago</span>' 
+          : '<span style="color: #f59e0b;">● Pendente</span>';
+        
+        tooltipContent += '<div style="margin-top: 8px; padding: 6px; background: #f9fafb; border-radius: 4px;">';
+        tooltipContent += `<div style="font-size: 0.85em; color: #6b7280;">${cargo}</div>`;
+        tooltipContent += `<div style="font-weight: 600; color: #1f2937;">${com.beneficiario_nome}</div>`;
+        tooltipContent += `<div style="color: #10b981; font-weight: 500;">${valorFormatado}</div>`;
+        tooltipContent += `<div style="font-size: 0.85em;">${statusPagamento}</div>`;
+        tooltipContent += '</div>';
+      });
+      
+      tooltipContent += '<div style="margin-top: 12px; padding-top: 8px; border-top: 2px solid #e5e7eb;">';
+      tooltipContent += '<strong style="color: #1f2937; font-size: 1.1em;">📊 Status Financeiro</strong>';
+      tooltipContent += '</div>';
+      
+      const statusLiquidacao = data.status_liquidacao;
+      let statusTexto = '';
+      let statusCor = '';
+      
+      if (statusLiquidacao === 'liquidado') {
+        statusTexto = '✅ Liquidado';
+        statusCor = '#10b981';
+      } else if (statusLiquidacao === 'em_aberto') {
+        statusTexto = '⏳ Em Aberto';
+        statusCor = '#f59e0b';
+      } else {
+        statusTexto = '📋 Sem lançamentos';
+        statusCor = '#6b7280';
+      }
+      
+      tooltipContent += `<div style="margin-top: 6px; font-weight: 500; color: ${statusCor};">${statusTexto}</div>`;
+    }
+    
+    tooltipContent += '</div>';
+    
+    tooltipCache[vendaId] = tooltipContent;
+    tooltip.innerHTML = tooltipContent;
+    posicionarTooltip(icon, tooltip);
+  } catch (error) {
+    console.error('Erro ao carregar tooltip:', error);
+    tooltip.innerHTML = '<div style="padding: 8px; color: #ef4444;">Erro ao carregar</div>';
+  }
+}
+
+function posicionarTooltip(icon, tooltip) {
+  const iconRect = icon.getBoundingClientRect();
+  const tooltipRect = tooltip.getBoundingClientRect();
+  const viewportWidth = window.innerWidth;
+  const viewportHeight = window.innerHeight;
+  
+  tooltip.style.position = 'absolute';
+  tooltip.style.zIndex = '1000';
+  
+  const spaceLeft = iconRect.left;
+  const spaceRight = viewportWidth - iconRect.right;
+  const spaceTop = iconRect.top;
+  const spaceBottom = viewportHeight - iconRect.bottom;
+  
+  if (spaceLeft > 280) {
+    tooltip.style.left = '-270px';
+    tooltip.style.right = 'auto';
+  } else if (spaceRight > 280) {
+    tooltip.style.left = '30px';
+    tooltip.style.right = 'auto';
+  } else {
+    tooltip.style.left = '50%';
+    tooltip.style.transform = 'translateX(-50%)';
+  }
+  
+  if (spaceBottom < 200 && spaceTop > spaceBottom) {
+    tooltip.style.bottom = '30px';
+    tooltip.style.top = 'auto';
+  } else {
+    tooltip.style.top = '-10px';
+    tooltip.style.bottom = 'auto';
+  }
+}
+
+function ocultarTooltipVenda(event) {
+  const icon = event.target;
+  const vendaId = icon.getAttribute('data-venda-id');
+  const tooltip = document.getElementById(`tooltip-${vendaId}`);
+  
+  if (tooltip) {
+    tooltip.className = 'venda-tooltip';
+    setTimeout(() => {
+      if (tooltip.className === 'venda-tooltip') {
+        tooltip.style.display = 'none';
+      }
+    }, 200);
+  }
+}
+
   console.log('🔍 [DEBUG] carregarPessoas() chamada com filtros:', filtros);
   
   try {

@@ -2211,25 +2211,328 @@ window.confirmarAjusteSaldo = async function() {
   }
 }
 
+
+// Função utilitária: calcula ticket médio
+function calcularTicketMedio(vendas, total) {
+  if (!Array.isArray(vendas) || vendas.length === 0) {
+    return 0;
+  }
+  return total / vendas.length;
+}
+
+// Função utilitária: agrupa vendas por fornecedor
+function calcularVendasPorFornecedor(vendas, fornecedoresById = {}) {
+  if (!Array.isArray(vendas) || vendas.length === 0) {
+    return { fornecedores: [], totalGeral: 0 };
+  }
+
+  const agrupamento = {};
+  let totalGeral = 0;
+
+  vendas.forEach(venda => {
+    const valorVenda = parseFloat(venda.total_venda || 0);
+    totalGeral += valorVenda;
+
+    // Verificar se há itens na venda
+    if (Array.isArray(venda.itens) && venda.itens.length > 0) {
+      venda.itens.forEach(item => {
+        const fornecedorId = item.fornecedor_id || 'sem_fornecedor';
+        const fornecedorNome = item.fornecedor_nome || 'Sem Fornecedor';
+        const fornecedorData = fornecedoresById[fornecedorId] || {};
+        
+        if (!agrupamento[fornecedorId]) {
+          agrupamento[fornecedorId] = {
+            id: fornecedorId,
+            nome: fornecedorNome,
+            valor: 0,
+            logoUrl: fornecedorData.logo_url || null
+          };
+        }
+        
+        // Usar total_venda do item (campo correto da tabela venda_itens)
+        const valorItem = parseFloat(item.total_venda || 0);
+        agrupamento[fornecedorId].valor += valorItem;
+      });
+    } else {
+      // Se não tem itens, atribuir a "Sem Fornecedor"
+      const fornecedorId = 'sem_fornecedor';
+      if (!agrupamento[fornecedorId]) {
+        agrupamento[fornecedorId] = {
+          id: fornecedorId,
+          nome: 'Sem Fornecedor',
+          valor: 0,
+          logoUrl: null
+        };
+      }
+      agrupamento[fornecedorId].valor += valorVenda;
+    }
+  });
+
+  // Converter para array e ordenar por valor (maior para menor)
+  const fornecedores = Object.values(agrupamento).sort((a, b) => b.valor - a.valor);
+
+  return { fornecedores, totalGeral };
+}
+
+// Função utilitária: renderiza vendas por fornecedor
+function renderizarVendasPorFornecedor(stats, totalVendas) {
+  const container = document.getElementById('fornecedores-grid');
+  
+  if (!container) {
+    return;
+  }
+
+  if (!stats.fornecedores || stats.fornecedores.length === 0) {
+    container.innerHTML = '<div style="text-align: center; color: #a0aec0; padding: 40px;">Sem dados de fornecedores no período</div>';
+    return;
+  }
+
+  const formatter = new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2
+  });
+
+  const LIMITE_INICIAL = 10;
+  const todosFornecedores = stats.fornecedores;
+  const temMais = todosFornecedores.length > LIMITE_INICIAL;
+  
+  // Estado global para controlar expansão
+  window._fornecedoresExpandido = window._fornecedoresExpandido || false;
+  
+  const fornecedoresExibir = window._fornecedoresExpandido 
+    ? todosFornecedores 
+    : todosFornecedores.slice(0, LIMITE_INICIAL);
+
+  const cardsHtml = fornecedoresExibir.map(fornecedor => {
+    const percentual = totalVendas > 0 ? (fornecedor.valor / totalVendas * 100).toFixed(1) : 0;
+    const corBorda = fornecedor.id === 'sem_fornecedor' ? '#e2e8f0' : '#2563eb';
+    
+    return `
+      <div style="
+        background: white;
+        border: 1px solid ${corBorda};
+        border-radius: 8px;
+        padding: 16px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+      " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 6px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 1px 3px rgba(0,0,0,0.1)'">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+          <div style="
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+            overflow: hidden;
+          ">
+            ${fornecedor.logoUrl 
+              ? `<img src="${fornecedor.logoUrl}" alt="${fornecedor.nome}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.parentElement.innerHTML='🏢';">`
+              : '🏢'
+            }
+          </div>
+          <div style="flex: 1; min-width: 0;">
+            <div style="font-weight: 600; font-size: 14px; color: #1a202c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${fornecedor.nome}">
+              ${fornecedor.nome}
+            </div>
+          </div>
+        </div>
+        <div style="border-top: 1px solid #e2e8f0; padding-top: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-size: 12px; color: #718096;">Valor Total:</span>
+            <span style="font-size: 16px; font-weight: 700; color: #2563eb;">${formatter.format(fornecedor.valor)}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 12px; color: #718096;">% do Total:</span>
+            <span style="font-size: 14px; font-weight: 600; color: #f97316;">${percentual}%</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const botaoHtml = temMais ? `
+    <div style="grid-column: 1 / -1; text-align: center; padding-top: 12px;">
+      <button 
+        onclick="toggleFornecedores()"
+        class="btn btn-secondary"
+        style="min-width: 200px;"
+      >
+        ${window._fornecedoresExpandido 
+          ? `Ver Menos (${LIMITE_INICIAL} principais)` 
+          : `Ver Todos (${todosFornecedores.length} fornecedores)`}
+      </button>
+    </div>
+  ` : '';
+
+  container.innerHTML = cardsHtml + botaoHtml;
+}
+
+// Função para toggle de expansão
+function toggleFornecedores() {
+  window._fornecedoresExpandido = !window._fornecedoresExpandido;
+  carregarDashboard();
+}
+
+
+// Estado global para filtro de período
+window._filtroPeriodo = window._filtroPeriodo || {
+  inicio: null,
+  fim: null,
+  tipo: 'tudo'
+};
+
+// Função para selecionar período predefinido
+function selecionarPeriodo(tipo) {
+  const agora = new Date();
+  let inicio, fim;
+  
+  switch(tipo) {
+    case 'hoje':
+      inicio = new Date(agora.setHours(0, 0, 0, 0));
+      fim = new Date(agora.setHours(23, 59, 59, 999));
+      break;
+    case 'semana':
+      const diaAtual = agora.getDay();
+      const diasParaDomingo = diaAtual === 0 ? 0 : -diaAtual;
+      inicio = new Date(agora);
+      inicio.setDate(agora.getDate() + diasParaDomingo);
+      inicio.setHours(0, 0, 0, 0);
+      fim = new Date(inicio);
+      fim.setDate(inicio.getDate() + 6);
+      fim.setHours(23, 59, 59, 999);
+      break;
+    case 'mes':
+      inicio = new Date(agora.getFullYear(), agora.getMonth(), 1, 0, 0, 0, 0);
+      fim = new Date(agora.getFullYear(), agora.getMonth() + 1, 0, 23, 59, 59, 999);
+      break;
+    case 'ano':
+      inicio = new Date(agora.getFullYear(), 0, 1, 0, 0, 0, 0);
+      fim = new Date(agora.getFullYear(), 11, 31, 23, 59, 59, 999);
+      break;
+    case 'tudo':
+    default:
+      inicio = null;
+      fim = null;
+      break;
+  }
+  
+  window._filtroPeriodo = { inicio, fim, tipo };
+  
+  // Atualizar campos de data personalizados
+  if (inicio && fim) {
+    document.getElementById('periodo-inicio').value = inicio.toISOString().split('T')[0];
+    document.getElementById('periodo-fim').value = fim.toISOString().split('T')[0];
+  } else {
+    document.getElementById('periodo-inicio').value = '';
+    document.getElementById('periodo-fim').value = '';
+  }
+  
+  // Atualizar estilos dos botões
+  document.querySelectorAll('.periodo-btn').forEach(btn => {
+    const periodo = btn.getAttribute('data-periodo');
+    if (periodo === tipo) {
+      btn.style.background = 'white';
+      btn.style.color = '#2563eb';
+      btn.style.border = 'none';
+    } else {
+      btn.style.background = 'rgba(255,255,255,0.2)';
+      btn.style.color = 'white';
+      btn.style.border = '2px solid white';
+    }
+  });
+  
+  carregarDashboard();
+}
+
+// Função para aplicar período personalizado
+function aplicarPeriodoPersonalizado() {
+  const inicioInput = document.getElementById('periodo-inicio').value;
+  const fimInput = document.getElementById('periodo-fim').value;
+  
+  if (!inicioInput || !fimInput) {
+    alert('Por favor, selecione as datas de início e fim');
+    return;
+  }
+  
+  const inicio = new Date(inicioInput + 'T00:00:00');
+  const fim = new Date(fimInput + 'T23:59:59');
+  
+  if (inicio > fim) {
+    alert('A data de início não pode ser maior que a data de fim');
+    return;
+  }
+  
+  window._filtroPeriodo = { inicio, fim, tipo: 'personalizado' };
+  
+  // Desmarcar todos os botões
+  document.querySelectorAll('.periodo-btn').forEach(btn => {
+    btn.style.background = 'rgba(255,255,255,0.2)';
+    btn.style.color = 'white';
+    btn.style.border = '2px solid white';
+  });
+  
+  carregarDashboard();
+}
+
+// Função para filtrar vendas por período
+function filtrarVendasPorPeriodo(vendas) {
+  const filtro = window._filtroPeriodo;
+  
+  if (!filtro.inicio || !filtro.fim) {
+    return vendas; // Sem filtro, retorna todas
+  }
+  
+  return vendas.filter(venda => {
+    const dataVenda = new Date(venda.data_emissao || venda.created_at);
+    return dataVenda >= filtro.inicio && dataVenda <= filtro.fim;
+  });
+}
+
 async function carregarDashboard() {
   try {
     const [vendasRes, pessoasRes, fornecedoresRes] = await Promise.all([
-      fetch(`${API_URL}/vendas`),
-      fetch(`${API_URL}/pessoas`),
-      fetch(`${API_URL}/fornecedores`)
+      fetch(`${API_URL}/vendas?incluir_itens=true`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/pessoas`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' })
     ]);
 
-    const vendas = await vendasRes.json();
+    let vendas = await vendasRes.json();
     const pessoasData = await pessoasRes.json();
     const fornecedoresData = await fornecedoresRes.json();
+
+    // Aplicar filtro de período
+    vendas = filtrarVendasPorPeriodo(vendas);
 
     document.getElementById('total-vendas').textContent = Array.isArray(vendas) ? vendas.length : 0;
     
     const valorTotal = Array.isArray(vendas) ? vendas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0) : 0;
     document.getElementById('valor-total').textContent = `R$ ${valorTotal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
     
-    document.getElementById('total-clientes').textContent = pessoasData.length;
+    const ticketMedio = calcularTicketMedio(vendas, valorTotal);
+    document.getElementById('total-clientes').textContent = `R$ ${ticketMedio.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    document.getElementById('badge-ticket-medio').textContent = '-';
+    
     document.getElementById('total-fornecedores').textContent = fornecedoresData.length;
+    
+    // Criar mapa de fornecedores por ID para incluir logos
+    const fornecedoresById = {};
+    if (Array.isArray(fornecedoresData)) {
+      fornecedoresData.forEach(f => {
+        fornecedoresById[f.id] = {
+          id: f.id,
+          nome: f.nome,
+          logo_url: f.logo_url
+        };
+      });
+    }
+    
+    const statsFornecedores = calcularVendasPorFornecedor(vendas, fornecedoresById);
+    renderizarVendasPorFornecedor(statsFornecedores, valorTotal);
 
     carregarMetasAtivas();
     carregarRankingVendedores();
@@ -2376,6 +2679,40 @@ async function carregarMetasAtivas() {
     
     widgetMetas.innerHTML = `
       <div class="content-card" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; box-shadow: 0 4px 16px rgba(37, 99, 235, 0.2);">
+        
+        <!-- Banner Informativo -->
+        <div style="
+          background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+          padding: 16px 24px;
+          border-radius: 12px;
+          margin-bottom: 20px;
+          box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          text-align: center;
+          animation: pulse-glow 2s ease-in-out infinite;
+        ">
+          <div style="
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+          ">
+            <span style="font-size: 28px;">✈️🚢</span>
+            <div style="
+              font-size: 16px;
+              font-weight: 800;
+              color: white;
+              letter-spacing: 1px;
+              text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+              line-height: 1.4;
+            ">
+              META VÁLIDA PARA PACOTES AÉREOS E CRUZEIROS
+            </div>
+            <span style="font-size: 28px;">✈️🚢</span>
+          </div>
+        </div>
+        
         <div style="background: rgba(255,255,255,0.15); padding: 16px; border-radius: 12px; margin-bottom: 24px; backdrop-filter: blur(10px);">
           <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
             <span style="font-size: 24px;">👤</span>
@@ -2444,6 +2781,67 @@ async function carregarMetasAtivas() {
                   </div>
                 `;
               }).join('')}
+            </div>
+          </div>
+        ` : ''}
+        
+        ${meta.bonus_escalonados && Array.isArray(meta.bonus_escalonados) && meta.bonus_escalonados.length > 0 ? `
+          <div style="margin-bottom: 16px;">
+            <h3 style="font-size: 14px; font-weight: 700; color: white; margin-bottom: 12px; text-align: center;">🎁 PREMIAÇÕES</h3>
+            <div style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); padding: 16px; border-radius: 12px; margin-bottom: 12px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+              <div style="font-size: 13px; font-weight: 600; color: white; margin-bottom: 4px;">💰 TOTAL POSSÍVEL</div>
+              <div style="font-size: 24px; font-weight: 700; color: white;">
+                ${formatarValor(meta.bonus_escalonados.reduce((sum, b) => sum + (b.bonus || 0), 0))}
+              </div>
+            </div>
+            <div style="display: grid; gap: 10px;">
+              ${meta.bonus_escalonados.sort((a, b) => a.valor_minimo - b.valor_minimo).map(bonus => {
+                const conquistado = bonus.conquistado || false;
+                const faltaBonus = bonus.falta || 0;
+                return `
+                  <div style="background: ${conquistado ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'rgba(255,255,255,0.95)'}; padding: 14px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,${conquistado ? '0.2' : '0.06'}); border-left: 4px solid ${conquistado ? '#10b981' : '#f59e0b'};">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                      <div style="flex: 1;">
+                        <div style="font-size: 13px; font-weight: 600; color: ${conquistado ? 'white' : '#64748b'}; margin-bottom: 4px;">
+                          ${conquistado ? '✅ CONQUISTADO!' : '🎯 PRÓXIMO NÍVEL'}
+                        </div>
+                        <div style="font-size: 15px; font-weight: 700; color: ${conquistado ? 'white' : '#2d3748'};">
+                          Venda ${formatarValor(bonus.valor_minimo)} → Ganhe ${formatarValor(bonus.bonus)}
+                        </div>
+                        ${!conquistado && faltaBonus > 0 ? `
+                          <div style="font-size: 12px; color: ${conquistado ? 'rgba(255,255,255,0.8)' : '#64748b'}; margin-top: 4px;">
+                            Faltam ${formatarValor(faltaBonus)}
+                          </div>
+                        ` : ''}
+                      </div>
+                      <div style="font-size: 28px; margin-left: 12px;">
+                        ${conquistado ? '🏆' : '🎁'}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div style="background: rgba(255,255,255,0.95); padding: 12px; border-radius: 8px; margin-top: 12px; border-left: 4px solid #3b82f6;">
+              <div style="font-size: 12px; color: #64748b; text-align: center;">
+                ⚠️ <strong>Atenção:</strong> os valores de bônus já incluem a comissão padrão.
+              </div>
+            </div>
+          </div>
+        ` : ''}
+        
+        ${meta.regras && Array.isArray(meta.regras) && meta.regras.length > 0 ? `
+          <div style="margin-bottom: 16px;">
+            <h3 style="font-size: 14px; font-weight: 700; color: white; margin-bottom: 12px; text-align: center;">📋 REGRAS DA META</h3>
+            <div style="background: rgba(255,255,255,0.95); padding: 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
+              <ul style="margin: 0; padding-left: 20px; list-style: none;">
+                ${meta.regras.map(regra => `
+                  <li style="font-size: 13px; color: #2d3748; margin-bottom: 8px; padding-left: 8px; position: relative;">
+                    <span style="position: absolute; left: -20px; color: #3b82f6; font-weight: bold;">•</span>
+                    ${regra}
+                  </li>
+                `).join('')}
+              </ul>
             </div>
           </div>
         ` : ''}
@@ -4629,6 +5027,7 @@ async function carregarFornecedores() {
       <table>
         <thead>
           <tr>
+            <th>Logo</th>
             <th>Nome</th>
             <th>Tipos de Serviço</th>
             <th>Contato</th>
@@ -4639,6 +5038,12 @@ async function carregarFornecedores() {
         <tbody>
           ${fornecedores.map(f => `
             <tr>
+              <td style="text-align: center; padding: 8px;">
+                ${f.logo_url 
+                  ? `<img src="${f.logo_url}" alt="${f.nome}" style="width: 48px; height: 48px; object-fit: contain; border-radius: 4px;">`
+                  : '<span style="font-size: 32px;">🏢</span>'
+                }
+              </td>
               <td style="font-weight: 500;">${f.nome}</td>
               <td>
                 <div style="display: flex; flex-wrap: wrap; gap: 4px;">
@@ -4699,6 +5104,14 @@ window.editarFornecedor = async function(fornecedorId) {
     });
     
     window.comissoesEspecificas = comissoesEspecificas;
+    
+    if (fornecedor.logo_url) {
+      document.getElementById('fornecedor-logo-url').value = fornecedor.logo_url;
+      document.getElementById('logo-preview').src = fornecedor.logo_url;
+      document.getElementById('logo-preview-container').style.display = 'block';
+    } else {
+      window.removerLogo();
+    }
     atualizarComissoesEspecificas();
     
     document.querySelector('#modal-fornecedor h2').textContent = 'Editar Fornecedor';
@@ -4735,6 +5148,77 @@ window.excluirFornecedor = async function(fornecedorId) {
   } catch (error) {
     alert('Erro ao excluir fornecedor: ' + error.message);
   }
+};
+
+window.handleLogoUpload = async function(event) {
+  console.log('🖼️ [LOGO UPLOAD] Função chamada');
+  const file = event.target.files[0];
+  if (!file) {
+    console.log('❌ [LOGO UPLOAD] Nenhum arquivo selecionado');
+    return;
+  }
+  
+  console.log('📁 [LOGO UPLOAD] Arquivo:', file.name, 'Tipo:', file.type, 'Tamanho:', file.size, 'bytes');
+  
+  if (file.size > 1024 * 1024) {
+    console.log('❌ [LOGO UPLOAD] Arquivo muito grande:', file.size);
+    alert('A imagem deve ter no máximo 1MB');
+    event.target.value = '';
+    return;
+  }
+  
+  const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg'];
+  if (!allowedTypes.includes(file.type)) {
+    console.log('❌ [LOGO UPLOAD] Tipo não permitido:', file.type);
+    alert('Apenas imagens PNG e JPG são permitidas');
+    event.target.value = '';
+    return;
+  }
+  
+  console.log('✅ [LOGO UPLOAD] Validações OK, iniciando upload...');
+  
+  try {
+    const formData = new FormData();
+    formData.append('logo', file);
+    
+    console.log('📤 [LOGO UPLOAD] Enviando para:', `${API_URL}/fornecedores/upload-logo`);
+    
+    const response = await fetch(`${API_URL}/fornecedores/upload-logo`, {
+      method: 'POST',
+      credentials: 'include',
+      body: formData
+    });
+    
+    console.log('📥 [LOGO UPLOAD] Resposta recebida. Status:', response.status);
+    
+    if (response.ok) {
+      const data = await response.json();
+      console.log('✅ [LOGO UPLOAD] Upload bem-sucedido! URL:', data.logoUrl);
+      document.getElementById('fornecedor-logo-url').value = data.logoUrl;
+      
+      const preview = document.getElementById('logo-preview');
+      preview.src = data.logoUrl;
+      document.getElementById('logo-preview-container').style.display = 'block';
+      
+      alert('Logo carregada com sucesso!');
+    } else {
+      const error = await response.json();
+      console.error('❌ [LOGO UPLOAD] Erro na resposta:', error);
+      alert('Erro ao fazer upload: ' + (error.error || 'Erro desconhecido'));
+      event.target.value = '';
+    }
+  } catch (error) {
+    console.error('❌ [LOGO UPLOAD] Exceção:', error);
+    alert('Erro ao fazer upload: ' + error.message);
+    event.target.value = '';
+  }
+};
+
+window.removerLogo = function() {
+  document.getElementById('fornecedor-logo-input').value = '';
+  document.getElementById('fornecedor-logo-url').value = '';
+  document.getElementById('logo-preview').src = '';
+  document.getElementById('logo-preview-container').style.display = 'none';
 };
 
 async function carregarPassageiros() {
@@ -6855,10 +7339,9 @@ window.verDetalhes = async function(vendaId) {
       
       const passageiros = passageirosIds
         .map(id => todosPassageiros.find(p => p.id === id))
-        .filter(p => p)
-        .map(p => p.nome);
+        .filter(p => p);
       
-      return passageiros.length > 0 ? passageiros.join(', ') : null;
+      return passageiros.length > 0 ? passageiros : null;
     }
     
     const conteudoItens = document.getElementById('conteudo-itens');
@@ -6893,9 +7376,29 @@ window.verDetalhes = async function(vendaId) {
                       <div style="font-weight: 600; color: #2d3748; margin-bottom: 4px;">${item.descricao}</div>
                       <div style="font-size: 12px; color: #718096; margin-bottom: 4px;">${item.fornecedor_nome || 'Sem fornecedor'} • ${item.tipo_servico}</div>
                       ${periodo ? `<div style="font-size: 12px; color: #4299e1; margin-bottom: 4px;">📅 ${periodo}</div>` : ''}
-                      ${passageiros ? `<div style="font-size: 12px; color: #805ad5;">👤 ${passageiros}</div>` : ''}
+                      ${passageiros ? `
+                        <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0;">
+                          ${passageiros.map(p => {
+                            const idade = calcularIdade(p.data_nascimento);
+                            const cpfFormatado = formatarCPF(p.cpf_cnpj || '');
+                            return `
+                              <div style="font-size: 12px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                <span style="color: #805ad5; font-weight: 600;">👤 ${p.nome}</span>
+                                ${cpfFormatado ? `<span style="color: #718096;">• CPF: ${cpfFormatado}</span>` : ''}
+                                ${idade !== null ? `<span style="color: #4299e1;">• ${idade > 0 ? idade + ' anos' : (idade === 0 ? 'Recém-nascido' : '')}</span>` : ''}
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      ` : ''}
                     </div>
                   </div>
+                  ${item.fornecedor_logo_url ? `
+                    <img src="${item.fornecedor_logo_url}" style="width: 48px; height: 48px; object-fit: contain; border: 2px solid #e2e8f0; border-radius: 8px; background: white; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);" alt="Logo ${item.fornecedor_nome || 'Fornecedor'}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div style="width: 48px; height: 48px; display: none; align-items: center; justify-content: center; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; flex-shrink: 0; font-size: 24px;">🏢</div>
+                  ` : `
+                    <div style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; flex-shrink: 0; font-size: 24px;">🏢</div>
+                  `}
                 </div>
                 
                 <!-- Cálculos Detalhados -->
@@ -8441,6 +8944,7 @@ document.getElementById('fornecedor-form').addEventListener('submit', async (e) 
     nome: document.getElementById('fornecedor-nome').value,
     contato: document.getElementById('fornecedor-contato').value,
     comissao_padrao: parseFloat(document.getElementById('fornecedor-comissao').value) || 0,
+    logo_url: document.getElementById('fornecedor-logo-url').value || null,
     exige_contrato: document.getElementById('fornecedor-exige-contrato').checked,
     tipos_servico: tiposSelecionados,
     comissoes_especificas: comissoesEspecificas
@@ -8537,9 +9041,17 @@ async function carregarComissoesVenda() {
     }
     
     container.innerHTML = comissoes.map(comissao => {
-      const statusBadge = comissao.status_pagamento === 'pago' 
-        ? '<span style="background: #c6f6d5; color: #22543d; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">Pago</span>'
-        : '<span style="background: #fed7d7; color: #742a2a; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">Pendente</span>';
+      // Status baseado no status real da conta (liquidado, pendente, parcial, cancelado)
+      let statusBadge = '';
+      if (comissao.status_pagamento === 'liquidado') {
+        statusBadge = '<span style="background: #c6f6d5; color: #22543d; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">✓ Liquidado</span>';
+      } else if (comissao.status_pagamento === 'parcial') {
+        statusBadge = '<span style="background: #fef5e7; color: #d68910; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">⊙ Parcial</span>';
+      } else if (comissao.status_pagamento === 'cancelado') {
+        statusBadge = '<span style="background: #e2e8f0; color: #4a5568; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">✗ Cancelado</span>';
+      } else {
+        statusBadge = '<span style="background: #fed7d7; color: #742a2a; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">◷ Pendente</span>';
+      }
       
       const tipoBadge = comissao.tipo_beneficiario === 'parceiro' 
         ? '<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; margin-bottom: 8px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">🤝 COMISSÃO POR INDICAÇÃO</div>'
@@ -10708,8 +11220,44 @@ window.excluirCategoria = async function(id) {
   }
 };
 
-carregarDashboard();
-carregarDadosFormulario();
+// Função para validar sessão antes de carregar dashboard
+async function inicializarDashboard() {
+  try {
+    // Verificar se há sessão válida
+    const response = await fetch(`${API_URL}/meu-progresso/individual`, {
+      credentials: 'same-origin'
+    });
+    
+    if (response.ok) {
+      // Sessão válida, carregar dashboard e formulários
+      await carregarDashboard();
+      await carregarDadosFormulario();
+    } else if (response.status === 401 || response.status === 403) {
+      // Sessão inválida, redirecionar para login
+      console.warn('Sessão expirada. Redirecionando para login...');
+      window.location.href = '/login.html';
+    } else {
+      console.error('Erro ao validar sessão:', response.status);
+    }
+  } catch (error) {
+    console.error('Erro ao inicializar dashboard:', error);
+    // Em caso de erro de rede, tentar carregar mesmo assim
+    // O middleware do backend vai proteger os dados sensíveis
+    try {
+      await carregarDashboard();
+      await carregarDadosFormulario();
+    } catch (e) {
+      console.error('Falha ao carregar dashboard:', e);
+    }
+  }
+}
+
+// Garantir que dashboard carrega após DOM estar pronto
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', inicializarDashboard);
+} else {
+  inicializarDashboard();
+}
 
 window.trocarAbaFinanceiro = function(aba) {
   const tabReceber = document.getElementById('tab-receber');
@@ -17011,6 +17559,8 @@ async function mostrarFormMeta() {
   if (campoBonus) campoBonus.style.display = 'none';
   if (campoPremiacaoFolga) campoPremiacaoFolga.style.display = 'none';
   
+  limparBonusEscalonadosERegras();
+  
   abrirModal('modal-meta');
   
   await carregarUsuariosParticipantes();
@@ -17056,6 +17606,20 @@ async function editarMeta(id) {
     if (meta.premiacao_folga) {
       document.getElementById('campo-premiacao-folga').style.display = 'block';
       document.getElementById('meta-premiacao-folga-descricao').value = meta.premiacao_folga_descricao;
+    }
+    
+    limparBonusEscalonadosERegras();
+    
+    if (meta.bonus_escalonados && Array.isArray(meta.bonus_escalonados)) {
+      meta.bonus_escalonados.forEach(bonus => {
+        adicionarBonusEscalonado(bonus.valor_minimo, bonus.bonus);
+      });
+    }
+    
+    if (meta.regras && Array.isArray(meta.regras)) {
+      meta.regras.forEach(regra => {
+        adicionarRegra(regra);
+      });
     }
     
     abrirModal('modal-meta');
@@ -17104,6 +17668,8 @@ async function salvarMeta(event) {
     bonus_fixo: document.getElementById('meta-bonus-fixo').checked,
     bonus_valor: document.getElementById('meta-bonus-fixo').checked ? parseFloat(document.getElementById('meta-bonus-valor').value || 0) : null,
     bonus_valor_minimo: document.getElementById('meta-bonus-fixo').checked ? parseFloat(document.getElementById('meta-bonus-valor-minimo').value || 0) : null,
+    bonus_escalonados: obterBonusEscalonados(),
+    regras: obterRegras(),
     premiacao_folga: document.getElementById('meta-premiacao-folga').checked,
     premiacao_folga_descricao: document.getElementById('meta-premiacao-folga').checked ? document.getElementById('meta-premiacao-folga-descricao').value : null
   };
@@ -17372,13 +17938,19 @@ async function carregarComissoes(filtros = {}) {
                   <tr>
                     <td>${new Date(c.data_venda).toLocaleDateString('pt-BR')}</td>
                     <td>
-                      <a href="#" onclick="verDetalhes(${c.venda_id}); showPage('vendas'); return false;" 
-                         style="color: #667eea; font-weight: 600; text-decoration: none;">
-                        #${c.numero_venda.replace('VND-', '')}
-                      </a>
+                      ${c.is_comissao_avulsa ? `
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                          <span style="background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: white; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">💰 COMISSÃO AVULSA</span>
+                        </div>
+                      ` : `
+                        <a href="#" onclick="verDetalhes(${c.venda_id}); showPage('vendas'); return false;" 
+                           style="color: #667eea; font-weight: 600; text-decoration: none;">
+                          #${c.numero_venda.replace('VND-', '')}
+                        </a>
+                      `}
                     </td>
-                    <td style="font-weight: 600;">R$ ${parseFloat(c.valor_venda).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-                    <td>${parseFloat(c.percentual).toFixed(2)}%</td>
+                    <td style="font-weight: 600;">${c.is_comissao_avulsa ? '-' : `R$ ${parseFloat(c.valor_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`}</td>
+                    <td>${c.is_comissao_avulsa ? '-' : parseFloat(c.percentual || 0).toFixed(2) + '%'}</td>
                     <td>
                       ${temPagamentoParcial ? `
                         <div style="font-size: 11px; color: #718096; margin-bottom: 2px;">Total: R$ ${valorTotal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
@@ -24361,7 +24933,7 @@ window.carregarStatusContratos = async function(vendaId, venda) {
     });
     const data = await response.json();
     
-    const podeExcluir = parseInt(data.total_comissoes || 0) === 0;
+    const podeExcluir = window.usuarioLogado?.cargo === 'diretor' || parseInt(data.total_comissoes || 0) === 0;
     
     const statusAgencia = document.getElementById('status-contrato-agencia');
     const statusFornecedor = document.getElementById('status-contrato-fornecedor');
@@ -25530,3 +26102,105 @@ document.addEventListener('click', function(event) {
     menu.style.display = 'none';
   }
 });
+
+let bonusEscalonadosCounter = 0;
+let regrasCounter = 0;
+
+window.adicionarBonusEscalonado = function(valorMinimo = '', bonus = '') {
+  const lista = document.getElementById('lista-bonus-escalonados');
+  const id = bonusEscalonadosCounter++;
+  
+  const div = document.createElement('div');
+  div.id = `bonus-escalonado-${id}`;
+  div.style.cssText = 'background: #f7fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;';
+  div.innerHTML = `
+    <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end;">
+      <div class="form-group" style="margin: 0;">
+        <label style="font-size: 12px; color: #4a5568;">Valor Mínimo (R$)</label>
+        <input type="number" class="bonus-valor-minimo" step="0.01" value="${valorMinimo}" placeholder="Ex: 4000.00" required style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; width: 100%;">
+      </div>
+      <div class="form-group" style="margin: 0;">
+        <label style="font-size: 12px; color: #4a5568;">Bônus (R$)</label>
+        <input type="number" class="bonus-valor" step="0.01" value="${bonus}" placeholder="Ex: 400.00" required style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; width: 100%;">
+      </div>
+      <button type="button" onclick="removerBonusEscalonado(${id})" style="background: #ef4444; color: white; border: none; border-radius: 4px; padding: 8px 12px; cursor: pointer; height: 38px;">
+        🗑️
+      </button>
+    </div>
+  `;
+  
+  lista.appendChild(div);
+};
+
+window.removerBonusEscalonado = function(id) {
+  const div = document.getElementById(`bonus-escalonado-${id}`);
+  if (div) div.remove();
+};
+
+window.adicionarRegra = function(texto = '') {
+  const lista = document.getElementById('lista-regras');
+  const id = regrasCounter++;
+  
+  const div = document.createElement('div');
+  div.id = `regra-${id}`;
+  div.style.cssText = 'display: flex; gap: 8px; align-items: center;';
+  div.innerHTML = `
+    <input type="text" class="regra-texto" value="${texto}" placeholder="Ex: Válido apenas para vendas auditadas" style="flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
+    <button type="button" onclick="removerRegra(${id})" style="background: #ef4444; color: white; border: none; border-radius: 4px; padding: 8px 12px; cursor: pointer;">
+      🗑️
+    </button>
+  `;
+  
+  lista.appendChild(div);
+};
+
+window.removerRegra = function(id) {
+  const div = document.getElementById(`regra-${id}`);
+  if (div) div.remove();
+};
+
+window.limparBonusEscalonadosERegras = function() {
+  const listaBonus = document.getElementById('lista-bonus-escalonados');
+  const listaRegras = document.getElementById('lista-regras');
+  
+  if (listaBonus) listaBonus.innerHTML = '';
+  if (listaRegras) listaRegras.innerHTML = '';
+  
+  bonusEscalonadosCounter = 0;
+  regrasCounter = 0;
+};
+
+window.obterBonusEscalonados = function() {
+  const lista = document.getElementById('lista-bonus-escalonados');
+  const items = lista.querySelectorAll('[id^="bonus-escalonado-"]');
+  const bonus = [];
+  
+  items.forEach(item => {
+    const valorMinimo = parseFloat(item.querySelector('.bonus-valor-minimo').value);
+    const valorBonus = parseFloat(item.querySelector('.bonus-valor').value);
+    
+    if (valorMinimo && valorBonus) {
+      bonus.push({
+        valor_minimo: valorMinimo,
+        bonus: valorBonus
+      });
+    }
+  });
+  
+  return bonus.sort((a, b) => a.valor_minimo - b.valor_minimo);
+};
+
+window.obterRegras = function() {
+  const lista = document.getElementById('lista-regras');
+  const items = lista.querySelectorAll('[id^="regra-"]');
+  const regras = [];
+  
+  items.forEach(item => {
+    const texto = item.querySelector('.regra-texto').value.trim();
+    if (texto) {
+      regras.push(texto);
+    }
+  });
+  
+  return regras;
+};

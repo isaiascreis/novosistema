@@ -2406,6 +2406,71 @@ router.get('/:vendaId/taxas-cartao', async (req, res) => {
   }
 });
 
+router.get('/:id/tooltip-info', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { cargo } = req.usuario;
+    
+    const isDiretor = cargo === 'diretor';
+    
+    const assinaturasResult = await db.pool.query(`
+      SELECT 
+        assinatura_cliente,
+        assinatura_diretor,
+        data_assinatura_cliente,
+        data_assinatura_diretor,
+        status
+      FROM assinaturas_contratos
+      WHERE venda_id = $1
+    `, [id]);
+    
+    const assinatura = assinaturasResult.rows[0] || {};
+    
+    const responseData = {
+      assinatura_cliente: !!assinatura.assinatura_cliente,
+      assinatura_diretor: !!assinatura.assinatura_diretor,
+      data_assinatura_cliente: assinatura.data_assinatura_cliente,
+      data_assinatura_diretor: assinatura.data_assinatura_diretor
+    };
+    
+    if (isDiretor) {
+      const comissoesResult = await db.pool.query(`
+        SELECT 
+          vc.id,
+          vc.valor_calculado,
+          COALESCE(u.nome, p.nome) as beneficiario_nome,
+          u.cargo as beneficiario_cargo,
+          cp.status as status_pagamento
+        FROM venda_comissoes vc
+        LEFT JOIN usuarios u ON vc.usuario_id = u.id
+        LEFT JOIN pessoas p ON vc.pessoa_id = p.id
+        LEFT JOIN contas_pagar cp ON vc.conta_pagar_id = cp.id
+        WHERE vc.venda_id = $1
+        ORDER BY u.cargo, vc.created_at
+      `, [id]);
+      
+      const liquidacaoResult = await db.pool.query(`
+        SELECT 
+          CASE 
+            WHEN COUNT(*) = 0 THEN 'sem_lancamentos'
+            WHEN COUNT(*) = COUNT(*) FILTER (WHERE status = 'pago') THEN 'liquidado'
+            ELSE 'em_aberto'
+          END as status_liquidacao
+        FROM contas_receber
+        WHERE venda_id = $1
+      `, [id]);
+      
+      responseData.comissoes = comissoesResult.rows;
+      responseData.status_liquidacao = liquidacaoResult.rows[0]?.status_liquidacao || 'sem_lancamentos';
+    }
+    
+    res.json(responseData);
+  } catch (error) {
+    console.error('Erro ao buscar informações de tooltip:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.post('/:vendaId/comissoes', async (req, res) => {
   const client = await db.pool.connect();
   try {

@@ -4707,16 +4707,35 @@ async function carregarVendas(filtros = {}) {
   }
 }
 
-async function carregarTooltipVenda(event) {
-  const icon = event.target;
+const tooltipCache = {};
+let tooltipAberto = null;
+
+async function toggleTooltipVenda(event) {
+  event.stopPropagation();
+  const icon = event.currentTarget;
   const vendaId = icon.getAttribute('data-venda-id');
   const tooltip = document.getElementById(`tooltip-${vendaId}`);
   
   if (!tooltip) return;
   
+  // Se já está aberto, fechar
+  if (tooltipAberto === vendaId) {
+    fecharTooltip(tooltip);
+    tooltipAberto = null;
+    return;
+  }
+  
+  // Fechar qualquer outro tooltip aberto
+  if (tooltipAberto) {
+    const outroTooltip = document.getElementById(`tooltip-${tooltipAberto}`);
+    if (outroTooltip) fecharTooltip(outroTooltip);
+  }
+  
+  tooltipAberto = vendaId;
   tooltip.className = 'venda-tooltip-visible';
   tooltip.style.display = 'block';
   
+  // Se já tem cache, usar
   if (tooltipCache[vendaId]) {
     tooltip.innerHTML = tooltipCache[vendaId];
     posicionarTooltip(icon, tooltip);
@@ -4813,52 +4832,65 @@ async function carregarTooltipVenda(event) {
 
 function posicionarTooltip(icon, tooltip) {
   const iconRect = icon.getBoundingClientRect();
-  const tooltipRect = tooltip.getBoundingClientRect();
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
   
-  tooltip.style.position = 'absolute';
-  tooltip.style.zIndex = '1000';
+  tooltip.style.position = 'fixed';
+  tooltip.style.zIndex = '9999';
   
-  const spaceLeft = iconRect.left;
+  // Calcular largura do tooltip (estimativa)
+  const tooltipWidth = 280;
+  
+  // Espaço disponível à direita e à esquerda
   const spaceRight = viewportWidth - iconRect.right;
-  const spaceTop = iconRect.top;
-  const spaceBottom = viewportHeight - iconRect.bottom;
+  const spaceLeft = iconRect.left;
   
-  if (spaceLeft > 280) {
-    tooltip.style.left = '-270px';
+  // Preferir direita, mas se não couber, tentar esquerda
+  if (spaceRight >= tooltipWidth + 10) {
+    // Posicionar à direita do ícone
+    tooltip.style.left = `${iconRect.right + 10}px`;
     tooltip.style.right = 'auto';
-  } else if (spaceRight > 280) {
-    tooltip.style.left = '30px';
-    tooltip.style.right = 'auto';
+  } else if (spaceLeft >= tooltipWidth + 10) {
+    // Posicionar à esquerda do ícone
+    tooltip.style.right = `${viewportWidth - iconRect.left + 10}px`;
+    tooltip.style.left = 'auto';
   } else {
+    // Centralizar na tela
     tooltip.style.left = '50%';
     tooltip.style.transform = 'translateX(-50%)';
   }
   
-  if (spaceBottom < 200 && spaceTop > spaceBottom) {
-    tooltip.style.bottom = '30px';
-    tooltip.style.top = 'auto';
-  } else {
-    tooltip.style.top = '-10px';
+  // Posicionamento vertical (alinhado com o ícone)
+  const spaceBottom = viewportHeight - iconRect.bottom;
+  const tooltipHeight = 300; // Estimativa
+  
+  if (spaceBottom >= tooltipHeight) {
+    tooltip.style.top = `${iconRect.top}px`;
     tooltip.style.bottom = 'auto';
+  } else {
+    tooltip.style.bottom = `${viewportHeight - iconRect.bottom}px`;
+    tooltip.style.top = 'auto';
   }
 }
 
-function ocultarTooltipVenda(event) {
-  const icon = event.target;
-  const vendaId = icon.getAttribute('data-venda-id');
-  const tooltip = document.getElementById(`tooltip-${vendaId}`);
-  
-  if (tooltip) {
-    tooltip.className = 'venda-tooltip';
-    setTimeout(() => {
-      if (tooltip.className === 'venda-tooltip') {
-        tooltip.style.display = 'none';
-      }
-    }, 200);
-  }
+function fecharTooltip(tooltip) {
+  tooltip.className = 'venda-tooltip';
+  setTimeout(() => {
+    if (tooltip.className === 'venda-tooltip') {
+      tooltip.style.display = 'none';
+    }
+  }, 200);
 }
+
+// Fechar ao clicar fora
+document.addEventListener('click', (event) => {
+  if (tooltipAberto && !event.target.closest('.venda-info-icon') && !event.target.closest('.venda-tooltip')) {
+    const tooltip = document.getElementById(`tooltip-${tooltipAberto}`);
+    if (tooltip) fecharTooltip(tooltip);
+    tooltipAberto = null;
+  }
+});
+
 
 function renderizarListaVendas(vendas) {
   const container = document.getElementById('vendas-list');
@@ -4882,7 +4914,6 @@ function renderizarListaVendas(vendas) {
           <th>Status</th>
           <th title="Venda auditada">Auditada</th>
           <th>Cadastrada Em</th>
-          <th title="Informações rápidas">Info</th>
           <th>Ações</th>
         </tr>
       </thead>
@@ -4903,10 +4934,6 @@ function renderizarListaVendas(vendas) {
             <td style="font-size: 0.9em; color: #a0aec0;">
               ${v.created_at ? new Date(v.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'N/A'}
             </td>
-            <td style="text-align: center; position: relative;">
-              <span class="venda-info-icon" data-venda-id="${v.id}" style="cursor: pointer; font-size: 1.3em; color: #2563eb;">ℹ️</span>
-              <div class="venda-tooltip" id="tooltip-${v.id}" style="display: none;"></div>
-            </td>
             <td>
               <button class="btn btn-primary btn-sm" onclick="verDetalhes(${v.id})">Ver Detalhes</button>
             </td>
@@ -4915,12 +4942,8 @@ function renderizarListaVendas(vendas) {
       </tbody>
     </table>
   `;
-  
-  document.querySelectorAll('.venda-info-icon').forEach(icon => {
-    icon.addEventListener('mouseenter', carregarTooltipVenda);
-    icon.addEventListener('mouseleave', ocultarTooltipVenda);
-  });
 }
+
 function aplicarFiltrosVendas() {
   const filtros = {};
   
@@ -4989,11 +5012,6 @@ async function carregarFiltrosVendas() {
 }
 
 async function carregarPessoas(filtros = {}) {
-
-
-const tooltipCache = {};
-
-
   console.log('🔍 [DEBUG] carregarPessoas() chamada com filtros:', filtros);
   
   try {

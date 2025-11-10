@@ -3366,6 +3366,7 @@ function mostrarModalAlerta() {
 
 
 function fecharModalAlerta() {
+window.fecharModal = fecharModal;
 
   const modal = document.getElementById('modal-alertas-tempo');
 
@@ -9575,6 +9576,7 @@ async function toggleModalVenda(event) {
 }
 
 function fecharModal() {
+window.fecharModal = fecharModal;
   const overlay = document.getElementById('venda-modal-overlay');
   const modal = document.getElementById('venda-modal');
   
@@ -11207,6 +11209,7 @@ function abrirModal(modalId) {
 
 
 function fecharModal(modalId) {
+window.fecharModal = fecharModal;
 
   const modal = document.getElementById(modalId);
 
@@ -40887,6 +40890,7 @@ function visualizarMensagemProntaSelecionada() {
 
 
 function fecharModalNovaConversa() {
+window.fecharModal = fecharModal;
 
   const modal = document.getElementById('modal-nova-conversa');
 
@@ -46719,6 +46723,7 @@ function abrirEdicaoCliente() {
 
 
 function fecharModalEdicaoCliente() {
+window.fecharModal = fecharModal;
 
   document.getElementById('modal-edicao-cliente').style.display = 'none';
 
@@ -47519,6 +47524,7 @@ function voltarParaListaTemplates() {
 
 
 function fecharModalTemplates() {
+window.fecharModal = fecharModal;
 
   document.getElementById('modal-templates-whatsapp').style.display = 'none';
 
@@ -48033,6 +48039,7 @@ async function encerrarChamada() {
 
 
 function fecharModalChamada() {
+window.fecharModal = fecharModal;
 
   const modal = document.getElementById('modal-chamada-whatsapp');
 

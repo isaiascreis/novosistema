@@ -6502,7 +6502,7 @@ function gerarFormularioItem(tipo) {
 
             <input type="text" id="search-passageiros" placeholder="Buscar pessoa por nome ou CPF..." autocomplete="off" onkeypress="if(event.key === 'Enter') buscarPassageiros(true)">
 
-            <div id="passageiros-resultados" class="passageiros-dropdown" style="display: none;"></div>
+            <div id="passageiros-resultados" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: white; border: 2px solid #2563eb; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); max-height: 300px; overflow-y: auto; z-index: 1000; margin-top: 8px;"></div>
 
           </div>
 

@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   
   <!-- Scripts principais - defer garante execução após DOM -->
-  <script defer src="/app.js?v=20251110173152"></script>
+  <script defer src="/app.js?v=20251110173718"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -322,17 +322,17 @@
     }
 
     .passageiros-dropdown {
-      position: fixed;
-      top: 100%;
+      position: absolute;
+      top: calc(100% + 8px);
       left: 0;
       right: 0;
       background: white;
-      border: 1px solid #e2e8f0;
+      border: 2px solid #2563eb;
       border-radius: 8px;
-      margin-top: 4px;
-      max-height: 200px;
+      margin-top: 0;
+      max-height: 300px;
       overflow-y: auto;
-      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
       z-index: 1000;
     }
 

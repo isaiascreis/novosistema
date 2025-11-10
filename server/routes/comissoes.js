@@ -1,10 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { requireAuth } = require('../middleware/auth');
 
-router.get('/relatorio', async (req, res) => {
+router.get('/relatorio', requireAuth, async (req, res) => {
   try {
     const { vendedor_ids, data_inicio, data_fim, status } = req.query;
+    const usuarioLogado = req.usuario;
+    const cargoNorm = usuarioLogado.cargo ? usuarioLogado.cargo.toLowerCase() : '';
     
     let query = `
       SELECT 
@@ -40,6 +43,23 @@ router.get('/relatorio', async (req, res) => {
     
     const params = [];
     let paramCount = 1;
+    
+    // Filtro automático por cargo
+    if (cargoNorm === 'vendedor') {
+      // Vendedor vê apenas suas próprias comissões
+      query += ` AND vc.usuario_id = $${paramCount}`;
+      params.push(usuarioLogado.id);
+      paramCount++;
+    } else if (cargoNorm === 'supervisor') {
+      // Supervisor vê suas comissões + comissões dos vendedores subordinados
+      query += ` AND vc.usuario_id IN (
+        SELECT id FROM usuarios 
+        WHERE supervisor_id = $${paramCount} OR id = $${paramCount}
+      )`;
+      params.push(usuarioLogado.id);
+      paramCount++;
+    }
+    // Diretores veem tudo (sem filtro adicional)
     
     if (vendedor_ids && vendedor_ids.length > 0) {
       const ids = Array.isArray(vendedor_ids) ? vendedor_ids : vendedor_ids.split(',');

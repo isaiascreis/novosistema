@@ -17498,6 +17498,8 @@ async function mostrarFormMeta() {
   if (campoBonus) campoBonus.style.display = 'none';
   if (campoPremiacaoFolga) campoPremiacaoFolga.style.display = 'none';
   
+  limparBonusEscalonadosERegras();
+  
   abrirModal('modal-meta');
   
   await carregarUsuariosParticipantes();
@@ -17543,6 +17545,20 @@ async function editarMeta(id) {
     if (meta.premiacao_folga) {
       document.getElementById('campo-premiacao-folga').style.display = 'block';
       document.getElementById('meta-premiacao-folga-descricao').value = meta.premiacao_folga_descricao;
+    }
+    
+    limparBonusEscalonadosERegras();
+    
+    if (meta.bonus_escalonados && Array.isArray(meta.bonus_escalonados)) {
+      meta.bonus_escalonados.forEach(bonus => {
+        adicionarBonusEscalonado(bonus.valor_minimo, bonus.bonus);
+      });
+    }
+    
+    if (meta.regras && Array.isArray(meta.regras)) {
+      meta.regras.forEach(regra => {
+        adicionarRegra(regra);
+      });
     }
     
     abrirModal('modal-meta');
@@ -17591,6 +17607,8 @@ async function salvarMeta(event) {
     bonus_fixo: document.getElementById('meta-bonus-fixo').checked,
     bonus_valor: document.getElementById('meta-bonus-fixo').checked ? parseFloat(document.getElementById('meta-bonus-valor').value || 0) : null,
     bonus_valor_minimo: document.getElementById('meta-bonus-fixo').checked ? parseFloat(document.getElementById('meta-bonus-valor-minimo').value || 0) : null,
+    bonus_escalonados: obterBonusEscalonados(),
+    regras: obterRegras(),
     premiacao_folga: document.getElementById('meta-premiacao-folga').checked,
     premiacao_folga_descricao: document.getElementById('meta-premiacao-folga').checked ? document.getElementById('meta-premiacao-folga-descricao').value : null
   };
@@ -26023,3 +26041,105 @@ document.addEventListener('click', function(event) {
     menu.style.display = 'none';
   }
 });
+
+let bonusEscalonadosCounter = 0;
+let regrasCounter = 0;
+
+window.adicionarBonusEscalonado = function(valorMinimo = '', bonus = '') {
+  const lista = document.getElementById('lista-bonus-escalonados');
+  const id = bonusEscalonadosCounter++;
+  
+  const div = document.createElement('div');
+  div.id = `bonus-escalonado-${id}`;
+  div.style.cssText = 'background: #f7fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;';
+  div.innerHTML = `
+    <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end;">
+      <div class="form-group" style="margin: 0;">
+        <label style="font-size: 12px; color: #4a5568;">Valor Mínimo (R$)</label>
+        <input type="number" class="bonus-valor-minimo" step="0.01" value="${valorMinimo}" placeholder="Ex: 4000.00" required style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; width: 100%;">
+      </div>
+      <div class="form-group" style="margin: 0;">
+        <label style="font-size: 12px; color: #4a5568;">Bônus (R$)</label>
+        <input type="number" class="bonus-valor" step="0.01" value="${bonus}" placeholder="Ex: 400.00" required style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; width: 100%;">
+      </div>
+      <button type="button" onclick="removerBonusEscalonado(${id})" style="background: #ef4444; color: white; border: none; border-radius: 4px; padding: 8px 12px; cursor: pointer; height: 38px;">
+        🗑️
+      </button>
+    </div>
+  `;
+  
+  lista.appendChild(div);
+};
+
+window.removerBonusEscalonado = function(id) {
+  const div = document.getElementById(`bonus-escalonado-${id}`);
+  if (div) div.remove();
+};
+
+window.adicionarRegra = function(texto = '') {
+  const lista = document.getElementById('lista-regras');
+  const id = regrasCounter++;
+  
+  const div = document.createElement('div');
+  div.id = `regra-${id}`;
+  div.style.cssText = 'display: flex; gap: 8px; align-items: center;';
+  div.innerHTML = `
+    <input type="text" class="regra-texto" value="${texto}" placeholder="Ex: Válido apenas para vendas auditadas" style="flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
+    <button type="button" onclick="removerRegra(${id})" style="background: #ef4444; color: white; border: none; border-radius: 4px; padding: 8px 12px; cursor: pointer;">
+      🗑️
+    </button>
+  `;
+  
+  lista.appendChild(div);
+};
+
+window.removerRegra = function(id) {
+  const div = document.getElementById(`regra-${id}`);
+  if (div) div.remove();
+};
+
+window.limparBonusEscalonadosERegras = function() {
+  const listaBonus = document.getElementById('lista-bonus-escalonados');
+  const listaRegras = document.getElementById('lista-regras');
+  
+  if (listaBonus) listaBonus.innerHTML = '';
+  if (listaRegras) listaRegras.innerHTML = '';
+  
+  bonusEscalonadosCounter = 0;
+  regrasCounter = 0;
+};
+
+window.obterBonusEscalonados = function() {
+  const lista = document.getElementById('lista-bonus-escalonados');
+  const items = lista.querySelectorAll('[id^="bonus-escalonado-"]');
+  const bonus = [];
+  
+  items.forEach(item => {
+    const valorMinimo = parseFloat(item.querySelector('.bonus-valor-minimo').value);
+    const valorBonus = parseFloat(item.querySelector('.bonus-valor').value);
+    
+    if (valorMinimo && valorBonus) {
+      bonus.push({
+        valor_minimo: valorMinimo,
+        bonus: valorBonus
+      });
+    }
+  });
+  
+  return bonus.sort((a, b) => a.valor_minimo - b.valor_minimo);
+};
+
+window.obterRegras = function() {
+  const lista = document.getElementById('lista-regras');
+  const items = lista.querySelectorAll('[id^="regra-"]');
+  const regras = [];
+  
+  items.forEach(item => {
+    const texto = item.querySelector('.regra-texto').value.trim();
+    if (texto) {
+      regras.push(texto);
+    }
+  });
+  
+  return regras;
+};

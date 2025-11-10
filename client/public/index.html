@@ -6839,6 +6839,30 @@
               <textarea id="meta-premiacao-folga-descricao" rows="2" placeholder="Ex: 1 dia de folga remunerada"></textarea>
             </div>
           </div>
+
+          <div class="form-group" style="margin-top: 24px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <label style="font-weight: 600; color: #2d3748;">🎯 Bônus Escalonados (Múltiplos Níveis)</label>
+              <button type="button" onclick="adicionarBonusEscalonado()" style="background: #10b981; color: white; border: none; border-radius: 4px; padding: 6px 12px; cursor: pointer; font-size: 12px; font-weight: 600;">
+                + Adicionar Bônus
+              </button>
+            </div>
+            <small style="color: #718096; display: block; margin-bottom: 12px;">Configure vários níveis de bônus progressivos (ex: R$ 4.000 → R$ 400, R$ 6.000 → R$ 600)</small>
+            <div id="lista-bonus-escalonados" style="display: flex; flex-direction: column; gap: 12px;">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 24px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <label style="font-weight: 600; color: #2d3748;">📋 Regras da Meta</label>
+              <button type="button" onclick="adicionarRegra()" style="background: #3b82f6; color: white; border: none; border-radius: 4px; padding: 6px 12px; cursor: pointer; font-size: 12px; font-weight: 600;">
+                + Adicionar Regra
+              </button>
+            </div>
+            <small style="color: #718096; display: block; margin-bottom: 12px;">Adicione regras que aparecerão no dashboard dos vendedores</small>
+            <div id="lista-regras" style="display: flex; flex-direction: column; gap: 8px;">
+            </div>
+          </div>
         </div>
 
         <div class="form-group" style="margin-top: 20px;">

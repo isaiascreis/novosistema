@@ -9494,7 +9494,7 @@ async function toggleModalVenda(event) {
   }
   
   try {
-    modal.innerHTML = '<div class="venda-modal-header"><h3 style="margin: 0; color: #1f2937; font-size: 1.2em;">📋 Informações da Venda</h3><button class="venda-modal-close" onclick="fecharModal()">×</button></div><div style="padding: 8px; color: #a0aec0; text-align: center;">Carregando...</div>';
+    modal.innerHTML = '<div class="venda-modal-header"><h3 style="margin: 0; color: #1f2937; font-size: 1.2em;">📋 Informações da Venda</h3><button class="venda-modal-close" onclick="fecharModalVenda()">×</button></div><div style="padding: 8px; color: #a0aec0; text-align: center;">Carregando...</div>';
     
     const response = await fetch(`${API_URL}/vendas/${vendaId}/tooltip-info`, {
       credentials: 'include'
@@ -9506,7 +9506,7 @@ async function toggleModalVenda(event) {
     
     const data = await response.json();
     
-    let modalContent = '<div class="venda-modal-header"><h3 style="margin: 0; color: #1f2937; font-size: 1.2em;">📋 Informações da Venda</h3><button class="venda-modal-close" onclick="fecharModal()">×</button></div><div style="font-size: 0.95em;">';
+    let modalContent = '<div class="venda-modal-header"><h3 style="margin: 0; color: #1f2937; font-size: 1.2em;">📋 Informações da Venda</h3><button class="venda-modal-close" onclick="fecharModalVenda()">×</button></div><div style="font-size: 0.95em;">';
     
     modalContent += '<div style="margin-bottom: 16px;"><strong style="color: #1f2937; font-size: 1.05em; display: block; margin-bottom: 8px;">📝 Assinaturas</strong></div>';
     
@@ -9556,13 +9556,13 @@ async function toggleModalVenda(event) {
     modal.innerHTML = modalContent;
   } catch (error) {
     console.error('Erro ao carregar informações:', error);
-    modal.innerHTML = '<div class="venda-modal-header"><h3 style="margin: 0; color: #1f2937; font-size: 1.2em;">📋 Informações da Venda</h3><button class="venda-modal-close" onclick="fecharModal()">×</button></div><div style="padding: 8px; color: #ef4444;">Erro ao carregar informações</div>';
+    modal.innerHTML = '<div class="venda-modal-header"><h3 style="margin: 0; color: #1f2937; font-size: 1.2em;">📋 Informações da Venda</h3><button class="venda-modal-close" onclick="fecharModalVenda()">×</button></div><div style="padding: 8px; color: #ef4444;">Erro ao carregar informações</div>';
   }
 }
 
 window.toggleModalVenda = toggleModalVenda;
 
-function fecharModal() {
+function fecharModalVenda() {
   const overlay = document.getElementById('venda-modal-overlay');
   const modal = document.getElementById('venda-modal');
   
@@ -9571,7 +9571,7 @@ function fecharModal() {
   
   modalAberto = null;
 }
-window.fecharModal = fecharModal;
+window.fecharModalVenda = fecharModalVenda;
 
 function renderizarListaVendas(vendas) {
 

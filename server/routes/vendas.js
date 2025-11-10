@@ -2381,9 +2381,10 @@ router.get('/:vendaId/comissoes', async (req, res) => {
   }
 });
 
-router.get('/:vendaId/taxas-cartao', async (req, res) => {
+router.get('/:vendaId/taxas-cartao', requireAuth, async (req, res) => {
   try {
     const { vendaId } = req.params;
+    console.log(`📊 [TAXAS CARTÃO] Carregando taxas para venda ID: ${vendaId}`);
     
     const resultPagar = await db.pool.query(`
       SELECT COALESCE(SUM(taxa_cartao_valor), 0) as total_taxas
@@ -2400,8 +2401,10 @@ router.get('/:vendaId/taxas-cartao', async (req, res) => {
     const totalTaxas = parseFloat(resultPagar.rows[0].total_taxas || 0) + 
                        parseFloat(resultReceber.rows[0].total_taxas || 0);
     
+    console.log(`✅ [TAXAS CARTÃO] Total calculado: R$ ${totalTaxas.toFixed(2)}`);
     res.json({ total: totalTaxas });
   } catch (error) {
+    console.error(`❌ [TAXAS CARTÃO] Erro ao carregar taxas para venda ${req.params.vendaId}:`, error);
     res.status(500).json({ error: error.message });
   }
 });

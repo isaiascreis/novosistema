@@ -313,14 +313,15 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
     const vendasQuery = `
       SELECT 
         v.id,
-        v.valor_total,
-        v.lucro_liquido,
+        v.total_venda,
+        (v.total_venda - COALESCE(v.total_custo, 0)) as lucro,
         v.data_venda,
         v.status,
         v.vendedor_id,
         v.auditada,
-        COALESCE(v.comissoes_registradas, false) as comissoes_registradas,
-        COALESCE(v.financeiro_lancado, false) as financeiro_lancado,
+        EXISTS(SELECT 1 FROM venda_comissoes vc WHERE vc.venda_id = v.id) as comissoes_registradas,
+        (EXISTS(SELECT 1 FROM contas_receber cr WHERE cr.venda_id = v.id) OR 
+         EXISTS(SELECT 1 FROM contas_pagar cp WHERE cp.venda_id = v.id)) as financeiro_lancado,
         u.nome as vendedor_nome
       FROM vendas v
       LEFT JOIN usuarios u ON v.vendedor_id = u.id
@@ -346,9 +347,9 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
     
     let valorAtual = 0;
     if (meta.tipo === 'vendas') {
-      valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.valor_total || 0), 0);
+      valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0);
     } else if (meta.tipo === 'lucro') {
-      valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.lucro_liquido || 0), 0);
+      valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.lucro || 0), 0);
     } else if (meta.tipo === 'reservas') {
       valorAtual = vendasAuditadas.length;
     }
@@ -423,13 +424,14 @@ router.get('/dashboard/diretor', requireAuth, async (req, res) => {
         const vendasQuery = `
           SELECT 
             v.id,
-            v.valor_total,
-            v.lucro_liquido,
+            v.total_venda,
+            (v.total_venda - COALESCE(v.total_custo, 0)) as lucro,
             v.data_venda,
             v.status,
             v.auditada,
-            COALESCE(v.comissoes_registradas, false) as comissoes_registradas,
-            COALESCE(v.financeiro_lancado, false) as financeiro_lancado
+            EXISTS(SELECT 1 FROM venda_comissoes vc WHERE vc.venda_id = v.id) as comissoes_registradas,
+            (EXISTS(SELECT 1 FROM contas_receber cr WHERE cr.venda_id = v.id) OR 
+             EXISTS(SELECT 1 FROM contas_pagar cp WHERE cp.venda_id = v.id)) as financeiro_lancado
           FROM vendas v
           WHERE v.vendedor_id = $1
             AND v.data_venda >= $2
@@ -452,9 +454,9 @@ router.get('/dashboard/diretor', requireAuth, async (req, res) => {
         
         let valorAtual = 0;
         if (meta.tipo === 'vendas') {
-          valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.valor_total || 0), 0);
+          valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0);
         } else if (meta.tipo === 'lucro') {
-          valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.lucro_liquido || 0), 0);
+          valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.lucro || 0), 0);
         } else if (meta.tipo === 'reservas') {
           valorAtual = vendasAuditadas.length;
         }

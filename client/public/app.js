@@ -9426,7 +9426,6 @@ async function carregarVendas(filtros = {}) {
 
 
 
-const tooltipCache = {};
 
 
 

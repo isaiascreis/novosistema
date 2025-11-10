@@ -9559,6 +9559,8 @@ async function toggleModalVenda(event) {
   }
 }
 
+window.toggleModalVenda = toggleModalVenda;
+
 function fecharModal() {
 window.fecharModal = fecharModal;
   const overlay = document.getElementById('venda-modal-overlay');

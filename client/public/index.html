@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   
   <!-- Scripts principais - defer garante execução após DOM -->
-  <script defer src="/app.js?v=20251110153554"></script>
+  <script defer src="/app.js?v=20251110153641"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -9298,6 +9298,12 @@
       }
     }
 
+      display: block !important;
+      opacity: 1 !important;
+      transform: scale(1) !important;
+      transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
+    }
+
     .venda-tooltip {
       display: none;
       position: fixed;
@@ -9305,20 +9311,15 @@
       border: 2px solid #2563eb;
       border-radius: 8px;
       padding: 12px;
-      z-index: 1000;
+      z-index: 10000;
       min-width: 250px;
+      max-width: 400px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      opacity: 0;
-      transform: scale(0.95);
-      transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
-      
     }
 
     .venda-tooltip-visible {
       display: block !important;
       opacity: 1 !important;
-      transform: scale(1) !important;
-      transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
     }
 
     .venda-info-icon {

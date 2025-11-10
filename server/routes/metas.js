@@ -1,0 +1,512 @@
+const express = require('express');
+const router = express.Router();
+const { body, validationResult } = require('express-validator');
+const db = require('../db');
+const { requireAuth } = require('../middleware/auth');
+
+router.get('/', requireAuth, async (req, res) => {
+  try {
+    const result = await db.pool.query(`
+      SELECT m.*, 
+        COALESCE(
+          json_agg(
+            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+          ) FILTER (WHERE u.id IS NOT NULL), '[]'
+        ) as participantes
+      FROM metas m
+      LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
+      LEFT JOIN usuarios u ON mp.usuario_id = u.id
+      GROUP BY m.id
+      ORDER BY m.created_at DESC
+    `);
+    
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Erro ao buscar metas:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const result = await db.pool.query(`
+      SELECT m.*, 
+        COALESCE(
+          json_agg(
+            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+          ) FILTER (WHERE u.id IS NOT NULL), '[]'
+        ) as participantes
+      FROM metas m
+      LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
+      LEFT JOIN usuarios u ON mp.usuario_id = u.id
+      WHERE m.id = $1
+      GROUP BY m.id
+    `, [id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Meta não encontrada' });
+    }
+    
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error('Erro ao buscar meta:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/', requireAuth, [
+  body('titulo').notEmpty().withMessage('Título é obrigatório'),
+  body('tipo').isIn(['vendas', 'lucro', 'reservas']).withMessage('Tipo inválido'),
+  body('periodo').isIn(['semanal', 'mensal', 'personalizado']).withMessage('Período inválido'),
+  body('data_inicio').notEmpty().withMessage('Data de início é obrigatória'),
+  body('data_fim').notEmpty().withMessage('Data de fim é obrigatória'),
+  body('valor_alvo').isFloat({ min: 0 }).withMessage('Valor alvo inválido'),
+  body('modalidade').isIn(['individual', 'conjunta']).withMessage('Modalidade inválida'),
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const {
+      titulo,
+      tipo,
+      periodo,
+      data_inicio,
+      data_fim,
+      valor_alvo,
+      ativa,
+      modalidade,
+      participantes,
+      dobra_comissao,
+      dobra_valor_minimo,
+      bonus_fixo,
+      bonus_valor,
+      bonus_valor_minimo,
+      bonus_escalonados,
+      regras,
+      premiacao_folga,
+      premiacao_folga_descricao
+    } = req.body;
+
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+      
+      const result = await client.query(
+        `INSERT INTO metas (
+          titulo, tipo, periodo, data_inicio, data_fim, valor_alvo, ativa, modalidade,
+          dobra_comissao, dobra_valor_minimo,
+          bonus_fixo, bonus_valor, bonus_valor_minimo,
+          bonus_escalonados, regras,
+          premiacao_folga, premiacao_folga_descricao
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+        RETURNING *`,
+        [
+          titulo, tipo, periodo, data_inicio, data_fim, valor_alvo, ativa !== false, modalidade || 'individual',
+          dobra_comissao || false, dobra_valor_minimo || null,
+          bonus_fixo || false, bonus_valor || null, bonus_valor_minimo || null,
+          JSON.stringify(bonus_escalonados || []), regras || [],
+          premiacao_folga || false, premiacao_folga_descricao || null
+        ]
+      );
+      
+      const metaId = result.rows[0].id;
+      
+      if (participantes && participantes.length > 0) {
+        for (let usuarioId of participantes) {
+          await client.query(
+            'INSERT INTO meta_participantes (meta_id, usuario_id) VALUES ($1, $2)',
+            [metaId, usuarioId]
+          );
+        }
+      }
+      
+      await client.query('COMMIT');
+      
+      const metaCompleta = await db.pool.query(`
+        SELECT m.*, 
+          COALESCE(
+            json_agg(
+              json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+            ) FILTER (WHERE u.id IS NOT NULL), '[]'
+          ) as participantes
+        FROM metas m
+        LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
+        LEFT JOIN usuarios u ON mp.usuario_id = u.id
+        WHERE m.id = $1
+        GROUP BY m.id
+      `, [metaId]);
+      
+      res.status(201).json(metaCompleta.rows[0]);
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('Erro ao criar meta:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.put('/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      titulo,
+      tipo,
+      periodo,
+      data_inicio,
+      data_fim,
+      valor_alvo,
+      ativa,
+      modalidade,
+      participantes,
+      dobra_comissao,
+      dobra_valor_minimo,
+      bonus_fixo,
+      bonus_valor,
+      bonus_valor_minimo,
+      bonus_escalonados,
+      regras,
+      premiacao_folga,
+      premiacao_folga_descricao
+    } = req.body;
+
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+      
+      const result = await client.query(
+        `UPDATE metas SET
+          titulo = $1,
+          tipo = $2,
+          periodo = $3,
+          data_inicio = $4,
+          data_fim = $5,
+          valor_alvo = $6,
+          ativa = $7,
+          modalidade = $8,
+          dobra_comissao = $9,
+          dobra_valor_minimo = $10,
+          bonus_fixo = $11,
+          bonus_valor = $12,
+          bonus_valor_minimo = $13,
+          bonus_escalonados = $14,
+          regras = $15,
+          premiacao_folga = $16,
+          premiacao_folga_descricao = $17,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = $18
+        RETURNING *`,
+        [
+          titulo, tipo, periodo, data_inicio, data_fim, valor_alvo, ativa, modalidade || 'individual',
+          dobra_comissao, dobra_valor_minimo,
+          bonus_fixo, bonus_valor, bonus_valor_minimo,
+          JSON.stringify(bonus_escalonados || []), regras || [],
+          premiacao_folga, premiacao_folga_descricao,
+          id
+        ]
+      );
+
+      if (result.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'Meta não encontrada' });
+      }
+      
+      await client.query('DELETE FROM meta_participantes WHERE meta_id = $1', [id]);
+      
+      if (participantes && participantes.length > 0) {
+        for (let usuarioId of participantes) {
+          await client.query(
+            'INSERT INTO meta_participantes (meta_id, usuario_id) VALUES ($1, $2)',
+            [id, usuarioId]
+          );
+        }
+      }
+      
+      await client.query('COMMIT');
+      
+      const metaCompleta = await db.pool.query(`
+        SELECT m.*, 
+          COALESCE(
+            json_agg(
+              json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+            ) FILTER (WHERE u.id IS NOT NULL), '[]'
+          ) as participantes
+        FROM metas m
+        LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
+        LEFT JOIN usuarios u ON mp.usuario_id = u.id
+        WHERE m.id = $1
+        GROUP BY m.id
+      `, [id]);
+
+      res.json(metaCompleta.rows[0]);
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('Erro ao atualizar meta:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.delete('/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const result = await db.pool.query('DELETE FROM metas WHERE id = $1 RETURNING *', [id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Meta não encontrada' });
+    }
+    
+    res.json({ message: 'Meta excluída com sucesso' });
+  } catch (error) {
+    console.error('Erro ao excluir meta:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
+  try {
+    const usuarioId = req.usuarioId;
+    
+    console.log(`📊 [MEU PROGRESSO] Buscando progresso individual do usuário ID: ${usuarioId}`);
+    
+    const query = `
+      SELECT m.*, 
+        COALESCE(
+          json_agg(
+            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+          ) FILTER (WHERE u.id IS NOT NULL), '[]'
+        ) as participantes
+      FROM metas m
+      INNER JOIN meta_participantes mp ON m.id = mp.meta_id
+      LEFT JOIN meta_participantes mp_all ON m.id = mp_all.meta_id
+      LEFT JOIN usuarios u ON mp_all.usuario_id = u.id
+      WHERE m.ativa = true 
+        AND mp.usuario_id = $1
+        AND CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim
+      GROUP BY m.id
+      ORDER BY m.created_at DESC
+      LIMIT 1
+    `;
+    
+    const metasResult = await db.pool.query(query, [usuarioId]);
+    
+    if (metasResult.rows.length === 0) {
+      console.log(`📊 [MEU PROGRESSO] Nenhuma meta ativa encontrada para usuário ID: ${usuarioId}`);
+      return res.json([]);
+    }
+    
+    const meta = metasResult.rows[0];
+    
+    const vendasQuery = `
+      SELECT 
+        v.id,
+        v.valor_total,
+        v.lucro_liquido,
+        v.data_venda,
+        v.status,
+        v.vendedor_id,
+        v.auditada,
+        COALESCE(v.comissoes_registradas, false) as comissoes_registradas,
+        COALESCE(v.financeiro_lancado, false) as financeiro_lancado,
+        u.nome as vendedor_nome
+      FROM vendas v
+      LEFT JOIN usuarios u ON v.vendedor_id = u.id
+      WHERE v.vendedor_id = $1
+        AND v.data_venda >= $2
+        AND v.data_venda <= $3
+        AND v.status != 'cancelada'
+      ORDER BY v.data_venda DESC
+    `;
+    
+    const vendas = await db.pool.query(vendasQuery, [
+      usuarioId,
+      meta.data_inicio,
+      meta.data_fim
+    ]);
+    
+    const vendasArray = vendas.rows;
+    const vendasAuditadas = vendasArray.filter(v => 
+      v.auditada === true && 
+      v.comissoes_registradas === true && 
+      v.financeiro_lancado === true
+    );
+    
+    let valorAtual = 0;
+    if (meta.tipo === 'vendas') {
+      valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.valor_total || 0), 0);
+    } else if (meta.tipo === 'lucro') {
+      valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.lucro_liquido || 0), 0);
+    } else if (meta.tipo === 'reservas') {
+      valorAtual = vendasAuditadas.length;
+    }
+    
+    const valorAlvo = parseFloat(meta.valor_alvo);
+    const percentual = valorAlvo > 0 ? (valorAtual / valorAlvo) * 100 : 0;
+    const atingida = valorAtual >= valorAlvo;
+    
+    const dobra_ativa = meta.dobra_comissao && valorAtual >= parseFloat(meta.dobra_valor_minimo || 0);
+    const bonus_conquistado = meta.bonus_fixo && valorAtual >= parseFloat(meta.bonus_valor_minimo || 0);
+    
+    let bonusEscalonadosComStatus = [];
+    if (meta.bonus_escalonados && typeof meta.bonus_escalonados === 'string') {
+      try {
+        const bonusArray = JSON.parse(meta.bonus_escalonados);
+        bonusEscalonadosComStatus = bonusArray.map(bonus => ({
+          valor_minimo: bonus.valor_minimo,
+          bonus: bonus.bonus,
+          conquistado: valorAtual >= bonus.valor_minimo,
+          falta: Math.max(0, bonus.valor_minimo - valorAtual)
+        }));
+      } catch (e) {
+        console.error('Erro ao parsear bonus_escalonados:', e);
+      }
+    }
+    
+    const metaComProgresso = {
+      ...meta,
+      valor_atual: valorAtual,
+      percentual: percentual,
+      atingida: atingida,
+      dobra_ativa: dobra_ativa,
+      bonus_conquistado: bonus_conquistado,
+      bonus_escalonados: bonusEscalonadosComStatus
+    };
+    
+    res.json([metaComProgresso]);
+  } catch (error) {
+    console.error('📊 [MEU PROGRESSO] Erro:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/dashboard/diretor', requireAuth, async (req, res) => {
+  try {
+    const metasResult = await db.pool.query(`
+      SELECT m.*, 
+        COALESCE(
+          json_agg(
+            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+          ) FILTER (WHERE u.id IS NOT NULL), '[]'
+        ) as participantes
+      FROM metas m
+      LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
+      LEFT JOIN usuarios u ON mp.usuario_id = u.id
+      WHERE m.ativa = true
+      GROUP BY m.id
+      ORDER BY m.created_at DESC
+    `);
+    
+    const metasComProgresso = await Promise.all(metasResult.rows.map(async (meta) => {
+      const participantesIds = meta.participantes.map(p => p.id);
+      
+      if (participantesIds.length === 0) {
+        return {
+          ...meta,
+          progresso_participantes: []
+        };
+      }
+      
+      const progressoParticipantes = await Promise.all(participantesIds.map(async (usuarioId) => {
+        const vendasQuery = `
+          SELECT 
+            v.id,
+            v.valor_total,
+            v.lucro_liquido,
+            v.data_venda,
+            v.status,
+            v.auditada,
+            COALESCE(v.comissoes_registradas, false) as comissoes_registradas,
+            COALESCE(v.financeiro_lancado, false) as financeiro_lancado
+          FROM vendas v
+          WHERE v.vendedor_id = $1
+            AND v.data_venda >= $2
+            AND v.data_venda <= $3
+            AND v.status != 'cancelada'
+        `;
+        
+        const vendas = await db.pool.query(vendasQuery, [
+          usuarioId,
+          meta.data_inicio,
+          meta.data_fim
+        ]);
+        
+        const vendasArray = vendas.rows;
+        const vendasAuditadas = vendasArray.filter(v => 
+          v.auditada === true && 
+          v.comissoes_registradas === true && 
+          v.financeiro_lancado === true
+        );
+        
+        let valorAtual = 0;
+        if (meta.tipo === 'vendas') {
+          valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.valor_total || 0), 0);
+        } else if (meta.tipo === 'lucro') {
+          valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.lucro_liquido || 0), 0);
+        } else if (meta.tipo === 'reservas') {
+          valorAtual = vendasAuditadas.length;
+        }
+        
+        const participante = meta.participantes.find(p => p.id === usuarioId);
+        const valorAlvo = parseFloat(meta.valor_alvo);
+        const percentual = valorAlvo > 0 ? (valorAtual / valorAlvo) * 100 : 0;
+        const atingiu_meta = valorAtual >= valorAlvo;
+        
+        return {
+          usuario_id: usuarioId,
+          nome: participante?.nome || 'Desconhecido',
+          cargo: participante?.cargo || 'N/A',
+          valor_atual: valorAtual,
+          valor_alvo: valorAlvo,
+          percentual: percentual,
+          atingiu_meta: atingiu_meta,
+          falta_para_meta: Math.max(0, valorAlvo - valorAtual),
+          bonificacoes: {
+            comissao_dobrada: {
+              habilitada: meta.dobra_comissao || false,
+              valor_minimo: meta.dobra_valor_minimo,
+              ativa: meta.dobra_comissao && valorAtual >= parseFloat(meta.dobra_valor_minimo || 0),
+              falta: meta.dobra_comissao ? Math.max(0, parseFloat(meta.dobra_valor_minimo || 0) - valorAtual) : null
+            },
+            bonus_fixo: {
+              habilitado: meta.bonus_fixo || false,
+              valor: meta.bonus_valor,
+              valor_minimo: meta.bonus_valor_minimo,
+              conquistado: meta.bonus_fixo && valorAtual >= parseFloat(meta.bonus_valor_minimo || 0),
+              falta: meta.bonus_fixo ? Math.max(0, parseFloat(meta.bonus_valor_minimo || 0) - valorAtual) : null
+            },
+            premiacao_folga: {
+              habilitada: meta.premiacao_folga || false,
+              descricao: meta.premiacao_folga_descricao,
+              conquistada: (meta.premiacao_folga || false) && atingiu_meta
+            }
+          }
+        };
+      }));
+      
+      return {
+        ...meta,
+        progresso_participantes: progressoParticipantes.sort((a, b) => b.valor_atual - a.valor_atual)
+      };
+    }));
+    
+    res.json(metasComProgresso);
+  } catch (error) {
+    console.error('Erro ao buscar progresso da meta:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+module.exports = router;

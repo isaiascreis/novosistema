@@ -303,6 +303,8 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
     
     const metasResult = await db.pool.query(query, [usuarioId]);
     
+    if (metasResult.rows.length > 0) {
+    }
     if (metasResult.rows.length === 0) {
       console.log(`📊 [MEU PROGRESSO] Nenhuma meta ativa encontrada para usuário ID: ${usuarioId}`);
       return res.json([]);

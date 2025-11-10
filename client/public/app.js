@@ -2788,6 +2788,12 @@ async function carregarMetasAtivas() {
         ${meta.bonus_escalonados && Array.isArray(meta.bonus_escalonados) && meta.bonus_escalonados.length > 0 ? `
           <div style="margin-bottom: 16px;">
             <h3 style="font-size: 14px; font-weight: 700; color: white; margin-bottom: 12px; text-align: center;">🎁 PREMIAÇÕES</h3>
+            <div style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); padding: 16px; border-radius: 12px; margin-bottom: 12px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+              <div style="font-size: 13px; font-weight: 600; color: white; margin-bottom: 4px;">💰 TOTAL POSSÍVEL</div>
+              <div style="font-size: 24px; font-weight: 700; color: white;">
+                ${formatarValor(meta.bonus_escalonados.reduce((sum, b) => sum + (b.bonus || 0), 0))}
+              </div>
+            </div>
             <div style="display: grid; gap: 10px;">
               ${meta.bonus_escalonados.sort((a, b) => a.valor_minimo - b.valor_minimo).map(bonus => {
                 const conquistado = bonus.conquistado || false;
@@ -2815,6 +2821,11 @@ async function carregarMetasAtivas() {
                   </div>
                 `;
               }).join('')}
+            </div>
+            <div style="background: rgba(255,255,255,0.95); padding: 12px; border-radius: 8px; margin-top: 12px; border-left: 4px solid #3b82f6;">
+              <div style="font-size: 12px; color: #64748b; text-align: center;">
+                ⚠️ <strong>Atenção:</strong> os valores de bônus já incluem a comissão padrão.
+              </div>
             </div>
           </div>
         ` : ''}

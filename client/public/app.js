@@ -10941,7 +10941,7 @@ window.buscarPassageiros = function() {
 
 async function carregarPassageirosExistentes() {
 
-  if (!vendaAtual || !vendaAtual.id) {
+  if (!vendaAtualId) {
 
     return;
 
@@ -10951,7 +10951,7 @@ async function carregarPassageirosExistentes() {
 
   try {
 
-    const response = await fetch(`${API_URL}/vendas/${vendaAtual.id}/passageiros`, {
+    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/passageiros`, {
 
       credentials: 'include'
 

@@ -4707,139 +4707,6 @@ async function carregarVendas(filtros = {}) {
   }
 }
 
-function renderizarListaVendas(vendas) {
-  const container = document.getElementById('vendas-list');
-  
-  if (vendas.length === 0) {
-    container.innerHTML = '<p style="color: #a0aec0;">Nenhuma venda encontrada.</p>';
-    return;
-  }
-
-  container.innerHTML = `
-    <table>
-      <thead>
-        <tr>
-          <th>Número</th>
-          <th>Cliente</th>
-          <th>Vendedor</th>
-          <th>Canal</th>
-          <th>Tipo</th>
-          <th>Data</th>
-          <th>Valor Total</th>
-          <th>Status</th>
-          <th title="Venda auditada">Auditada</th>
-          <th>Cadastrada Em</th>
-          <th title="Informações rápidas">Info</th>
-          <th>Ações</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${vendas.map(v => `
-          <tr>
-            <td style="font-weight: 500;">${extrairNumeroReserva(v.numero_venda)}</td>
-            <td>${v.cliente_nome || 'N/A'}</td>
-            <td>${v.vendedor_nome || '-'}</td>
-            <td>${v.canal_nome || '-'}</td>
-            <td style="text-transform: capitalize;">${v.tipo}</td>
-            <td>${formatarPeriodoViagem(v)}</td>
-            <td style="font-weight: 600; color: #4fd1c5;">R$ ${parseFloat(v.total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
-            <td><span class="status-badge status-${v.status}">${v.status}</span></td>
-            <td style="text-align: center; font-size: 1.3em;" title="${v.auditada ? 'Venda auditada - somente leitura' : 'Venda não auditada - editável'}">
-              ${v.auditada ? '<span style="color: #10b981;">✅</span>' : '<span style="color: #f59e0b;">⚠️</span>'}
-            </td>
-            <td style="font-size: 0.9em; color: #a0aec0;">
-              ${v.created_at ? new Date(v.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'N/A'}
-            </td>
-            <td style="text-align: center; position: relative;">
-              <span class="venda-info-icon" data-venda-id="${v.id}" style="cursor: pointer; font-size: 1.3em; color: #2563eb;">ℹ️</span>
-              <div class="venda-tooltip" id="tooltip-${v.id}" style="display: none;"></div>
-            </td>
-            <td>
-              <button class="btn btn-primary btn-sm" onclick="verDetalhes(${v.id})">Ver Detalhes</button>
-            </td>
-          </tr>
-        `).join('')}
-      </tbody>
-    </table>
-  `;
-  
-  document.querySelectorAll('.venda-info-icon').forEach(icon => {
-    icon.addEventListener('mouseenter', carregarTooltipVenda);
-    icon.addEventListener('mouseleave', ocultarTooltipVenda);
-  });
-}
-function aplicarFiltrosVendas() {
-  const filtros = {};
-  
-  const numero = document.getElementById('filtro-numero').value.trim().replace(/[#\s]/g, '');
-  const cliente = document.getElementById('filtro-cliente').value.trim();
-  const vendedorId = document.getElementById('filtro-vendedor').value;
-  const dataEmbarque = document.getElementById('filtro-data-embarque').value;
-  const dataRetorno = document.getElementById('filtro-data-retorno').value;
-  const fornecedorId = document.getElementById('filtro-fornecedor').value;
-  const dataVendaInicio = document.getElementById('filtro-data-venda-inicio').value;
-  const dataVendaFim = document.getElementById('filtro-data-venda-fim').value;
-  const auditada = document.getElementById('filtro-auditada').value;
-  
-  if (numero) filtros.numero = numero;
-  if (cliente) filtros.cliente = cliente;
-  if (vendedorId) filtros.vendedor_id = vendedorId;
-  if (dataEmbarque) filtros.data_embarque = dataEmbarque;
-  if (dataRetorno) filtros.data_retorno = dataRetorno;
-  if (fornecedorId) filtros.fornecedor_id = fornecedorId;
-  if (dataVendaInicio) filtros.data_venda_inicio = dataVendaInicio;
-  if (dataVendaFim) filtros.data_venda_fim = dataVendaFim;
-  if (auditada) filtros.auditada = auditada;
-  
-  carregarVendas(filtros);
-}
-
-function limparFiltrosVendas() {
-  document.getElementById('filtro-numero').value = '';
-  document.getElementById('filtro-cliente').value = '';
-  document.getElementById('filtro-vendedor').value = '';
-  document.getElementById('filtro-data-embarque').value = '';
-  document.getElementById('filtro-data-retorno').value = '';
-  document.getElementById('filtro-fornecedor').value = '';
-  document.getElementById('filtro-data-venda-inicio').value = '';
-  document.getElementById('filtro-data-venda-fim').value = '';
-  document.getElementById('filtro-auditada').value = '';
-  
-  carregarVendas();
-}
-
-async function carregarFiltrosVendas() {
-  try {
-    const [vendedoresRes, fornecedoresRes] = await Promise.all([
-      fetch(`${API_URL}/usuarios`),
-      fetch(`${API_URL}/fornecedores`)
-    ]);
-    
-    const vendedores = await vendedoresRes.json();
-    const fornecedores = await fornecedoresRes.json();
-    
-    const filtroVendedor = document.getElementById('filtro-vendedor');
-    const filtroFornecedor = document.getElementById('filtro-fornecedor');
-    
-    if (filtroVendedor) {
-      filtroVendedor.innerHTML = '<option value="">Todos os vendedores</option>' +
-        vendedores.map(v => `<option value="${v.id}">${v.nome}</option>`).join('');
-    }
-    
-    if (filtroFornecedor) {
-      filtroFornecedor.innerHTML = '<option value="">Todos os fornecedores</option>' +
-        fornecedores.map(f => `<option value="${f.id}">${f.nome}</option>`).join('');
-    }
-  } catch (error) {
-    console.error('Erro ao carregar filtros:', error);
-  }
-}
-
-async function carregarPessoas(filtros = {}) {
-
-
-const tooltipCache = {};
-
 async function carregarTooltipVenda(event) {
   const icon = event.target;
   const vendaId = icon.getAttribute('data-venda-id');
@@ -4992,6 +4859,140 @@ function ocultarTooltipVenda(event) {
     }, 200);
   }
 }
+
+function renderizarListaVendas(vendas) {
+  const container = document.getElementById('vendas-list');
+  
+  if (vendas.length === 0) {
+    container.innerHTML = '<p style="color: #a0aec0;">Nenhuma venda encontrada.</p>';
+    return;
+  }
+
+  container.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Número</th>
+          <th>Cliente</th>
+          <th>Vendedor</th>
+          <th>Canal</th>
+          <th>Tipo</th>
+          <th>Data</th>
+          <th>Valor Total</th>
+          <th>Status</th>
+          <th title="Venda auditada">Auditada</th>
+          <th>Cadastrada Em</th>
+          <th title="Informações rápidas">Info</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${vendas.map(v => `
+          <tr>
+            <td style="font-weight: 500;">${extrairNumeroReserva(v.numero_venda)}</td>
+            <td>${v.cliente_nome || 'N/A'}</td>
+            <td>${v.vendedor_nome || '-'}</td>
+            <td>${v.canal_nome || '-'}</td>
+            <td style="text-transform: capitalize;">${v.tipo}</td>
+            <td>${formatarPeriodoViagem(v)}</td>
+            <td style="font-weight: 600; color: #4fd1c5;">R$ ${parseFloat(v.total_venda || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+            <td><span class="status-badge status-${v.status}">${v.status}</span></td>
+            <td style="text-align: center; font-size: 1.3em;" title="${v.auditada ? 'Venda auditada - somente leitura' : 'Venda não auditada - editável'}">
+              ${v.auditada ? '<span style="color: #10b981;">✅</span>' : '<span style="color: #f59e0b;">⚠️</span>'}
+            </td>
+            <td style="font-size: 0.9em; color: #a0aec0;">
+              ${v.created_at ? new Date(v.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'N/A'}
+            </td>
+            <td style="text-align: center; position: relative;">
+              <span class="venda-info-icon" data-venda-id="${v.id}" style="cursor: pointer; font-size: 1.3em; color: #2563eb;">ℹ️</span>
+              <div class="venda-tooltip" id="tooltip-${v.id}" style="display: none;"></div>
+            </td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="verDetalhes(${v.id})">Ver Detalhes</button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+  
+  document.querySelectorAll('.venda-info-icon').forEach(icon => {
+    icon.addEventListener('mouseenter', carregarTooltipVenda);
+    icon.addEventListener('mouseleave', ocultarTooltipVenda);
+  });
+}
+function aplicarFiltrosVendas() {
+  const filtros = {};
+  
+  const numero = document.getElementById('filtro-numero').value.trim().replace(/[#\s]/g, '');
+  const cliente = document.getElementById('filtro-cliente').value.trim();
+  const vendedorId = document.getElementById('filtro-vendedor').value;
+  const dataEmbarque = document.getElementById('filtro-data-embarque').value;
+  const dataRetorno = document.getElementById('filtro-data-retorno').value;
+  const fornecedorId = document.getElementById('filtro-fornecedor').value;
+  const dataVendaInicio = document.getElementById('filtro-data-venda-inicio').value;
+  const dataVendaFim = document.getElementById('filtro-data-venda-fim').value;
+  const auditada = document.getElementById('filtro-auditada').value;
+  
+  if (numero) filtros.numero = numero;
+  if (cliente) filtros.cliente = cliente;
+  if (vendedorId) filtros.vendedor_id = vendedorId;
+  if (dataEmbarque) filtros.data_embarque = dataEmbarque;
+  if (dataRetorno) filtros.data_retorno = dataRetorno;
+  if (fornecedorId) filtros.fornecedor_id = fornecedorId;
+  if (dataVendaInicio) filtros.data_venda_inicio = dataVendaInicio;
+  if (dataVendaFim) filtros.data_venda_fim = dataVendaFim;
+  if (auditada) filtros.auditada = auditada;
+  
+  carregarVendas(filtros);
+}
+
+function limparFiltrosVendas() {
+  document.getElementById('filtro-numero').value = '';
+  document.getElementById('filtro-cliente').value = '';
+  document.getElementById('filtro-vendedor').value = '';
+  document.getElementById('filtro-data-embarque').value = '';
+  document.getElementById('filtro-data-retorno').value = '';
+  document.getElementById('filtro-fornecedor').value = '';
+  document.getElementById('filtro-data-venda-inicio').value = '';
+  document.getElementById('filtro-data-venda-fim').value = '';
+  document.getElementById('filtro-auditada').value = '';
+  
+  carregarVendas();
+}
+
+async function carregarFiltrosVendas() {
+  try {
+    const [vendedoresRes, fornecedoresRes] = await Promise.all([
+      fetch(`${API_URL}/usuarios`),
+      fetch(`${API_URL}/fornecedores`)
+    ]);
+    
+    const vendedores = await vendedoresRes.json();
+    const fornecedores = await fornecedoresRes.json();
+    
+    const filtroVendedor = document.getElementById('filtro-vendedor');
+    const filtroFornecedor = document.getElementById('filtro-fornecedor');
+    
+    if (filtroVendedor) {
+      filtroVendedor.innerHTML = '<option value="">Todos os vendedores</option>' +
+        vendedores.map(v => `<option value="${v.id}">${v.nome}</option>`).join('');
+    }
+    
+    if (filtroFornecedor) {
+      filtroFornecedor.innerHTML = '<option value="">Todos os fornecedores</option>' +
+        fornecedores.map(f => `<option value="${f.id}">${f.nome}</option>`).join('');
+    }
+  } catch (error) {
+    console.error('Erro ao carregar filtros:', error);
+  }
+}
+
+async function carregarPessoas(filtros = {}) {
+
+
+const tooltipCache = {};
+
 
   console.log('🔍 [DEBUG] carregarPessoas() chamada com filtros:', filtros);
   

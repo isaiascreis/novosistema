@@ -2679,6 +2679,40 @@ async function carregarMetasAtivas() {
     
     widgetMetas.innerHTML = `
       <div class="content-card" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; box-shadow: 0 4px 16px rgba(37, 99, 235, 0.2);">
+        
+        <!-- Banner Informativo -->
+        <div style="
+          background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+          padding: 16px 24px;
+          border-radius: 12px;
+          margin-bottom: 20px;
+          box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          text-align: center;
+          animation: pulse-glow 2s ease-in-out infinite;
+        ">
+          <div style="
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+          ">
+            <span style="font-size: 28px;">✈️🚢</span>
+            <div style="
+              font-size: 16px;
+              font-weight: 800;
+              color: white;
+              letter-spacing: 1px;
+              text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+              line-height: 1.4;
+            ">
+              META VÁLIDA PARA PACOTES AÉREOS E CRUZEIROS
+            </div>
+            <span style="font-size: 28px;">✈️🚢</span>
+          </div>
+        </div>
+        
         <div style="background: rgba(255,255,255,0.15); padding: 16px; border-radius: 12px; margin-bottom: 24px; backdrop-filter: blur(10px);">
           <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
             <span style="font-size: 24px;">👤</span>

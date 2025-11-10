@@ -1,0 +1,24 @@
+app.js?v=20251110153835:49593 
+app.js?v=20251110153835:49595 🔧 ===== FERRAMENTAS DE DIAGNÓSTICO CARREGADAS =====
+app.js?v=20251110153835:49597 Digite no console: window.diagnosticoCompleto()
+app.js?v=20251110153835:49599 ====================================================
+app.js?v=20251110153835:49601 
+app.js?v=20251110153835:50078 ✅ [CARTINHA] Função gerarCartinhaHotel registrada no window
+app.js?v=20251110153835:42644 ✅ [AUTOCOMPLETE] Listener adicionado ao campo mensagem-texto
+app.js?v=20251110153835:26119 📦 [TOOLTIP] Dados recebidos da API: {proximasViagens: 0, comissoesPendentes: 1610, proximosRetornos: 0, notificacoes: 25}
+app.js?v=20251110153835:5204 [DEBUG] Iniciando carregamento de metas individuais...
+app.js?v=20251110153835:27239 📦 [TOOLTIP] Dados recebidos da API: {success: true, count: 9}
+app.js?v=20251110153835:42692 ✅ Mensagens prontas carregadas: 5
+app.js?v=20251110153835:27239 📦 [TOOLTIP] Dados recebidos da API: {success: true, count: 9}
+app.js?v=20251110153835:5226 [DEBUG] Metas individuais recebidas: []
+app.js?v=20251110153835:5246 [DEBUG] Nenhuma meta ativa encontrada
+app.js?v=20251110153835:9384 🔍 [DEBUG] Filtros recebidos: {}
+app.js?v=20251110153835:9412 📡 [DEBUG] URL da requisição: /api/vendas
+app.js?v=20251110153835:9813 🎯 [VENDAS] renderizarListaVendas chamada. Total de vendas: 14
+app.js?v=20251110153835:9927 📌 [TOOLTIP] Registrando listeners. Total de ícones: 19
+app.js?v=20251110153835:9439 🔔 [TOOLTIP] Click detectado! Event: PointerEvent {isTrusted: true, pointerId: 3, width: 1, height: 1, pressure: 0, …}
+app.js?v=20251110153835:9449 🔍 [TOOLTIP] Tooltip encontrado? SIM ID: tooltip-18
+app.js?v=20251110153835:9488 🎨 [TOOLTIP] Classe aplicada: venda-tooltip venda-tooltip-visible
+app.js?v=20251110153835:9491 👁️ [TOOLTIP] Display setado para block. Tooltip HTML: <div id="tooltip-18" class="venda-tooltip venda-tooltip-visible" style="display: block; opacity: 1; visibility: visible;"></div>
+app.js?v=20251110153835:9534 📦 [TOOLTIP] Dados recebidos da API: {assinatura_cliente: true, assinatura_diretor: false, data_assinatura_cliente: '2025-11-10T12:47:06.280Z', data_assinatura_diretor: null, comissoes: Array(1), …}
+app.js?v=20251110153835:9669 💾 [TOOLTIP] Conteúdo montado e salvo no cache. Tamanho: 1201

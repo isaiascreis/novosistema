@@ -6492,19 +6492,29 @@ function gerarFormularioItem(tipo) {
           </div>
 
         </div>
-
         
 
-        <div class="search-box" style="position: relative;">
+        <div class="search-box" style="position: relative; display: flex; gap: 8px; align-items: flex-start;">
 
-          <span class="search-icon">🔍</span>
+          <div style="flex: 1; position: relative;">
 
-          <input type="text" id="search-passageiros" placeholder="Buscar pessoa por nome..." oninput="buscarPassageiros()" autocomplete="off">
+            <span class="search-icon">🔍</span>
 
-          <div id="passageiros-resultados" class="passageiros-dropdown" style="display: none;"></div>
+            <input type="text" id="search-passageiros" placeholder="Buscar pessoa por nome ou CPF..." autocomplete="off" onkeypress="if(event.key === 'Enter') buscarPassageiros()">
+
+            <div id="passageiros-resultados" class="passageiros-dropdown" style="display: none;"></div>
+
+          </div>
+
+          <button type="button" onclick="buscarPassageiros()" style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3); transition: all 0.2s;">
+
+            🔍 Buscar
+
+          </button>
 
         </div>
 
+        
         
 
         <div id="passageiros-selecionados-container" style="margin-top: 16px;">

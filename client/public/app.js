@@ -2344,6 +2344,7 @@ async function atualizarInfoUsuarioCRM() {
       if (response.ok) {
 
         const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
         
 
@@ -2450,6 +2451,7 @@ async function atualizarMensagensConversaAtiva() {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const novasMensagens = data.mensagens || data;
 
@@ -4232,6 +4234,7 @@ async function atualizarSaldoSistemaAjuste(dataAjuste) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     window.saldoSistemaAtual = parseFloat(data.saldo_calculado || 0);
 
@@ -9526,6 +9529,7 @@ async function toggleTooltipVenda(event) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -9660,6 +9664,7 @@ async function toggleTooltipVenda(event) {
     
 
     tooltipCache[vendaId] = tooltipContent;
+    console.log("💾 [TOOLTIP] Conteúdo montado e salvo no cache. Tamanho:", tooltipContent.length);
 
     tooltip.innerHTML = tooltipContent;
 
@@ -10798,6 +10803,7 @@ window.handleLogoUpload = async function(event) {
     if (response.ok) {
 
       const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
       console.log('✅ [LOGO UPLOAD] Upload bem-sucedido! URL:', data.logoUrl);
 
@@ -11558,6 +11564,7 @@ window.verPerfilPessoa = async function(pessoaId) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const pessoa = data.pessoa;
 
@@ -14542,6 +14549,7 @@ window.trocarAba = async function(aba) {
       });
 
       const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
       
 
@@ -20396,6 +20404,7 @@ window.desativarUsuario = async function(id, nome) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     console.log('🔴 [desativarUsuario] Response data:', data);
 
@@ -20460,6 +20469,7 @@ window.ativarUsuario = async function(id, nome) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -21094,6 +21104,7 @@ async function carregarExtrato(contaId) {
     const response = await fetch(`${API_URL}/contas-bancarias/${contaId}/extrato`);
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -22114,6 +22125,7 @@ window.carregarDRE = async function() {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const contentDiv = document.getElementById('dre-content');
 
@@ -26102,6 +26114,7 @@ async function carregarWidgets() {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -26154,6 +26167,7 @@ window.mostrarProximasViagens = async function() {
     if (!response.ok) return;
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -26248,6 +26262,7 @@ window.mostrarComissoesPendentes = async function() {
     if (!response.ok) return;
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -27118,6 +27133,7 @@ window.mostrarProximosRetornos = async function() {
     if (!response.ok) return;
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -27218,6 +27234,7 @@ window.carregarContagemTarefasUrgentes = async function() {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const count = data.count || 0;
 
@@ -27284,6 +27301,7 @@ window.mostrarNotificacoes = async function() {
     if (!response.ok) return;
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -32830,6 +32848,7 @@ async function abrirConversa(conversaId) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const mensagens = data.mensagens || data;
 
@@ -34892,6 +34911,7 @@ async function enviarAudio(audioBlob) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     adicionarMensagemNoChat({
 
@@ -36098,6 +36118,7 @@ async function carregarComissoes(filtros = {}) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -38090,6 +38111,7 @@ async function confirmarTransferenciaConversa() {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -38184,6 +38206,7 @@ async function resolverConversa() {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -38268,6 +38291,7 @@ async function reabrirConversa() {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -38328,6 +38352,7 @@ async function toggleNaoRequerResposta() {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const naoRequer = data.nao_requer_resposta;
 
@@ -38424,6 +38449,7 @@ async function desmarcarPendencia() {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -39324,6 +39350,7 @@ async function toggleFixarConversa(conversaId, fixar) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -39384,6 +39411,7 @@ async function toggleMarcarNaoLida(conversaId) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -40044,6 +40072,7 @@ async function enviarMensagem() {
       
 
       const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
       console.log('✅ [DEBUG] Mensagem enviada com sucesso:', data);
 
@@ -40418,6 +40447,7 @@ async function enviarAudioGravado() {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     console.log('✅ Áudio enviado com sucesso!', data);
 
@@ -40800,6 +40830,7 @@ async function abrirNovaConversa() {
     if (response.ok) {
 
       const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
       templatesWhatsApp = data.templates || [];
 
@@ -41216,6 +41247,7 @@ async function criarNovaConversa(event) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -41458,6 +41490,7 @@ async function abrirSeletorTemplates() {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const templates = data.templates || [];
 
@@ -41640,6 +41673,7 @@ async function enviarTemplate(templateName, language, templateBody) {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -41896,6 +41930,7 @@ async function registrarDiretoWhatsApp() {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -42012,6 +42047,7 @@ async function solicitarCodigoWhatsApp() {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -42128,6 +42164,7 @@ async function verificarCodigoWhatsApp() {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -42230,6 +42267,7 @@ async function registrarNumeroWhatsApp() {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -43512,6 +43550,7 @@ async function carregarDadosDashboard() {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -45244,6 +45283,7 @@ async function carregarCalendarioReservas() {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     calendarioReservasCache = data.reservas || [];
 
@@ -45884,6 +45924,7 @@ async function carregarTarefasReserva(vendaId) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     tarefasReservaAtual = data.tarefas || [];
 
@@ -46668,6 +46709,7 @@ async function carregarLeadsBlackFriday() {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -47700,6 +47742,7 @@ async function enviarTemplateSelecionado() {
 
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     console.log('✅ Template enviado:', data);
 
@@ -47784,6 +47827,7 @@ async function sincronizarTemplates(event) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     console.log('✅ [FRONTEND] Sincronização concluída:', data);
 
@@ -47922,6 +47966,7 @@ async function iniciarChamada() {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     chamadaAtiva = data.chamada;
 
@@ -49600,6 +49645,7 @@ async function carregarTarefasVenda() {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     renderizarTarefasVenda(data.tarefas || []);
 
@@ -50234,6 +50280,7 @@ window.uploadContrato = async function(tipoContrato, event) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -50284,6 +50331,7 @@ window.carregarStatusContratos = async function(vendaId, venda) {
     });
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -50512,6 +50560,7 @@ window.excluirContrato = async function(tipoContrato) {
     if (!response.ok) {
 
       const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
       throw new Error(data.error || 'Erro ao excluir contrato');
 
@@ -50520,6 +50569,7 @@ window.excluirContrato = async function(tipoContrato) {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -51078,6 +51128,7 @@ window.abrirExtratoVendasMeta = async function(metaId, vendedorId, nomeVendedor,
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -51836,6 +51887,7 @@ async function carregarStatusAssinatura() {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -52164,6 +52216,7 @@ window.iniciarProcessoAssinatura = async function() {
     
 
     const data = await response.json();
+    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 

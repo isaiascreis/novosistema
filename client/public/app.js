@@ -10873,68 +10873,72 @@ let passageirosSelecionados = [];
 
 
 
-window.buscarPassageiros = function() {
+let buscaPassageirosTimeout = null;
 
+window.buscarPassageiros = async function() {
   const searchInput = document.getElementById('search-passageiros');
-
   const resultadosDiv = document.getElementById('passageiros-resultados');
-
   
-
   if (!searchInput || !resultadosDiv) return;
-
   
-
-  const searchTerm = searchInput.value.toLowerCase().trim();
-
+  const searchTerm = searchInput.value.trim();
   
-
+  // Limpar timeout anterior (debounce)
+  if (buscaPassageirosTimeout) {
+    clearTimeout(buscaPassageirosTimeout);
+  }
+  
   if (searchTerm.length < 2) {
-
     resultadosDiv.style.display = 'none';
-
     return;
-
   }
-
   
-
-  const pessoasFiltradas = pessoas.filter(p => 
-
-    p.nome.toLowerCase().includes(searchTerm) && 
-
-    !passageirosSelecionados.some(ps => ps.id === p.id)
-
-  );
-
-  
-
-  if (pessoasFiltradas.length === 0) {
-
-    resultadosDiv.innerHTML = '<div class="passageiro-resultado-item" style="color: #a0aec0; cursor: default;">Nenhum resultado encontrado</div>';
-
-    resultadosDiv.style.display = 'block';
-
-    return;
-
-  }
-
-  
-
-  resultadosDiv.innerHTML = pessoasFiltradas.map(p => `
-
-    <div class="passageiro-resultado-item" onclick="adicionarPassageiro(${p.id}, '${p.nome.replace(/'/g, "\\'")}')">
-
-      <span>👤 ${p.nome}</span>
-
-    </div>
-
-  `).join('');
-
-  
-
+  // Mostrar loading
+  resultadosDiv.innerHTML = '<div class="passageiro-resultado-item" style="color: #a0aec0; cursor: default;">🔍 Buscando...</div>';
   resultadosDiv.style.display = 'block';
-
+  
+  // Aguardar 300ms antes de fazer a busca (debounce)
+  buscaPassageirosTimeout = setTimeout(async () => {
+    try {
+      const response = await fetch(`${API_URL}/pessoas/buscar?termo=${encodeURIComponent(searchTerm)}`, {
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        throw new Error('Erro ao buscar pessoas');
+      }
+      
+      const pessoas = await response.json();
+      
+      // Filtrar pessoas já selecionadas
+      const pessoasFiltradas = pessoas.filter(p => 
+        !passageirosSelecionados.some(ps => ps.id === p.id)
+      );
+      
+      if (pessoasFiltradas.length === 0) {
+        resultadosDiv.innerHTML = '<div class="passageiro-resultado-item" style="color: #a0aec0; cursor: default;">Nenhum resultado encontrado</div>';
+        resultadosDiv.style.display = 'block';
+        return;
+      }
+      
+      resultadosDiv.innerHTML = pessoasFiltradas.map(p => {
+        const idade = p.idade ? ` <span style="color: #718096; font-size: 12px;">(${p.idade} anos)</span>` : '';
+        const cpf = p.cpf_cnpj ? ` <span style="color: #718096; font-size: 11px;">• ${p.cpf_cnpj}</span>` : '';
+        
+        return `
+          <div class="passageiro-resultado-item" onclick="adicionarPassageiro(${p.id}, '${p.nome.replace(/'/g, "\\'")}')">
+            <span>👤 ${p.nome}${idade}${cpf}</span>
+          </div>
+        `;
+      }).join('');
+      
+      resultadosDiv.style.display = 'block';
+    } catch (error) {
+      console.error('Erro ao buscar passageiros:', error);
+      resultadosDiv.innerHTML = '<div class="passageiro-resultado-item" style="color: #ef4444; cursor: default;">❌ Erro ao buscar. Tente novamente.</div>';
+      resultadosDiv.style.display = 'block';
+    }
+  }, 300);
 };
 
 

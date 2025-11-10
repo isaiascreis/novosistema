@@ -3379,6 +3379,7 @@ window.fecharModal = fecharModal;
   alertasAtuais = [];
 
 }
+window.fecharModal = fecharModal;
 
 
 
@@ -9562,7 +9563,6 @@ async function toggleModalVenda(event) {
 window.toggleModalVenda = toggleModalVenda;
 
 function fecharModal() {
-window.fecharModal = fecharModal;
   const overlay = document.getElementById('venda-modal-overlay');
   const modal = document.getElementById('venda-modal');
   
@@ -9571,6 +9571,7 @@ window.fecharModal = fecharModal;
   
   modalAberto = null;
 }
+window.fecharModal = fecharModal;
 
 function renderizarListaVendas(vendas) {
 
@@ -11258,6 +11259,7 @@ window.fecharModal = fecharModal;
   }
 
 }
+window.fecharModal = fecharModal;
 
 
 
@@ -40889,6 +40891,7 @@ window.fecharModal = fecharModal;
   delete window.templatesWhatsAppNovaConversa;
 
 }
+window.fecharModal = fecharModal;
 
 
 
@@ -46716,6 +46719,7 @@ window.fecharModal = fecharModal;
   clienteEmEdicao = null;
 
 }
+window.fecharModal = fecharModal;
 
 
 
@@ -47517,6 +47521,7 @@ window.fecharModal = fecharModal;
   templateSelecionado = null;
 
 }
+window.fecharModal = fecharModal;
 
 
 
@@ -48038,6 +48043,7 @@ window.fecharModal = fecharModal;
   chamadaAtiva = null;
 
 }
+window.fecharModal = fecharModal;
 
 
 

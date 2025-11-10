@@ -298,7 +298,7 @@
     }
 
     .search-icon {
-      position: absolute;
+      position: fixed;
       left: 12px;
       top: 50%;
       transform: translateY(-50%);
@@ -322,7 +322,7 @@
     }
 
     .passageiros-dropdown {
-      position: absolute;
+      position: fixed;
       top: 100%;
       left: 0;
       right: 0;
@@ -985,7 +985,7 @@
     }
 
     .notification-badge {
-      position: absolute;
+      position: fixed;
       top: 2px;
       right: 2px;
       background: #ef4444;
@@ -1167,7 +1167,7 @@
       }
       
       .atendimento-menu-badge {
-        position: absolute;
+        position: fixed;
         right: 8px;
         margin-left: 0;
       }
@@ -1407,7 +1407,7 @@
     }
 
     .whatsapp-container.menu-collapsed .atendimento-menu-badge {
-      position: absolute;
+      position: fixed;
       right: 8px;
       margin-left: 0;
     }
@@ -1546,7 +1546,7 @@
 
     .conversa-item.fixada::before {
       content: '📌';
-      position: absolute;
+      position: fixed;
       top: 8px;
       right: 8px;
       font-size: 12px;
@@ -1961,7 +1961,7 @@
     }
 
     .conversa-actions {
-      position: absolute;
+      position: fixed;
       right: 8px;
       top: 50%;
       transform: translateY(-50%);
@@ -2000,7 +2000,7 @@
     }
 
     .conversa-menu-wrapper {
-      position: absolute;
+      position: fixed;
       right: 8px;
       top: 50%;
       transform: translateY(-50%);
@@ -2034,7 +2034,7 @@
     }
 
     .conversa-dropdown-menu {
-      position: absolute;
+      position: fixed;
       right: 0;
       top: 100%;
       margin-top: 4px;
@@ -2339,7 +2339,7 @@
     
     .chat-avatar-header::after {
       content: '';
-      position: absolute;
+      position: fixed;
       bottom: 0;
       right: 0;
       width: 10px;
@@ -3347,7 +3347,7 @@
     }
 
     .slider {
-      position: absolute;
+      position: fixed;
       cursor: pointer;
       top: 0;
       left: 0;
@@ -3358,7 +3358,7 @@
     }
 
     .slider:before {
-      position: absolute;
+      position: fixed;
       content: "";
       height: 20px;
       width: 20px;
@@ -4131,7 +4131,7 @@
                 <button id="btn-acoes-header" class="btn btn-primary" onclick="toggleMenuAcoes()" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 10px 20px;">
                   ⚙️ AÇÕES ▼
                 </button>
-                <div id="menu-acoes-dropdown" style="display: none; position: absolute; top: 100%; right: 0; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); min-width: 220px; z-index: 1000; margin-top: 8px;">
+                <div id="menu-acoes-dropdown" style="display: none; position: fixed; top: 100%; right: 0; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); min-width: 220px; z-index: 1000; margin-top: 8px;">
                   <button onclick="editarReserva(); fecharMenuAcoes();" id="menu-editar-reserva" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
                     ✏️ Editar Reserva
                   </button>
@@ -5162,7 +5162,7 @@
                       onfocus="mostrarListaEntidades()"
                       style="position: relative; z-index: 1;"
                     >
-                    <div id="lista-entidades-container" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #e2e8f0; border-radius: 6px; margin-top: 4px; max-height: 300px; overflow-y: auto; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 1000;">
+                    <div id="lista-entidades-container" style="display: none; position: fixed; top: 100%; left: 0; right: 0; background: white; border: 1px solid #e2e8f0; border-radius: 6px; margin-top: 4px; max-height: 300px; overflow-y: auto; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 1000;">
                     </div>
                     <select id="detalhes-entidade" class="form-control" style="display: none;">
                       <option value="">Selecione...</option>
@@ -5186,7 +5186,7 @@
                 <div style="position: relative;">
                   <input type="text" id="detalhes-categoria-busca" placeholder="Digite para buscar..." autocomplete="off" class="form-control">
                   <input type="hidden" id="detalhes-categoria">
-                  <div id="detalhes-categoria-resultados" style="position: absolute; background: white; border: 1px solid #ddd; max-height: 200px; overflow-y: auto; width: 100%; z-index: 1000; display: none; top: 100%; left: 0;"></div>
+                  <div id="detalhes-categoria-resultados" style="position: fixed; background: white; border: 1px solid #ddd; max-height: 200px; overflow-y: auto; width: 100%; z-index: 1000; display: none; top: 100%; left: 0;"></div>
                 </div>
               </div>
 
@@ -5986,7 +5986,7 @@
           <div style="display: flex; gap: 12px; align-items: flex-start;">
             <div id="logo-preview-container" style="display: none; position: relative;">
               <img id="logo-preview" src="" style="width: 80px; height: 80px; object-fit: contain; border: 2px solid #e2e8f0; border-radius: 8px; background: #f7fafc;">
-              <button type="button" onclick="window.removerLogo()" style="position: absolute; top: -8px; right: -8px; background: #e53e3e; color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; font-size: 14px; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">×</button>
+              <button type="button" onclick="window.removerLogo()" style="position: fixed; top: -8px; right: -8px; background: #e53e3e; color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; font-size: 14px; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">×</button>
             </div>
             <button type="button" onclick="document.getElementById('fornecedor-logo-input').click()" style="padding: 8px 16px; background: #4299e1; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;">
               📤 Escolher Imagem
@@ -7123,16 +7123,16 @@
       
       <!-- Tela de Transição Atendimento -->
       <div id="loading-atendimento" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); z-index: 999999 !important; overflow: hidden;">
-        <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 320%22><path fill=%22%23ffffff%22 fill-opacity=%220.1%22 d=%22M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,165.3C1248,171,1344,149,1392,138.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z%22></path></svg>') bottom center no-repeat; background-size: 100% 40%; opacity: 0.3;"></div>
+        <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 320%22><path fill=%22%23ffffff%22 fill-opacity=%220.1%22 d=%22M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,165.3C1248,171,1344,149,1392,138.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z%22></path></svg>') bottom center no-repeat; background-size: 100% 40%; opacity: 0.3;"></div>
         
         <!-- Ícones flutuantes animados -->
         <div class="floating-icons">
-          <div class="icon-float" style="position: absolute; top: 10%; left: 10%; font-size: 60px; animation: float 6s ease-in-out infinite;">✈️</div>
-          <div class="icon-float" style="position: absolute; top: 20%; right: 15%; font-size: 50px; animation: float 7s ease-in-out infinite 1s;">🌴</div>
-          <div class="icon-float" style="position: absolute; bottom: 25%; left: 8%; font-size: 55px; animation: float 5s ease-in-out infinite 2s;">🏖️</div>
-          <div class="icon-float" style="position: absolute; top: 60%; right: 10%; font-size: 45px; animation: float 8s ease-in-out infinite 0.5s;">🧳</div>
-          <div class="icon-float" style="position: absolute; bottom: 15%; right: 25%; font-size: 50px; animation: float 6.5s ease-in-out infinite 1.5s;">🗺️</div>
-          <div class="icon-float" style="position: absolute; top: 40%; left: 20%; font-size: 40px; animation: float 7.5s ease-in-out infinite 3s;">🌊</div>
+          <div class="icon-float" style="position: fixed; top: 10%; left: 10%; font-size: 60px; animation: float 6s ease-in-out infinite;">✈️</div>
+          <div class="icon-float" style="position: fixed; top: 20%; right: 15%; font-size: 50px; animation: float 7s ease-in-out infinite 1s;">🌴</div>
+          <div class="icon-float" style="position: fixed; bottom: 25%; left: 8%; font-size: 55px; animation: float 5s ease-in-out infinite 2s;">🏖️</div>
+          <div class="icon-float" style="position: fixed; top: 60%; right: 10%; font-size: 45px; animation: float 8s ease-in-out infinite 0.5s;">🧳</div>
+          <div class="icon-float" style="position: fixed; bottom: 15%; right: 25%; font-size: 50px; animation: float 6.5s ease-in-out infinite 1.5s;">🗺️</div>
+          <div class="icon-float" style="position: fixed; top: 40%; left: 20%; font-size: 40px; animation: float 7.5s ease-in-out infinite 3s;">🌊</div>
         </div>
         
         <!-- Conteúdo central -->
@@ -7881,7 +7881,7 @@
   </div>
 
   <!-- Dropdown de Autocomplete para Atalhos -->
-  <div id="autocomplete-atalhos" style="display: none; position: absolute; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-height: 250px; overflow-y: auto; z-index: 9999;"></div>
+  <div id="autocomplete-atalhos" style="display: none; position: fixed; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-height: 250px; overflow-y: auto; z-index: 9999;"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -8520,16 +8520,16 @@
   
   <!-- Tela de Transição Atendimento (MOVIDA PARA FORA DO CONTAINER) -->
   <div id="loading-atendimento-screen" style="display: none; position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%) !important; z-index: 999999 !important; overflow: hidden;">
-    <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 320%22><path fill=%22%23ffffff%22 fill-opacity=%220.1%22 d=%22M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,165.3C1248,171,1344,149,1392,138.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z%22></path></svg>') bottom center no-repeat; background-size: 100% 40%; opacity: 0.3;"></div>
+    <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 320%22><path fill=%22%23ffffff%22 fill-opacity=%220.1%22 d=%22M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,165.3C1248,171,1344,149,1392,138.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z%22></path></svg>') bottom center no-repeat; background-size: 100% 40%; opacity: 0.3;"></div>
     
     <!-- Ícones flutuantes animados -->
     <div class="floating-icons">
-      <div class="icon-float" style="position: absolute; top: 10%; left: 10%; font-size: 60px; animation: float 6s ease-in-out infinite;">✈️</div>
-      <div class="icon-float" style="position: absolute; top: 20%; right: 15%; font-size: 50px; animation: float 7s ease-in-out infinite 1s;">🌴</div>
-      <div class="icon-float" style="position: absolute; bottom: 25%; left: 8%; font-size: 55px; animation: float 5s ease-in-out infinite 2s;">🏖️</div>
-      <div class="icon-float" style="position: absolute; top: 60%; right: 10%; font-size: 45px; animation: float 8s ease-in-out infinite 0.5s;">🧳</div>
-      <div class="icon-float" style="position: absolute; bottom: 15%; right: 25%; font-size: 50px; animation: float 6.5s ease-in-out infinite 1.5s;">🗺️</div>
-      <div class="icon-float" style="position: absolute; top: 40%; left: 20%; font-size: 40px; animation: float 7.5s ease-in-out infinite 3s;">🌊</div>
+      <div class="icon-float" style="position: fixed; top: 10%; left: 10%; font-size: 60px; animation: float 6s ease-in-out infinite;">✈️</div>
+      <div class="icon-float" style="position: fixed; top: 20%; right: 15%; font-size: 50px; animation: float 7s ease-in-out infinite 1s;">🌴</div>
+      <div class="icon-float" style="position: fixed; bottom: 25%; left: 8%; font-size: 55px; animation: float 5s ease-in-out infinite 2s;">🏖️</div>
+      <div class="icon-float" style="position: fixed; top: 60%; right: 10%; font-size: 45px; animation: float 8s ease-in-out infinite 0.5s;">🧳</div>
+      <div class="icon-float" style="position: fixed; bottom: 15%; right: 25%; font-size: 50px; animation: float 6.5s ease-in-out infinite 1.5s;">🗺️</div>
+      <div class="icon-float" style="position: fixed; top: 40%; left: 20%; font-size: 40px; animation: float 7.5s ease-in-out infinite 3s;">🌊</div>
     </div>
     
     <!-- Conteúdo central -->
@@ -8617,7 +8617,7 @@
       <!-- Campo de Busca -->
       <div style="padding: 20px 28px; border-bottom: 1px solid #e2e8f0;">
         <div style="position: relative;">
-          <span style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #a0aec0; font-size: 16px;">🔍</span>
+          <span style="position: fixed; left: 14px; top: 50%; transform: translateY(-50%); color: #a0aec0; font-size: 16px;">🔍</span>
           <input 
             type="text" 
             id="busca-plano-contas" 
@@ -9180,14 +9180,14 @@
 
   <!-- ========== MODAL DE CHAMADA RECEBIDA ========== -->
   <div id="modal-chamada-recebida" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 999999; backdrop-filter: blur(8px);">
-    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); border-radius: 24px; padding: 48px 40px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.5); min-width: 380px; animation: slideDown 0.4s ease-out;">
+    <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); border-radius: 24px; padding: 48px 40px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.5); min-width: 380px; animation: slideDown 0.4s ease-out;">
       
       <!-- Foto de Perfil com Animação de Pulso -->
       <div style="position: relative; margin-bottom: 24px;">
         <div style="width: 120px; height: 120px; margin: 0 auto; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 52px; box-shadow: 0 0 0 0 rgba(255,255,255,0.4); animation: pulse 2s infinite;">
           <span id="chamada-foto">📞</span>
         </div>
-        <div style="position: absolute; bottom: 0; right: calc(50% - 80px); width: 40px; height: 40px; background: #10b981; border-radius: 50%; border: 4px solid #2563eb; display: flex; align-items: center; justify-content: center; font-size: 20px;">
+        <div style="position: fixed; bottom: 0; right: calc(50% - 80px); width: 40px; height: 40px; background: #10b981; border-radius: 50%; border: 4px solid #2563eb; display: flex; align-items: center; justify-content: center; font-size: 20px;">
           📞
         </div>
       </div>
@@ -9229,7 +9229,7 @@
 
   <!-- ========== MODAL DE CHAMADA ATIVA ========== -->
   <div id="modal-chamada-ativa" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.9); z-index: 999999; backdrop-filter: blur(10px);">
-    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 24px; padding: 48px 40px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.6); min-width: 380px;">
+    <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 24px; padding: 48px 40px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.6); min-width: 380px;">
       
       <!-- Foto de Perfil -->
       <div style="width: 120px; height: 120px; margin: 0 auto 24px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 52px; box-shadow: 0 8px 32px rgba(0,0,0,0.2);">
@@ -9300,7 +9300,7 @@
 
     .venda-tooltip {
       display: none;
-      position: absolute;
+      position: fixed;
       background: white;
       border: 2px solid #2563eb;
       border-radius: 8px;
@@ -9311,7 +9311,7 @@
       opacity: 0;
       transform: scale(0.95);
       transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
-      pointer-events: none;
+      
     }
 
     .venda-tooltip-visible {
@@ -9368,7 +9368,7 @@
           <div style="background: #dbeafe; padding: 16px; border-radius: 8px; border: 1px solid #3b82f6;">
             <div style="font-size: 11px; color: #1e40af; margin-bottom: 6px; font-weight: 500;">Saldo Real (Banco)</div>
             <div style="position: relative;">
-              <span style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: #2d3748; font-weight: 600;">R$</span>
+              <span style="position: fixed; left: 8px; top: 50%; transform: translateY(-50%); color: #2d3748; font-weight: 600;">R$</span>
               <input 
                 type="number" 
                 id="ajuste-saldo-real" 

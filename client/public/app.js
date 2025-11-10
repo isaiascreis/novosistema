@@ -6500,15 +6500,21 @@ function gerarFormularioItem(tipo) {
 
             <span class="search-icon">🔍</span>
 
-            <input type="text" id="search-passageiros" placeholder="Buscar pessoa por nome ou CPF..." autocomplete="off" onkeypress="if(event.key === 'Enter') buscarPassageiros()">
+            <input type="text" id="search-passageiros" placeholder="Buscar pessoa por nome ou CPF..." autocomplete="off" onkeypress="if(event.key === 'Enter') buscarPassageiros(true)">
 
             <div id="passageiros-resultados" class="passageiros-dropdown" style="display: none;"></div>
 
           </div>
 
-          <button type="button" onclick="buscarPassageiros()" style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3); transition: all 0.2s;">
+          <button type="button" onclick="buscarPassageiros(true)" style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3); transition: all 0.2s;">
 
             🔍 Buscar
+
+          </button>
+
+        </div>
+
+        
 
           </button>
 
@@ -10877,29 +10883,33 @@ window.mostrarFormPessoa = function() {
 
 };
 
-
-
 let passageirosSelecionados = [];
-
-
 
 let buscaPassageirosTimeout = null;
 
-window.buscarPassageiros = async function() {
+window.buscarPassageiros = async function(forcarBusca = false) {
+  console.log('🔍 [BUSCAR PASSAGEIROS] Função chamada. Forçar:', forcarBusca);
+  
   const searchInput = document.getElementById('search-passageiros');
   const resultadosDiv = document.getElementById('passageiros-resultados');
   
-  if (!searchInput || !resultadosDiv) return;
+  if (!searchInput || !resultadosDiv) {
+    console.error('❌ [BUSCAR PASSAGEIROS] Elementos não encontrados');
+    return;
+  }
   
   const searchTerm = searchInput.value.trim();
+  console.log('🔍 [BUSCAR PASSAGEIROS] Termo de busca:', searchTerm);
   
-  // Limpar timeout anterior (debounce)
+  // Limpar timeout anterior
   if (buscaPassageirosTimeout) {
     clearTimeout(buscaPassageirosTimeout);
+    buscaPassageirosTimeout = null;
   }
   
   if (searchTerm.length < 2) {
-    resultadosDiv.style.display = 'none';
+    resultadosDiv.innerHTML = '<div class="passageiro-resultado-item" style="color: #f97316; cursor: default;">⚠️ Digite pelo menos 2 caracteres</div>';
+    resultadosDiv.style.display = 'block';
     return;
   }
   
@@ -10907,18 +10917,21 @@ window.buscarPassageiros = async function() {
   resultadosDiv.innerHTML = '<div class="passageiro-resultado-item" style="color: #a0aec0; cursor: default;">🔍 Buscando...</div>';
   resultadosDiv.style.display = 'block';
   
-  // Aguardar 300ms antes de fazer a busca (debounce)
-  buscaPassageirosTimeout = setTimeout(async () => {
+  const executarBusca = async () => {
     try {
+      console.log('📡 [BUSCAR PASSAGEIROS] Fazendo requisição...');
       const response = await fetch(`${API_URL}/pessoas/buscar?termo=${encodeURIComponent(searchTerm)}`, {
         credentials: 'include'
       });
+      
+      console.log('📡 [BUSCAR PASSAGEIROS] Response status:', response.status);
       
       if (!response.ok) {
         throw new Error('Erro ao buscar pessoas');
       }
       
       const pessoas = await response.json();
+      console.log('✅ [BUSCAR PASSAGEIROS] Pessoas encontradas:', pessoas.length);
       
       // Filtrar pessoas já selecionadas
       const pessoasFiltradas = pessoas.filter(p => 
@@ -10926,7 +10939,7 @@ window.buscarPassageiros = async function() {
       );
       
       if (pessoasFiltradas.length === 0) {
-        resultadosDiv.innerHTML = '<div class="passageiro-resultado-item" style="color: #a0aec0; cursor: default;">Nenhum resultado encontrado</div>';
+        resultadosDiv.innerHTML = '<div class="passageiro-resultado-item" style="color: #a0aec0; cursor: default;">❌ Nenhum resultado encontrado</div>';
         resultadosDiv.style.display = 'block';
         return;
       }
@@ -10943,12 +10956,21 @@ window.buscarPassageiros = async function() {
       }).join('');
       
       resultadosDiv.style.display = 'block';
+      console.log('✅ [BUSCAR PASSAGEIROS] Resultados exibidos');
     } catch (error) {
-      console.error('Erro ao buscar passageiros:', error);
+      console.error('❌ [BUSCAR PASSAGEIROS] Erro:', error);
       resultadosDiv.innerHTML = '<div class="passageiro-resultado-item" style="color: #ef4444; cursor: default;">❌ Erro ao buscar. Tente novamente.</div>';
       resultadosDiv.style.display = 'block';
     }
-  }, 300);
+  };
+  
+  // Se for forçado (clique no botão), executa imediatamente
+  if (forcarBusca) {
+    await executarBusca();
+  } else {
+    // Senão, aguarda 300ms (debounce para digitação)
+    buscaPassageirosTimeout = setTimeout(executarBusca, 300);
+  }
 };
 
 

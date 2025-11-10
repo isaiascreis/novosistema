@@ -4667,7 +4667,7 @@ function renderizarVendasPorFornecedor(stats, totalVendas) {
 
             ${fornecedor.logoUrl 
 
-              ? `<img src="${fornecedor.logoUrl}" alt="${fornecedor.nome}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.parentElement.innerHTML='🏢';">`
+              ? `<img src="${fornecedor.logoUrl}" alt="${fornecedor.nome}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.onerror=null; this.style.display='none'; const fallback=document.createElement('div'); fallback.textContent='🏢'; fallback.style.fontSize='32px'; fallback.style.textAlign='center'; this.parentElement.appendChild(fallback);">`
 
               : '🏢'
 
@@ -10261,7 +10261,7 @@ async function carregarFornecedores() {
 
                 ${f.logo_url 
 
-                  ? `<img src="${f.logo_url}" alt="${f.nome}" style="width: 48px; height: 48px; object-fit: contain; border-radius: 4px;">`
+                  ? `<img src="${f.logo_url}" alt="${f.nome}" style="width: 48px; height: 48px; object-fit: contain; border-radius: 4px;" onerror="this.style.display='none'; this.parentElement.innerHTML='&lt;span style=\x27font-size: 32px;\x27&gt;🏢&lt;/span&gt;';">`
 
                   : '<span style="font-size: 32px;">🏢</span>'
 
@@ -14973,7 +14973,7 @@ window.verDetalhes = async function(vendaId) {
 
                   ${item.fornecedor_logo_url ? `
 
-                    <img src="${item.fornecedor_logo_url}" style="width: 48px; height: 48px; object-fit: contain; border: 2px solid #e2e8f0; border-radius: 8px; background: white; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);" alt="Logo ${item.fornecedor_nome || 'Fornecedor'}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <img src="${item.fornecedor_logo_url}" style="width: 48px; height: 48px; object-fit: contain; border: 2px solid #e2e8f0; border-radius: 8px; background: white; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);" alt="Logo ${item.fornecedor_nome || 'Fornecedor'}" onerror="this.onerror=null; this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
 
                     <div style="width: 48px; height: 48px; display: none; align-items: center; justify-content: center; background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 8px; flex-shrink: 0; font-size: 24px;">🏢</div>
 

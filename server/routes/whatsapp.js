@@ -965,12 +965,13 @@ async function atribuirAtendenteAutomatico() {
     console.log(`   Fórmula: (${ultimoIndex} + 1) % ${atendentes.rows.length} = ${proximoIndex}`);
     console.log('');
     
-    // Atualizar configuração
+    // Atualizar configuração usando UPSERT para garantir persistência
     await db.query(
-      `UPDATE config_sistema 
-       SET valor = $1, updated_at = NOW()
-       WHERE chave = $2`,
-      [proximoAtendente.id.toString(), 'ultimo_atendente_distribuido']
+      `INSERT INTO config_sistema (chave, valor, updated_at)
+       VALUES ($1, $2, NOW())
+       ON CONFLICT (chave) 
+       DO UPDATE SET valor = EXCLUDED.valor, updated_at = NOW()`,
+      ['ultimo_atendente_distribuido', proximoAtendente.id.toString()]
     );
     
     console.log('✅ ========================================');

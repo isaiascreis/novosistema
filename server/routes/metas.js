@@ -362,17 +362,22 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
     const bonus_conquistado = meta.bonus_fixo && valorAtual >= parseFloat(meta.bonus_valor_minimo || 0);
     
     let bonusEscalonadosComStatus = [];
-    if (meta.bonus_escalonados && typeof meta.bonus_escalonados === 'string') {
+    if (meta.bonus_escalonados) {
       try {
-        const bonusArray = JSON.parse(meta.bonus_escalonados);
-        bonusEscalonadosComStatus = bonusArray.map(bonus => ({
-          valor_minimo: bonus.valor_minimo,
-          bonus: bonus.bonus,
-          conquistado: valorAtual >= bonus.valor_minimo,
-          falta: Math.max(0, bonus.valor_minimo - valorAtual)
-        }));
+        const bonusArray = typeof meta.bonus_escalonados === 'string' 
+          ? JSON.parse(meta.bonus_escalonados)
+          : meta.bonus_escalonados;
+        
+        if (Array.isArray(bonusArray) && bonusArray.length > 0) {
+          bonusEscalonadosComStatus = bonusArray.map(bonus => ({
+            valor_minimo: bonus.valor_minimo,
+            bonus: bonus.bonus,
+            conquistado: valorAtual >= bonus.valor_minimo,
+            falta: Math.max(0, bonus.valor_minimo - valorAtual)
+          }));
+        }
       } catch (e) {
-        console.error('Erro ao parsear bonus_escalonados:', e);
+        console.error('Erro ao processar bonus_escalonados:', e);
       }
     }
     

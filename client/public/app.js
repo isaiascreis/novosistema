@@ -2787,11 +2787,11 @@ async function carregarMetasAtivas() {
         
         ${meta.bonus_escalonados && Array.isArray(meta.bonus_escalonados) && meta.bonus_escalonados.length > 0 ? `
           <div style="margin-bottom: 16px;">
-            <h3 style="font-size: 14px; font-weight: 700; color: white; margin-bottom: 12px; text-align: center;">🎯 BÔNUS ESCALONADOS</h3>
+            <h3 style="font-size: 14px; font-weight: 700; color: white; margin-bottom: 12px; text-align: center;">🎁 PREMIAÇÕES</h3>
             <div style="display: grid; gap: 10px;">
               ${meta.bonus_escalonados.sort((a, b) => a.valor_minimo - b.valor_minimo).map(bonus => {
-                const conquistado = valorAtual >= bonus.valor_minimo;
-                const faltaBonus = bonus.valor_minimo - valorAtual;
+                const conquistado = bonus.conquistado || false;
+                const faltaBonus = bonus.falta || 0;
                 return `
                   <div style="background: ${conquistado ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'rgba(255,255,255,0.95)'}; padding: 14px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,${conquistado ? '0.2' : '0.06'}); border-left: 4px solid ${conquistado ? '#10b981' : '#f59e0b'};">
                     <div style="display: flex; align-items: center; justify-content: space-between;">

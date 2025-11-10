@@ -9479,8 +9479,10 @@ async function toggleTooltipVenda(event) {
   tooltipAberto = vendaId;
 
   tooltip.className = 'venda-tooltip-visible';
+  console.log("🎨 [TOOLTIP] Classe aplicada:", tooltip.className);
 
   tooltip.style.display = 'block';
+  console.log("👁️ [TOOLTIP] Display setado para block. Tooltip HTML:", tooltip.outerHTML.substring(0, 200));
 
   
 

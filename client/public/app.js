@@ -2785,6 +2785,56 @@ async function carregarMetasAtivas() {
           </div>
         ` : ''}
         
+        ${meta.bonus_escalonados && Array.isArray(meta.bonus_escalonados) && meta.bonus_escalonados.length > 0 ? `
+          <div style="margin-bottom: 16px;">
+            <h3 style="font-size: 14px; font-weight: 700; color: white; margin-bottom: 12px; text-align: center;">🎯 BÔNUS ESCALONADOS</h3>
+            <div style="display: grid; gap: 10px;">
+              ${meta.bonus_escalonados.sort((a, b) => a.valor_minimo - b.valor_minimo).map(bonus => {
+                const conquistado = valorAtual >= bonus.valor_minimo;
+                const faltaBonus = bonus.valor_minimo - valorAtual;
+                return `
+                  <div style="background: ${conquistado ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'rgba(255,255,255,0.95)'}; padding: 14px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,${conquistado ? '0.2' : '0.06'}); border-left: 4px solid ${conquistado ? '#10b981' : '#f59e0b'};">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                      <div style="flex: 1;">
+                        <div style="font-size: 13px; font-weight: 600; color: ${conquistado ? 'white' : '#64748b'}; margin-bottom: 4px;">
+                          ${conquistado ? '✅ CONQUISTADO!' : '🎯 PRÓXIMO NÍVEL'}
+                        </div>
+                        <div style="font-size: 15px; font-weight: 700; color: ${conquistado ? 'white' : '#2d3748'};">
+                          Venda ${formatarValor(bonus.valor_minimo)} → Ganhe ${formatarValor(bonus.bonus)}
+                        </div>
+                        ${!conquistado && faltaBonus > 0 ? `
+                          <div style="font-size: 12px; color: ${conquistado ? 'rgba(255,255,255,0.8)' : '#64748b'}; margin-top: 4px;">
+                            Faltam ${formatarValor(faltaBonus)}
+                          </div>
+                        ` : ''}
+                      </div>
+                      <div style="font-size: 28px; margin-left: 12px;">
+                        ${conquistado ? '🏆' : '🎁'}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+        
+        ${meta.regras && Array.isArray(meta.regras) && meta.regras.length > 0 ? `
+          <div style="margin-bottom: 16px;">
+            <h3 style="font-size: 14px; font-weight: 700; color: white; margin-bottom: 12px; text-align: center;">📋 REGRAS DA META</h3>
+            <div style="background: rgba(255,255,255,0.95); padding: 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
+              <ul style="margin: 0; padding-left: 20px; list-style: none;">
+                ${meta.regras.map(regra => `
+                  <li style="font-size: 13px; color: #2d3748; margin-bottom: 8px; padding-left: 8px; position: relative;">
+                    <span style="position: absolute; left: -20px; color: #3b82f6; font-weight: bold;">•</span>
+                    ${regra}
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+          </div>
+        ` : ''}
+        
         <div style="margin-top: 20px; text-align: center;">
           <button onclick="window.location.href='ranking-meta.html?meta_id=${meta.id}'" 
                   style="background: white; color: #2563eb; padding: 14px 32px; border: none; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%;"

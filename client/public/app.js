@@ -2344,7 +2344,6 @@ async function atualizarInfoUsuarioCRM() {
       if (response.ok) {
 
         const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
         
 
@@ -2451,7 +2450,6 @@ async function atualizarMensagensConversaAtiva() {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const novasMensagens = data.mensagens || data;
 
@@ -4234,7 +4232,6 @@ async function atualizarSaldoSistemaAjuste(dataAjuste) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     window.saldoSistemaAtual = parseFloat(data.saldo_calculado || 0);
 
@@ -5167,7 +5164,6 @@ async function carregarDashboard() {
               <td>
 
               <span class="venda-info-icon" data-venda-id="${v.id}" style="cursor: pointer; font-size: 1.2em; color: #3b82f6;" title="Ver informações">ℹ️</span>
-              <div id="tooltip-${v.id}" class="venda-tooltip" style="display: none;"></div>
 
             </td>
 
@@ -9431,360 +9427,15 @@ async function carregarVendas(filtros = {}) {
 
 const tooltipCache = {};
 
-let tooltipAberto = null;
 
 
 
-async function toggleTooltipVenda(event) {
-  console.log("🔔 [TOOLTIP] Click detectado! Event:", event);
 
 
-  event.stopPropagation();
 
-  const icon = event.currentTarget;
 
-  const vendaId = icon.getAttribute('data-venda-id');
 
-  const tooltip = document.getElementById(`tooltip-${vendaId}`);
-  console.log("🔍 [TOOLTIP] Tooltip encontrado?", tooltip ? "SIM" : "NÃO", "ID:", `tooltip-${vendaId}`);
 
-  
-
-  if (!tooltip) return;
-
-  
-
-  // Se já está aberto, fechar
-
-  if (tooltipAberto === vendaId) {
-
-    fecharTooltip(tooltip);
-
-    tooltipAberto = null;
-
-    return;
-
-  }
-
-  
-
-  // Fechar qualquer outro tooltip aberto
-
-  if (tooltipAberto) {
-
-    const outroTooltip = document.getElementById(`tooltip-${tooltipAberto}`);
-
-    if (outroTooltip) fecharTooltip(outroTooltip);
-
-  }
-
-  
-
-  tooltipAberto = vendaId;
-
-  tooltip.classList.add('venda-tooltip-visible');
-  tooltip.style.opacity = "1";
-  tooltip.style.visibility = "visible";
-  console.log("🎨 [TOOLTIP] Classe aplicada:", tooltip.className);
-
-  tooltip.style.display = 'block';
-  console.log("👁️ [TOOLTIP] Display setado para block. Tooltip HTML:", tooltip.outerHTML.substring(0, 200));
-
-  
-
-  // Se já tem cache, usar
-
-  if (tooltipCache[vendaId]) {
-
-    tooltip.innerHTML = tooltipCache[vendaId];
-
-    posicionarTooltip(icon, tooltip);
-
-    return;
-
-  }
-
-  
-
-  try {
-
-    tooltip.innerHTML = '<div style="padding: 8px; color: #a0aec0;">Carregando...</div>';
-
-    posicionarTooltip(icon, tooltip);
-
-    
-
-    const response = await fetch(`${API_URL}/vendas/${vendaId}/tooltip-info`, {
-
-      credentials: 'include'
-
-    });
-
-    
-
-    if (!response.ok) {
-
-      throw new Error('Erro ao carregar informações');
-
-    }
-
-    
-
-    const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
-
-    
-
-    let tooltipContent = '<div style="font-size: 0.9em;">';
-
-    
-
-    tooltipContent += '<div style="margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb;">';
-
-    tooltipContent += '<strong style="color: #1f2937; font-size: 1.1em;">📋 Assinaturas</strong>';
-
-    tooltipContent += '</div>';
-
-    
-
-    tooltipContent += '<div style="margin-bottom: 6px;">';
-
-    tooltipContent += data.assinatura_cliente 
-
-      ? '✅ <strong>Cliente:</strong> <span style="color: #10b981;">Assinado</span>' 
-
-      : '⏳ <strong>Cliente:</strong> <span style="color: #f59e0b;">Pendente</span>';
-
-    tooltipContent += '</div>';
-
-    
-
-    tooltipContent += '<div style="margin-bottom: 10px;">';
-
-    tooltipContent += data.assinatura_diretor 
-
-      ? '✅ <strong>Diretor:</strong> <span style="color: #10b981;">Assinado</span>' 
-
-      : '⏳ <strong>Diretor:</strong> <span style="color: #f59e0b;">Pendente</span>';
-
-    tooltipContent += '</div>';
-
-    
-
-    if (data.comissoes && data.comissoes.length > 0) {
-
-      tooltipContent += '<div style="margin-top: 12px; padding-top: 8px; border-top: 2px solid #e5e7eb;">';
-
-      tooltipContent += '<strong style="color: #1f2937; font-size: 1.1em;">💰 Comissões</strong>';
-
-      tooltipContent += '</div>';
-
-      
-
-      data.comissoes.forEach(com => {
-
-        const cargo = com.beneficiario_cargo === 'vendedor' ? '👤 Vendedor' : '👨‍💼 Supervisor';
-
-        const valorFormatado = parseFloat(com.valor_calculado || 0).toLocaleString('pt-BR', {
-
-          style: 'currency',
-
-          currency: 'BRL'
-
-        });
-
-        const statusPagamento = com.status_pagamento === 'pago' 
-
-          ? '<span style="color: #10b981;">● Pago</span>' 
-
-          : '<span style="color: #f59e0b;">● Pendente</span>';
-
-        
-
-        tooltipContent += '<div style="margin-top: 8px; padding: 6px; background: #f9fafb; border-radius: 4px;">';
-
-        tooltipContent += `<div style="font-size: 0.85em; color: #6b7280;">${cargo}</div>`;
-
-        tooltipContent += `<div style="font-weight: 600; color: #1f2937;">${com.beneficiario_nome}</div>`;
-
-        tooltipContent += `<div style="color: #10b981; font-weight: 500;">${valorFormatado}</div>`;
-
-        tooltipContent += `<div style="font-size: 0.85em;">${statusPagamento}</div>`;
-
-        tooltipContent += '</div>';
-
-      });
-
-      
-
-      tooltipContent += '<div style="margin-top: 12px; padding-top: 8px; border-top: 2px solid #e5e7eb;">';
-
-      tooltipContent += '<strong style="color: #1f2937; font-size: 1.1em;">📊 Status Financeiro</strong>';
-
-      tooltipContent += '</div>';
-
-      
-
-      const statusLiquidacao = data.status_liquidacao;
-
-      let statusTexto = '';
-
-      let statusCor = '';
-
-      
-
-      if (statusLiquidacao === 'liquidado') {
-
-        statusTexto = '✅ Liquidado';
-
-        statusCor = '#10b981';
-
-      } else if (statusLiquidacao === 'em_aberto') {
-
-        statusTexto = '⏳ Em Aberto';
-
-        statusCor = '#f59e0b';
-
-      } else {
-
-        statusTexto = '📋 Sem lançamentos';
-
-        statusCor = '#6b7280';
-
-      }
-
-      
-
-      tooltipContent += `<div style="margin-top: 6px; font-weight: 500; color: ${statusCor};">${statusTexto}</div>`;
-
-    }
-
-    
-
-    tooltipContent += '</div>';
-
-    
-
-    tooltipCache[vendaId] = tooltipContent;
-    console.log("💾 [TOOLTIP] Conteúdo montado e salvo no cache. Tamanho:", tooltipContent.length);
-
-    tooltip.innerHTML = tooltipContent;
-
-    posicionarTooltip(icon, tooltip);
-
-  } catch (error) {
-
-    console.error('Erro ao carregar tooltip:', error);
-
-    tooltip.innerHTML = '<div style="padding: 8px; color: #ef4444;">Erro ao carregar</div>';
-
-  }
-
-}
-
-
-
-function posicionarTooltip(icon, tooltip) {
-
-  const iconRect = icon.getBoundingClientRect();
-
-  const viewportWidth = window.innerWidth;
-
-  const viewportHeight = window.innerHeight;
-
-  
-
-  tooltip.style.position = 'fixed';
-
-  tooltip.style.zIndex = '9999';
-
-  
-
-  // Calcular largura do tooltip (estimativa)
-
-  const tooltipWidth = 280;
-
-  
-
-  // Espaço disponível à direita e à esquerda
-
-  const spaceRight = viewportWidth - iconRect.right;
-
-  const spaceLeft = iconRect.left;
-
-  
-
-  // Preferir direita, mas se não couber, tentar esquerda
-
-  if (spaceRight >= tooltipWidth + 10) {
-
-    // Posicionar à direita do ícone
-
-    tooltip.style.left = `${iconRect.right + 10}px`;
-
-    tooltip.style.right = 'auto';
-
-  } else if (spaceLeft >= tooltipWidth + 10) {
-
-    // Posicionar à esquerda do ícone
-
-    tooltip.style.right = `${viewportWidth - iconRect.left + 10}px`;
-
-    tooltip.style.left = 'auto';
-
-  } else {
-
-    // Centralizar na tela
-
-    tooltip.style.left = '50%';
-
-    tooltip.style.transform = 'translateX(-50%)';
-
-  }
-
-  
-
-  // Posicionamento vertical (alinhado com o ícone)
-
-  const spaceBottom = viewportHeight - iconRect.bottom;
-
-  const tooltipHeight = 300; // Estimativa
-
-  
-
-  if (spaceBottom >= tooltipHeight) {
-
-    tooltip.style.top = `${iconRect.top}px`;
-
-    tooltip.style.bottom = 'auto';
-
-  } else {
-
-    tooltip.style.bottom = `${viewportHeight - iconRect.bottom}px`;
-
-    tooltip.style.top = 'auto';
-
-  }
-
-}
-
-
-
-function fecharTooltip(tooltip) {
-
-  tooltip.classList.remove('venda-tooltip-visible');
-
-  setTimeout(() => {
-
-    if (tooltip.className === 'venda-tooltip') {
-
-      tooltip.style.display = 'none';
-
-    }
-
-  }, 200);
-
-}
 
 
 
@@ -9795,7 +9446,6 @@ document.addEventListener('click', (event) => {
   if (tooltipAberto && !event.target.closest('.venda-info-icon') && !event.target.closest('.venda-tooltip')) {
 
     const tooltip = document.getElementById(`tooltip-${tooltipAberto}`);
-  console.log("🔍 [TOOLTIP] Tooltip encontrado?", tooltip ? "SIM" : "NÃO", "ID:", `tooltip-${vendaId}`);
 
     if (tooltip) fecharTooltip(tooltip);
 
@@ -9809,8 +9459,132 @@ document.addEventListener('click', (event) => {
 
 
 
+// Variáveis globais para o modal
+let modalAberto = null;
+const modalCache = {};
+
+async function toggleModalVenda(event) {
+  event.stopPropagation();
+
+  const icon = event.currentTarget;
+  const vendaId = icon.getAttribute('data-venda-id');
+  
+  // Criar/obter elementos do modal
+  let overlay = document.getElementById('venda-modal-overlay');
+  let modal = document.getElementById('venda-modal');
+  
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'venda-modal-overlay';
+    overlay.className = 'venda-modal-overlay';
+    document.body.appendChild(overlay);
+    
+    // Fechar ao clicar no overlay
+    overlay.addEventListener('click', fecharModal);
+  }
+  
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'venda-modal';
+    modal.className = 'venda-modal';
+    document.body.appendChild(modal);
+  }
+  
+  // Se já está aberto, fechar
+  if (modalAberto === vendaId) {
+    fecharModal();
+    return;
+  }
+  
+  // Abrir modal
+  modalAberto = vendaId;
+  overlay.classList.add('venda-modal-visible');
+  modal.classList.add('venda-modal-visible');
+  
+  // Se já tem cache, usar
+  if (modalCache[vendaId]) {
+    modal.innerHTML = modalCache[vendaId];
+    return;
+  }
+  
+  try {
+    modal.innerHTML = '<div class="venda-modal-header"><h3 style="margin: 0; color: #1f2937; font-size: 1.2em;">📋 Informações da Venda</h3><button class="venda-modal-close" onclick="fecharModal()">×</button></div><div style="padding: 8px; color: #a0aec0; text-align: center;">Carregando...</div>';
+    
+    const response = await fetch(`${API_URL}/vendas/${vendaId}/tooltip-info`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao carregar informações');
+    }
+    
+    const data = await response.json();
+    
+    let modalContent = '<div class="venda-modal-header"><h3 style="margin: 0; color: #1f2937; font-size: 1.2em;">📋 Informações da Venda</h3><button class="venda-modal-close" onclick="fecharModal()">×</button></div><div style="font-size: 0.95em;">';
+    
+    modalContent += '<div style="margin-bottom: 16px;"><strong style="color: #1f2937; font-size: 1.05em; display: block; margin-bottom: 8px;">📝 Assinaturas</strong></div>';
+    
+    modalContent += '<div style="margin-bottom: 12px; padding: 10px; background: #f9fafb; border-radius: 6px;">';
+    modalContent += data.assinatura_cliente 
+      ? '✅ <strong>Cliente:</strong> <span style="color: #10b981;">Assinado</span>' 
+      : '⏳ <strong>Cliente:</strong> <span style="color: #f59e0b;">Pendente</span>';
+    modalContent += '</div>';
+    
+    modalContent += '<div style="margin-bottom: 16px; padding: 10px; background: #f9fafb; border-radius: 6px;">';
+    modalContent += data.assinatura_diretor 
+      ? '✅ <strong>Diretor:</strong> <span style="color: #10b981;">Assinado</span>' 
+      : '⏳ <strong>Diretor:</strong> <span style="color: #f59e0b;">Pendente</span>';
+    modalContent += '</div>';
+    
+    if (data.comissoes && data.comissoes.length > 0) {
+      modalContent += '<div style="margin-top: 20px; margin-bottom: 12px; padding-top: 16px; border-top: 2px solid #e5e7eb;"><strong style="color: #1f2937; font-size: 1.05em; display: block; margin-bottom: 8px;">💰 Comissões</strong></div>';
+      
+      data.comissoes.forEach(com => {
+        const cargo = com.beneficiario_cargo === 'vendedor' ? '👤 Vendedor' : '👨‍💼 Supervisor';
+        const valorFormatado = parseFloat(com.valor_calculado || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+        const statusPagamento = com.status_pagamento === 'pago' ? '<span style="color: #10b981;">● Pago</span>' : '<span style="color: #f59e0b;">● Pendente</span>';
+        
+        modalContent += '<div style="margin-bottom: 12px; padding: 12px; background: #f9fafb; border-radius: 6px; border-left: 3px solid #2563eb;">';
+        modalContent += `<div style="font-size: 0.85em; color: #6b7280; margin-bottom: 4px;">${cargo}</div>`;
+        modalContent += `<div style="font-weight: 600; color: #1f2937; margin-bottom: 4px;">${com.beneficiario_nome}</div>`;
+        modalContent += `<div style="color: #10b981; font-weight: 500; font-size: 1.1em; margin-bottom: 4px;">${valorFormatado}</div>`;
+        modalContent += `<div style="font-size: 0.9em;">${statusPagamento}</div>`;
+        modalContent += '</div>';
+      });
+      
+      modalContent += '<div style="margin-top: 20px; margin-bottom: 12px; padding-top: 16px; border-top: 2px solid #e5e7eb;"><strong style="color: #1f2937; font-size: 1.05em; display: block; margin-bottom: 8px;">📊 Status Financeiro</strong></div>';
+      
+      const totalComissoes = data.comissoes.reduce((sum, c) => sum + parseFloat(c.valor_calculado || 0), 0);
+      const totalPago = data.comissoes.filter(c => c.status_pagamento === 'pago').reduce((sum, c) => sum + parseFloat(c.valor_calculado || 0), 0);
+      const totalPendente = totalComissoes - totalPago;
+      
+      modalContent += '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">';
+      modalContent += `<div style="padding: 10px; background: #f0fdf4; border-radius: 6px; text-align: center;"><div style="font-size: 0.85em; color: #6b7280; margin-bottom: 4px;">Pago</div><div style="font-weight: 600; color: #10b981; font-size: 1.1em;">${totalPago.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'})}</div></div>`;
+      modalContent += `<div style="padding: 10px; background: #fffbeb; border-radius: 6px; text-align: center;"><div style="font-size: 0.85em; color: #6b7280; margin-bottom: 4px;">Pendente</div><div style="font-weight: 600; color: #f59e0b; font-size: 1.1em;">${totalPendente.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'})}</div></div>`;
+      modalContent += '</div>';
+    }
+    
+    modalContent += '</div>';
+    
+    modalCache[vendaId] = modalContent;
+    modal.innerHTML = modalContent;
+  } catch (error) {
+    console.error('Erro ao carregar informações:', error);
+    modal.innerHTML = '<div class="venda-modal-header"><h3 style="margin: 0; color: #1f2937; font-size: 1.2em;">📋 Informações da Venda</h3><button class="venda-modal-close" onclick="fecharModal()">×</button></div><div style="padding: 8px; color: #ef4444;">Erro ao carregar informações</div>';
+  }
+}
+
+function fecharModal() {
+  const overlay = document.getElementById('venda-modal-overlay');
+  const modal = document.getElementById('venda-modal');
+  
+  if (overlay) overlay.classList.remove('venda-modal-visible');
+  if (modal) modal.classList.remove('venda-modal-visible');
+  
+  modalAberto = null;
+}
+
 function renderizarListaVendas(vendas) {
-  console.log("🎯 [VENDAS] renderizarListaVendas chamada. Total de vendas:", vendas.length);
 
   const container = document.getElementById('vendas-list');
 
@@ -9899,7 +9673,6 @@ function renderizarListaVendas(vendas) {
             <td>
 
               <span class="venda-info-icon" data-venda-id="${v.id}" style="cursor: pointer; font-size: 1.2em; color: #3b82f6;" title="Ver informações">ℹ️</span>
-              <div id="tooltip-${v.id}" class="venda-tooltip" style="display: none;"></div>
 
             </td>
 
@@ -9924,9 +9697,8 @@ function renderizarListaVendas(vendas) {
   // Registrar event listeners nos ícones de info
   setTimeout(() => {
     const icons = document.querySelectorAll(".venda-info-icon");
-    console.log("📌 [TOOLTIP] Registrando listeners. Total de ícones:", icons.length);
     icons.forEach(icon => {
-      icon.addEventListener("click", toggleTooltipVenda);
+      icon.addEventListener("click", toggleModalVenda);
     });
   }, 100);
 
@@ -10805,7 +10577,6 @@ window.handleLogoUpload = async function(event) {
     if (response.ok) {
 
       const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
       console.log('✅ [LOGO UPLOAD] Upload bem-sucedido! URL:', data.logoUrl);
 
@@ -11566,7 +11337,6 @@ window.verPerfilPessoa = async function(pessoaId) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const pessoa = data.pessoa;
 
@@ -14551,7 +14321,6 @@ window.trocarAba = async function(aba) {
       });
 
       const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
       
 
@@ -20406,7 +20175,6 @@ window.desativarUsuario = async function(id, nome) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     console.log('🔴 [desativarUsuario] Response data:', data);
 
@@ -20471,7 +20239,6 @@ window.ativarUsuario = async function(id, nome) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -21106,7 +20873,6 @@ async function carregarExtrato(contaId) {
     const response = await fetch(`${API_URL}/contas-bancarias/${contaId}/extrato`);
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -22127,7 +21893,6 @@ window.carregarDRE = async function() {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const contentDiv = document.getElementById('dre-content');
 
@@ -26116,7 +25881,6 @@ async function carregarWidgets() {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -26169,7 +25933,6 @@ window.mostrarProximasViagens = async function() {
     if (!response.ok) return;
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -26264,7 +26027,6 @@ window.mostrarComissoesPendentes = async function() {
     if (!response.ok) return;
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -27135,7 +26897,6 @@ window.mostrarProximosRetornos = async function() {
     if (!response.ok) return;
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -27236,7 +26997,6 @@ window.carregarContagemTarefasUrgentes = async function() {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const count = data.count || 0;
 
@@ -27303,7 +27063,6 @@ window.mostrarNotificacoes = async function() {
     if (!response.ok) return;
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -32850,7 +32609,6 @@ async function abrirConversa(conversaId) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const mensagens = data.mensagens || data;
 
@@ -34913,7 +34671,6 @@ async function enviarAudio(audioBlob) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     adicionarMensagemNoChat({
 
@@ -36120,7 +35877,6 @@ async function carregarComissoes(filtros = {}) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -38113,7 +37869,6 @@ async function confirmarTransferenciaConversa() {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -38208,7 +37963,6 @@ async function resolverConversa() {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -38293,7 +38047,6 @@ async function reabrirConversa() {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -38354,7 +38107,6 @@ async function toggleNaoRequerResposta() {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const naoRequer = data.nao_requer_resposta;
 
@@ -38451,7 +38203,6 @@ async function desmarcarPendencia() {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -39352,7 +39103,6 @@ async function toggleFixarConversa(conversaId, fixar) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -39413,7 +39163,6 @@ async function toggleMarcarNaoLida(conversaId) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -40074,7 +39823,6 @@ async function enviarMensagem() {
       
 
       const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
       console.log('✅ [DEBUG] Mensagem enviada com sucesso:', data);
 
@@ -40449,7 +40197,6 @@ async function enviarAudioGravado() {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     console.log('✅ Áudio enviado com sucesso!', data);
 
@@ -40832,7 +40579,6 @@ async function abrirNovaConversa() {
     if (response.ok) {
 
       const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
       templatesWhatsApp = data.templates || [];
 
@@ -41249,7 +40995,6 @@ async function criarNovaConversa(event) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -41492,7 +41237,6 @@ async function abrirSeletorTemplates() {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     const templates = data.templates || [];
 
@@ -41675,7 +41419,6 @@ async function enviarTemplate(templateName, language, templateBody) {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -41932,7 +41675,6 @@ async function registrarDiretoWhatsApp() {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -42049,7 +41791,6 @@ async function solicitarCodigoWhatsApp() {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -42166,7 +41907,6 @@ async function verificarCodigoWhatsApp() {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -42269,7 +42009,6 @@ async function registrarNumeroWhatsApp() {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -43552,7 +43291,6 @@ async function carregarDadosDashboard() {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -45285,7 +45023,6 @@ async function carregarCalendarioReservas() {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     calendarioReservasCache = data.reservas || [];
 
@@ -45926,7 +45663,6 @@ async function carregarTarefasReserva(vendaId) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     tarefasReservaAtual = data.tarefas || [];
 
@@ -46711,7 +46447,6 @@ async function carregarLeadsBlackFriday() {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -47744,7 +47479,6 @@ async function enviarTemplateSelecionado() {
 
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     console.log('✅ Template enviado:', data);
 
@@ -47829,7 +47563,6 @@ async function sincronizarTemplates(event) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     console.log('✅ [FRONTEND] Sincronização concluída:', data);
 
@@ -47968,7 +47701,6 @@ async function iniciarChamada() {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     chamadaAtiva = data.chamada;
 
@@ -49647,7 +49379,6 @@ async function carregarTarefasVenda() {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     renderizarTarefasVenda(data.tarefas || []);
 
@@ -50282,7 +50013,6 @@ window.uploadContrato = async function(tipoContrato, event) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -50333,7 +50063,6 @@ window.carregarStatusContratos = async function(vendaId, venda) {
     });
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -50562,7 +50291,6 @@ window.excluirContrato = async function(tipoContrato) {
     if (!response.ok) {
 
       const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
       throw new Error(data.error || 'Erro ao excluir contrato');
 
@@ -50571,7 +50299,6 @@ window.excluirContrato = async function(tipoContrato) {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -51130,7 +50857,6 @@ window.abrirExtratoVendasMeta = async function(metaId, vendedorId, nomeVendedor,
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -51889,7 +51615,6 @@ async function carregarStatusAssinatura() {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 
@@ -52218,7 +51943,6 @@ window.iniciarProcessoAssinatura = async function() {
     
 
     const data = await response.json();
-    console.log("📦 [TOOLTIP] Dados recebidos da API:", data);
 
     
 

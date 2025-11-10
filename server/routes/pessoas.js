@@ -8,12 +8,19 @@ router.get('/buscar', requireAuth, async (req, res) => {
   try {
     const { termo } = req.query;
     
+    console.log('🔍 [BUSCAR PESSOAS] Termo recebido:', termo);
+    
     if (!termo || termo.trim().length < 2) {
+      console.log('⚠️ [BUSCAR PESSOAS] Termo vazio ou muito curto, retornando array vazio');
       return res.json([]);
     }
     
     const termoLimpo = termo.trim();
     const cpfLimpo = termoLimpo.replace(/[^0-9]/g, '');
+    
+    console.log('🔍 [BUSCAR PESSOAS] Termo limpo:', termoLimpo);
+    console.log('🔍 [BUSCAR PESSOAS] CPF limpo:', cpfLimpo);
+    console.log('🔍 [BUSCAR PESSOAS] Parâmetros SQL:', [`%${termoLimpo}%`, `%${cpfLimpo}%`]);
     
     // Buscar por nome OU CPF
     const query = `
@@ -35,9 +42,11 @@ router.get('/buscar', requireAuth, async (req, res) => {
     
     const result = await db.query(query, [`%${termoLimpo}%`, `%${cpfLimpo}%`]);
     
+    console.log('✅ [BUSCAR PESSOAS] Resultados encontrados:', result.rows.length);
+    
     res.json(result.rows);
   } catch (error) {
-    console.error('Erro ao buscar pessoas:', error);
+    console.error('❌ [BUSCAR PESSOAS] Erro:', error);
     res.status(500).json({ error: 'Erro ao buscar pessoas' });
   }
 });

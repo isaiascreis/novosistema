@@ -32317,46 +32317,32 @@ function renderizarListaConversas() {
           
           ${avatar}
 
-          <div class="conversa-content">
-            <div class="conversa-header">
-              <div class="conversa-nome-wrapper">
-                <span class="conversa-nome">${nomeExibicaoSafe}</span>
-                ${etiquetasHtml}
-              </div>
+          <div class="conversa-main">
+            <div class="conversa-linha1">
+              <span class="conversa-nome">${nomeExibicaoSafe}</span>
+              ${etiquetasHtml}
+              <span class="conversa-hora">${horaBadge}</span>
             </div>
 
-            <p class="conversa-mensagem">${ultimaMensagemSafe}</p>
-
-            <div class="conversa-footer">
-              <div class="conversa-atendente ${atendenteClass}">
-                <span>${indicadorOnline}👤</span>
-                <span>${atendenteTexto}</span>
-              </div>
-              <div class="conversa-alerts">
-                ${statusBadge}
-                ${alertaBadge}
-              </div>
-            </div>
-          </div>
-
-          <div class="conversa-sidebar">
-            <div class="conversa-sidebar-top">
-              <div class="conversa-info-badges">
-                ${linhaBadge}
-                ${slaBadge}
-                <span class="conversa-hora">${horaBadge}</span>
-              </div>
-              <div class="conversa-actions">
-                <button class="conversa-action-btn" onclick="event.stopPropagation(); toggleMarcarNaoLida(${c.id})" title="${c.marcada_nao_lida ? 'Desmarcar como não lida' : 'Marcar como não lida'}" aria-label="${c.marcada_nao_lida ? 'Desmarcar como não lida' : 'Marcar como não lida'}">
-                  ${c.marcada_nao_lida ? '✅' : '📧'}
-                </button>
-                <button class="conversa-action-btn" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada_por_mim})" title="${c.fixada_por_mim ? 'Desfixar conversa' : 'Fixar conversa'}" aria-label="${c.fixada_por_mim ? 'Desfixar conversa' : 'Fixar conversa'}">
-                  ${c.fixada_por_mim ? '📌' : '📍'}
-                </button>
-              </div>
-            </div>
-            <div class="conversa-sidebar-bottom">
+            <div class="conversa-linha2">
+              <span class="conversa-mensagem">${ultimaMensagemSafe}</span>
               ${c.mensagens_nao_lidas > 0 || c.marcada_nao_lida ? `<span class="conversa-badge ${c.marcada_nao_lida ? 'manual' : ''}">${c.marcada_nao_lida ? '🔴' : c.mensagens_nao_lidas}</span>` : ''}
+              ${linhaBadge}
+            </div>
+
+            <div class="conversa-linha3">
+              <span class="conversa-atendente ${atendenteClass}">
+                ${indicadorOnline}👤 ${atendenteTexto}
+              </span>
+              ${slaBadge}
+              ${statusBadge}
+              ${alertaBadge}
+              <button class="conversa-action-btn" onclick="event.stopPropagation(); toggleMarcarNaoLida(${c.id})" title="${c.marcada_nao_lida ? 'Desmarcar' : 'Marcar não lida'}">
+                ${c.marcada_nao_lida ? '✅' : '📧'}
+              </button>
+              <button class="conversa-action-btn" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada_por_mim})" title="${c.fixada_por_mim ? 'Desfixar' : 'Fixar'}">
+                ${c.fixada_por_mim ? '📌' : '📍'}
+              </button>
               ${menuAcoes}
             </div>
           </div>

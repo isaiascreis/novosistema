@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   
   <!-- Scripts principais - defer garante execução após DOM -->
-  <script defer src="/app.js?v=20251111173551"></script>
+  <script defer src="/app.js?v=20251111175408"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -1577,6 +1577,7 @@
     .conversa-content {
       flex: 1;
       min-width: 0;
+      overflow: hidden;
     }
 
     .conversa-nome {
@@ -1961,42 +1962,48 @@
     }
 
     .conversa-actions {
-      position: absolute;
-      right: 48px;
-      top: 50%;
-      transform: translateY(-50%);
       display: flex;
-      gap: 4px;
+      gap: 6px;
+      align-items: center;
+      margin-left: 8px;
       opacity: 0;
       visibility: hidden;
       transition: all 0.2s;
-      z-index: 10;
     }
 
     .conversa-action-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
       background: white;
-      color: #4a5568;
+      color: #64748b;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
+      font-size: 16px;
       transition: all 0.2s;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      flex-shrink: 0;
     }
 
     .conversa-action-btn:hover {
-      background: #4a90e2;
-      color: white;
-      transform: scale(1.1);
+      background: #f8fafc;
+      border-color: #4a90e2;
+      color: #4a90e2;
+      transform: translateY(-1px);
     }
 
-    .conversa-action-btn.danger:hover {
-      background: #f56565;
+    .conversa-action-btn:active {
+      transform: translateY(0);
+    }
+
+    .conversa-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      flex-shrink: 0;
     }
 
     .conversa-menu-wrapper {

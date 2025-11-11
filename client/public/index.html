@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   
   <!-- Scripts principais - defer garante execução após DOM -->
-  <script defer src="/app.js?v=20251111210446"></script>
+  <script defer src="/app.js?v=20251111212124"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -1533,10 +1533,6 @@
       transform: translateY(-1px);
     }
 
-    .conversa-item:hover .conversa-actions {
-      opacity: 1;
-      visibility: visible;
-    }
 
     .conversa-item.active {
       background: #eff6ff;
@@ -1614,17 +1610,6 @@
       text-overflow: ellipsis;
     }
 
-    .conversa-meta-info {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      min-width: 0;
-    }
-
-    .conversa-tempo,
     .conversa-hora {
       font-size: 11px;
       color: #9ca3af;
@@ -2032,57 +2017,80 @@
       color: #2d3748;
     }
 
+    /* Sidebar direita: badges + ações + menu */
+    .conversa-sidebar {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+      min-width: 120px;
+    }
+
+    .conversa-sidebar-top {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .conversa-sidebar-bottom {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .conversa-info-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
     .conversa-actions {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       align-items: center;
-      margin-left: 8px;
-      opacity: 0;
-      visibility: hidden;
-      transition: all 0.2s;
     }
 
     .conversa-action-btn {
-      width: 32px;
-      height: 32px;
+      width: 28px;
+      height: 28px;
       border-radius: 6px;
-      border: 1px solid #e2e8f0;
-      background: white;
-      color: #64748b;
+      border: none;
+      background: transparent;
+      color: #9ca3af;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
-      transition: all 0.2s;
+      font-size: 15px;
+      transition: all 0.15s;
       flex-shrink: 0;
     }
 
     .conversa-action-btn:hover {
-      background: #f8fafc;
-      border-color: #4a90e2;
+      background: #f3f4f6;
       color: #4a90e2;
-      transform: translateY(-1px);
+      transform: scale(1.1);
     }
 
     .conversa-action-btn:active {
-      transform: translateY(0);
+      transform: scale(0.95);
     }
 
     .conversa-meta {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-left: auto;
       flex-shrink: 0;
     }
 
     .conversa-menu-wrapper {
-      position: fixed;
-      right: 8px;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 100;
+      position: relative;
+      display: flex;
+      align-items: center;
     }
 
     .conversa-menu-btn {

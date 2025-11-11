@@ -32319,21 +32319,32 @@ function renderizarListaConversas() {
           ${avatar}
 
           <div class="conversa-content">
-
-            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-              <p class="conversa-nome" style="margin: 0; flex: 0 1 auto;">${nomeExibicaoSafe}</p>
-              <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
-                ${linhaBadge} ${slaBadge} ${horaBadge} ${statusBadge} ${alertaBadge}
+            <!-- Header: Nome + Badges/Hora à direita -->
+            <div class="conversa-header">
+              <div class="conversa-nome-wrapper">
+                <span class="conversa-nome">${nomeExibicaoSafe}</span>
+                ${etiquetasHtml}
+              </div>
+              <div class="conversa-meta-info">
+                ${linhaBadge}
+                ${slaBadge}
+                ${horaBadge}
               </div>
             </div>
 
-            ${etiquetasHtml}
+            <!-- Mensagem: Destaque visual -->
+            <p class="conversa-mensagem">${ultimaMensagemSafe}</p>
 
-            <p class="conversa-ultima-mensagem">${ultimaMensagemSafe}</p>
-
-            <div class="conversa-atendente ${atendenteClass}">
-              <span>${indicadorOnline}👤</span>
-              <span>${atendenteTexto}</span>
+            <!-- Footer: Atendente + Alertas -->
+            <div class="conversa-footer">
+              <div class="conversa-atendente ${atendenteClass}">
+                <span>${indicadorOnline}👤</span>
+                <span>${atendenteTexto}</span>
+              </div>
+              <div class="conversa-alerts">
+                ${statusBadge}
+                ${alertaBadge}
+              </div>
             </div>
           </div>
 

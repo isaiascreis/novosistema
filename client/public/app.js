@@ -32334,8 +32334,14 @@ function renderizarListaConversas() {
 
             </div>
 
+          <div class="conversa-actions">
+            <button class="conversa-action-btn" onclick="event.stopPropagation(); toggleMarcarNaoLida(${c.id})" title="${c.marcada_nao_lida ? 'Desmarcar como não lida' : 'Marcar como não lida'}" aria-label="${c.marcada_nao_lida ? 'Desmarcar como não lida' : 'Marcar como não lida'}" aria-pressed="${c.marcada_nao_lida}">
+              ${c.marcada_nao_lida ? '✅' : '📧'}
+            </button>
+            <button class="conversa-action-btn" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada_por_mim})" title="${c.fixada_por_mim ? 'Desfixar conversa' : 'Fixar conversa'}" aria-label="${c.fixada_por_mim ? 'Desfixar conversa' : 'Fixar conversa'}" aria-pressed="${c.fixada_por_mim}">
+              ${c.fixada_por_mim ? '📌' : '📍'}
+            </button>
           </div>
-
           ${c.mensagens_nao_lidas > 0 || c.marcada_nao_lida ? `<span class="conversa-badge ${c.marcada_nao_lida ? 'manual' : ''}">${c.marcada_nao_lida ? '🔴' : c.mensagens_nao_lidas}</span>` : ''}
 
           ${menuAcoes}

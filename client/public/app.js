@@ -32320,7 +32320,12 @@ function renderizarListaConversas() {
 
           <div class="conversa-content">
 
-            <p class="conversa-nome">${nomeExibicaoSafe} ${linhaBadge} ${slaBadge} ${horaBadge} ${statusBadge} ${alertaBadge}</p>
+            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              <p class="conversa-nome" style="margin: 0; flex: 0 1 auto;">${nomeExibicaoSafe}</p>
+              <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
+                ${linhaBadge} ${slaBadge} ${horaBadge} ${statusBadge} ${alertaBadge}
+              </div>
+            </div>
 
             ${etiquetasHtml}
 

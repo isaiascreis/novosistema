@@ -1575,16 +1575,20 @@
     }
 
     .conversa-content {
-      flex: 1;
+      flex: 1 1 auto;
       min-width: 0;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
 
     .conversa-nome {
       color: #1a202c;
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 600;
-      margin: 0 0 4px 0;
+      line-height: 1.3;
+      margin: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;

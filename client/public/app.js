@@ -4761,11 +4761,22 @@ function toggleFornecedores() {
 
 
 // ==================== FUNÇÕES DE LUCRO TOTAL ====================
-
 // Variável global para armazenar dados de lucro
 window._dadosLucro = null;
 
+// Função auxiliar para obter filtros de período do dashboard
+function obterFiltrosPeriodo() {
+  const dataInicio = document.getElementById('data-inicio-dashboard')?.value || null;
+  const dataFim = document.getElementById('data-fim-dashboard')?.value || null;
+  
+  return {
+    dataInicio: dataInicio,
+    dataFim: dataFim
+  };
+}
+
 // Função para carregar lucro total
+async function carregarLucroTotal() {
 async function carregarLucroTotal() {
   try {
     const filtros = obterFiltrosPeriodo();
@@ -5345,7 +5356,7 @@ async function carregarDashboard() {
 
     const [vendasRes, pessoasRes, fornecedoresRes] = await Promise.all([
 
-      fetch(`${API_URL}/vendas?incluir_itens=true${(usuarioLogado.cargo && usuarioLogado.cargo.toLowerCase() !== 'diretor') ? '&scope=own' : ''}`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/vendas?incluir_itens=true${(usuarioLogado && usuarioLogado.cargo && usuarioLogado.cargo.toLowerCase() !== 'diretor') ? '&scope=own' : ''}`, { credentials: 'same-origin' }),
 
       fetch(`${API_URL}/pessoas`, { credentials: 'same-origin' }),
 
@@ -6226,13 +6237,13 @@ window.carregarGraficosEvolucao = async function() {
 
     const [evolucaoRes, rankingRes] = await Promise.all([
 
-      fetch(`${API_URL}/analytics/evolucao-mensal?mes=${mes}&ano=${ano}${(usuarioLogado.cargo && usuarioLogado.cargo.toLowerCase() !== 'diretor') ? '&scope=own' : ''}`, {
+      fetch(`${API_URL}/analytics/evolucao-mensal?mes=${mes}&ano=${ano}${(usuarioLogado && usuarioLogado.cargo && usuarioLogado.cargo.toLowerCase() !== 'diretor') ? '&scope=own' : ''}`, {
 
         credentials: 'include'
 
       }),
 
-      fetch(`${API_URL}/analytics/ranking-vendedores-mes?mes=${mes}&ano=${ano}${(usuarioLogado.cargo && usuarioLogado.cargo.toLowerCase() !== 'diretor') ? '&scope=own' : ''}`, {
+      fetch(`${API_URL}/analytics/ranking-vendedores-mes?mes=${mes}&ano=${ano}${(usuarioLogado && usuarioLogado.cargo && usuarioLogado.cargo.toLowerCase() !== 'diretor') ? '&scope=own' : ''}`, {
 
         credentials: 'include'
 

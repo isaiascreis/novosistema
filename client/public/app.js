@@ -4777,7 +4777,6 @@ function obterFiltrosPeriodo() {
 
 // Função para carregar lucro total
 async function carregarLucroTotal() {
-async function carregarLucroTotal() {
   try {
     const filtros = obterFiltrosPeriodo();
     

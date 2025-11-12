@@ -32030,6 +32030,17 @@ function renderizarListaConversas() {
       const atendenteNome = c.atendente_nome || 'Sem atendente';
       const atendenteClass = c.atendente_nome ? '' : 'sem-atendente';
       
+      // Etiquetas (tags)
+      let etiquetasHtml = '';
+      if (c.etiquetas && Array.isArray(c.etiquetas) && c.etiquetas.length > 0) {
+        etiquetasHtml = c.etiquetas.map(tag => {
+          const tagNomeSafe = escapeHtml(tag.nome || '');
+          const tagCor = tag.cor || '#6b7280';
+          const tagIcone = tag.icone || '🏷️';
+          return `<span class="conversa-tag" style="background-color: ${tagCor}20; color: ${tagCor}; border: 1px solid ${tagCor}40;">${tagIcone} ${tagNomeSafe}</span>`;
+        }).join('');
+      }
+      
       return `
         <div class="conversa-item ${isActive} ${isFixada}" data-conversa-id="${c.id}" onclick="window.abrirConversaNovo ? window.abrirConversaNovo(${c.id}) : abrirConversa(${c.id})">
           ${avatar}
@@ -32051,6 +32062,7 @@ function renderizarListaConversas() {
                 ${c.fixada_por_mim ? '📌' : '📍'}
               </button>
             </div>
+            ${etiquetasHtml ? `<div class="conversa-linha4 conversa-tags">${etiquetasHtml}</div>` : ''}
           </div>
         </div>
       `;

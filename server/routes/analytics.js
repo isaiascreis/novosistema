@@ -5,13 +5,19 @@ const { requireAuth } = require('../middleware/auth');
 
 router.get('/evolucao-mensal', requireAuth, async (req, res) => {
   try {
-    const { mes, ano } = req.query;
+    const { mes, ano, scope } = req.query;
+    const { id: usuarioId } = req.usuario;
     
     const today = new Date();
     const targetMonth = mes ? parseInt(mes) : today.getMonth() + 1;
     const targetYear = ano ? parseInt(ano) : today.getFullYear();
     
     const lastDay = new Date(targetYear, targetMonth, 0).getDate();
+    
+    const filtroUsuario = scope === 'own' ? 'AND v.vendedor_id = $4' : '';
+    const params = scope === 'own' 
+      ? [targetMonth, targetYear, lastDay, usuarioId]
+      : [targetMonth, targetYear, lastDay];
     
     const result = await db.query(`
       WITH dias AS (
@@ -32,6 +38,7 @@ router.get('/evolucao-mensal', requireAuth, async (req, res) => {
           EXTRACT(MONTH FROM v.data_venda) = $1
           AND EXTRACT(YEAR FROM v.data_venda) = $2
           AND v.status != 'cancelada'
+          ${filtroUsuario}
         GROUP BY EXTRACT(DAY FROM v.data_venda)
       )
       SELECT 
@@ -42,7 +49,7 @@ router.get('/evolucao-mensal', requireAuth, async (req, res) => {
       FROM dias d
       LEFT JOIN vendas_diarias vd ON vd.dia = d.dia
       ORDER BY d.dia
-    `, [targetMonth, targetYear, lastDay]);
+    `, params);
     
     const totalLucroLiquido = result.rows.reduce((sum, row) => sum + parseFloat(row.lucro_liquido), 0);
     const totalLucroBruto = result.rows.reduce((sum, row) => sum + parseFloat(row.lucro_bruto), 0);
@@ -71,11 +78,17 @@ router.get('/evolucao-mensal', requireAuth, async (req, res) => {
 
 router.get('/ranking-vendedores-mes', requireAuth, async (req, res) => {
   try {
-    const { mes, ano } = req.query;
+    const { mes, ano, scope } = req.query;
+    const { id: usuarioId } = req.usuario;
     
     const today = new Date();
     const targetMonth = mes ? parseInt(mes) : today.getMonth() + 1;
     const targetYear = ano ? parseInt(ano) : today.getFullYear();
+    
+    const filtroUsuario = scope === 'own' ? 'AND u.id = $3' : '';
+    const params = scope === 'own' 
+      ? [targetMonth, targetYear, usuarioId]
+      : [targetMonth, targetYear];
     
     const result = await db.query(`
       SELECT 
@@ -97,10 +110,11 @@ router.get('/ranking-vendedores-mes', requireAuth, async (req, res) => {
         WHERE venda_id = v.id
       ) tc ON true
       WHERE u.ativo = true
+      ${filtroUsuario}
       GROUP BY u.id, u.nome
       HAVING COUNT(DISTINCT v.id) > 0
       ORDER BY lucro_liquido DESC
-    `, [targetMonth, targetYear]);
+    `, params);
     
     res.json({
       mes: targetMonth,

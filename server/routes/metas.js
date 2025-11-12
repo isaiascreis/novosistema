@@ -257,10 +257,24 @@ router.get('/dashboard/diretor', requireAuth, async (req, res) => {
         };
       }));
       
-      return {
+      let metaRetorno = {
         ...meta,
         progresso_participantes: progressoParticipantes.sort((a, b) => b.valor_atual - a.valor_atual)
       };
+      
+      if (meta.modalidade === 'conjunta') {
+        const valorTotalEquipe = progressoParticipantes.reduce((sum, p) => sum + parseFloat(p.valor_atual || 0), 0);
+        const valorAlvo = parseFloat(meta.valor_alvo);
+        const percentualEquipe = valorAlvo > 0 ? (valorTotalEquipe / valorAlvo) * 100 : 0;
+        
+        metaRetorno = {
+          ...metaRetorno,
+          valor_total_equipe: valorTotalEquipe,
+          percentual_equipe: percentualEquipe
+        };
+      }
+      
+      return metaRetorno;
     }));
     
     res.json(metasComProgresso);

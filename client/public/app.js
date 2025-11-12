@@ -34889,13 +34889,13 @@ async function carregarDashboardMetas() {
 
                   }
 
-                  if (p.bonificacoes.bonus_dinheiro.habilitado && p.bonificacoes.bonus_dinheiro.conquistado) {
+                  if (p.bonificacoes.bonus_fixo.habilitado && p.bonificacoes.bonus_fixo.conquistado) {
 
                     bonificacoesIcons.push('💰');
 
                   }
 
-                  if (p.bonificacoes.ferias.habilitadas && p.bonificacoes.ferias.conquistadas) {
+                  if (p.bonificacoes.premiacao_folga.habilitada && p.bonificacoes.premiacao_folga.conquistada) {
 
                     bonificacoesIcons.push('🏖️');
 
@@ -34917,15 +34917,15 @@ async function carregarDashboardMetas() {
 
                   }
 
-                  if (p.bonificacoes.bonus_dinheiro.habilitado && !p.bonificacoes.bonus_dinheiro.conquistado && p.bonificacoes.bonus_dinheiro.falta > 0) {
+                  if (p.bonificacoes.bonus_fixo.habilitado && !p.bonificacoes.bonus_fixo.conquistado && p.bonificacoes.bonus_fixo.falta > 0) {
 
                     const falta = meta.tipo === 'reservas' 
 
-                      ? `${Math.ceil(p.bonificacoes.bonus_dinheiro.falta)} reservas`
+                      ? `${Math.ceil(p.bonificacoes.bonus_fixo.falta)} reservas`
 
-                      : `R$ ${p.bonificacoes.bonus_dinheiro.falta.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+                      : `R$ ${p.bonificacoes.bonus_fixo.falta.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
 
-                    const bonus = `R$ ${(p.bonificacoes.bonus_dinheiro.valor_bonus || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+                    const bonus = `R$ ${(p.bonificacoes.bonus_fixo.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
 
                     proximasBonificacoes.push(`💰 Bônus ${bonus}: falta ${falta}`);
 

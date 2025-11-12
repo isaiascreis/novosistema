@@ -5397,12 +5397,12 @@ async function carregarDashboard() {
 
     
 
-    document.getElementById('total-fornecedores').textContent = fornecedoresData.length;
+    const totalFornecedoresEl = document.getElementById('total-fornecedores');
+    if (totalFornecedoresEl) totalFornecedoresEl.textContent = fornecedoresData.length;
 
     
 
     // Criar mapa de fornecedores por ID para incluir logos
-
     const fornecedoresById = {};
 
     if (Array.isArray(fornecedoresData)) {

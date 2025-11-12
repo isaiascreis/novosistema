@@ -3707,21 +3707,44 @@
 
           <div class="metric-card">
             <div class="metric-header">
-              <div class="metric-icon" style="background: #f0e5ff; color: #6b46c1;">🏢</div>
-              <span class="metric-badge badge-success">Ativo</span>
+              <div class="metric-icon" style="background: #dcfce7; color: #16a34a;">💰</div>
+              <span class="metric-badge badge-success">Líquido</span>
             </div>
-            <div class="metric-value" id="total-fornecedores">0</div>
-            <div class="metric-label">Fornecedores</div>
+            <div class="metric-value" id="total-lucro">R$ 0</div>
+            <div class="metric-label">Lucro Total</div>
           </div>
         </div>
 
-        <section id="fornecedores-dashboard" class="content-card" style="margin-bottom: 24px;">
-          <div class="card-header">
-            <h2 class="card-title">🏢 Vendas por Fornecedor</h2>
-            <span style="font-size: 11px; color: #718096; font-weight: 400;">Distribuição de vendas por fornecedor no período</span>
-          </div>
-          <div id="fornecedores-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; padding: 20px;">
-            <div style="text-align: center; color: #a0aec0; padding: 40px;">Carregando...</div>
+        <section id="lucro-dashboard" class="content-card" style="margin-bottom: 24px;">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <h2 class="card-title">💰 Lucro Total</h2>
+                <button 
+                  onclick="abrirModalDistribuicaoLucro()" 
+                  style="
+                    background: #2563eb;
+                    color: white;
+                    border: none;
+                    border-radius: 50%;
+                    width: 24px;
+                    height: 24px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    cursor: pointer;
+                    font-size: 14px;
+                    font-weight: bold;
+                    transition: all 0.2s;
+                  "
+                  onmouseover="this.style.background='#1d4ed8'"
+                  onmouseout="this.style.background='#2563eb'"
+                  title="Ver distribuição por vendedor"
+                >ⓘ</button>
+              </div>
+              <span style="font-size: 11px; color: #718096; font-weight: 400;">Somatória do lucro de todos os vendedores no período</span>
+            </div>
+            <div id="lucro-total-valor" style="font-size: 32px; font-weight: 700; color: #16a34a;">R$ 0,00</div>
           </div>
         </section>
 
@@ -9708,6 +9731,24 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Distribuição de Lucro -->
+  <div id="modal-distribuicao-lucro" class="modal-overlay" style="display: none;">
+    <div class="modal-content" style="max-width: 600px; max-height: 80vh; overflow-y: auto;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: white;">
+        <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">
+          <span>📊</span>
+          <span>Distribuição do Lucro</span>
+        </h3>
+        <button onclick="fecharModalDistribuicaoLucro()" class="btn-close" style="color: white; opacity: 0.9;">×</button>
+      </div>
+      <div class="modal-body" style="padding: 24px;">
+        <div id="conteudo-distribuicao-lucro" style="min-height: 200px;">
+          <div style="text-align: center; color: #a0aec0; padding: 40px;">Carregando...</div>
+        </div>
+      </div>
     </div>
   </div>
 

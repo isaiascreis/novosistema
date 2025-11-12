@@ -4760,6 +4760,200 @@ function toggleFornecedores() {
 }
 
 
+// ==================== FUNÇÕES DE LUCRO TOTAL ====================
+
+// Variável global para armazenar dados de lucro
+window._dadosLucro = null;
+
+// Função para carregar lucro total
+async function carregarLucroTotal() {
+  try {
+    const filtros = obterFiltrosPeriodo();
+    
+    const params = new URLSearchParams();
+    if (filtros.dataInicio) params.append('dataInicio', filtros.dataInicio);
+    if (filtros.dataFim) params.append('dataFim', filtros.dataFim);
+    
+    // Aplicar scope para vendedores/supervisores
+    if (usuarioLogado && usuarioLogado.cargo) {
+      const cargo = usuarioLogado.cargo.toLowerCase();
+      if (cargo === 'vendedor' || cargo === 'supervisor') {
+        params.append('scope', 'own');
+      }
+    }
+    
+    const response = await fetch(`/api/analytics/lucro-por-vendedor?${params.toString()}`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao buscar lucro por vendedor');
+    }
+    
+    const dados = await response.json();
+    window._dadosLucro = dados;
+    
+    // Atualizar card de métrica
+    const metricElement = document.getElementById('total-lucro');
+    if (metricElement) {
+      const formatter = new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+        minimumFractionDigits: 2
+      });
+      metricElement.textContent = formatter.format(dados.lucro_total || 0);
+    }
+    
+    // Atualizar valor grande no dashboard
+    const lucroValorElement = document.getElementById('lucro-total-valor');
+    if (lucroValorElement) {
+      const formatter = new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+        minimumFractionDigits: 2
+      });
+      lucroValorElement.textContent = formatter.format(dados.lucro_total || 0);
+    }
+    
+  } catch (error) {
+    console.error('Erro ao carregar lucro total:', error);
+    
+    const metricElement = document.getElementById('total-lucro');
+    if (metricElement) {
+      metricElement.textContent = 'R$ 0,00';
+    }
+    
+    const lucroValorElement = document.getElementById('lucro-total-valor');
+    if (lucroValorElement) {
+      lucroValorElement.textContent = 'R$ 0,00';
+    }
+  }
+}
+
+// Função para abrir modal de distribuição de lucro
+async function abrirModalDistribuicaoLucro() {
+  const modal = document.getElementById('modal-distribuicao-lucro');
+  const conteudo = document.getElementById('conteudo-distribuicao-lucro');
+  
+  if (!modal || !conteudo) return;
+  
+  modal.style.display = 'flex';
+  conteudo.innerHTML = '<div style="text-align: center; color: #a0aec0; padding: 40px;">Carregando...</div>';
+  
+  // Se não tiver dados, buscar
+  if (!window._dadosLucro) {
+    try {
+      const filtros = obterFiltrosPeriodo();
+      const params = new URLSearchParams();
+      if (filtros.dataInicio) params.append('dataInicio', filtros.dataInicio);
+      if (filtros.dataFim) params.append('dataFim', filtros.dataFim);
+      
+      if (usuarioLogado && usuarioLogado.cargo) {
+        const cargo = usuarioLogado.cargo.toLowerCase();
+        if (cargo === 'vendedor' || cargo === 'supervisor') {
+          params.append('scope', 'own');
+        }
+      }
+      
+      const response = await fetch(`/api/analytics/lucro-por-vendedor?${params.toString()}`, {
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        throw new Error('Erro ao buscar dados');
+      }
+      
+      window._dadosLucro = await response.json();
+    } catch (error) {
+      console.error('Erro ao buscar dados de lucro:', error);
+      conteudo.innerHTML = '<div style="text-align: center; color: #e53e3e; padding: 40px;">❌ Erro ao carregar dados</div>';
+      return;
+    }
+  }
+  
+  const dados = window._dadosLucro;
+  
+  if (!dados || !dados.vendedores || dados.vendedores.length === 0) {
+    conteudo.innerHTML = '<div style="text-align: center; color: #a0aec0; padding: 40px;">Sem dados de lucro no período</div>';
+    return;
+  }
+  
+  const formatter = new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2
+  });
+  
+  // Renderizar lista de vendedores
+  const html = `
+    <div style="margin-bottom: 20px; padding: 16px; background: #f7fafc; border-radius: 8px; border-left: 4px solid #16a34a;">
+      <div style="font-size: 14px; color: #718096; margin-bottom: 4px;">Lucro Total do Período</div>
+      <div style="font-size: 28px; font-weight: 700; color: #16a34a;">${formatter.format(dados.lucro_total)}</div>
+    </div>
+    
+    <div style="margin-bottom: 12px; font-weight: 600; color: #2d3748; font-size: 15px;">
+      Distribuição por Vendedor
+    </div>
+    
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      ${dados.vendedores.map((vendedor, index) => {
+        const percentual = vendedor.percentual || 0;
+        const corBarra = percentual >= 30 ? '#16a34a' : percentual >= 15 ? '#f59e0b' : '#3b82f6';
+        
+        return `
+          <div style="
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            transition: all 0.2s;
+          " onmouseover="this.style.boxShadow='0 4px 6px rgba(0,0,0,0.1)'" onmouseout="this.style.boxShadow='none'">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="
+                  width: 32px;
+                  height: 32px;
+                  background: ${corBarra};
+                  color: white;
+                  border-radius: 50%;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  font-weight: 700;
+                  font-size: 14px;
+                ">${index + 1}</div>
+                <div>
+                  <div style="font-weight: 600; color: #2d3748; font-size: 15px;">${vendedor.nome}</div>
+                  <div style="font-size: 12px; color: #718096;">${vendedor.cargo || 'Vendedor'}</div>
+                </div>
+              </div>
+              <div style="text-align: right;">
+                <div style="font-weight: 700; color: ${corBarra}; font-size: 16px;">${percentual.toFixed(1)}%</div>
+                <div style="font-size: 13px; color: #718096;">${formatter.format(vendedor.lucro_liquido)}</div>
+              </div>
+            </div>
+            <div style="background: #e2e8f0; border-radius: 8px; height: 8px; overflow: hidden; margin-top: 8px;">
+              <div style="background: ${corBarra}; height: 100%; width: ${percentual}%; transition: width 0.3s;"></div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+  
+  conteudo.innerHTML = html;
+}
+
+// Função para fechar modal
+function fecharModalDistribuicaoLucro() {
+  const modal = document.getElementById('modal-distribuicao-lucro');
+  if (modal) {
+    modal.style.display = 'none';
+  }
+}
+
+
+
 
 
 
@@ -5067,9 +5261,9 @@ async function carregarDashboard() {
 
     
 
-    const statsFornecedores = calcularVendasPorFornecedor(vendas, fornecedoresById);
-
-    renderizarVendasPorFornecedor(statsFornecedores, valorTotal);
+    // Carregar lucro total
+    window._dadosLucro = null; // Limpar cache ao mudar período
+    carregarLucroTotal();
 
 
 

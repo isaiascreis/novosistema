@@ -4953,6 +4953,160 @@ function fecharModalDistribuicaoLucro() {
 }
 
 
+// ==================== VENDEDOR DO MÊS ====================
+
+// Função para carregar vendedor do mês
+async function carregarVendedorDoMes() {
+  try {
+    const hoje = new Date();
+    const primeiroDiaMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+    const ultimoDiaMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
+    
+    const dataInicio = primeiroDiaMes.toISOString().split('T')[0];
+    const dataFim = ultimoDiaMes.toISOString().split('T')[0];
+    
+    // Atualizar mês de referência
+    const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 
+                   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    const mesReferencia = document.getElementById('mes-referencia');
+    if (mesReferencia) {
+      mesReferencia.textContent = `${meses[hoje.getMonth()]} ${hoje.getFullYear()}`;
+    }
+    
+    const params = new URLSearchParams({
+      dataInicio: dataInicio,
+      dataFim: dataFim
+    });
+    
+    const response = await fetch(`/api/analytics/lucro-por-vendedor?${params.toString()}`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      throw new Error('Erro ao buscar dados');
+    }
+    
+    const dados = await response.json();
+    
+    renderizarVendedorDoMes(dados);
+    
+  } catch (error) {
+    console.error('Erro ao carregar vendedor do mês:', error);
+    
+    const conteudo = document.getElementById('conteudo-vendedor-mes');
+    if (conteudo) {
+      conteudo.innerHTML = '<div style="color: #e53e3e; padding: 20px;">❌ Erro ao carregar dados</div>';
+    }
+  }
+}
+
+// Função para renderizar vendedor do mês
+function renderizarVendedorDoMes(dados) {
+  const conteudo = document.getElementById('conteudo-vendedor-mes');
+  
+  if (!conteudo) return;
+  
+  if (!dados || !dados.vendedores || dados.vendedores.length === 0) {
+    conteudo.innerHTML = `
+      <div style="padding: 20px; color: #718096;">
+        <div style="font-size: 48px; margin-bottom: 8px;">📊</div>
+        <div style="font-size: 16px; font-weight: 600;">Sem vendas registradas este mês</div>
+      </div>
+    `;
+    return;
+  }
+  
+  // Pegar o vendedor #1 (maior lucro)
+  const vendedor = dados.vendedores[0];
+  const lucroTotal = dados.lucro_total;
+  
+  const formatter = new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2
+  });
+  
+  const percentual = vendedor.percentual || 0;
+  
+  const html = `
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 16px;">
+      <div style="
+        font-size: 48px;
+        font-weight: 900;
+        color: #78350f;
+        text-align: center;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        justify-content: center;
+      ">
+        <span class="crown-icon" style="font-size: 56px;">👑</span>
+        <span style="text-transform: uppercase; letter-spacing: 1px;">${vendedor.nome}</span>
+        <span class="crown-icon" style="font-size: 56px;">👑</span>
+      </div>
+      
+      <div style="
+        background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+        color: white;
+        padding: 16px 32px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      ">
+        <div style="font-size: 14px; font-weight: 600; opacity: 0.9; margin-bottom: 4px;">Lucro Líquido Gerado</div>
+        <div style="font-size: 32px; font-weight: 800;">${formatter.format(vendedor.lucro_liquido)}</div>
+      </div>
+      
+      <div style="width: 100%; max-width: 400px;">
+        <div style="
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 8px;
+          font-size: 14px;
+          font-weight: 600;
+          color: #78350f;
+        ">
+          <span>Participação no lucro total</span>
+          <span style="font-size: 18px; font-weight: 800;">${percentual.toFixed(1)}%</span>
+        </div>
+        <div style="
+          background: #e2e8f0;
+          border-radius: 12px;
+          height: 16px;
+          overflow: hidden;
+          box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        ">
+          <div style="
+            background: linear-gradient(90deg, #fbbf24 0%, #f59e0b 100%);
+            height: 100%;
+            width: ${Math.min(100, percentual)}%;
+            transition: width 1s ease-out;
+            box-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
+          "></div>
+        </div>
+      </div>
+      
+      ${dados.vendedores.length > 1 ? `
+        <div style="
+          margin-top: 8px;
+          padding: 12px 20px;
+          background: rgba(120, 53, 15, 0.1);
+          border-radius: 8px;
+          font-size: 13px;
+          color: #78350f;
+          font-weight: 600;
+        ">
+          🥈 2º lugar: ${dados.vendedores[1].nome} - ${formatter.format(dados.vendedores[1].lucro_liquido)}
+        </div>
+      ` : ''}
+    </div>
+  `;
+  
+  conteudo.innerHTML = html;
+}
+
+
+
 
 
 
@@ -5264,6 +5418,7 @@ async function carregarDashboard() {
     // Carregar lucro total
     window._dadosLucro = null; // Limpar cache ao mudar período
     carregarLucroTotal();
+    carregarVendedorDoMes();
 
 
 

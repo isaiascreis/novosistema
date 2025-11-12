@@ -1347,6 +1347,8 @@ router.post('/:id/itens', async (req, res) => {
       ]
     );
 
+    await sincronizarPassageirosVenda(client, vendaId);
+
     await client.query('COMMIT');
     res.status(201).json({ success: true, message: 'Item adicionado com sucesso' });
   } catch (error) {
@@ -1525,6 +1527,9 @@ router.put('/itens/:id', async (req, res) => {
       ]
     );
 
+    console.log('[DEBUG PUT /itens/:id] Sincronizando passageiros...');
+    await sincronizarPassageirosVenda(client, vendaId);
+    
     console.log('[DEBUG PUT /itens/:id] Fazendo commit...');
     await client.query('COMMIT');
     console.log('[DEBUG PUT /itens/:id] Sucesso total!');
@@ -1577,6 +1582,8 @@ router.delete('/itens/:id', async (req, res) => {
         totais.desconto_valor, totais.total_venda, vendaId
       ]
     );
+
+    await sincronizarPassageirosVenda(client, vendaId);
 
     await client.query('COMMIT');
     res.json({ success: true, message: 'Item excluído com sucesso' });

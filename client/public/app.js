@@ -32003,361 +32003,62 @@ function renderizarListaConversas() {
     
 
     listaEl.innerHTML = conversasFiltradas.map(c => {
-
       const nomeExibicao = c.pessoa_nome || c.numero_whatsapp;
-
-      const nomeExibicaoSafe = escapeHtml(nomeExibicao); // Escapar para prevenir XSS
-
+      const nomeExibicaoSafe = escapeHtml(nomeExibicao);
       const iniciais = nomeExibicao.substring(0, 2).toUpperCase();
-
       const isActive = conversaAtiva && conversaAtiva.id === c.id ? 'active' : '';
-
       const isFixada = c.fixada_por_mim ? 'fixada' : '';
-
       
-
-      // Avatar (escapar URL de foto de perfil)
-
+      // Avatar com escape XSS
       const fotoPerfilSafe = escapeHtml(c.foto_perfil_url || '');
-
       const avatar = c.foto_perfil_url 
-
-        ? `<div class="conversa-avatar"><img src="${fotoPerfilSafe}"></div>`
-
+        ? `<div class="conversa-avatar"><img src="${fotoPerfilSafe}" alt="${nomeExibicaoSafe}"></div>`
         : `<div class="conversa-avatar">${iniciais}</div>`;
-
       
-
-      // Informação do atendente (escapar nome do atendente)
-
-      const atendenteClass = c.atendente_nome ? '' : 'sem-atendente';
-
-      const atendenteTexto = escapeHtml(c.atendente_nome || 'Sem atendente');
-
-      
-
-      // 🟢 Indicador de status ONLINE do atendente
-
-      const usuariosOnlineList = window.usuariosOnline || [];
-
-      const atendenteOnline = c.atendente_id && usuariosOnlineList.some(u => u.id === c.atendente_id);
-
-      const indicadorOnline = atendenteOnline ? '<span class="status-online" title="Online agora">🟢</span> ' : '';
-
-      
-
-      // ✅ CALCULAR SLA (tempo desde última mensagem)
-
-      const agora = Date.now();
-
-      const ultimaMensagemData = new Date(c.ultima_mensagem_em || c.criado_em);
-
-      const tempoDesdeUltima = Math.floor((agora - ultimaMensagemData.getTime()) / 1000); // em segundos
-
-      
-
-      let slaBadge = '';
-
-      let slaTexto = '';
-
-      let slaClass = '';
-
-      
-
-      // Se já foi respondida, mostrar tempo decorrido
-
-      if (c.primeira_resposta_em) {
-
-        // Conversa já respondida - mostrar apenas tempo
-
-        if (tempoDesdeUltima < 60) {
-
-          slaTexto = 'agora';
-
-          slaClass = 'sla-ok';
-
-        } else if (tempoDesdeUltima < 3600) {
-
-          slaTexto = `há ${Math.floor(tempoDesdeUltima / 60)} min`;
-
-          slaClass = 'sla-ok';
-
-        } else if (tempoDesdeUltima < 86400) {
-
-          slaTexto = `há ${Math.floor(tempoDesdeUltima / 3600)}h`;
-
-          slaClass = 'sla-ok';
-
-        } else {
-
-          slaTexto = `há ${Math.floor(tempoDesdeUltima / 86400)}d`;
-
-          slaClass = 'sla-ok';
-
-        }
-
-      } else {
-
-        // Conversa pendente (sem primeira resposta) - aplicar SLA
-
-        if (tempoDesdeUltima < 60) {
-
-          slaTexto = 'agora';
-
-          slaClass = 'sla-ok';
-
-        } else if (tempoDesdeUltima < 300) { // < 5 min
-
-          slaTexto = `há ${Math.floor(tempoDesdeUltima / 60)} min`;
-
-          slaClass = 'sla-ok';
-
-        } else if (tempoDesdeUltima < 1800) { // 5-30 min
-
-          slaTexto = `há ${Math.floor(tempoDesdeUltima / 60)} min`;
-
-          slaClass = 'sla-alerta';
-
-        } else if (tempoDesdeUltima < 3600) { // 30-60 min
-
-          slaTexto = `há ${Math.floor(tempoDesdeUltima / 60)} min`;
-
-          slaClass = 'sla-critico';
-
-        } else if (tempoDesdeUltima < 86400) { // 1-24h
-
-          slaTexto = `há ${Math.floor(tempoDesdeUltima / 3600)}h`;
-
-          slaClass = 'sla-critico';
-
-        } else { // > 24h
-
-          slaTexto = `há ${Math.floor(tempoDesdeUltima / 86400)}d`;
-
-          slaClass = 'sla-critico';
-
-        }
-
-      }
-
-      
-
-      slaBadge = `<span class="conversa-sla ${slaClass}">${slaTexto}</span>`;
-
-      
-
-      // Hora da última mensagem (UHT Brasília - UTC-3)
-
+      // Hora formatada
       const horaUltimaMensagem = new Date(c.ultima_mensagem_em || c.criado_em);
-
       const horaFormatada = horaUltimaMensagem.toLocaleTimeString('pt-BR', {
-
         timeZone: 'America/Sao_Paulo',
-
         hour: '2-digit',
-
         minute: '2-digit'
-
       });
-
-      const horaBadge = `<span class="conversa-hora" style="color: #718096; font-size: 10px; margin-left: 6px;">${horaFormatada}</span>`;
-
       
-
-      // Badge de linha telefônica
-
-      let linhaBadge = '';
-
-      if (c.phone_number_id) {
-
-        const linhaInfo = obterInfoLinha(c.phone_number_id);
-
-        linhaBadge = `<span class="linha-badge ${linhaInfo.classe}" title="${linhaInfo.numeroCompleto}">${linhaInfo.numeroExibicao}</span>`;
-
-      }
-
-      
-
-      // Badge de status resolvida
-
-      const statusBadge = c.status === 'resolvida' ? '<span style="background: #48bb78; color: white; padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: 600; margin-left: 6px;">✓ RESOLVIDA</span>' : '';
-
-      
-
-      // Badge de alerta de tempo de resposta
-
-      let alertaBadge = '';
-
-      if (!c.nao_requer_resposta && c.ultima_mensagem_em) {
-
-        const minutosPassados = Math.floor((agora - ultimaMensagemData.getTime()) / 1000 / 60);
-
-        if (minutosPassados >= 60) {
-
-          alertaBadge = '<span class="alerta-badge alerta-urgente" title="Cliente aguardando há mais de 1 hora">🔴</span>';
-
-        } else if (minutosPassados >= 30) {
-
-          alertaBadge = '<span class="alerta-badge alerta-moderado" title="Cliente aguardando há mais de 30 minutos">⚠️</span>';
-
-        }
-
-      }
-
-      
-
-      // Menu de ações (dropdown)
-
-      const isDiretor = usuarioLogado?.cargo === 'diretor';
-
-      const menuAcoes = `
-
-        <div class="conversa-menu-wrapper">
-
-          <button class="conversa-menu-btn" onclick="event.stopPropagation(); toggleMenuConversa(${c.id})" title="Mais ações">
-
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-
-              <circle cx="12" cy="5" r="2"/>
-
-              <circle cx="12" cy="12" r="2"/>
-
-              <circle cx="12" cy="19" r="2"/>
-
-            </svg>
-
-          </button>
-
-          <div class="conversa-dropdown-menu" id="menu-conversa-${c.id}" style="display: none;">
-
-            <div class="menu-item" onclick="event.stopPropagation(); toggleMarcarNaoLida(${c.id}); fecharMenuConversa(${c.id})">
-
-              <span class="menu-icon">${c.marcada_nao_lida ? '✅' : '📧'}</span>
-
-              <span>${c.marcada_nao_lida ? 'Desmarcar como não lida' : 'Marcar como não lida'}</span>
-
-            </div>
-
-            <div class="menu-item" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada_por_mim}); fecharMenuConversa(${c.id})">
-
-              <span class="menu-icon">${c.fixada_por_mim ? '📌' : '📍'}</span>
-
-              <span>${c.fixada_por_mim ? 'Desfixar conversa' : 'Fixar conversa'}</span>
-
-            </div>
-
-            ${isDiretor ? `
-
-            <div class="menu-divider"></div>
-
-            <div class="menu-item danger" onclick="event.stopPropagation(); excluirConversa(${c.id}); fecharMenuConversa(${c.id})">
-
-              <span class="menu-icon">🗑️</span>
-
-              <span>Excluir conversa</span>
-
-            </div>
-
-            ` : ''}
-
-          </div>
-
-        </div>
-
-      `;
-
-      
-
-      // Escapar última mensagem
-
+      // Última mensagem com escape XSS
       const ultimaMensagemSafe = escapeHtml(c.ultima_mensagem || 'Sem mensagens');
-
       
-
-      // Renderizar etiquetas (máximo 3 visíveis)
-
-      let etiquetasHtml = '';
-
-      if (c.etiquetas && c.etiquetas.length > 0) {
-
-        const etiquetasVisiveis = c.etiquetas.slice(0, 3);
-
-        const etiquetasExtras = c.etiquetas.length - 3;
-
-        
-
-        etiquetasHtml = `<div class="conversa-etiquetas">`;
-
-        etiquetasVisiveis.forEach(etiqueta => {
-
-          const iconeHtml = etiqueta.icone ? escapeHtml(etiqueta.icone) + ' ' : '';
-
-          etiquetasHtml += `<span class="etiqueta-pill" style="background-color: ${escapeHtml(etiqueta.cor || '#718096')};" title="${escapeHtml(etiqueta.nome)}">${iconeHtml}${escapeHtml(etiqueta.nome)}</span>`;
-
-        });
-
-        
-
-        if (etiquetasExtras > 0) {
-
-          etiquetasHtml += `<span class="etiqueta-pill etiqueta-mais" style="background-color: #a0aec0;" title="Mais ${etiquetasExtras} etiqueta(s)">+${etiquetasExtras}</span>`;
-
-        }
-
-        
-
-        etiquetasHtml += `</div>`;
-
-      }
-
+      // Atendente
+      const atendenteNome = c.atendente_nome || 'Sem atendente';
+      const atendenteClass = c.atendente_nome ? '' : 'sem-atendente';
       
-
       return `
         <div class="conversa-item ${isActive} ${isFixada}" data-conversa-id="${c.id}" onclick="window.abrirConversaNovo ? window.abrirConversaNovo(${c.id}) : abrirConversa(${c.id})">
-          
           ${avatar}
-
           <div class="conversa-main">
             <div class="conversa-linha1">
               <span class="conversa-nome">${nomeExibicaoSafe}</span>
-              ${etiquetasHtml}
-              <span class="conversa-hora">${horaBadge}</span>
+              <span class="conversa-hora">${horaFormatada}</span>
             </div>
-
             <div class="conversa-linha2">
               <span class="conversa-mensagem">${ultimaMensagemSafe}</span>
               ${c.mensagens_nao_lidas > 0 || c.marcada_nao_lida ? `<span class="conversa-badge ${c.marcada_nao_lida ? 'manual' : ''}">${c.marcada_nao_lida ? '🔴' : c.mensagens_nao_lidas}</span>` : ''}
-              ${linhaBadge}
             </div>
-
             <div class="conversa-linha3">
-              <span class="conversa-atendente ${atendenteClass}">
-                ${indicadorOnline}👤 ${atendenteTexto}
-              </span>
-              ${slaBadge}
-              ${statusBadge}
-              ${alertaBadge}
-              <button class="conversa-action-btn" onclick="event.stopPropagation(); toggleMarcarNaoLida(${c.id})" title="${c.marcada_nao_lida ? 'Desmarcar' : 'Marcar não lida'}">
+              <span class="conversa-atendente ${atendenteClass}">👤 ${escapeHtml(atendenteNome)}</span>
+              <button class="conversa-action-btn" onclick="event.stopPropagation(); toggleMarcarNaoLida(${c.id})" title="${c.marcada_nao_lida ? 'Desmarcar como não lida' : 'Marcar como não lida'}" aria-label="${c.marcada_nao_lida ? 'Desmarcar' : 'Marcar'} conversa como não lida">
                 ${c.marcada_nao_lida ? '✅' : '📧'}
               </button>
-              <button class="conversa-action-btn" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada_por_mim})" title="${c.fixada_por_mim ? 'Desfixar' : 'Fixar'}">
+              <button class="conversa-action-btn" onclick="event.stopPropagation(); toggleFixarConversa(${c.id}, ${!c.fixada_por_mim})" title="${c.fixada_por_mim ? 'Desfixar conversa' : 'Fixar conversa'}" aria-label="${c.fixada_por_mim ? 'Desfixar' : 'Fixar'} conversa">
                 ${c.fixada_por_mim ? '📌' : '📍'}
               </button>
-              ${menuAcoes}
             </div>
           </div>
-
         </div>
       `;
-
     }).join('');
 
   } catch (error) {
-
     console.error('Erro ao renderizar conversas:', error);
-
   }
-
 }
 
 

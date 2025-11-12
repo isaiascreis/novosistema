@@ -156,4 +156,92 @@ router.get('/ranking-vendedores-mes', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/lucro-por-vendedor', requireAuth, async (req, res) => {
+  try {
+    const { dataInicio, dataFim, scope } = req.query;
+    const { id: usuarioId, cargo } = req.usuario;
+    
+    const cargoNorm = cargo ? cargo.toLowerCase() : '';
+    
+    let filtroUsuario = '';
+    let params = [];
+    let paramIndex = 1;
+    
+    if (dataInicio && dataFim) {
+      params.push(dataInicio, dataFim);
+      paramIndex = 3;
+    }
+    
+    if (scope === 'own' && (cargoNorm === 'vendedor' || cargoNorm === 'supervisor')) {
+      filtroUsuario = `AND u.id = $${paramIndex}`;
+      params.push(usuarioId);
+    } else {
+      const hierFilter = aplicarFiltroHierarquicoAND(cargo, usuarioId, 'v', paramIndex);
+      if (hierFilter.filtro) {
+        filtroUsuario = hierFilter.filtro.replace('v.vendedor_id', 'u.id');
+      }
+      params = params.concat(hierFilter.params);
+    }
+    
+    const dateFilter = dataInicio && dataFim 
+      ? 'AND v.data_venda >= $1 AND v.data_venda <= $2'
+      : '';
+    
+    const result = await db.query(`
+      SELECT 
+        u.id,
+        u.nome,
+        u.cargo,
+        COUNT(DISTINCT v.id) AS total_vendas,
+        COALESCE(SUM(v.markup_valor), 0) AS lucro_bruto,
+        COALESCE(SUM(tc.total_taxas), 0) AS total_taxas,
+        COALESCE(SUM(v.markup_valor), 0) - COALESCE(SUM(tc.total_taxas), 0) AS lucro_liquido
+      FROM usuarios u
+      LEFT JOIN vendas v ON v.vendedor_id = u.id 
+        AND v.status != 'cancelada'
+        ${dateFilter}
+      LEFT JOIN LATERAL (
+        SELECT COALESCE(SUM(valor_taxa), 0) AS total_taxas
+        FROM taxas_cartao
+        WHERE venda_id = v.id
+      ) tc ON true
+      WHERE u.ativo = true
+      ${filtroUsuario}
+      GROUP BY u.id, u.nome, u.cargo
+      HAVING COUNT(DISTINCT v.id) > 0
+      ORDER BY lucro_liquido DESC
+    `, params);
+    
+    const lucroTotal = result.rows.reduce((sum, row) => sum + parseFloat(row.lucro_liquido), 0);
+    
+    const vendedores = result.rows.map(row => {
+      const lucroLiquido = parseFloat(row.lucro_liquido);
+      const percentual = lucroTotal > 0 ? (lucroLiquido / lucroTotal) * 100 : 0;
+      
+      return {
+        id: row.id,
+        nome: row.nome,
+        cargo: row.cargo,
+        total_vendas: parseInt(row.total_vendas),
+        lucro_bruto: parseFloat(row.lucro_bruto),
+        total_taxas: parseFloat(row.total_taxas),
+        lucro_liquido: lucroLiquido,
+        percentual: percentual
+      };
+    });
+    
+    res.json({
+      lucro_total: lucroTotal,
+      vendedores: vendedores,
+      periodo: {
+        data_inicio: dataInicio || null,
+        data_fim: dataFim || null
+      }
+    });
+  } catch (error) {
+    console.error('Erro ao buscar lucro por vendedor:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

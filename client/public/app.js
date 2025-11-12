@@ -16930,6 +16930,66 @@ window.excluirItem = async function(itemId) {
 
 
 
+
+// ========== MODAL DE CONFIRMAÇÃO CUSTOMIZADO ==========
+
+/**
+ * Modal de confirmação customizado que substitui window.confirm()
+ * @param {string} message - Mensagem a ser exibida
+ * @param {object} options - Opções do modal { title, icon, confirmText, cancelText }
+ * @returns {Promise<boolean>} - true se confirmado, false se cancelado
+ */
+window.customConfirm = function(message, options = {}) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('modal-confirm');
+    const overlay = document.getElementById('modal-overlay');
+    const titleEl = document.getElementById('modal-confirm-title');
+    const iconEl = document.getElementById('modal-confirm-icon');
+    const messageEl = document.getElementById('modal-confirm-message');
+    const btnOk = document.getElementById('modal-confirm-ok');
+    const btnCancel = document.getElementById('modal-confirm-cancel');
+
+    const title = options.title || 'Confirmar ação';
+    const icon = options.icon || '❓';
+    const confirmText = options.confirmText || 'Confirmar';
+    const cancelText = options.cancelText || 'Cancelar';
+
+    titleEl.textContent = title;
+    iconEl.textContent = icon;
+    messageEl.textContent = message;
+    btnOk.textContent = confirmText;
+    btnCancel.textContent = cancelText;
+
+    const closeModal = () => {
+      modal.style.display = 'none';
+      overlay.style.display = 'none';
+    };
+
+    const handleConfirm = () => {
+      closeModal();
+      btnOk.removeEventListener('click', handleConfirm);
+      btnCancel.removeEventListener('click', handleCancel);
+      overlay.removeEventListener('click', handleCancel);
+      resolve(true);
+    };
+
+    const handleCancel = () => {
+      closeModal();
+      btnOk.removeEventListener('click', handleConfirm);
+      btnCancel.removeEventListener('click', handleCancel);
+      overlay.removeEventListener('click', handleCancel);
+      resolve(false);
+    };
+
+    btnOk.addEventListener('click', handleConfirm);
+    btnCancel.addEventListener('click', handleCancel);
+    overlay.addEventListener('click', handleCancel);
+
+    modal.style.display = 'block';
+    overlay.style.display = 'block';
+  });
+};
+
 window.confirmarVenda = async function() {
 
   if (!vendaAtualId) return;

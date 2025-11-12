@@ -6,7 +6,7 @@ const { requireAuth } = require('../middleware/auth');
 router.get('/evolucao-mensal', requireAuth, async (req, res) => {
   try {
     const { mes, ano, scope } = req.query;
-    const { id: usuarioId } = req.usuario;
+    const { id: usuarioId, cargo } = req.usuario;
     
     const today = new Date();
     const targetMonth = mes ? parseInt(mes) : today.getMonth() + 1;
@@ -14,8 +14,11 @@ router.get('/evolucao-mensal', requireAuth, async (req, res) => {
     
     const lastDay = new Date(targetYear, targetMonth, 0).getDate();
     
-    const filtroUsuario = scope === 'own' ? 'AND v.vendedor_id = $4' : '';
-    const params = scope === 'own' 
+    const cargoNorm = cargo ? cargo.toLowerCase() : '';
+    const shouldFilterOwn = scope === 'own' && (cargoNorm === 'vendedor' || cargoNorm === 'supervisor');
+    
+    const filtroUsuario = shouldFilterOwn ? 'AND v.vendedor_id = $4' : '';
+    const params = shouldFilterOwn 
       ? [targetMonth, targetYear, lastDay, usuarioId]
       : [targetMonth, targetYear, lastDay];
     
@@ -79,14 +82,17 @@ router.get('/evolucao-mensal', requireAuth, async (req, res) => {
 router.get('/ranking-vendedores-mes', requireAuth, async (req, res) => {
   try {
     const { mes, ano, scope } = req.query;
-    const { id: usuarioId } = req.usuario;
+    const { id: usuarioId, cargo } = req.usuario;
     
     const today = new Date();
     const targetMonth = mes ? parseInt(mes) : today.getMonth() + 1;
     const targetYear = ano ? parseInt(ano) : today.getFullYear();
     
-    const filtroUsuario = scope === 'own' ? 'AND u.id = $3' : '';
-    const params = scope === 'own' 
+    const cargoNorm = cargo ? cargo.toLowerCase() : '';
+    const shouldFilterOwn = scope === 'own' && (cargoNorm === 'vendedor' || cargoNorm === 'supervisor');
+    
+    const filtroUsuario = shouldFilterOwn ? 'AND u.id = $3' : '';
+    const params = shouldFilterOwn 
       ? [targetMonth, targetYear, usuarioId]
       : [targetMonth, targetYear];
     

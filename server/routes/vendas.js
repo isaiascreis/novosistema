@@ -231,10 +231,11 @@ router.get('/', requireAuth, async (req, res) => {
   try {
     const { cargo, id } = req.usuario;
     
+    const cargoNorm = cargo ? cargo.toLowerCase() : '';
     const scope = req.query.scope;
     let filtro, params;
     
-    if (scope === 'own') {
+    if (scope === 'own' && (cargoNorm === 'vendedor' || cargoNorm === 'supervisor')) {
       filtro = 'WHERE v.vendedor_id = $1';
       params = [id];
     } else {

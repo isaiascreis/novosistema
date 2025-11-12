@@ -139,6 +139,62 @@ function formatarCamposEspecificos(item) {
   return detalhes;
 }
 
+async function sincronizarPassageirosVenda(client, vendaId) {
+  try {
+    const vendaResult = await client.query('SELECT pagante_id FROM vendas WHERE id = $1', [vendaId]);
+    
+    if (vendaResult.rows.length === 0) {
+      throw new Error('Venda não encontrada');
+    }
+    
+    const paganteId = vendaResult.rows[0].pagante_id;
+    
+    await client.query(
+      'DELETE FROM venda_pessoas WHERE venda_id = $1 AND papel IN ($2, $3)',
+      [vendaId, 'passageiro', 'pagante_passageiro']
+    );
+    
+    const itensResult = await client.query(
+      'SELECT passageiros_vinculados FROM venda_itens WHERE venda_id = $1',
+      [vendaId]
+    );
+    
+    const passageirosUnicos = new Set();
+    
+    for (const item of itensResult.rows) {
+      if (item.passageiros_vinculados && Array.isArray(item.passageiros_vinculados)) {
+        item.passageiros_vinculados.forEach(passageiroId => {
+          if (passageiroId) {
+            passageirosUnicos.add(Number(passageiroId));
+          }
+        });
+      }
+    }
+    
+    for (const passageiroId of passageirosUnicos) {
+      const papel = passageiroId === paganteId ? 'pagante_passageiro' : 'passageiro';
+      
+      if (passageiroId === paganteId) {
+        await client.query(
+          'UPDATE venda_pessoas SET papel = $1 WHERE venda_id = $2 AND pessoa_id = $3',
+          ['pagante_passageiro', vendaId, paganteId]
+        );
+      } else {
+        await client.query(
+          'INSERT INTO venda_pessoas (venda_id, pessoa_id, papel) VALUES ($1, $2, $3) ON CONFLICT (venda_id, pessoa_id, papel) DO NOTHING',
+          [vendaId, passageiroId, papel]
+        );
+      }
+    }
+    
+    console.log(`✅ Sincronização de passageiros concluída para venda ${vendaId}. Total de passageiros únicos: ${passageirosUnicos.size}`);
+    
+  } catch (error) {
+    console.error(`❌ Erro ao sincronizar passageiros da venda ${vendaId}:`, error);
+    throw error;
+  }
+}
+
 const contratoStorage = multer.diskStorage({
   destination: async (req, file, cb) => {
     const uploadDir = path.join(__dirname, '../../uploads/contratos');

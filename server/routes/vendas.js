@@ -1181,6 +1181,8 @@ router.put('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Venda não encontrada' });
     }
 
+    await sincronizarPassageirosVenda(client, req.params.id);
+
     await client.query('COMMIT');
     res.json(result.rows[0]);
   } catch (error) {

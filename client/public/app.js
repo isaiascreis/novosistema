@@ -34697,7 +34697,7 @@ async function carregarDashboardMetas() {
 
     console.log('📊 [DEBUG] Carregando dashboard de metas diretor...');
 
-    const response = await fetch('/api/metas/dashboard-diretor', {
+    const response = await fetch('/api/metas/dashboard/diretor', {
 
       credentials: 'include'
 

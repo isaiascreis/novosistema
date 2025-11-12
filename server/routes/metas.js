@@ -27,6 +27,250 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
+
+router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
+  try {
+    const usuarioId = req.usuarioId;
+    
+    console.log(`📊 [MEU PROGRESSO] Buscando progresso individual do usuário ID: ${usuarioId}`);
+    
+    const query = `
+      SELECT m.*, 
+        COALESCE(
+          json_agg(
+            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+          ) FILTER (WHERE u.id IS NOT NULL), '[]'
+        ) as participantes
+      FROM metas m
+      INNER JOIN meta_participantes mp ON m.id = mp.meta_id
+      LEFT JOIN meta_participantes mp_all ON m.id = mp_all.meta_id
+      LEFT JOIN usuarios u ON mp_all.usuario_id = u.id
+      WHERE m.ativa = true 
+        AND mp.usuario_id = $1
+        AND CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim
+      GROUP BY m.id
+      ORDER BY m.created_at DESC
+      LIMIT 1
+    `;
+    
+    const metasResult = await db.pool.query(query, [usuarioId]);
+    
+    if (metasResult.rows.length > 0) {
+    }
+    if (metasResult.rows.length === 0) {
+      console.log(`📊 [MEU PROGRESSO] Nenhuma meta ativa encontrada para usuário ID: ${usuarioId}`);
+      return res.json([]);
+    }
+    
+    const meta = metasResult.rows[0];
+    
+    const vendasQuery = `
+      SELECT 
+        v.id,
+        v.total_venda,
+        (v.total_venda - COALESCE(v.total_custo, 0)) as lucro,
+        v.data_venda,
+        v.status,
+        v.vendedor_id,
+        v.auditada,
+        EXISTS(SELECT 1 FROM venda_comissoes vc WHERE vc.venda_id = v.id) as comissoes_registradas,
+        (EXISTS(SELECT 1 FROM contas_receber cr WHERE cr.venda_id = v.id) OR 
+         EXISTS(SELECT 1 FROM contas_pagar cp WHERE cp.venda_id = v.id)) as financeiro_lancado,
+        u.nome as vendedor_nome
+      FROM vendas v
+      LEFT JOIN usuarios u ON v.vendedor_id = u.id
+      WHERE v.vendedor_id = $1
+        AND v.data_venda >= $2
+        AND v.data_venda <= $3
+        AND v.status != 'cancelada'
+      ORDER BY v.data_venda DESC
+    `;
+    
+    const vendas = await db.pool.query(vendasQuery, [
+      usuarioId,
+      meta.data_inicio,
+      meta.data_fim
+    ]);
+    
+    const vendasArray = vendas.rows;
+    const vendasAuditadas = vendasArray.filter(v => 
+      v.auditada === true && 
+      v.comissoes_registradas === true && 
+      v.financeiro_lancado === true
+    );
+    
+    let valorAtual = 0;
+    if (meta.tipo === 'vendas') {
+      valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0);
+    } else if (meta.tipo === 'lucro') {
+      valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.lucro || 0), 0);
+    } else if (meta.tipo === 'reservas') {
+      valorAtual = vendasAuditadas.length;
+    }
+    
+    const valorAlvo = parseFloat(meta.valor_alvo);
+    const percentual = valorAlvo > 0 ? (valorAtual / valorAlvo) * 100 : 0;
+    const atingida = valorAtual >= valorAlvo;
+    
+    const dobra_ativa = meta.dobra_comissao && valorAtual >= parseFloat(meta.dobra_valor_minimo || 0);
+    const bonus_conquistado = meta.bonus_fixo && valorAtual >= parseFloat(meta.bonus_valor_minimo || 0);
+    
+    let bonusEscalonadosComStatus = [];
+    if (meta.bonus_escalonados) {
+      try {
+        const bonusArray = typeof meta.bonus_escalonados === 'string' 
+          ? JSON.parse(meta.bonus_escalonados)
+          : meta.bonus_escalonados;
+        
+        if (Array.isArray(bonusArray) && bonusArray.length > 0) {
+          bonusEscalonadosComStatus = bonusArray.map(bonus => ({
+            valor_minimo: bonus.valor_minimo,
+            bonus: bonus.bonus,
+            conquistado: valorAtual >= bonus.valor_minimo,
+            falta: Math.max(0, bonus.valor_minimo - valorAtual)
+          }));
+        }
+      } catch (e) {
+        console.error('Erro ao processar bonus_escalonados:', e);
+      }
+    }
+    
+    const metaComProgresso = {
+      ...meta,
+      valor_atual: valorAtual,
+      percentual: percentual,
+      atingida: atingida,
+      dobra_ativa: dobra_ativa,
+      bonus_conquistado: bonus_conquistado,
+      bonus_escalonados: bonusEscalonadosComStatus
+    };
+    
+    res.json([metaComProgresso]);
+  } catch (error) {
+    console.error('📊 [MEU PROGRESSO] Erro:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/dashboard/diretor', requireAuth, async (req, res) => {
+  try {
+    const metasResult = await db.pool.query(`
+      SELECT m.*, 
+        COALESCE(
+          json_agg(
+            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+          ) FILTER (WHERE u.id IS NOT NULL), '[]'
+        ) as participantes
+      FROM metas m
+      LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
+      LEFT JOIN usuarios u ON mp.usuario_id = u.id
+      WHERE m.ativa = true
+      GROUP BY m.id
+      ORDER BY m.created_at DESC
+    `);
+    
+    const metasComProgresso = await Promise.all(metasResult.rows.map(async (meta) => {
+      const participantesIds = meta.participantes.map(p => p.id);
+      
+      if (participantesIds.length === 0) {
+        return {
+          ...meta,
+          progresso_participantes: []
+        };
+      }
+      
+      const progressoParticipantes = await Promise.all(participantesIds.map(async (usuarioId) => {
+        const vendasQuery = `
+          SELECT 
+            v.id,
+            v.total_venda,
+            (v.total_venda - COALESCE(v.total_custo, 0)) as lucro,
+            v.data_venda,
+            v.status,
+            v.auditada,
+            EXISTS(SELECT 1 FROM venda_comissoes vc WHERE vc.venda_id = v.id) as comissoes_registradas,
+            (EXISTS(SELECT 1 FROM contas_receber cr WHERE cr.venda_id = v.id) OR 
+             EXISTS(SELECT 1 FROM contas_pagar cp WHERE cp.venda_id = v.id)) as financeiro_lancado
+          FROM vendas v
+          WHERE v.vendedor_id = $1
+            AND v.data_venda >= $2
+            AND v.data_venda <= $3
+            AND v.status != 'cancelada'
+        `;
+        
+        const vendas = await db.pool.query(vendasQuery, [
+          usuarioId,
+          meta.data_inicio,
+          meta.data_fim
+        ]);
+        
+        const vendasArray = vendas.rows;
+        const vendasAuditadas = vendasArray.filter(v => 
+          v.auditada === true && 
+          v.comissoes_registradas === true && 
+          v.financeiro_lancado === true
+        );
+        
+        let valorAtual = 0;
+        if (meta.tipo === 'vendas') {
+          valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0);
+        } else if (meta.tipo === 'lucro') {
+          valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.lucro || 0), 0);
+        } else if (meta.tipo === 'reservas') {
+          valorAtual = vendasAuditadas.length;
+        }
+        
+        const participante = meta.participantes.find(p => p.id === usuarioId);
+        const valorAlvo = parseFloat(meta.valor_alvo);
+        const percentual = valorAlvo > 0 ? (valorAtual / valorAlvo) * 100 : 0;
+        const atingiu_meta = valorAtual >= valorAlvo;
+        
+        return {
+          usuario_id: usuarioId,
+          nome: participante?.nome || 'Desconhecido',
+          cargo: participante?.cargo || 'N/A',
+          valor_atual: valorAtual,
+          valor_alvo: valorAlvo,
+          percentual: percentual,
+          atingiu_meta: atingiu_meta,
+          falta_para_meta: Math.max(0, valorAlvo - valorAtual),
+          bonificacoes: {
+            comissao_dobrada: {
+              habilitada: meta.dobra_comissao || false,
+              valor_minimo: meta.dobra_valor_minimo,
+              ativa: meta.dobra_comissao && valorAtual >= parseFloat(meta.dobra_valor_minimo || 0),
+              falta: meta.dobra_comissao ? Math.max(0, parseFloat(meta.dobra_valor_minimo || 0) - valorAtual) : null
+            },
+            bonus_fixo: {
+              habilitado: meta.bonus_fixo || false,
+              valor: meta.bonus_valor,
+              valor_minimo: meta.bonus_valor_minimo,
+              conquistado: meta.bonus_fixo && valorAtual >= parseFloat(meta.bonus_valor_minimo || 0),
+              falta: meta.bonus_fixo ? Math.max(0, parseFloat(meta.bonus_valor_minimo || 0) - valorAtual) : null
+            },
+            premiacao_folga: {
+              habilitada: meta.premiacao_folga || false,
+              descricao: meta.premiacao_folga_descricao,
+              conquistada: (meta.premiacao_folga || false) && atingiu_meta
+            }
+          }
+        };
+      }));
+      
+      return {
+        ...meta,
+        progresso_participantes: progressoParticipantes.sort((a, b) => b.valor_atual - a.valor_atual)
+      };
+    }));
+    
+    res.json(metasComProgresso);
+  } catch (error) {
+    console.error('Erro ao buscar progresso da meta:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+module.exports = router;
 router.get('/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
@@ -276,246 +520,3 @@ router.delete('/:id', requireAuth, async (req, res) => {
   }
 });
 
-router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
-  try {
-    const usuarioId = req.usuarioId;
-    
-    console.log(`📊 [MEU PROGRESSO] Buscando progresso individual do usuário ID: ${usuarioId}`);
-    
-    const query = `
-      SELECT m.*, 
-        COALESCE(
-          json_agg(
-            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
-          ) FILTER (WHERE u.id IS NOT NULL), '[]'
-        ) as participantes
-      FROM metas m
-      INNER JOIN meta_participantes mp ON m.id = mp.meta_id
-      LEFT JOIN meta_participantes mp_all ON m.id = mp_all.meta_id
-      LEFT JOIN usuarios u ON mp_all.usuario_id = u.id
-      WHERE m.ativa = true 
-        AND mp.usuario_id = $1
-        AND CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim
-      GROUP BY m.id
-      ORDER BY m.created_at DESC
-      LIMIT 1
-    `;
-    
-    const metasResult = await db.pool.query(query, [usuarioId]);
-    
-    if (metasResult.rows.length > 0) {
-    }
-    if (metasResult.rows.length === 0) {
-      console.log(`📊 [MEU PROGRESSO] Nenhuma meta ativa encontrada para usuário ID: ${usuarioId}`);
-      return res.json([]);
-    }
-    
-    const meta = metasResult.rows[0];
-    
-    const vendasQuery = `
-      SELECT 
-        v.id,
-        v.total_venda,
-        (v.total_venda - COALESCE(v.total_custo, 0)) as lucro,
-        v.data_venda,
-        v.status,
-        v.vendedor_id,
-        v.auditada,
-        EXISTS(SELECT 1 FROM venda_comissoes vc WHERE vc.venda_id = v.id) as comissoes_registradas,
-        (EXISTS(SELECT 1 FROM contas_receber cr WHERE cr.venda_id = v.id) OR 
-         EXISTS(SELECT 1 FROM contas_pagar cp WHERE cp.venda_id = v.id)) as financeiro_lancado,
-        u.nome as vendedor_nome
-      FROM vendas v
-      LEFT JOIN usuarios u ON v.vendedor_id = u.id
-      WHERE v.vendedor_id = $1
-        AND v.data_venda >= $2
-        AND v.data_venda <= $3
-        AND v.status != 'cancelada'
-      ORDER BY v.data_venda DESC
-    `;
-    
-    const vendas = await db.pool.query(vendasQuery, [
-      usuarioId,
-      meta.data_inicio,
-      meta.data_fim
-    ]);
-    
-    const vendasArray = vendas.rows;
-    const vendasAuditadas = vendasArray.filter(v => 
-      v.auditada === true && 
-      v.comissoes_registradas === true && 
-      v.financeiro_lancado === true
-    );
-    
-    let valorAtual = 0;
-    if (meta.tipo === 'vendas') {
-      valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0);
-    } else if (meta.tipo === 'lucro') {
-      valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.lucro || 0), 0);
-    } else if (meta.tipo === 'reservas') {
-      valorAtual = vendasAuditadas.length;
-    }
-    
-    const valorAlvo = parseFloat(meta.valor_alvo);
-    const percentual = valorAlvo > 0 ? (valorAtual / valorAlvo) * 100 : 0;
-    const atingida = valorAtual >= valorAlvo;
-    
-    const dobra_ativa = meta.dobra_comissao && valorAtual >= parseFloat(meta.dobra_valor_minimo || 0);
-    const bonus_conquistado = meta.bonus_fixo && valorAtual >= parseFloat(meta.bonus_valor_minimo || 0);
-    
-    let bonusEscalonadosComStatus = [];
-    if (meta.bonus_escalonados) {
-      try {
-        const bonusArray = typeof meta.bonus_escalonados === 'string' 
-          ? JSON.parse(meta.bonus_escalonados)
-          : meta.bonus_escalonados;
-        
-        if (Array.isArray(bonusArray) && bonusArray.length > 0) {
-          bonusEscalonadosComStatus = bonusArray.map(bonus => ({
-            valor_minimo: bonus.valor_minimo,
-            bonus: bonus.bonus,
-            conquistado: valorAtual >= bonus.valor_minimo,
-            falta: Math.max(0, bonus.valor_minimo - valorAtual)
-          }));
-        }
-      } catch (e) {
-        console.error('Erro ao processar bonus_escalonados:', e);
-      }
-    }
-    
-    const metaComProgresso = {
-      ...meta,
-      valor_atual: valorAtual,
-      percentual: percentual,
-      atingida: atingida,
-      dobra_ativa: dobra_ativa,
-      bonus_conquistado: bonus_conquistado,
-      bonus_escalonados: bonusEscalonadosComStatus
-    };
-    
-    res.json([metaComProgresso]);
-  } catch (error) {
-    console.error('📊 [MEU PROGRESSO] Erro:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-router.get('/dashboard/diretor', requireAuth, async (req, res) => {
-  try {
-    const metasResult = await db.pool.query(`
-      SELECT m.*, 
-        COALESCE(
-          json_agg(
-            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
-          ) FILTER (WHERE u.id IS NOT NULL), '[]'
-        ) as participantes
-      FROM metas m
-      LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
-      LEFT JOIN usuarios u ON mp.usuario_id = u.id
-      WHERE m.ativa = true
-      GROUP BY m.id
-      ORDER BY m.created_at DESC
-    `);
-    
-    const metasComProgresso = await Promise.all(metasResult.rows.map(async (meta) => {
-      const participantesIds = meta.participantes.map(p => p.id);
-      
-      if (participantesIds.length === 0) {
-        return {
-          ...meta,
-          progresso_participantes: []
-        };
-      }
-      
-      const progressoParticipantes = await Promise.all(participantesIds.map(async (usuarioId) => {
-        const vendasQuery = `
-          SELECT 
-            v.id,
-            v.total_venda,
-            (v.total_venda - COALESCE(v.total_custo, 0)) as lucro,
-            v.data_venda,
-            v.status,
-            v.auditada,
-            EXISTS(SELECT 1 FROM venda_comissoes vc WHERE vc.venda_id = v.id) as comissoes_registradas,
-            (EXISTS(SELECT 1 FROM contas_receber cr WHERE cr.venda_id = v.id) OR 
-             EXISTS(SELECT 1 FROM contas_pagar cp WHERE cp.venda_id = v.id)) as financeiro_lancado
-          FROM vendas v
-          WHERE v.vendedor_id = $1
-            AND v.data_venda >= $2
-            AND v.data_venda <= $3
-            AND v.status != 'cancelada'
-        `;
-        
-        const vendas = await db.pool.query(vendasQuery, [
-          usuarioId,
-          meta.data_inicio,
-          meta.data_fim
-        ]);
-        
-        const vendasArray = vendas.rows;
-        const vendasAuditadas = vendasArray.filter(v => 
-          v.auditada === true && 
-          v.comissoes_registradas === true && 
-          v.financeiro_lancado === true
-        );
-        
-        let valorAtual = 0;
-        if (meta.tipo === 'vendas') {
-          valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0);
-        } else if (meta.tipo === 'lucro') {
-          valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.lucro || 0), 0);
-        } else if (meta.tipo === 'reservas') {
-          valorAtual = vendasAuditadas.length;
-        }
-        
-        const participante = meta.participantes.find(p => p.id === usuarioId);
-        const valorAlvo = parseFloat(meta.valor_alvo);
-        const percentual = valorAlvo > 0 ? (valorAtual / valorAlvo) * 100 : 0;
-        const atingiu_meta = valorAtual >= valorAlvo;
-        
-        return {
-          usuario_id: usuarioId,
-          nome: participante?.nome || 'Desconhecido',
-          cargo: participante?.cargo || 'N/A',
-          valor_atual: valorAtual,
-          valor_alvo: valorAlvo,
-          percentual: percentual,
-          atingiu_meta: atingiu_meta,
-          falta_para_meta: Math.max(0, valorAlvo - valorAtual),
-          bonificacoes: {
-            comissao_dobrada: {
-              habilitada: meta.dobra_comissao || false,
-              valor_minimo: meta.dobra_valor_minimo,
-              ativa: meta.dobra_comissao && valorAtual >= parseFloat(meta.dobra_valor_minimo || 0),
-              falta: meta.dobra_comissao ? Math.max(0, parseFloat(meta.dobra_valor_minimo || 0) - valorAtual) : null
-            },
-            bonus_fixo: {
-              habilitado: meta.bonus_fixo || false,
-              valor: meta.bonus_valor,
-              valor_minimo: meta.bonus_valor_minimo,
-              conquistado: meta.bonus_fixo && valorAtual >= parseFloat(meta.bonus_valor_minimo || 0),
-              falta: meta.bonus_fixo ? Math.max(0, parseFloat(meta.bonus_valor_minimo || 0) - valorAtual) : null
-            },
-            premiacao_folga: {
-              habilitada: meta.premiacao_folga || false,
-              descricao: meta.premiacao_folga_descricao,
-              conquistada: (meta.premiacao_folga || false) && atingiu_meta
-            }
-          }
-        };
-      }));
-      
-      return {
-        ...meta,
-        progresso_participantes: progressoParticipantes.sort((a, b) => b.valor_atual - a.valor_atual)
-      };
-    }));
-    
-    res.json(metasComProgresso);
-  } catch (error) {
-    console.error('Erro ao buscar progresso da meta:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-module.exports = router;

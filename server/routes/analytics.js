@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const { aplicarFiltroHierarquicoAND } = require('../middleware/permissions');
 
 router.get('/evolucao-mensal', requireAuth, async (req, res) => {
   try {
@@ -15,12 +16,18 @@ router.get('/evolucao-mensal', requireAuth, async (req, res) => {
     const lastDay = new Date(targetYear, targetMonth, 0).getDate();
     
     const cargoNorm = cargo ? cargo.toLowerCase() : '';
-    const shouldFilterOwn = scope === 'own' && (cargoNorm === 'vendedor' || cargoNorm === 'supervisor');
     
-    const filtroUsuario = shouldFilterOwn ? 'AND v.vendedor_id = $4' : '';
-    const params = shouldFilterOwn 
-      ? [targetMonth, targetYear, lastDay, usuarioId]
-      : [targetMonth, targetYear, lastDay];
+    let filtroUsuario = '';
+    let params = [targetMonth, targetYear, lastDay];
+    
+    if (scope === 'own' && (cargoNorm === 'vendedor' || cargoNorm === 'supervisor')) {
+      filtroUsuario = 'AND v.vendedor_id = $4';
+      params.push(usuarioId);
+    } else {
+      const hierFilter = aplicarFiltroHierarquicoAND(cargo, usuarioId, 'v', 4);
+      filtroUsuario = hierFilter.filtro;
+      params = params.concat(hierFilter.params);
+    }
     
     const result = await db.query(`
       WITH dias AS (
@@ -89,12 +96,20 @@ router.get('/ranking-vendedores-mes', requireAuth, async (req, res) => {
     const targetYear = ano ? parseInt(ano) : today.getFullYear();
     
     const cargoNorm = cargo ? cargo.toLowerCase() : '';
-    const shouldFilterOwn = scope === 'own' && (cargoNorm === 'vendedor' || cargoNorm === 'supervisor');
     
-    const filtroUsuario = shouldFilterOwn ? 'AND u.id = $3' : '';
-    const params = shouldFilterOwn 
-      ? [targetMonth, targetYear, usuarioId]
-      : [targetMonth, targetYear];
+    let filtroUsuario = '';
+    let params = [targetMonth, targetYear];
+    
+    if (scope === 'own' && (cargoNorm === 'vendedor' || cargoNorm === 'supervisor')) {
+      filtroUsuario = 'AND u.id = $3';
+      params.push(usuarioId);
+    } else {
+      const hierFilter = aplicarFiltroHierarquicoAND(cargo, usuarioId, 'v', 3);
+      if (hierFilter.filtro) {
+        filtroUsuario = hierFilter.filtro.replace('v.vendedor_id', 'u.id');
+      }
+      params = params.concat(hierFilter.params);
+    }
     
     const result = await db.query(`
       SELECT 

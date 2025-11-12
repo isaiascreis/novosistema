@@ -230,7 +230,18 @@ const uploadContrato = multer({
 router.get('/', requireAuth, async (req, res) => {
   try {
     const { cargo, id } = req.usuario;
-    const { filtro, params } = aplicarFiltroHierarquico(cargo, id, 'v');
+    
+    const scope = req.query.scope;
+    let filtro, params;
+    
+    if (scope === 'own') {
+      filtro = 'WHERE v.vendedor_id = $1';
+      params = [id];
+    } else {
+      const hierarchicalFilter = aplicarFiltroHierarquico(cargo, id, 'v');
+      filtro = hierarchicalFilter.filtro;
+      params = hierarchicalFilter.params;
+    }
     
     const incluirCanceladas = req.query.incluir_canceladas === 'true';
     const filtroCancelada = incluirCanceladas ? '' : "AND v.status != 'cancelada'";

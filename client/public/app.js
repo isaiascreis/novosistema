@@ -5432,7 +5432,7 @@ async function carregarDashboard() {
 
 
 
-    carregarMetasAtivas();
+    carregarListaMetas();
 
     carregarRankingVendedores();
 
@@ -5554,549 +5554,307 @@ async function carregarDashboard() {
 
 
 
-async function carregarMetasAtivas() {
 
+async function carregarListaMetas() {
   try {
-
-    console.log('[DEBUG] Iniciando carregamento de metas individuais...');
-
-    const response = await fetch(`${API_URL}/metas/meu-progresso/individual`, {
-
+    const response = await fetch(`${API_URL}/metas/minhas`, {
       credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      console.error('[ERRO] Erro ao carregar lista de metas:', response.status);
+      return [];
+    }
+    
+    const metas = await response.json();
+    console.log('[DEBUG] Lista de metas recebida:', metas);
+    
+    const seletor = document.getElementById('seletor-metas');
+    const secaoMetas = document.getElementById('secao-metas');
+    
+    if (!seletor || !secaoMetas) {
+      console.error('[ERRO] Elementos não encontrados');
+      return [];
+    }
+    
+    if (metas.length === 0) {
+      seletor.innerHTML = '<option value="">Nenhuma meta disponível</option>';
+      secaoMetas.style.display = 'none';
+      return [];
+    }
+    
+    seletor.innerHTML = '';
+    
+    const metasEmAndamento = metas.filter(m => m.status_periodo === 'em_andamento');
+    const metasEncerradas = metas.filter(m => m.status_periodo === 'encerrada');
+    const metasFuturas = metas.filter(m => m.status_periodo === 'futura');
+    
+    if (metasEmAndamento.length > 0) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = '📊 Metas em Andamento';
+      metasEmAndamento.forEach(meta => {
+        const option = document.createElement('option');
+        option.value = meta.id;
+        option.textContent = `${meta.nome} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        optgroup.appendChild(option);
+      });
+      seletor.appendChild(optgroup);
+    }
+    
+    if (metasFuturas.length > 0) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = '🔮 Metas Futuras';
+      metasFuturas.forEach(meta => {
+        const option = document.createElement('option');
+        option.value = meta.id;
+        option.textContent = `${meta.nome} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        optgroup.appendChild(option);
+      });
+      seletor.appendChild(optgroup);
+    }
+    
+    if (metasEncerradas.length > 0) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = '📁 Metas Encerradas';
+      metasEncerradas.forEach(meta => {
+        const option = document.createElement('option');
+        option.value = meta.id;
+        option.textContent = `${meta.nome} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        optgroup.appendChild(option);
+      });
+      seletor.appendChild(optgroup);
+    }
+    
+    secaoMetas.style.display = 'block';
+    
+    if (metasEmAndamento.length > 0) {
+      seletor.value = metasEmAndamento[0].id;
+    } else if (metasFuturas.length > 0) {
+      seletor.value = metasFuturas[0].id;
+    } else if (metasEncerradas.length > 0) {
+      seletor.value = metasEncerradas[0].id;
+    }
+    
+    await carregarMetaSelecionada();
+    
+    return metas;
+  } catch (error) {
+    console.error('[ERRO] Erro ao carregar lista de metas:', error);
+    return [];
+  }
+}
 
+function formatarData(dataStr) {
+  const data = new Date(dataStr + 'T00:00:00');
+  return data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+async function carregarMetaSelecionada() {
+  const seletor = document.getElementById('seletor-metas');
+  const metaId = seletor?.value;
+  
+  if (!metaId) {
+    console.log('[DEBUG] Nenhuma meta selecionada');
+    return;
+  }
+  
+  await carregarProgressoMeta(metaId);
+}
+
+async function carregarProgressoMeta(metaId) {
+  try {
+    console.log('[DEBUG] Carregando progresso da meta:', metaId);
+
+    const url = metaId 
+      ? `${API_URL}/metas/meu-progresso/individual?meta_id=${metaId}`
+      : `${API_URL}/metas/meu-progresso/individual`;
+
+    const response = await fetch(url, {
+      credentials: 'include'
     });
 
-    
-
     if (!response.ok) {
-
-      console.error('[ERRO] Erro ao carregar metas:', response.status);
-
+      console.error('[ERRO] Erro ao carregar progresso:', response.status);
       return;
-
     }
 
-    
-
     const metas = await response.json();
-
-    console.log('[DEBUG] Metas individuais recebidas:', metas);
-
-    
+    console.log('[DEBUG] Progresso recebido:', metas);
 
     const widgetMetas = document.getElementById('widget-metas');
 
-    
-
     if (!widgetMetas) {
-
       console.error('[ERRO] Elemento widget-metas não encontrado');
-
       return;
-
     }
-
-    
 
     if (metas.length === 0) {
-
-      console.log('[DEBUG] Nenhuma meta ativa encontrada');
-
-      widgetMetas.style.display = 'none';
-
+      widgetMetas.innerHTML = '<p style="text-align: center; color: #718096; padding: 20px;">Nenhum dado disponível para esta meta.</p>';
       return;
-
     }
-
-    
-
-    console.log('[DEBUG] Renderizando widget com meta:', metas[0]);
-
-    
 
     const meta = metas[0];
-
     const percentual = Math.min(meta.percentual || 0, 100);
-
     const valorAtual = meta.valor_atual || 0;
-
     const valorAlvo = parseFloat(meta.valor_alvo);
-
     const falta = Math.max(valorAlvo - valorAtual, 0);
 
-    
-
     const tipoLabel = meta.tipo === 'vendas' ? 'Vendas' : meta.tipo === 'lucro' ? 'Lucro' : 'Reservas';
-
     const isMoeda = meta.tipo !== 'reservas';
 
-    
-
     const formatarValor = (valor) => {
-
       if (isMoeda) {
-
         return `R$ ${parseFloat(valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
-
       }
-
       return `${Math.round(valor)} reserva${Math.round(valor) !== 1 ? 's' : ''}`;
-
     };
 
-    
-
     let statusBadge = '';
-
     let statusColor = '';
 
-    
-
     if (meta.atingida) {
-
       statusBadge = '✅ Meta Atingida!';
-
       statusColor = '#10b981';
-
     } else if (percentual >= 80) {
-
       statusBadge = '🔥 Quase lá!';
-
       statusColor = '#f59e0b';
-
     } else if (percentual >= 50) {
-
       statusBadge = '📈 No caminho';
-
       statusColor = '#3b82f6';
-
     } else {
-
       statusBadge = '🎯 Em andamento';
-
       statusColor = '#6366f1';
-
     }
-
-    
 
     const incentivos = [];
-
     if (meta.dobra_comissao && meta.dobra_ativa) {
-
       incentivos.push('🔥 Comissão em dobro ativada!');
-
     } else if (meta.dobra_comissao && !meta.dobra_ativa) {
-
       const faltaDobra = parseFloat(meta.dobra_valor_minimo) - valorAtual;
-
       if (faltaDobra > 0) {
-
         incentivos.push(`📈 Faltam ${formatarValor(faltaDobra)} para dobrar comissão`);
-
       }
-
     }
-
-    
 
     if (meta.bonus_fixo && meta.bonus_conquistado) {
-
       incentivos.push(`💰 Bônus de ${formatarValor(meta.bonus_valor)} conquistado!`);
-
     } else if (meta.bonus_fixo && !meta.bonus_conquistado) {
-
       const faltaBonus = parseFloat(meta.bonus_valor_minimo) - valorAtual;
-
       if (faltaBonus > 0) {
-
         incentivos.push(`💰 Faltam ${formatarValor(faltaBonus)} para ganhar bônus de ${formatarValor(meta.bonus_valor)}`);
-
       }
-
     }
-
-    
 
     if (meta.premiacao_folga && meta.atingida) {
-
       incentivos.push(`🎁 ${meta.premiacao_folga_descricao}`);
-
     }
 
-    
-
     widgetMetas.innerHTML = `
-
-      <div class="content-card" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; box-shadow: 0 4px 16px rgba(37, 99, 235, 0.2);">
-
+      <div style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 16px rgba(37, 99, 235, 0.2);">
         
-
-        <!-- Banner Informativo -->
-
-        <div style="
-
-          background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-
-          padding: 16px 24px;
-
-          border-radius: 12px;
-
-          margin-bottom: 20px;
-
-          box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
-
-          border: 2px solid rgba(255, 255, 255, 0.3);
-
-          text-align: center;
-
-          animation: pulse-glow 2s ease-in-out infinite;
-
-        ">
-
-          <div style="
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            gap: 12px;
-
-            flex-wrap: wrap;
-
-          ">
-
+        <div style="background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); padding: 16px 24px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3); border: 2px solid rgba(255, 255, 255, 0.3); text-align: center;">
+          <div style="display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;">
             <span style="font-size: 28px;">✈️🚢</span>
-
-            <div style="
-
-              font-size: 16px;
-
-              font-weight: 800;
-
-              color: white;
-
-              letter-spacing: 1px;
-
-              text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-
-              line-height: 1.4;
-
-            ">
-
+            <div style="font-size: 16px; font-weight: 800; color: white; letter-spacing: 1px; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2); line-height: 1.4;">
               META VÁLIDA PARA PACOTES AÉREOS E CRUZEIROS
-
             </div>
-
             <span style="font-size: 28px;">✈️🚢</span>
-
           </div>
-
         </div>
-
         
-
-        <div style="background: rgba(255,255,255,0.15); padding: 16px; border-radius: 12px; margin-bottom: 24px; backdrop-filter: blur(10px);">
-
-          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
-
-            <span style="font-size: 24px;">👤</span>
-
-            <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: white; letter-spacing: 0.5px;">SEU PROGRESSO INDIVIDUAL</h3>
-
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-
-            <div>
-
-              <h2 style="margin: 0; font-size: 20px; font-weight: 700; color: white;">🎯 ${meta.titulo}</h2>
-
-              <p style="margin: 4px 0 0 0; opacity: 0.9; font-size: 13px;">
-
-                ${new Date(meta.data_inicio).toLocaleDateString('pt-BR')} até ${new Date(meta.data_fim).toLocaleDateString('pt-BR')}
-
-              </p>
-
-            </div>
-
-            <div style="background: ${statusColor}; padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
-
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
+          <div>
+            <div style="font-size: 24px; font-weight: 700; margin-bottom: 8px;">${meta.nome}</div>
+            <div style="font-size: 14px; opacity: 0.9;">${formatarData(meta.data_inicio)} até ${formatarData(meta.data_fim)}</div>
+            <div style="margin-top: 8px; padding: 6px 16px; background: ${statusColor}; border-radius: 20px; display: inline-block; font-size: 13px; font-weight: 600;">
               ${statusBadge}
-
             </div>
-
           </div>
-
+          <div style="text-align: right;">
+            <div style="font-size: 13px; opacity: 0.9; margin-bottom: 4px;">${meta.escopo === 'individual' ? '👤 INDIVIDUAL' : '👥 CONJUNTA'}</div>
+            <div style="font-size: 13px; opacity: 0.9;">Meta: ${formatarValor(valorAlvo)}</div>
+          </div>
         </div>
 
-        
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
-
-          <div style="background: #f7fafc; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-
-            <div style="font-size: 12px; color: #718096; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">💰 Você já vendeu</div>
-
-            <div style="font-size: 28px; font-weight: 700; color: #2d3748;">${formatarValor(valorAtual)}</div>
-
+        <div style="background: rgba(255, 255, 255, 0.15); border-radius: 12px; padding: 16px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;">
+            <span style="font-size: 32px; font-weight: 700;">${formatarValor(valorAtual)}</span>
+            <span style="font-size: 18px; font-weight: 600;">${percentual.toFixed(1)}%</span>
           </div>
-
-          <div style="background: #f7fafc; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-
-            <div style="font-size: 12px; color: #718096; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">🎯 Sua meta individual</div>
-
-            <div style="font-size: 28px; font-weight: 700; color: #2d3748;">${formatarValor(valorAlvo)}</div>
-
+          <div style="background: rgba(255, 255, 255, 0.2); height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 8px;">
+            <div style="background: linear-gradient(90deg, #10b981 0%, #34d399 100%); height: 100%; width: ${percentual}%; transition: width 0.5s ease;"></div>
           </div>
-
+          <div style="font-size: 13px; opacity: 0.9;">${meta.atingida ? '🎉 Meta conquistada!' : `Faltam ${formatarValor(falta)} para atingir a meta`}</div>
         </div>
-
-        
-
-        <div style="background: #e2e8f0; border-radius: 12px; padding: 6px; margin-bottom: 12px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);">
-
-          <div style="background: linear-gradient(90deg, ${percentual >= 100 ? '#10b981' : '#2563eb'} 0%, ${percentual >= 100 ? '#34d399' : '#3b82f6'} 100%); height: 40px; border-radius: 8px; width: ${percentual}%; display: flex; align-items: center; justify-content: center; min-width: 50px; transition: width 0.5s ease; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);">
-
-            <span style="font-weight: 700; font-size: 16px; color: white;">${percentual.toFixed(1)}%</span>
-
-          </div>
-
-        </div>
-
-        
-
-        <div style="background: #f7fafc; padding: 16px; border-radius: 12px; margin-bottom: 16px;">
-
-          <div style="font-size: 13px; color: #718096; margin-bottom: 4px; font-weight: 600;">📊 Faltam para você atingir sua meta:</div>
-
-          <div style="font-size: 24px; font-weight: 700; color: ${falta > 0 ? '#2563eb' : '#10b981'};">
-
-            ${falta > 0 ? formatarValor(falta) : '🎉 Meta atingida!'}
-
-          </div>
-
-        </div>
-
-        
 
         ${incentivos.length > 0 ? `
-
-          <div style="margin-bottom: 16px;">
-
-            <h3 style="font-size: 14px; font-weight: 700; color: white; margin-bottom: 12px; text-align: center;">🎁 SEUS PRÊMIOS</h3>
-
-            <div style="display: grid; gap: 12px;">
-
-              ${incentivos.map(inc => {
-
-                const isDobra = inc.includes('dobrar');
-
-                const isConquistado = inc.includes('ativada') || inc.includes('conquistado');
-
-                return `
-
-                  <div style="background: ${isConquistado ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'rgba(255,255,255,0.95)'}; padding: 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,${isConquistado ? '0.2' : '0.08'});">
-
-                    <div style="display: flex; align-items: center; gap: 12px;">
-
-                      <div style="font-size: 32px; min-width: 40px; text-align: center;">
-
-                        ${isDobra ? '💎' : '💰'}
-
-                      </div>
-
-                      <div style="flex: 1;">
-
-                        <div style="font-size: 13px; font-weight: 600; color: ${isConquistado ? 'white' : '#2d3748'}; margin-bottom: 4px;">
-
-                          ${isDobra ? 'Dobra de Comissão' : 'Bônus Fixo'}
-
-                        </div>
-
-                        <div style="font-size: 14px; font-weight: 700; color: ${isConquistado ? 'white' : '#2563eb'};">
-
-                          ${inc.replace('📈 ', '').replace('💰 ', '').replace('🔥 ', '').replace('Faltam', 'Faltam').replace('para ganhar', 'para ganhar')}
-
-                        </div>
-
-                      </div>
-
-                      ${isConquistado ? '<div style="font-size: 24px;">✅</div>' : ''}
-
-                    </div>
-
-                  </div>
-
-                `;
-
-              }).join('')}
-
-            </div>
-
-          </div>
-
-        ` : ''}
-
-        
-
-        ${meta.bonus_escalonados && Array.isArray(meta.bonus_escalonados) && meta.bonus_escalonados.length > 0 ? `
-
-          <div style="margin-bottom: 16px;">
-
-            <h3 style="font-size: 14px; font-weight: 700; color: white; margin-bottom: 12px; text-align: center;">🎁 PREMIAÇÕES</h3>
-
-            <div style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); padding: 16px; border-radius: 12px; margin-bottom: 12px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
-
-              <div style="font-size: 13px; font-weight: 600; color: white; margin-bottom: 4px;">💰 TOTAL POSSÍVEL</div>
-
-              <div style="font-size: 24px; font-weight: 700; color: white;">
-
-                ${formatarValor(meta.bonus_escalonados.reduce((sum, b) => sum + (b.bonus || 0), 0))}
-
-              </div>
-
-            </div>
-
-            <div style="display: grid; gap: 10px;">
-
-              ${meta.bonus_escalonados.sort((a, b) => a.valor_minimo - b.valor_minimo).map(bonus => {
-
-                const conquistado = bonus.conquistado || false;
-
-                const faltaBonus = bonus.falta || 0;
-
-                return `
-
-                  <div style="background: ${conquistado ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'rgba(255,255,255,0.95)'}; padding: 14px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,${conquistado ? '0.2' : '0.06'}); border-left: 4px solid ${conquistado ? '#10b981' : '#f59e0b'};">
-
-                    <div style="display: flex; align-items: center; justify-content: space-between;">
-
-                      <div style="flex: 1;">
-
-                        <div style="font-size: 13px; font-weight: 600; color: ${conquistado ? 'white' : '#64748b'}; margin-bottom: 4px;">
-
-                          ${conquistado ? '✅ CONQUISTADO!' : '🎯 PRÓXIMO NÍVEL'}
-
-                        </div>
-
-                        <div style="font-size: 15px; font-weight: 700; color: ${conquistado ? 'white' : '#2d3748'};">
-
-                          Venda ${formatarValor(bonus.valor_minimo)} → Ganhe ${formatarValor(bonus.bonus)}
-
-                        </div>
-
-                        ${!conquistado && faltaBonus > 0 ? `
-
-                          <div style="font-size: 12px; color: ${conquistado ? 'rgba(255,255,255,0.8)' : '#64748b'}; margin-top: 4px;">
-
-                            Faltam ${formatarValor(faltaBonus)}
-
-                          </div>
-
-                        ` : ''}
-
-                      </div>
-
-                      <div style="font-size: 28px; margin-left: 12px;">
-
-                        ${conquistado ? '🏆' : '🎁'}
-
-                      </div>
-
-                    </div>
-
-                  </div>
-
-                `;
-
-              }).join('')}
-
-            </div>
-
-            <div style="background: rgba(255,255,255,0.95); padding: 12px; border-radius: 8px; margin-top: 12px; border-left: 4px solid #3b82f6;">
-
-              <div style="font-size: 12px; color: #64748b; text-align: center;">
-
-                ⚠️ <strong>Atenção:</strong> os valores de bônus já incluem a comissão padrão.
-
-              </div>
-
-            </div>
-
-          </div>
-
-        ` : ''}
-
-        
-
-        ${meta.regras && Array.isArray(meta.regras) && meta.regras.length > 0 ? `
-
-          <div style="margin-bottom: 16px;">
-
-            <h3 style="font-size: 14px; font-weight: 700; color: white; margin-bottom: 12px; text-align: center;">📋 REGRAS DA META</h3>
-
-            <div style="background: rgba(255,255,255,0.95); padding: 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
-
-              <ul style="margin: 0; padding-left: 20px; list-style: none;">
-
-                ${meta.regras.map(regra => `
-
-                  <li style="font-size: 13px; color: #2d3748; margin-bottom: 8px; padding-left: 8px; position: relative;">
-
-                    <span style="position: absolute; left: -20px; color: #3b82f6; font-weight: bold;">•</span>
-
-                    ${regra}
-
-                  </li>
-
-                `).join('')}
-
-              </ul>
-
-            </div>
-
-          </div>
-
-        ` : ''}
-
-        
-
-        <div style="margin-top: 20px; text-align: center;">
-
-          <button onclick="window.location.href='ranking-meta.html?meta_id=${meta.id}'" 
-
-                  style="background: white; color: #2563eb; padding: 14px 32px; border: none; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%;"
-
-                  onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(0,0,0,0.15)'"
-
-                  onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'">
-
-            🏆 Ver Ranking Completo
-
-          </button>
-
+        <div style="background: rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 12px; margin-bottom: 16px; border-left: 4px solid #fbbf24;">
+          ${incentivos.map(inc => `<div style="font-size: 13px; margin-bottom: 6px; line-height: 1.6;">${inc}</div>`).join('')}
         </div>
+        ` : ''}
+
+        ${meta.bonus_escalonados_completos && meta.bonus_escalonados_completos.length > 0 ? `
+        <div style="background: rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+          <div style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">🎁 PREMIAÇÕES</div>
+          ${meta.bonus_escalonados_completos.map(bonus => `
+            <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <span style="font-weight: 600;">${formatarValor(bonus.valor_minimo)}</span>
+                <span style="font-weight: 700; color: ${bonus.conquistado ? '#10b981' : '#fbbf24'};">
+                  ${bonus.conquistado ? '✅ CONQUISTADO!' : '🎯 PRÓXIMO NÍVEL'}
+                </span>
+              </div>
+              <div style="font-size: 13px; opacity: 0.9;">
+                💰 Bônus: ${formatarValor(bonus.bonus_valor)}
+                ${!bonus.conquistado ? ` - Faltam ${formatarValor(bonus.falta)}` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        ` : ''}
+
+        ${meta.vendas_detalhadas && meta.vendas_detalhadas.length > 0 ? `
+        <div style="margin-top: 20px;">
+          <div style="font-size: 14px; font-weight: 600; margin-bottom: 12px; opacity: 0.9;">📋 Vendas Auditadas (${meta.vendas_detalhadas.length})</div>
+          <div style="max-height: 300px; overflow-y: auto;">
+            <table style="width: 100%; font-size: 12px;">
+              <thead style="background: rgba(0, 0, 0, 0.2); position: sticky; top: 0;">
+                <tr>
+                  <th style="padding: 8px; text-align: left;">Data</th>
+                  <th style="padding: 8px; text-align: left;">Venda</th>
+                  <th style="padding: 8px; text-align: right;">Valor</th>
+                  <th style="padding: 8px; text-align: right;">Lucro</th>
+                  <th style="padding: 8px; text-align: center;">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${meta.vendas_detalhadas.map(v => `
+                  <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
+                    <td style="padding: 8px;">${formatarData(v.data_venda)}</td>
+                    <td style="padding: 8px;">#${v.id}</td>
+                    <td style="padding: 8px; text-align: right;">${formatarValor(v.total_venda)}</td>
+                    <td style="padding: 8px; text-align: right;">${formatarValor(v.lucro)}</td>
+                    <td style="padding: 8px; text-align: center;">
+                      ${v.auditada && v.comissoes_registradas && v.financeiro_lancado ? '✅' : '⏳'}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        ` : ''}
 
       </div>
-
     `;
 
-    
-
-    widgetMetas.style.display = 'block';
-
-    console.log('[DEBUG] Widget de metas exibido com sucesso!');
+    console.log('[DEBUG] Progresso da meta exibido com sucesso!');
 
   } catch (error) {
-
-    console.error('[ERRO] Erro ao carregar metas:', error);
-
+    console.error('[ERRO] Erro ao carregar progresso da meta:', error);
   }
-
 }
+
 
 
 

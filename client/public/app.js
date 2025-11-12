@@ -16996,10 +16996,18 @@ window.confirmarVenda = async function() {
 
   
 
-  if (!confirm('Deseja confirmar esta venda? Após confirmar, você poderá criar os lançamentos financeiros manualmente.')) {
+  const confirmarVendaResp = await customConfirm(
+    'Ao confirmar esta venda, o sistema irá:\n\n• Marcar a venda como confirmada\n• Permitir criação de lançamentos financeiros\n• Gerar tarefas automaticamente (check-in, vouchers, etc.)',
+    {
+      title: 'Confirmar Reserva',
+      icon: '✅',
+      confirmText: 'Confirmar Reserva',
+      cancelText: 'Cancelar'
+    }
+  );
 
+  if (!confirmarVendaResp) {
     return;
-
   }
 
   
@@ -45799,10 +45807,16 @@ window.criarTodasTarefasAutomaticamente = async function() {
 
   
 
-  const confirmar = confirm('🚀 Isso vai criar automaticamente TODAS as 6 tarefas para esta reserva:\n\n✈️ Check-in Antecipado\n🏨 Cartinha do Hotel\n📄 Vouchers\n🚗 Transfers\n⭐ Follow-up\n⚡ Tarefa Urgente\n\nDeseja continuar?');
-
+  const confirmar = await customConfirm(
+    'Isso vai criar automaticamente TODAS as 6 tarefas para esta reserva:\n\n✈️ Check-in Antecipado\n🏨 Cartinha do Hotel\n📄 Vouchers\n🚗 Transfers\n⭐ Follow-up\n⚡ Tarefa Urgente',
+    {
+      title: 'Criar Tarefas Automaticamente',
+      icon: '🚀',
+      confirmText: 'Criar Tarefas',
+      cancelText: 'Cancelar'
+    }
+  );
   
-
   if (!confirmar) return;
 
   

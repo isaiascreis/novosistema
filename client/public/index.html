@@ -3830,7 +3830,18 @@
           </div>
         </section>
 
-        <div id="widget-metas" style="display: none; margin-bottom: 24px;"></div>
+        <div id="secao-metas" style="display: none; margin-bottom: 24px;" class="content-card">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <div>
+              <h2 class="card-title">🎯 Acompanhamento de Metas</h2>
+              <span style="font-size: 11px; color: #718096; font-weight: 400;">Selecione a meta para visualizar o progresso</span>
+            </div>
+            <select id="seletor-metas" style="padding: 8px 16px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 14px; min-width: 300px; cursor: pointer;" onchange="carregarMetaSelecionada()">
+              <option value="">Carregando metas...</option>
+            </select>
+          </div>
+          <div id="widget-metas"></div>
+        </div>
 
         <div id="secao-evolucao-vendas" class="content-card" style="margin-bottom: 24px;">
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">

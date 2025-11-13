@@ -5870,12 +5870,16 @@ router.get('/templates/sincronizar', requireAuth, async (req, res) => {
 // 📋 Listar templates disponíveis
 router.get('/templates', requireAuth, async (req, res) => {
   try {
+    console.log('📋 [TEMPLATES] GET /templates - Listando templates aprovados...');
+    
     const result = await db.query(
       `SELECT id, template_name, categoria, idioma, corpo_mensagem, num_variaveis, variaveis_descricao, status
        FROM whatsapp_templates
        WHERE status = 'APPROVED'
        ORDER BY categoria, template_name`
     );
+    
+    console.log(`📊 [TEMPLATES] Total de templates encontrados no banco: ${result.rows.length}`);
     
     // Agrupar por categoria
     const grouped = {};
@@ -5885,9 +5889,18 @@ router.get('/templates', requireAuth, async (req, res) => {
       grouped[cat].push(template);
     });
     
+    console.log('📂 [TEMPLATES] Templates agrupados por categoria:');
+    Object.keys(grouped).forEach(cat => {
+      console.log(`   ${cat}: ${grouped[cat].length} templates`);
+      grouped[cat].forEach((t, i) => {
+        console.log(`      ${i+1}. ${t.template_name} (${t.idioma}) - ${t.num_variaveis} variáveis`);
+      });
+    });
+    
+    console.log('✅ [TEMPLATES] Retornando templates agrupados para o frontend');
     res.json(grouped);
   } catch (error) {
-    console.error('Erro ao listar templates:', error);
+    console.error('❌ [TEMPLATES] Erro ao listar templates:', error);
     res.status(500).json({ error: error.message });
   }
 });

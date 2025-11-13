@@ -1,3 +1,5 @@
+console.log('🚀 [APP.JS] Versão 20251113135200 CARREGANDO...');
+
 
 const API_URL = '/api';
 

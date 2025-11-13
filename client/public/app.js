@@ -1147,7 +1147,7 @@ function inicializarAtendimento() {
 
         
 
-        verificarContratosPendentesParaDiretores();
+        if (typeof verificarContratosPendentesParaDiretores === 'function') verificarContratosPendentesParaDiretores();
 
         
 
@@ -1181,7 +1181,7 @@ function inicializarAtendimento() {
 
       if (window.usuarioLogado && window.usuarioLogado.cargo.toLowerCase() === 'diretor') {
 
-        verificarContratosPendentesParaDiretores();
+        if (typeof verificarContratosPendentesParaDiretores === 'function') verificarContratosPendentesParaDiretores();
 
       }
 
@@ -3657,15 +3657,28 @@ async function verificarAutenticacao() {
 
   try {
 
+    console.log('🔐 [CLIENTE] Chamando /api/auth/me...');
+
     const response = await fetch('/api/auth/me', {
 
       credentials: 'include'
 
     });
 
+    
+
+    console.log('🔐 [CLIENTE] Resposta recebida:', {
+      status: response.status,
+      statusText: response.statusText,
+      ok: response.ok
+    });
+
 
 
     if (!response.ok) {
+
+      const errorText = await response.text();
+      console.error('❌ [CLIENTE] Resposta não OK:', errorText);
 
       window.location.href = '/login.html';
 
@@ -3676,6 +3689,8 @@ async function verificarAutenticacao() {
 
 
     window.usuarioLogado = await response.json();
+
+    console.log('✅ [CLIENTE] Usuário autenticado:', window.usuarioLogado.nome);
 
     
 
@@ -3691,7 +3706,11 @@ async function verificarAutenticacao() {
 
   } catch (error) {
 
-    console.error('Erro ao verificar autenticação:', error);
+    console.error('❌ [CLIENTE] Erro ao verificar autenticação:', {
+      message: error.message,
+      stack: error.stack,
+      type: error.constructor.name
+    });
 
     window.location.href = '/login.html';
 
@@ -3773,7 +3792,7 @@ function aplicarPermissoesInterface() {
 
     
 
-    verificarContratosPendentesParaDiretores();
+    if (typeof verificarContratosPendentesParaDiretores === 'function') verificarContratosPendentesParaDiretores();
 
   } else {
 

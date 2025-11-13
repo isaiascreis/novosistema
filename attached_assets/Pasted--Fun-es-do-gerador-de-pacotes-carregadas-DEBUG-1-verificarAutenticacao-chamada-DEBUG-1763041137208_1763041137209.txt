@@ -1,0 +1,59 @@
+ ✅ Funções do gerador de pacotes carregadas
+ 🔐 [DEBUG 1] verificarAutenticacao() chamada
+ 🔐 [DEBUG 2] Fazendo fetch para /api/auth/me
+ 🔐 [DEBUG 3] Response recebida: Object
+ 🔐 [DEBUG 5] Parseando JSON...
+ ✅ [DEBUG 6] Usuário logado: Object
+ 🔐 [DEBUG 7] Chamando atualizarInfoUsuario()
+ ✅ [DEBUG 8] verificarAutenticacao() completada com sucesso
+ ✅ [AUTOCOMPLETE] Listener adicionado ao campo mensagem-texto
+ ✅ Mensagens prontas carregadas: 5
+ [DEBUG] Lista de metas recebida: Array(0)
+ 🎬 toggleMode360 chamado. Modo atual: erp
+ 🎬 Entrando no modo atendimento - iniciando tela de loading...
+ 🎬 Elemento loading-atendimento-screen encontrado: 
+ ✅ Exibindo tela de loading...
+ 📏 Display atual: block
+ 📏 Z-index atual: 999999
+ ⏰ 3 segundos passados - escondendo loading
+ Modo Atendimento ativado
+ 📊 Carregando estatísticas por atendente...
+ ✅ Polling iniciado - atualizando a cada 5 segundos
+app.js?v=20251113133000:3496 ✅ Monitoramento de alertas iniciado em: 2025-11-13T13:38:22.042Z
+app.js?v=20251113133000:3498 ℹ️ Apenas mensagens recebidas APÓS este horário gerarão alertas
+app.js?v=20251113133000:31940 ✅ Estatísticas recebidas: Array(2)
+app.js?v=20251113133000:31942 📊 Total de atendentes com conversas: 2
+app.js?v=20251113133000:31958 🎨 renderizarTabsAtendentes chamada com: Array(2)
+app.js?v=20251113133000:32006 ✅ Renderizando 2 atendentes no modal...
+app.js?v=20251113133000:32044   👤 João Silva: 1 conversas (0 hoje)
+app.js?v=20251113133000:32044   👤 Laís Leda: 1 conversas (0 hoje)
+app.js?v=20251113133000:32126 ✅ Distribuição renderizada no modal!
+app.js?v=20251113133000:1416 🔴 ALERTA: Conversa 10 (5561977776666) está atrasada há 15619 minutos
+app.js?v=20251113133000:1416 🔴 ALERTA: Conversa 9 (5561988887777) está atrasada há 16907 minutos
+app.js?v=20251113133000:1322 Erro ao carregar métricas SLA: TypeError: Cannot set properties of null (setting 'textContent')
+    at carregarMetricasSLA (app.js?v=20251113133000:1290:62)
+carregarMetricasSLA @ app.js?v=20251113133000:1322
+app.js?v=20251113133000:704 Socket.IO conectado
+app.js?v=20251113133000:710 Usuário entrou no atendimento: 11
+app.js?v=20251113133000:918 🟢 Usuários online atualizados: Array(1)
+app.js?v=20251113133000:32587 🟢 Atualizando indicadores de status online...
+abrir-conversa-novo.js?v=20251101202950:14 ✨ [NOVA FUNÇÃO] Abrindo conversa ID: 9
+abrir-conversa-novo.js?v=20251101202950:27 🔍 Buscando mensagens da API...
+abrir-conversa-novo.js?v=20251101202950:37 ✅ Dados recebidos: Object
+abrir-conversa-novo.js?v=20251101202950:43 📞 Buscando histórico de chamadas...
+abrir-conversa-novo.js?v=20251101202950:51 ✅ Chamadas encontradas: 0
+abrir-conversa-novo.js?v=20251101202950:82 ✅ conversaAtiva definida: Object
+abrir-conversa-novo.js?v=20251101202950:148 ✅ Conversa marcada como ativa na lista
+abrir-conversa-novo.js?v=20251101202950:293 ✅ Painel lateral exibido e preenchido
+abrir-conversa-novo.js?v=20251101202950:463 ✅ [NOVA FUNÇÃO] Conversa carregada com sucesso!
+app.js?v=20251113133000:31918 📊 Carregando estatísticas por atendente...
+app.js?v=20251113133000:31940 ✅ Estatísticas recebidas: (2) [{…}, {…}]
+app.js?v=20251113133000:31942 📊 Total de atendentes com conversas: 2
+app.js?v=20251113133000:31958 🎨 renderizarTabsAtendentes chamada com: (2) [{…}, {…}]
+app.js?v=20251113133000:32006 ✅ Renderizando 2 atendentes no modal...
+app.js?v=20251113133000:32044   👤 João Silva: 1 conversas (0 hoje)
+app.js?v=20251113133000:32044   👤 Laís Leda: 1 conversas (0 hoje)
+app.js?v=20251113133000:32126 ✅ Distribuição renderizada no modal!
+app.js?v=20251113133000:1322 Erro ao carregar métricas SLA: TypeError: Cannot set properties of null (setting 'textContent')
+    at carregarMetricasSLA (app.js?v=20251113133000:1290:62)
+carregarMetricasSLA @ app.js?v=20251113133000:1322

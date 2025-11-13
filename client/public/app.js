@@ -1,80 +1,21 @@
-console.log('🚀 [APP.JS] Versão 20251113140700 CARREGANDO...');
+console.log('🚀 [APP.JS] Versão 20251113163800 CARREGANDO...');
 
 // ============ EXPORTAÇÃO GLOBAL DE abrirSeletorTemplates ============
-// Esta função será definida mais tarde no arquivo, mas criamos a referência agora
-console.log('🔵 [TEMPLATES] Criando referência global...');
+// Delega ao novo módulo TemplatesWABA
 window.abrirSeletorTemplates = function() {
-  console.log('🎯 [TEMPLATES] Wrapper chamado! Procurando função real...');
-  // Procurar a função real no escopo global
-  if (typeof window.__abrirSeletorTemplatesReal === 'function') {
-    window.__abrirSeletorTemplatesReal();
+  if (typeof TemplatesWABA !== 'undefined' && typeof TemplatesWABA.abrir === 'function') {
+    TemplatesWABA.abrir();
   } else {
-    console.error('❌ Função __abrirSeletorTemplatesReal ainda não foi definida!');
+    console.error('❌ Módulo TemplatesWABA não está carregado!');
+    alert('Erro ao carregar módulo de templates. Recarregue a página.');
   }
 };
-console.log('✅ [TEMPLATES] Referência global criada');
-
-
-// ============ DEFINIÇÃO DA FUNÇÃO abrirSeletorTemplates ============
-async function abrirSeletorTemplates() {
-  console.log('🎯 [TEMPLATES] abrirSeletorTemplates() CHAMADA!');
-  console.log('🎯 [TEMPLATES] conversaAtiva:', conversaAtiva);
-
-  if (!conversaAtiva) {
-    console.log('⚠️ [TEMPLATES] Nenhuma conversa ativa - mostrando toast');
-    mostrarToast('warning', 'Atenção', 'Selecione uma conversa primeiro');
-    return;
-  }
-
-  console.log('✅ [TEMPLATES] Conversa ativa encontrada, abrindo modal...');
-  
-  const modal = document.getElementById('modal-templates-whatsapp');
-  console.log('🎯 [TEMPLATES] Modal encontrado:', modal ? 'SIM' : 'NÃO');
-  
-  modal.style.display = 'flex';
-  console.log('✅ [TEMPLATES] Modal exibido');
-
-  // Resetar para lista de templates
-  document.getElementById('seletor-template-container').style.display = 'block';
-  document.getElementById('formulario-variaveis-container').style.display = 'none';
-
-  console.log('🔄 [TEMPLATES] Chamando carregarTemplates()...');
-  await carregarTemplates();
-  console.log('✅ [TEMPLATES] carregarTemplates() completado');
-}
 
 // Exportar a função real
-window.__abrirSeletorTemplatesReal = abrirSeletorTemplates;
-console.log('✅ [TEMPLATES] Função real definida e exportada');
 // ===================================================================
 
 // ======================================================================
 
-// ============ EVENT LISTENER PARA TEMPLATES (DEVE EXECUTAR IMEDIATAMENTE) ============
-console.log('🔵 [TEMPLATES] Código do event listener está executando!');
-setTimeout(() => {
-  console.log('🔵 [TEMPLATES] setTimeout executado!');
-  const btnTemplates = document.getElementById('btn-templates');
-  if (btnTemplates) {
-    btnTemplates.addEventListener('click', function() {
-      console.log('🎯 [TEMPLATES] BOTÃO CLICADO!');
-      // Procurar a função no escopo global quando o botão for clicado
-      const funcao = window.abrirSeletorTemplates || window['abrirSeletorTemplates'];
-      if (typeof funcao === 'function') {
-        console.log('✅ [TEMPLATES] Função encontrada, executando...');
-        funcao();
-      } else {
-        console.error('❌ Função abrirSeletorTemplates não encontrada!');
-        console.error('Tipo de window.abrirSeletorTemplates:', typeof window.abrirSeletorTemplates);
-        console.error('window keys:', Object.keys(window).filter(k => k.includes('abrir')).join(', '));
-      }
-    });
-    console.log('✅ [TEMPLATES] Event listener adicionado ao botão');
-  } else {
-    console.error('❌ [TEMPLATES] Botão btn-templates não encontrado!');
-  }
-}, 500);
-// ===========================================================================
 
 
 const API_URL = '/api';
@@ -47714,7 +47655,6 @@ async function sincronizarTemplates(event) {
 
 
 
-window.__abrirSeletorTemplatesReal = abrirSeletorTemplates;
 
 window.fecharModalTemplates = fecharModalTemplates;
 

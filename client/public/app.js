@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] Versão 20251113140600 CARREGANDO...');
+console.log('🚀 [APP.JS] Versão 20251113140700 CARREGANDO...');
 
 // ============ EXPORTAÇÃO GLOBAL DE abrirSeletorTemplates ============
 // Esta função será definida mais tarde no arquivo, mas criamos a referência agora
@@ -13,6 +13,41 @@ window.abrirSeletorTemplates = function() {
   }
 };
 console.log('✅ [TEMPLATES] Referência global criada');
+
+
+// ============ DEFINIÇÃO DA FUNÇÃO abrirSeletorTemplates ============
+async function abrirSeletorTemplates() {
+  console.log('🎯 [TEMPLATES] abrirSeletorTemplates() CHAMADA!');
+  console.log('🎯 [TEMPLATES] conversaAtiva:', conversaAtiva);
+
+  if (!conversaAtiva) {
+    console.log('⚠️ [TEMPLATES] Nenhuma conversa ativa - mostrando toast');
+    mostrarToast('warning', 'Atenção', 'Selecione uma conversa primeiro');
+    return;
+  }
+
+  console.log('✅ [TEMPLATES] Conversa ativa encontrada, abrindo modal...');
+  
+  const modal = document.getElementById('modal-templates-whatsapp');
+  console.log('🎯 [TEMPLATES] Modal encontrado:', modal ? 'SIM' : 'NÃO');
+  
+  modal.style.display = 'flex';
+  console.log('✅ [TEMPLATES] Modal exibido');
+
+  // Resetar para lista de templates
+  document.getElementById('seletor-template-container').style.display = 'block';
+  document.getElementById('formulario-variaveis-container').style.display = 'none';
+
+  console.log('🔄 [TEMPLATES] Chamando carregarTemplates()...');
+  await carregarTemplates();
+  console.log('✅ [TEMPLATES] carregarTemplates() completado');
+}
+
+// Exportar a função real
+window.__abrirSeletorTemplatesReal = abrirSeletorTemplates;
+console.log('✅ [TEMPLATES] Função real definida e exportada');
+// ===================================================================
+
 // ======================================================================
 
 // ============ EVENT LISTENER PARA TEMPLATES (DEVE EXECUTAR IMEDIATAMENTE) ============
@@ -47061,35 +47096,8 @@ let templateSelecionado = null;
 
 
 
-async function abrirSeletorTemplates() {
-  console.log('🎯 [TEMPLATES] abrirSeletorTemplates() CHAMADA!');
-  console.log('🎯 [TEMPLATES] conversaAtiva:', conversaAtiva);
-
-  if (!conversaAtiva) {
-    console.log('⚠️ [TEMPLATES] Nenhuma conversa ativa - mostrando toast');
-    mostrarToast('warning', 'Atenção', 'Selecione uma conversa primeiro');
-    return;
-  }
-
-  console.log('✅ [TEMPLATES] Conversa ativa encontrada, abrindo modal...');
-  
-  const modal = document.getElementById('modal-templates-whatsapp');
-  console.log('🎯 [TEMPLATES] Modal encontrado:', modal ? 'SIM' : 'NÃO');
-  
-  modal.style.display = 'flex';
-  console.log('✅ [TEMPLATES] Modal exibido');
-
-  // Resetar para lista de templates
-  document.getElementById('seletor-template-container').style.display = 'block';
-  document.getElementById('formulario-variaveis-container').style.display = 'none';
-
-  console.log('🔄 [TEMPLATES] Chamando carregarTemplates()...');
-  await carregarTemplates();
-  console.log('✅ [TEMPLATES] carregarTemplates() completado');
-}
 
 // Exportar para window imediatamente
-window.__abrirSeletorTemplatesReal = abrirSeletorTemplates;
 
 
 

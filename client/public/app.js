@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251113220241 - FORMATDATA CORRIGIDA');
+console.log('🚀 [APP.JS] v20251113222101 - FORMATDATA CORRIGIDA APLICADA');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -5912,7 +5912,19 @@ async function carregarListaMetas() {
 }
 
 function formatarData(dataStr) {
-  const data = new Date(dataStr + 'T00:00:00');
+  if (!dataStr) return '-';
+  
+  // Se já tem timestamp ISO (T), usa direto; senão adiciona T00:00:00
+  const dataCompleta = dataStr.includes('T') ? dataStr : `${dataStr}T00:00:00`;
+  
+  const data = new Date(dataCompleta);
+  
+  // Validar se a data é válida
+  if (isNaN(data.getTime())) {
+    console.error('[formatarData] Data inválida:', dataStr);
+    return 'Data Inválida';
+  }
+  
   return data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 

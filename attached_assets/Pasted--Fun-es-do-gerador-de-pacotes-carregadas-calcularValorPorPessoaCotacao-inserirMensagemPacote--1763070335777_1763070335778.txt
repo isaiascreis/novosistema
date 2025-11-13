@@ -1,0 +1,41 @@
+ ✅ Funções do gerador de pacotes carregadas (calcularValorPorPessoaCotacao + inserirMensagemPacote)
+ 📋 [TEMPLATES-WABA] Módulo carregado
+ ✅ [TEMPLATES-WABA] Módulo inicializado
+ 🚀 [APP.JS] v20251113203014 - PROGRESSO META OK
+ ✅ [TEMPLATES] Função real definida e exportada
+ 🔵 [EVENT DELEGATION] Configurando listeners para templates e edit contact...
+app.js?v=20251113203014:100 ✅ [EVENT DELEGATION] Listeners configurados para templates e edit contact
+app.js?v=20251113203014:3759 🔐 [DEBUG 1] verificarAutenticacao() chamada
+app.js?v=20251113203014:3762 🔐 [DEBUG 2] Fazendo fetch para /api/auth/me
+app.js?v=20251113203014:3767 🔐 [DEBUG 3] Response recebida: Object
+app.js?v=20251113203014:3782 🔐 [DEBUG 5] Parseando JSON...
+app.js?v=20251113203014:3784 ✅ [DEBUG 6] Usuário logado: Object
+app.js?v=20251113203014:3789 🔐 [DEBUG 7] Chamando atualizarInfoUsuario()
+app.js?v=20251113203014:3791 ✅ [DEBUG 8] verificarAutenticacao() completada com sucesso
+app.js?v=20251113203014:43109 ✅ [AUTOCOMPLETE] Listener adicionado ao campo mensagem-texto
+app.js?v=20251113203014:43157 ✅ Mensagens prontas carregadas: 1
+app.js?v=20251113203014:5836 [DEBUG] Lista de metas recebida: Array(2)
+app.js?v=20251113203014:5674 [DEBUG] Carregando progresso da meta: 6
+app.js?v=20251113203014:5685 [DEBUG] Progresso recebido: Array(1)
+app.js?v=20251113203014:9787 🔍 [DEBUG] Filtros recebidos: Object
+app.js?v=20251113203014:9815 📡 [DEBUG] URL da requisição: /api/vendas
+app.js?v=20251113203014:15204 🔧 [MENU AÇÕES] toggleMenuAcoes chamada
+app.js?v=20251113203014:15216 🔧 [MENU AÇÕES] Display: none → block
+app.js?v=20251113203014:15279 🔍 [CONTRATOS PENDENTES] Iniciando carregamento...
+app.js?v=20251113203014:15281 🔍 [CONTRATOS PENDENTES] URL: /api/assinaturas/contratos-pendentes
+app.js?v=20251113203014:15293 🔍 [CONTRATOS PENDENTES] Response status: 200
+app.js?v=20251113203014:15295 🔍 [CONTRATOS PENDENTES] Response OK: true
+app.js?v=20251113203014:15473 [DEBUG] Lista de metas (diretor) recebida: Array(2)
+app.js?v=20251113203014:15573 [ERRO] Erro ao carregar lista de metas: ReferenceError: carregarDashboardMetaEspecifica is not defined
+    at carregarMetaSelecionadaDiretor (app.js?v=20251113203014:15458:3)
+    at carregarListaMetasDiretor (app.js?v=20251113203014:15565:13)
+carregarListaMetasDiretor @ app.js?v=20251113203014:15573
+app.js?v=20251113203014:15458 Uncaught (in promise) ReferenceError: carregarDashboardMetaEspecifica is not defined
+    at carregarMetaSelecionadaDiretor (app.js?v=20251113203014:15458:3)
+    at HTMLSelectElement.onchange ((índice):5665:218)
+app.js?v=20251113203014:15458 Uncaught (in promise) ReferenceError: carregarDashboardMetaEspecifica is not defined
+    at carregarMetaSelecionadaDiretor (app.js?v=20251113203014:15458:3)
+    at HTMLSelectElement.onchange ((índice):5665:218)
+app.js?v=20251113203014:36315 Erro ao carregar meta: ReferenceError: limparBonusEscalonadosERegras is not defined
+    at editarMeta (app.js?v=20251113203014:36259:5)
+editarMeta @ app.js?v=20251113203014:36315

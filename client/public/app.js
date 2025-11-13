@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] Versão 20251113140200 CARREGANDO...');
+console.log('🚀 [APP.JS] Versão 20251113140300 CARREGANDO...');
 
 
 const API_URL = '/api';
@@ -47049,9 +47049,11 @@ async function abrirSeletorTemplates() {
 
 // Exportar para window imediatamente
 window.abrirSeletorTemplates = abrirSeletorTemplates;
+console.log('🔵 [TEMPLATES] Código do event listener está executando!');
 
 // Adicionar event listener ao botão (defer já garante que DOM está pronto)
 setTimeout(() => {
+  console.log('🔵 [TEMPLATES] setTimeout executado!');
   const btnTemplates = document.getElementById('btn-templates');
   if (btnTemplates) {
     btnTemplates.addEventListener('click', abrirSeletorTemplates);

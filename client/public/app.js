@@ -4376,6 +4376,7 @@ window.confirmarAjusteSaldo = async function() {
   try {
 
     const response = await fetch(`${API_URL}/financeiro/ajuste-saldo`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -9160,6 +9161,7 @@ async function salvarItemEditado(itemId, item) {
   try {
 
     const response = await fetch(`${API_URL}/vendas/itens/${itemId}`, {
+      credentials: 'include',
 
       method: 'PUT',
 
@@ -9210,6 +9212,7 @@ async function salvarNovoItemVenda(item) {
   try {
 
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/itens`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -9614,6 +9617,7 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
   try {
 
     const response = await fetch(`${API_URL}/vendas`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -10426,6 +10430,7 @@ async function confirmarTransferencia(pessoaId) {
 
 
     const response = await fetch(`${API_URL}/pessoas/${pessoaId}/transferir`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -10732,6 +10737,7 @@ window.excluirFornecedor = async function(fornecedorId) {
   try {
 
     const response = await fetch(`${API_URL}/fornecedores/${fornecedorId}`, {
+      credentials: 'include',
 
       method: 'DELETE'
 
@@ -13520,6 +13526,7 @@ window.salvarNovoLancamento = async function() {
         
 
         const responsePagar = await fetch(`${API_URL}/vendas/contas-pagar`, {
+      credentials: 'include',
 
           method: 'POST',
 
@@ -13572,6 +13579,7 @@ window.salvarNovoLancamento = async function() {
         
 
         const responseReceita = await fetch(`${API_URL}/vendas/contas-receber`, {
+      credentials: 'include',
 
           method: 'POST',
 
@@ -13742,6 +13750,7 @@ window.salvarNovoLancamento = async function() {
   try {
 
     const response = await fetch(`${API_URL}${endpoint}`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -13992,6 +14001,7 @@ window.excluirLancamento = async function(tipo, id) {
     
 
     const response = await fetch(endpoint, {
+      credentials: 'include',
 
       method: 'DELETE',
 
@@ -14230,6 +14240,7 @@ document.getElementById('novo-lancamento-form').addEventListener('submit', async
   try {
 
     const response = await fetch(`${API_URL}${endpoint}`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -14316,6 +14327,7 @@ document.getElementById('editar-lancamento-form').addEventListener('submit', asy
     
 
     const response = await fetch(endpoint, {
+      credentials: 'include',
 
       method: 'PUT',
 
@@ -14506,6 +14518,7 @@ document.getElementById('pagamento-form').addEventListener('submit', async (e) =
   try {
 
     const response = await fetch(endpoint, {
+      credentials: 'include',
 
       method: 'PATCH',
 
@@ -15789,6 +15802,7 @@ window.salvarEdicaoReserva = async function(event) {
     
 
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}`, {
+      credentials: 'include',
 
       method: 'PUT',
 
@@ -15857,6 +15871,7 @@ window.auditarVenda = async function() {
   try {
 
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/auditar`, {
+      credentials: 'include',
 
       method: 'POST'
 
@@ -15907,6 +15922,7 @@ window.desauditarVenda = async function() {
   try {
 
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/desauditar`, {
+      credentials: 'include',
 
       method: 'POST'
 
@@ -17161,6 +17177,7 @@ window.excluirItem = async function(itemId) {
   try {
 
     const response = await fetch(`${API_URL}/vendas/itens/${itemId}`, {
+      credentials: 'include',
 
       method: 'DELETE'
 
@@ -17297,6 +17314,7 @@ window.confirmarVenda = async function() {
   try {
 
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/status`, {
+      credentials: 'include',
 
       method: 'PUT',
 
@@ -17423,6 +17441,7 @@ window.confirmarCancelamentoVenda = async function() {
   try {
 
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/cancelar`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -18227,6 +18246,7 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
     
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method: method,
 
@@ -18255,6 +18275,7 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
         try {
 
           await fetch(`${API_URL}/whatsapp/conversas/${window.conversaParaVincular}/vincular-pessoa`, {
+      credentials: 'include',
 
             method: 'POST',
 
@@ -18491,6 +18512,7 @@ document.getElementById('fornecedor-form').addEventListener('submit', async (e) 
     
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method: method,
 
@@ -18579,6 +18601,7 @@ document.getElementById('passageiro-form').addEventListener('submit', async (e) 
   try {
 
     const response = await fetch(`${API_URL}/passageiros`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -19555,6 +19578,7 @@ async function salvarComissao(e) {
     
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method: method,
 
@@ -19687,6 +19711,7 @@ window.excluirComissao = async function(id) {
   try {
 
     const response = await fetch(`${API_URL}/vendas/comissoes/${id}`, {
+      credentials: 'include',
 
       method: 'DELETE'
 
@@ -20297,6 +20322,7 @@ async function salvarUsuario(event) {
     
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method,
 
@@ -20945,6 +20971,7 @@ window.salvarContaBancaria = async function(event) {
     
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method,
 
@@ -21181,6 +21208,7 @@ window.salvarTransferencia = async function(event) {
   try {
 
     const response = await fetch(`${API_URL}/financeiro/transferencias`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -21467,6 +21495,7 @@ window.conciliarLancamento = async function(tipo, id) {
   try {
 
     const response = await fetch(`${API_URL}/contas-bancarias/lancamento/conciliar`, {
+      credentials: 'include',
 
       method: 'PATCH',
 
@@ -21517,6 +21546,7 @@ window.desconciliarLancamento = async function(tipo, id) {
   try {
 
     const response = await fetch(`${API_URL}/contas-bancarias/lancamento/desconciliar`, {
+      credentials: 'include',
 
       method: 'PATCH',
 
@@ -21639,6 +21669,7 @@ window.excluirLancamentoExtrato = async function(tipo, id) {
     const endpoint = tipo === 'receita' ? 'contas-receber' : 'contas-pagar';
 
     const response = await fetch(`${API_URL}/${endpoint}/${id}`, {
+      credentials: 'include',
 
       method: 'DELETE',
 
@@ -22863,6 +22894,7 @@ window.salvarCategoria = async function(event) {
     
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method,
 
@@ -22987,6 +23019,7 @@ window.excluirCategoria = async function(id) {
   try {
 
     const response = await fetch(`${API_URL}/categorias-plano-contas/${id}`, {
+      credentials: 'include',
 
       method: 'DELETE'
 
@@ -24311,6 +24344,7 @@ window.salvarContaReceber = async function() {
   try {
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method,
 
@@ -24831,6 +24865,7 @@ window.salvarContaPagar = async function() {
   try {
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method,
 
@@ -25155,6 +25190,7 @@ window.salvarRecebimento = async function(contaId) {
   try {
 
     const response = await fetch(`${API_URL}/financeiro/contas-receber/${contaId}/recebimento`, {
+      credentials: 'include',
 
       method: 'PATCH',
 
@@ -25477,6 +25513,7 @@ window.salvarPagamento = async function(contaId) {
   try {
 
     const response = await fetch(`${API_URL}/financeiro/contas-pagar/${contaId}/pagamento`, {
+      credentials: 'include',
 
       method: 'PATCH',
 
@@ -25535,6 +25572,7 @@ window.cancelarContaReceber = async function(contaId) {
   try {
 
     const response = await fetch(`${API_URL}/financeiro/contas-receber/${contaId}`, {
+      credentials: 'include',
 
       method: 'DELETE',
 
@@ -25589,6 +25627,7 @@ window.cancelarContaPagar = async function(contaId) {
   try {
 
     const response = await fetch(`${API_URL}/financeiro/contas-pagar/${contaId}`, {
+      credentials: 'include',
 
       method: 'DELETE',
 
@@ -25639,6 +25678,7 @@ window.reverterRecebimento = async function(contaId) {
   try {
 
     const response = await fetch(`${API_URL}/financeiro/contas-receber/${contaId}/reverter`, {
+      credentials: 'include',
 
       method: 'PATCH',
 
@@ -25687,6 +25727,7 @@ window.reverterPagamento = async function(contaId) {
   try {
 
     const response = await fetch(`${API_URL}/financeiro/contas-pagar/${contaId}/reverter`, {
+      credentials: 'include',
 
       method: 'PATCH',
 
@@ -25912,7 +25953,8 @@ window.excluirCanal = async function(id) {
 
   try {
 
-    const response = await fetch(`${API_URL}/canais/${id}`, { method: 'DELETE' });
+    const response = await fetch(`${API_URL}/canais/${id}`, {
+      credentials: 'include', method: 'DELETE' });
 
     if (response.ok) {
 
@@ -25961,6 +26003,7 @@ document.getElementById('canal-form').addEventListener('submit', async (e) => {
     
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method,
 
@@ -26156,7 +26199,8 @@ window.excluirMoeda = async function(id) {
 
   try {
 
-    const response = await fetch(`${API_URL}/moedas/${id}`, { method: 'DELETE' });
+    const response = await fetch(`${API_URL}/moedas/${id}`, {
+      credentials: 'include', method: 'DELETE' });
 
     if (response.ok) {
 
@@ -26211,6 +26255,7 @@ document.getElementById('moeda-form').addEventListener('submit', async (e) => {
     
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method,
 
@@ -27789,6 +27834,7 @@ window.toggleStatusClausula = async function(id, novoStatus) {
   try {
 
     const response = await fetch(`${API_URL}/clausulas/${id}/status`, {
+      credentials: 'include',
 
       method: 'PATCH',
 
@@ -27825,6 +27871,7 @@ window.excluirClausula = async function(id) {
   try {
 
     const response = await fetch(`${API_URL}/clausulas/${id}`, {
+      credentials: 'include',
 
       method: 'DELETE'
 
@@ -27887,6 +27934,7 @@ document.getElementById('clausula-form').addEventListener('submit', async (e) =>
       id ? `${API_URL}/clausulas/${id}` : `${API_URL}/clausulas`,
 
       {
+      credentials: 'include',
 
         method: id ? 'PUT' : 'POST',
 
@@ -28059,6 +28107,7 @@ window.abrirModalNovoAnexo = function() {
     try {
 
       const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/anexos`, {
+      credentials: 'include',
 
         method: 'POST',
 
@@ -28247,6 +28296,7 @@ window.excluirAnexo = async function(anexoId) {
   try {
 
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/anexos/${anexoId}`, {
+      credentials: 'include',
 
       method: 'DELETE'
 
@@ -28375,6 +28425,7 @@ window.salvarConfiguracoes = async function(event) {
     
 
     const response = await fetch(`${API_URL}/configuracoes`, {
+      credentials: 'include',
 
       method: 'PUT',
 
@@ -28501,6 +28552,7 @@ async function salvarOrdemItens() {
   try {
 
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/itens/reordenar`, {
+      credentials: 'include',
 
       method: 'PUT',
 
@@ -30695,6 +30747,7 @@ window.salvarDetalhesLancamento = async function() {
     
 
     const response = await fetch(`${API_URL}${endpoint}`, {
+      credentials: 'include',
 
       method,
 
@@ -31435,6 +31488,7 @@ window.confirmarLiquidacao = async function() {
     
 
     const response = await fetch(`${API_URL}${endpoint}`, {
+      credentials: 'include',
 
       method: 'PATCH',
 
@@ -31515,6 +31569,7 @@ window.confirmarLiquidacao = async function() {
       
 
       const respNovaConta = await fetch(`${API_URL}${endpointNovaConta}`, {
+      credentials: 'include',
 
         method: 'POST',
 
@@ -31594,7 +31649,8 @@ window.excluirLancamentoDetalhes = async function() {
 
     
 
-    const response = await fetch(`${API_URL}${endpoint}`, { 
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      credentials: 'include', 
 
       method: 'DELETE',
 
@@ -33594,6 +33650,7 @@ async function editarNomeContato() {
   try {
 
     const response = await fetch(`/api/pessoas/${conversaAtiva.pessoa_id}`, {
+      credentials: 'include',
 
       method: 'PUT',
 
@@ -35662,6 +35719,7 @@ async function salvarMeta(event) {
     
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method,
 
@@ -36352,6 +36410,7 @@ async function liquidarComissao(comissaoId) {
   try {
 
     const response = await fetch(`${API_URL}/comissoes/liquidar/${comissaoId}`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -36556,6 +36615,7 @@ document.addEventListener('DOMContentLoaded', function() {
       try {
 
         const response = await fetch(`${API_URL}/comissoes/avulsa`, {
+      credentials: 'include',
 
           method: 'POST',
 
@@ -36792,6 +36852,7 @@ window.salvarTaxaCartao = async function(event) {
     
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method,
 
@@ -36848,6 +36909,7 @@ window.excluirTaxaCartao = async function(id) {
   try {
 
     const response = await fetch(`${API_URL}/taxas-cartao/${id}`, {
+      credentials: 'include',
 
       method: 'DELETE'
 
@@ -37948,6 +38010,7 @@ async function confirmarTransferenciaConversa() {
 
 
     const response = await fetch(`/api/whatsapp/conversas/${conversaAtiva.id}/transferir`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -38044,6 +38107,7 @@ async function resolverConversa() {
   try {
 
     const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/resolver`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -38128,6 +38192,7 @@ async function reabrirConversa() {
   try {
 
     const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/reabrir`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -38188,6 +38253,7 @@ async function toggleNaoRequerResposta() {
   try {
 
     const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/nao-requer-resposta`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -38284,6 +38350,7 @@ async function desmarcarPendencia() {
   try {
 
     const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/desmarcar-pendencia`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -38480,6 +38547,7 @@ async function salvarContatoComoCliente(nome, telefone, email) {
     // Salvar cliente
 
     const response = await fetch(`${API_URL}/pessoas`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -38514,6 +38582,7 @@ async function salvarContatoComoCliente(nome, telefone, email) {
     if (conversaAtiva && conversaAtiva.id) {
 
       const responseVincular = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}`, {
+      credentials: 'include',
 
         method: 'PUT',
 
@@ -38912,6 +38981,7 @@ async function vincularReservaSelecionada() {
   try {
 
     const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/vincular-venda`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -39188,6 +39258,7 @@ async function toggleFixarConversa(conversaId, fixar) {
   try {
 
     const response = await fetch(`/api/whatsapp/conversas/${conversaId}/fixar`, {
+      credentials: 'include',
 
       method: 'PUT',
 
@@ -39250,6 +39321,7 @@ async function toggleMarcarNaoLida(conversaId) {
   try {
 
     const response = await fetch(`/api/whatsapp/conversas/${conversaId}/marcar-nao-lida`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -39818,6 +39890,7 @@ async function enviarMensagem() {
         
 
         const response = await fetch('/api/whatsapp/enviar', {
+      credentials: 'include',
 
           method: 'POST',
 
@@ -39896,6 +39969,7 @@ async function enviarMensagem() {
       
 
       const response = await fetch('/api/whatsapp/enviar', {
+      credentials: 'include',
 
         method: 'POST',
 
@@ -41086,6 +41160,7 @@ async function criarNovaConversa(event) {
     
 
     const response = await fetch('/api/whatsapp/nova-conversa', {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -41144,6 +41219,7 @@ async function criarNovaConversa(event) {
       try {
 
         const templateResponse = await fetch('/api/whatsapp/enviar-template', {
+      credentials: 'include',
 
           method: 'POST',
 
@@ -41490,6 +41566,7 @@ async function enviarTemplate(templateName, language, templateBody) {
 
 
     const response = await fetch(`${API_URL}/whatsapp/enviar-template`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -41766,6 +41843,7 @@ async function registrarDiretoWhatsApp() {
   try {
 
     const response = await fetch('/api/whatsapp/registro/registrar-numero', {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -41874,6 +41952,7 @@ async function solicitarCodigoWhatsApp() {
   try {
 
     const response = await fetch('/api/whatsapp/registro/solicitar-codigo', {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -41998,6 +42077,7 @@ async function verificarCodigoWhatsApp() {
   try {
 
     const response = await fetch('/api/whatsapp/registro/verificar-codigo', {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -42100,6 +42180,7 @@ async function registrarNumeroWhatsApp() {
   try {
 
     const response = await fetch('/api/whatsapp/registro/registrar-numero', {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -42840,6 +42921,7 @@ async function salvarMensagemPronta() {
     
 
     const response = await fetch(url, {
+      credentials: 'include',
 
       method,
 
@@ -43948,6 +44030,7 @@ async function salvarConfiguracoes(event) {
     // Salvar todas as configurações
 
     const response = await fetch('/api/config/empresa', {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -44528,6 +44611,7 @@ window.confirmarOverpayment = async function() {
     
 
     const response = await fetch(`${API_URL}/vendas/overpayment-receita`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -44662,6 +44746,7 @@ async function salvarConfiguracoesWhatsApp() {
     
 
     const response = await fetch(`${API_URL}/configuracoes/config-whatsapp`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -46012,6 +46097,7 @@ window.adicionarTarefaRapida = async function(tipo) {
     
 
     const response = await fetch(`${API_URL}/reservas/tarefas`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -46140,6 +46226,7 @@ window.criarTodasTarefasAutomaticamente = async function() {
       try {
 
         const response = await fetch(`${API_URL}/reservas/tarefas`, {
+      credentials: 'include',
 
           method: 'POST',
 
@@ -46222,6 +46309,7 @@ window.concluirTarefa = async function(tarefaId, concluir) {
   try {
 
     const response = await fetch(`${API_URL}/reservas/tarefas/${tarefaId}/concluir`, {
+      credentials: 'include',
 
       method: 'PUT',
 
@@ -46424,6 +46512,7 @@ window.salvarTarefaCustomizada = async function() {
   try {
 
     const response = await fetch(`${API_URL}/reservas/tarefas`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -46986,6 +47075,7 @@ async function salvarEdicaoCliente() {
   try {
 
     const response = await fetch(`/api/pessoas/${clienteEmEdicao.id}`, {
+      credentials: 'include',
 
       method: 'PUT',
 
@@ -47556,6 +47646,7 @@ async function enviarTemplateSelecionado() {
 
 
     const response = await fetch(`${API_URL}/whatsapp/enviar-template`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -47776,6 +47867,7 @@ async function iniciarChamada() {
     
 
     const response = await fetch(`${API_URL}/whatsapp/iniciar-chamada`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -48074,6 +48166,7 @@ async function encerrarChamada() {
   try {
 
     const response = await fetch(`${API_URL}/whatsapp/atualizar-chamada/${chamadaAtiva.call_id}`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -48772,6 +48865,7 @@ async function atenderChamada() {
     // Aceitar chamada via API
 
     const response = await fetch(`${API_URL}/whatsapp/atualizar-chamada/${window.chamadaRecebida.callId}`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -48868,6 +48962,7 @@ async function rejeitarChamada() {
     // Rejeitar chamada via API
 
     const response = await fetch(`${API_URL}/whatsapp/atualizar-chamada/${window.chamadaRecebida.callId}`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -49048,6 +49143,7 @@ async function encerrarChamadaAtiva() {
     // Encerrar chamada via API
 
     const response = await fetch(`${API_URL}/whatsapp/atualizar-chamada/${window.chamadaRecebida.callId}`, {
+      credentials: 'include',
 
       method: 'POST',
 
@@ -49662,6 +49758,7 @@ window.concluirTarefaVenda = async function(tarefaId, concluir) {
   try {
 
     const response = await fetch(`${API_URL}/reservas/tarefas/${tarefaId}/concluir`, {
+      credentials: 'include',
 
       method: 'PUT',
 

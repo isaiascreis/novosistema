@@ -4101,7 +4101,7 @@ async function carregarContasParaExtrato() {
 
   try {
 
-    const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' });
 
     const contas = await response.json();
 
@@ -5355,11 +5355,11 @@ async function carregarDashboard() {
 
     const [vendasRes, pessoasRes, fornecedoresRes] = await Promise.all([
 
-      fetch(`${API_URL}/vendas?incluir_itens=true${(usuarioLogado && usuarioLogado.cargo && usuarioLogado.cargo.toLowerCase() !== 'diretor') ? '&scope=own' : ''}`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/vendas?incluir_itens=true${(usuarioLogado && usuarioLogado.cargo && usuarioLogado.cargo.toLowerCase() !== 'diretor') ? '&scope=own' : ''}`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/pessoas`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/pessoas`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' })
+      fetch(`${API_URL}/fornecedores`, { credentials: 'include' })
 
     ]);
 
@@ -6451,17 +6451,17 @@ async function carregarDadosFormulario() {
 
     const [pessoasRes, fornecedoresRes, formasRes, usuariosRes, canaisRes, moedasRes] = await Promise.all([
 
-      fetch(`${API_URL}/pessoas`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/pessoas`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/fornecedores`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/pagamentos/formas`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/pagamentos/formas`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/usuarios`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/usuarios`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/canais`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/canais`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/moedas`, { credentials: 'same-origin' })
+      fetch(`${API_URL}/moedas`, { credentials: 'include' })
 
     ]);
 
@@ -9707,7 +9707,7 @@ async function carregarVendas(filtros = {}) {
 
     console.log('📡 [DEBUG] URL da requisição:', url);
 
-    const response = await fetch(url, { credentials: 'same-origin' });
+    const response = await fetch(url, { credentials: 'include' });
 
     const vendas = await response.json();
 
@@ -10079,9 +10079,9 @@ async function carregarFiltrosVendas() {
 
     const [vendedoresRes, fornecedoresRes] = await Promise.all([
 
-      fetch(`${API_URL}/usuarios`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/usuarios`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' })
+      fetch(`${API_URL}/fornecedores`, { credentials: 'include' })
 
     ]);
 
@@ -10479,7 +10479,7 @@ async function carregarFornecedores() {
 
   try {
 
-    const response = await fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/fornecedores`, { credentials: 'include' });
 
     const fornecedores = await response.json();
 
@@ -10635,7 +10635,7 @@ window.editarFornecedor = async function(fornecedorId) {
 
   try {
 
-    const response = await fetch(`${API_URL}/fornecedores/${fornecedorId}`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/fornecedores/${fornecedorId}`, { credentials: 'include' });
 
     if (!response.ok) throw new Error('Erro ao carregar fornecedor');
 
@@ -10925,7 +10925,7 @@ async function carregarPassageiros() {
 
   try {
 
-    const response = await fetch(`${API_URL}/passageiros`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/passageiros`, { credentials: 'include' });
 
     const passageiros = await response.json();
 
@@ -12021,7 +12021,7 @@ async function abrirModalPagamento(tipo, conta) {
 
   try {
 
-    const contasBancRes = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'same-origin' });
+    const contasBancRes = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' });
 
     const contasBanc = await contasBancRes.json();
 
@@ -12299,7 +12299,7 @@ async function carregarFornecedoresVenda() {
 
     
 
-    const response = await fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/fornecedores`, { credentials: 'include' });
 
     if (!response.ok) throw new Error('Erro ao carregar fornecedores');
 
@@ -12895,7 +12895,7 @@ async function carregarFornecedoresNovoLancamento() {
 
     
 
-    const response = await fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/fornecedores`, { credentials: 'include' });
 
     if (!response.ok) throw new Error('Erro ao carregar fornecedores');
 
@@ -13059,7 +13059,7 @@ async function carregarContasBancariasNovoLancamento() {
 
     const select = document.getElementById('novo-lanc-conta-bancaria');
 
-    const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' });
 
     if (!response.ok) throw new Error('Erro ao carregar contas');
 
@@ -15594,11 +15594,11 @@ window.editarReserva = async function() {
 
       fetch(`${API_URL}/vendas/${vendaAtualId}`),
 
-      fetch(`${API_URL}/pessoas`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/pessoas`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/usuarios`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/usuarios`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/canais`, { credentials: 'same-origin' })
+      fetch(`${API_URL}/canais`, { credentials: 'include' })
 
     ]);
 
@@ -20654,7 +20654,7 @@ async function carregarContasBancarias() {
 
   try {
 
-    const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' });
 
     const contas = await response.json();
 
@@ -21032,7 +21032,7 @@ window.mostrarModalTransferencia = async function() {
 
   try {
 
-    const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' });
 
     const contas = await response.json();
 
@@ -23028,7 +23028,7 @@ async function inicializarDashboard() {
 
     const response = await fetch(`${API_URL}/meu-progresso/individual`, {
 
-      credentials: 'same-origin'
+      credentials: 'include'
 
     });
 
@@ -23848,15 +23848,15 @@ window.mostrarFormContaReceber = async function() {
 
     const [pessoasRes, fornecedoresRes, vendasRes, categoriasRes, contasBancRes] = await Promise.all([
 
-      fetch(`${API_URL}/pessoas`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/pessoas`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/fornecedores`, { credentials: 'include' }),
 
       fetch(`${API_URL}/vendas`),
 
       fetch(`${API_URL}/categorias-plano-contas?tipo=receita`),
 
-      fetch(`${API_URL}/contas-bancarias`, { credentials: 'same-origin' })
+      fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' })
 
     ]);
 
@@ -24372,9 +24372,9 @@ window.mostrarFormContaPagar = async function() {
 
     const [fornecedoresRes, pessoasRes, vendasRes, categoriasRes] = await Promise.all([
 
-      fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/fornecedores`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/pessoas`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/pessoas`, { credentials: 'include' }),
 
       fetch(`${API_URL}/vendas`),
 
@@ -24888,7 +24888,7 @@ window.mostrarFormRecebimento = async function(contaId) {
 
       fetch(`${API_URL}/financeiro/contas-receber/${contaId}`),
 
-      fetch(`${API_URL}/contas-bancarias`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' }),
 
       fetch(`${API_URL}/categorias-plano-contas`)
 
@@ -25210,7 +25210,7 @@ window.mostrarFormPagamento = async function(contaId) {
 
       fetch(`${API_URL}/financeiro/contas-pagar/${contaId}`),
 
-      fetch(`${API_URL}/contas-bancarias`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' }),
 
       fetch(`${API_URL}/categorias-plano-contas`)
 
@@ -25772,7 +25772,7 @@ async function carregarCanaisVenda() {
 
   try {
 
-    const response = await fetch(`${API_URL}/canais`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/canais`, { credentials: 'include' });
 
     const canais = await response.json();
 
@@ -25872,7 +25872,7 @@ window.editarCanal = async function(id) {
 
   try {
 
-    const response = await fetch(`${API_URL}/canais`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/canais`, { credentials: 'include' });
 
     const canais = await response.json();
 
@@ -25998,7 +25998,7 @@ async function carregarMoedas() {
 
   try {
 
-    const response = await fetch(`${API_URL}/moedas`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/moedas`, { credentials: 'include' });
 
     const moedas = await response.json();
 
@@ -26110,7 +26110,7 @@ window.editarMoeda = async function(id) {
 
   try {
 
-    const response = await fetch(`${API_URL}/moedas`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/moedas`, { credentials: 'include' });
 
     const moedas = await response.json();
 
@@ -28544,7 +28544,7 @@ async function carregarContasProjecao() {
 
   try {
 
-    const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'same-origin' });
+    const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' });
 
     const contas = await response.json();
 
@@ -29656,7 +29656,7 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
 
     labelEntidade.textContent = 'Cliente';
 
-    const res = await fetch(`${API_URL}/pessoas`, { credentials: 'same-origin' });
+    const res = await fetch(`${API_URL}/pessoas`, { credentials: 'include' });
 
     if (!res.ok) throw new Error(`Erro ao carregar clientes: ${res.status}`);
 
@@ -29688,11 +29688,11 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
 
     const [resFornecedores, resClientes, resUsuarios] = await Promise.all([
 
-      fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/fornecedores`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/pessoas`, { credentials: 'same-origin' }),
+      fetch(`${API_URL}/pessoas`, { credentials: 'include' }),
 
-      fetch(`${API_URL}/usuarios`, { credentials: 'same-origin' })
+      fetch(`${API_URL}/usuarios`, { credentials: 'include' })
 
     ]);
 
@@ -29990,7 +29990,7 @@ async function carregarOpcoesDetalhes(tipo, lancamento) {
 
   
 
-  const resConta = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'same-origin' });
+  const resConta = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' });
 
   if (!resConta.ok) throw new Error(`Erro ao carregar contas: ${resConta.status}`);
 
@@ -30250,7 +30250,7 @@ window.atualizarEntidadeAposCadastro = async function(tipo, novaEntidadeId) {
 
   if (tipo === 'cliente' || tipo === 'pessoa') {
 
-    const res = await fetch(`${API_URL}/pessoas`, { credentials: 'same-origin' });
+    const res = await fetch(`${API_URL}/pessoas`, { credentials: 'include' });
 
     const pessoas = await res.json();
 
@@ -30262,7 +30262,7 @@ window.atualizarEntidadeAposCadastro = async function(tipo, novaEntidadeId) {
 
   } else if (tipo === 'fornecedor') {
 
-    const res = await fetch(`${API_URL}/fornecedores`, { credentials: 'same-origin' });
+    const res = await fetch(`${API_URL}/fornecedores`, { credentials: 'include' });
 
     const fornecedores = await res.json();
 

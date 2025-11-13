@@ -46,33 +46,59 @@ console.log('✅ [TEMPLATES] Função real definida e exportada');
 // ===================================================================
 
 // ======================================================================
+// ============ EVENT DELEGATION PARA TEMPLATES E EDIT CONTACT ============
+// Usando event delegation para sobreviver a rebuilds do toolbar via innerHTML
+console.log('🔵 [EVENT DELEGATION] Configurando listeners para templates e edit contact...');
 
-// ============ EVENT LISTENER PARA TEMPLATES (DEVE EXECUTAR IMEDIATAMENTE) ============
-console.log('🔵 [TEMPLATES] Código do event listener está executando!');
-setTimeout(() => {
-  console.log('🔵 [TEMPLATES] setTimeout executado!');
-  const btnTemplates = document.getElementById('btn-templates');
+document.addEventListener('click', function(e) {
+  // Botão de Templates
+  const btnTemplates = e.target.closest('#btn-templates');
   if (btnTemplates) {
-    btnTemplates.addEventListener('click', function() {
-      console.log('🎯 [TEMPLATES] BOTÃO CLICADO!');
-      // Procurar a função no escopo global quando o botão for clicado
-      const funcao = window.abrirSeletorTemplates || window['abrirSeletorTemplates'];
-      if (typeof funcao === 'function') {
-        console.log('✅ [TEMPLATES] Função encontrada, executando...');
-        funcao();
-      } else {
-        console.error('❌ Função abrirSeletorTemplates não encontrada!');
-        console.error('Tipo de window.abrirSeletorTemplates:', typeof window.abrirSeletorTemplates);
-        console.error('window keys:', Object.keys(window).filter(k => k.includes('abrir')).join(', '));
-      }
-    });
-    console.log('✅ [TEMPLATES] Event listener adicionado ao botão');
-  } else {
-    console.error('❌ [TEMPLATES] Botão btn-templates não encontrado!');
+    console.log('🎯 [TEMPLATES] BOTÃO CLICADO via event delegation!');
+    e.preventDefault();
+    e.stopPropagation();
+    const funcao = window.abrirSeletorTemplates || window['abrirSeletorTemplates'];
+    if (typeof funcao === 'function') {
+      console.log('✅ [TEMPLATES] Função encontrada, executando...');
+      funcao();
+    } else {
+      console.error('❌ Função abrirSeletorTemplates não encontrada!');
+      console.error('Tipo de window.abrirSeletorTemplates:', typeof window.abrirSeletorTemplates);
+    }
+    return;
   }
-}, 500);
-// ===========================================================================
+  
+  // Botão de Editar Contato - Pegar parâmetros de conversaAtiva
+  const btnEditContact = e.target.closest('[onclick*="abrirCadastroRapido"]') || 
+                         e.target.closest('#btn-editar-cliente-chat') ||
+                         e.target.closest('.btn-editar-contato');
+  if (btnEditContact) {
+    console.log('🎯 [EDIT CONTACT] BOTÃO CLICADO via event delegation!');
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (typeof window.abrirCadastroRapido === 'function') {
+      // Pegar dados da conversa ativa global
+      if (window.conversaAtiva) {
+        const pessoaId = window.conversaAtiva.conversa?.pessoa_id || window.conversaAtiva.pessoaId || null;
+        const telefone = window.conversaAtiva.numeroWhatsapp || window.conversaAtiva.conversa?.numero_whatsapp || null;
+        console.log('✅ [EDIT CONTACT] Chamando com parâmetros da conversaAtiva:', { pessoaId, telefone });
+        window.abrirCadastroRapido(e, pessoaId, telefone);
+      } else {
+        console.log('⚠️ [EDIT CONTACT] conversaAtiva não disponível, chamando sem parâmetros');
+        window.abrirCadastroRapido();
+      }
+    } else {
+      console.error('❌ Função abrirCadastroRapido não encontrada!');
+    }
+    return;
+  }
+});
 
+
+
+console.log('✅ [EVENT DELEGATION] Listeners configurados para templates e edit contact');
+// ===========================================================================
 
 const API_URL = '/api';
 
@@ -80,6 +106,7 @@ const API_URL = '/api';
 
 window.usuarioLogado = null;
 
+// ===========================================================================
 let modoAtual = 'erp';
 
 let socket = null;

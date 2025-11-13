@@ -16,7 +16,8 @@
   
   <!-- Scripts principais - defer garante execução após DOM -->
   <script defer src="/gerador-pacotes.js?v=20251113131400"></script>
-  <script defer src="/app.js?v=20251113140700"></script>
+  <script defer src="/templates-waba.js?v=20251113141500"></script>
+  <script defer src="/app.js?v=20251113141500"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -8334,6 +8335,96 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Templates WhatsApp (WABA) -->
+  <div id="modal-templates-waba" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 1200px; max-height: 90vh; display: flex; flex-direction: column; padding: 0;">
+      
+      <!-- Header -->
+      <div class="modal-header" style="background: linear-gradient(135deg, #25D366 0%, #128C7E 100%); color: white; padding: 20px 24px; border-radius: 16px 16px 0 0; margin: 0;">
+        <div style="flex: 1;">
+          <h2 class="modal-title" style="margin: 0; color: white; font-size: 16px; font-weight: 700;">📋 Templates WhatsApp Business</h2>
+          <div style="font-size: 12px; opacity: 0.95; margin-top: 4px;">
+            Mensagens pré-aprovadas pelo Meta WhatsApp Business API
+          </div>
+        </div>
+        <span class="close" onclick="fecharModalTemplates()" style="color: white; opacity: 0.9; font-size: 28px;">&times;</span>
+      </div>
+      
+      <!-- Container Principal: Sidebar + Content -->
+      <div style="display: flex; flex: 1; overflow: hidden;">
+        
+        <!-- Sidebar: Categorias -->
+        <div id="templates-sidebar" style="
+          width: 200px;
+          background: #f7fafc;
+          border-right: 1px solid #e2e8f0;
+          padding: 20px 12px;
+          overflow-y: auto;
+        ">
+          <div style="font-size: 11px; font-weight: 700; color: #718096; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;">
+            📂 Categorias
+          </div>
+          <div id="templates-categoria-nav">
+            <!-- Categorias serão inseridas aqui -->
+          </div>
+        </div>
+        
+        <!-- Content Area: Templates Grid + Detail Panel -->
+        <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+          
+          <!-- Search Bar -->
+          <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; background: white;">
+            <div style="position: relative;">
+              <input 
+                type="text" 
+                id="templates-search-input" 
+                placeholder="🔍 Buscar templates..." 
+                style="
+                  width: 100%;
+                  padding: 10px 16px 10px 40px;
+                  border: 1px solid #cbd5e0;
+                  border-radius: 8px;
+                  font-size: 13px;
+                  transition: all 0.2s;
+                "
+                onkeyup="filtrarTemplates()"
+              >
+              <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #a0aec0; font-size: 16px;">🔍</span>
+            </div>
+          </div>
+          
+          <!-- Templates Grid -->
+          <div id="templates-grid-container" style="flex: 1; padding: 20px; overflow-y: auto; background: white;">
+            <div id="templates-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
+              <!-- Template cards serão inseridos aqui -->
+            </div>
+            
+            <!-- Estado vazio -->
+            <div id="templates-empty-state" style="display: none; text-align: center; padding: 60px 20px;">
+              <div style="font-size: 48px; opacity: 0.3; margin-bottom: 16px;">📭</div>
+              <div style="font-size: 14px; color: #718096; font-weight: 600; margin-bottom: 8px;">Nenhum template encontrado</div>
+              <div style="font-size: 12px; color: #a0aec0;">Tente buscar por outro termo ou categoria</div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Detail Panel (Variáveis) -->
+        <div id="templates-detail-panel" style="
+          width: 0;
+          background: #f7fafc;
+          border-left: 1px solid #e2e8f0;
+          overflow: hidden;
+          transition: width 0.3s ease;
+          display: flex;
+          flex-direction: column;
+        ">
+          <!-- Conteúdo do painel será inserido aqui -->
+        </div>
+      </div>
+      
     </div>
   </div>
 

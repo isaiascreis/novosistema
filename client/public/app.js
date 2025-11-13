@@ -5629,13 +5629,14 @@ async function carregarListaMetas() {
     
     if (metasEmAndamento.length > 0) {
       seletor.value = metasEmAndamento[0].id;
+      await carregarProgressoMetaSelecionada();
     } else if (metasFuturas.length > 0) {
       seletor.value = metasFuturas[0].id;
+      await carregarProgressoMetaSelecionada();
     } else if (metasEncerradas.length > 0) {
       seletor.value = metasEncerradas[0].id;
+      await carregarProgressoMetaSelecionada();
     }
-    
-    await carregarMetaSelecionada();
     
     return metas;
   } catch (error) {

@@ -3654,51 +3654,50 @@ function resetarFormularioSeguro(formId) {
 
 
 async function verificarAutenticacao() {
-
+  console.log('🔐 [DEBUG 1] verificarAutenticacao() chamada');
+  
   try {
-
+    console.log('🔐 [DEBUG 2] Fazendo fetch para /api/auth/me');
     const response = await fetch('/api/auth/me', {
-
       credentials: 'include'
-
+    });
+    
+    console.log('🔐 [DEBUG 3] Response recebida:', {
+      ok: response.ok,
+      status: response.status,
+      statusText: response.statusText,
+      headers: {
+        contentType: response.headers.get('content-type')
+      }
     });
 
-
-
     if (!response.ok) {
-
+      console.error('❌ [DEBUG 4] Response não OK, redirecionando para login');
       window.location.href = '/login.html';
-
       return false;
-
     }
 
-
-
+    console.log('🔐 [DEBUG 5] Parseando JSON...');
     window.usuarioLogado = await response.json();
-
+    console.log('✅ [DEBUG 6] Usuário logado:', window.usuarioLogado);
     
-
     // Salvar no localStorage para acesso em outras funções
-
     localStorage.setItem('usuario', JSON.stringify(window.usuarioLogado));
-
     
-
+    console.log('🔐 [DEBUG 7] Chamando atualizarInfoUsuario()');
     atualizarInfoUsuario();
-
+    console.log('✅ [DEBUG 8] verificarAutenticacao() completada com sucesso');
     return true;
-
   } catch (error) {
-
-    console.error('Erro ao verificar autenticação:', error);
-
+    console.error('❌ [DEBUG 9] ERRO CAPTURADO:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name,
+      toString: error.toString()
+    });
     window.location.href = '/login.html';
-
     return false;
-
   }
-
 }
 
 

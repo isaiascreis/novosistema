@@ -47045,6 +47045,9 @@ async function abrirSeletorTemplates() {
   console.log('✅ [TEMPLATES] carregarTemplates() completado');
 }
 
+// Exportar para window imediatamente
+window.abrirSeletorTemplates = abrirSeletorTemplates;
+
 
 
 async function carregarTemplates() {

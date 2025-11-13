@@ -5595,7 +5595,7 @@ async function carregarListaMetas() {
       metasEmAndamento.forEach(meta => {
         const option = document.createElement('option');
         option.value = meta.id;
-        option.textContent = `${meta.nome} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
         optgroup.appendChild(option);
       });
       seletor.appendChild(optgroup);
@@ -5607,7 +5607,7 @@ async function carregarListaMetas() {
       metasFuturas.forEach(meta => {
         const option = document.createElement('option');
         option.value = meta.id;
-        option.textContent = `${meta.nome} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
         optgroup.appendChild(option);
       });
       seletor.appendChild(optgroup);
@@ -5619,7 +5619,7 @@ async function carregarListaMetas() {
       metasEncerradas.forEach(meta => {
         const option = document.createElement('option');
         option.value = meta.id;
-        option.textContent = `${meta.nome} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
         optgroup.appendChild(option);
       });
       seletor.appendChild(optgroup);
@@ -5764,7 +5764,7 @@ async function carregarProgressoMeta(metaId) {
         
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
           <div>
-            <div style="font-size: 24px; font-weight: 700; margin-bottom: 8px;">${meta.nome}</div>
+            <div style="font-size: 24px; font-weight: 700; margin-bottom: 8px;">${meta.titulo}</div>
             <div style="font-size: 14px; opacity: 0.9;">${formatarData(meta.data_inicio)} até ${formatarData(meta.data_fim)}</div>
             <div style="margin-top: 8px; padding: 6px 16px; background: ${statusColor}; border-radius: 20px; display: inline-block; font-size: 13px; font-weight: 600;">
               ${statusBadge}

@@ -274,7 +274,14 @@ const TemplatesWABA = {
     if (!panel) return;
     
     const cor = this.getCategoriaCor(template.categoria);
-    const variaveis = template.variaveis_descricao ? JSON.parse(template.variaveis_descricao) : [];
+    
+    let variaveis = [];
+    try {
+      variaveis = template.variaveis_descricao ? JSON.parse(template.variaveis_descricao) : [];
+    } catch (error) {
+      console.warn('⚠️ [TEMPLATES-WABA] JSON malformado em variaveis_descricao:', error);
+      variaveis = [];
+    }
     
     panel.style.width = '400px';
     panel.innerHTML = `
@@ -420,11 +427,12 @@ const TemplatesWABA = {
     });
     
     try {
-      const response = await fetch(`/api/whatsapp/conversas/${window.conversaAtiva.id}/enviar-template`, {
+      const response = await fetch('/api/whatsapp/enviar-template', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          templateId: template.id,
+          conversa_id: window.conversaAtiva.id,
+          template_name: template.template_name,
           variaveis
         })
       });

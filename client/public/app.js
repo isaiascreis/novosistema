@@ -50911,10 +50911,11 @@ window.limparFormPacote = function() {
 
 
 window.abrirGeradorPacotes = function() {
-
+  console.log('✅ [DEBUG] abrirGeradorPacotes foi chamada');
   document.getElementById('modal-gerador-pacotes').style.display = 'flex';
-
 }
+
+console.log('✅ [DEBUG] abrirGeradorPacotes foi DEFINIDA no escopo global:', typeof window.abrirGeradorPacotes);
 
 
 

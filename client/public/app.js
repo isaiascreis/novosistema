@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251113214756 - TODAS FUNÇÕES CORRIGIDAS');
+console.log('🚀 [APP.JS] v20251113215431 - FIX FORMATARDATA');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -5912,7 +5912,10 @@ async function carregarListaMetas() {
 }
 
 function formatarData(dataStr) {
-  const data = new Date(dataStr + 'T00:00:00');
+  if (!dataStr) return '';
+  const dataFormatada = dataStr.includes('T') ? dataStr : dataStr + 'T00:00:00';
+  const data = new Date(dataFormatada);
+  if (isNaN(data.getTime())) return 'Data inválida';
   return data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 

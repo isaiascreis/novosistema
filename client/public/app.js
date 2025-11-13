@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] Versão 20251113140400 CARREGANDO...');
+console.log('🚀 [APP.JS] Versão 20251113140500 CARREGANDO...');
 
 // ============ EVENT LISTENER PARA TEMPLATES (DEVE EXECUTAR IMEDIATAMENTE) ============
 console.log('🔵 [TEMPLATES] Código do event listener está executando!');
@@ -8,17 +8,22 @@ setTimeout(() => {
   if (btnTemplates) {
     btnTemplates.addEventListener('click', function() {
       console.log('🎯 [TEMPLATES] BOTÃO CLICADO!');
-      if (typeof window.abrirSeletorTemplates === 'function') {
-        window.abrirSeletorTemplates();
+      // Procurar a função no escopo global quando o botão for clicado
+      const funcao = window.abrirSeletorTemplates || window['abrirSeletorTemplates'];
+      if (typeof funcao === 'function') {
+        console.log('✅ [TEMPLATES] Função encontrada, executando...');
+        funcao();
       } else {
-        console.error('❌ window.abrirSeletorTemplates não é uma função!');
+        console.error('❌ Função abrirSeletorTemplates não encontrada!');
+        console.error('Tipo de window.abrirSeletorTemplates:', typeof window.abrirSeletorTemplates);
+        console.error('window keys:', Object.keys(window).filter(k => k.includes('abrir')).join(', '));
       }
     });
     console.log('✅ [TEMPLATES] Event listener adicionado ao botão');
   } else {
     console.error('❌ [TEMPLATES] Botão btn-templates não encontrado!');
   }
-}, 200);
+}, 500);
 // ===========================================================================
 
 

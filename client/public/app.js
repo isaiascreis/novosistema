@@ -1147,7 +1147,7 @@ function inicializarAtendimento() {
 
         
 
-        verificarContratosPendentesParaDiretores();
+        if (typeof verificarContratosPendentesParaDiretores === 'function') { verificarContratosPendentesParaDiretores(); }
 
         
 
@@ -1181,7 +1181,7 @@ function inicializarAtendimento() {
 
       if (window.usuarioLogado && window.usuarioLogado.cargo.toLowerCase() === 'diretor') {
 
-        verificarContratosPendentesParaDiretores();
+        if (typeof verificarContratosPendentesParaDiretores === 'function') { verificarContratosPendentesParaDiretores(); }
 
       }
 
@@ -3772,7 +3772,7 @@ function aplicarPermissoesInterface() {
 
     
 
-    verificarContratosPendentesParaDiretores();
+    if (typeof verificarContratosPendentesParaDiretores === 'function') { verificarContratosPendentesParaDiretores(); }
 
   } else {
 

@@ -116,7 +116,20 @@ router.post('/logout', (req, res) => {
 });
 
 router.get('/me', async (req, res) => {
+  console.log('🔐 [AUTH/ME] Requisição recebida');
+  console.log('🔐 [AUTH/ME] Headers:', {
+    cookie: req.headers.cookie ? 'PRESENTE' : 'AUSENTE',
+    origin: req.headers.origin,
+    referer: req.headers.referer
+  });
+  console.log('🔐 [AUTH/ME] Session:', {
+    sessionID: req.sessionID,
+    usuarioId: req.session.usuarioId,
+    allKeys: Object.keys(req.session)
+  });
+
   if (!req.session.usuarioId) {
+    console.log('❌ [AUTH/ME] Sem usuarioId na sessão');
     return res.status(401).json({ error: 'Não autenticado' });
   }
 
@@ -127,13 +140,15 @@ router.get('/me', async (req, res) => {
     );
 
     if (result.rows.length === 0) {
+      console.log('❌ [AUTH/ME] Usuário não encontrado no banco');
       req.session.destroy();
       return res.status(401).json({ error: 'Usuário não encontrado' });
     }
 
+    console.log('✅ [AUTH/ME] Usuário autenticado:', result.rows[0].nome);
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Erro ao buscar usuário:', error);
+    console.error('❌ [AUTH/ME] Erro ao buscar usuário:', error);
     res.status(500).json({ error: 'Erro interno do servidor' });
   }
 });

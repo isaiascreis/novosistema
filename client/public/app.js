@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] Versão 20251113195846 CARREGANDO...');
+console.log('🚀 [APP.JS] v20251113200631 - TODAS FUNÇÕES MOVIDAS');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -14992,6 +14992,260 @@ async function carregarResumoLucratividade(vendaId, venda) {
   }
 
 }
+
+window.carregarStatusContratos = async function(vendaId, venda) {
+
+  try {
+
+    const algumFornecedorExigeContrato = venda?.itens?.some(item => item.fornecedor_exige_contrato !== false) || false;
+
+    
+
+    const response = await fetch(`${API_URL}/vendas/${vendaId}/contratos/status`, {
+
+      credentials: 'include'
+
+    });
+
+    const data = await response.json();
+
+    
+
+    const podeExcluir = window.usuarioLogado?.cargo === 'diretor' || parseInt(data.total_comissoes || 0) === 0;
+
+    
+
+    const statusAgencia = document.getElementById('status-contrato-agencia');
+
+    const statusFornecedor = document.getElementById('status-contrato-fornecedor');
+
+    const statusGeral = document.getElementById('status-geral-contratos');
+
+    const colContratosContainer = document.querySelector('#secao-contratos .form-row');
+
+    
+
+    if (data.contrato_agencia_url) {
+
+      statusAgencia.innerHTML = `
+
+        <div style="display: flex; align-items: center; gap: 12px;">
+
+          <div style="display: flex; align-items: center; gap: 8px; color: #48bb78; flex: 1;">
+
+            <span style="font-size: 20px;">✅</span>
+
+            <a href="javascript:void(0)" onclick="abrirModalContrato('${data.contrato_agencia_url}')" style="color: #4299e1; text-decoration: none; cursor: pointer;">Ver Contrato</a>
+
+          </div>
+
+          ${podeExcluir ? `
+
+            <button onclick="excluirContrato('agencia')" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">
+
+              🗑️ Excluir
+
+            </button>
+
+          ` : ''}
+
+        </div>
+
+      `;
+
+    } else {
+
+      statusAgencia.innerHTML = `
+
+        <label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
+
+          <input type="file" id="upload-contrato-agencia" accept=".pdf" style="display: none;" onchange="uploadContrato('agencia', event)">
+
+          📎 Anexar Contrato
+
+        </label>
+
+      `;
+
+    }
+
+    
+
+    if (algumFornecedorExigeContrato) {
+
+      document.getElementById('col-contrato-fornecedor').style.display = 'block';
+
+      
+
+      if (data.contrato_fornecedor_url) {
+
+        statusFornecedor.innerHTML = `
+
+          <div style="display: flex; align-items: center; gap: 12px;">
+
+            <div style="display: flex; align-items: center; gap: 8px; color: #48bb78; flex: 1;">
+
+              <span style="font-size: 20px;">✅</span>
+
+              <a href="javascript:void(0)" onclick="abrirModalContrato('${data.contrato_fornecedor_url}')" style="color: #4299e1; text-decoration: none; cursor: pointer;">Ver Contrato</a>
+
+            </div>
+
+            ${podeExcluir ? `
+
+              <button onclick="excluirContrato('fornecedor')" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">
+
+                🗑️ Excluir
+
+              </button>
+
+            ` : ''}
+
+          </div>
+
+        `;
+
+      } else {
+
+        statusFornecedor.innerHTML = `
+
+          <label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
+
+            <input type="file" id="upload-contrato-fornecedor" accept=".pdf" style="display: none;" onchange="uploadContrato('fornecedor', event)">
+
+            📎 Anexar Contrato
+
+          </label>
+
+        `;
+
+      }
+
+    } else {
+
+      document.getElementById('col-contrato-fornecedor').style.display = 'none';
+
+    }
+
+    
+
+    const contratosCompletos = data.contrato_agencia_url && (algumFornecedorExigeContrato ? data.contrato_fornecedor_url : true);
+
+    const faltaAgencia = !data.contrato_agencia_url;
+
+    const faltaFornecedor = algumFornecedorExigeContrato && !data.contrato_fornecedor_url;
+
+    
+
+    let mensagemFaltam = '';
+
+    if (faltaAgencia && faltaFornecedor) {
+
+      mensagemFaltam = '2 contratos';
+
+    } else if (faltaAgencia) {
+
+      mensagemFaltam = 'contrato de agência';
+
+    } else if (faltaFornecedor) {
+
+      mensagemFaltam = 'contrato de fornecedor';
+
+    }
+
+    
+
+    statusGeral.innerHTML = `
+
+      <div style="padding: 12px; background: ${contratosCompletos ? '#c6f6d5' : '#fff5f5'}; border-radius: 6px; border: 1px solid ${contratosCompletos ? '#48bb78' : '#fc8181'};">
+
+        ${contratosCompletos 
+
+          ? `<div style="display: flex; align-items: center; gap: 8px; color: #22543d; font-weight: 600;">
+
+              <span style="font-size: 18px;">✅</span>
+
+              Contratos Completos - Comissões Liberadas
+
+            </div>`
+
+          : `<div style="display: flex; align-items: center; gap: 8px; color: #742a2a; font-weight: 600;">
+
+              <span style="font-size: 18px;">⚠️</span>
+
+              Aguardando ${mensagemFaltam} - Comissões Bloqueadas
+
+            </div>`
+
+        }
+
+      </div>
+
+    `;
+
+  } catch (error) {
+
+    console.error('Erro ao carregar status dos contratos:', error);
+
+  }
+
+}
+
+
+
+
+window.toggleMenuAcoes = function(event) {
+  if (event) {
+    event.stopPropagation();
+  }
+  
+  console.log('🔧 [MENU AÇÕES] toggleMenuAcoes chamada');
+  const menu = document.getElementById('menu-acoes-dropdown');
+
+  if (!menu) {
+    console.log('❌ [MENU AÇÕES] Menu não encontrado no DOM');
+    return;
+  }
+
+  // Normalizar display: se não está definido ou é string vazia, considerar como 'none'
+  const currentDisplay = menu.style.display || 'none';
+  const newDisplay = (currentDisplay === 'none' || currentDisplay === '') ? 'block' : 'none';
+  
+  console.log('🔧 [MENU AÇÕES] Display: ' + currentDisplay + ' → ' + newDisplay);
+  menu.style.display = newDisplay;
+};
+
+
+window.fecharMenuAcoes = function() {
+
+  const menu = document.getElementById('menu-acoes-dropdown');
+
+  if (menu) {
+
+    menu.style.display = 'none';
+
+  }
+
+};
+
+
+
+document.addEventListener('click', function(event) {
+
+  const menu = document.getElementById('menu-acoes-dropdown');
+
+  const btnAcoes = document.getElementById('btn-acoes-header');
+
+  
+
+  if (menu && btnAcoes && !menu.contains(event.target) && !btnAcoes.contains(event.target)) {
+
+    menu.style.display = 'none';
+
+  }
+
+});
+
 
 
 
@@ -50182,203 +50436,6 @@ window.uploadContrato = async function(tipoContrato, event) {
 
 
 
-window.carregarStatusContratos = async function(vendaId, venda) {
-
-  try {
-
-    const algumFornecedorExigeContrato = venda?.itens?.some(item => item.fornecedor_exige_contrato !== false) || false;
-
-    
-
-    const response = await fetch(`${API_URL}/vendas/${vendaId}/contratos/status`, {
-
-      credentials: 'include'
-
-    });
-
-    const data = await response.json();
-
-    
-
-    const podeExcluir = window.usuarioLogado?.cargo === 'diretor' || parseInt(data.total_comissoes || 0) === 0;
-
-    
-
-    const statusAgencia = document.getElementById('status-contrato-agencia');
-
-    const statusFornecedor = document.getElementById('status-contrato-fornecedor');
-
-    const statusGeral = document.getElementById('status-geral-contratos');
-
-    const colContratosContainer = document.querySelector('#secao-contratos .form-row');
-
-    
-
-    if (data.contrato_agencia_url) {
-
-      statusAgencia.innerHTML = `
-
-        <div style="display: flex; align-items: center; gap: 12px;">
-
-          <div style="display: flex; align-items: center; gap: 8px; color: #48bb78; flex: 1;">
-
-            <span style="font-size: 20px;">✅</span>
-
-            <a href="javascript:void(0)" onclick="abrirModalContrato('${data.contrato_agencia_url}')" style="color: #4299e1; text-decoration: none; cursor: pointer;">Ver Contrato</a>
-
-          </div>
-
-          ${podeExcluir ? `
-
-            <button onclick="excluirContrato('agencia')" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">
-
-              🗑️ Excluir
-
-            </button>
-
-          ` : ''}
-
-        </div>
-
-      `;
-
-    } else {
-
-      statusAgencia.innerHTML = `
-
-        <label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
-
-          <input type="file" id="upload-contrato-agencia" accept=".pdf" style="display: none;" onchange="uploadContrato('agencia', event)">
-
-          📎 Anexar Contrato
-
-        </label>
-
-      `;
-
-    }
-
-    
-
-    if (algumFornecedorExigeContrato) {
-
-      document.getElementById('col-contrato-fornecedor').style.display = 'block';
-
-      
-
-      if (data.contrato_fornecedor_url) {
-
-        statusFornecedor.innerHTML = `
-
-          <div style="display: flex; align-items: center; gap: 12px;">
-
-            <div style="display: flex; align-items: center; gap: 8px; color: #48bb78; flex: 1;">
-
-              <span style="font-size: 20px;">✅</span>
-
-              <a href="javascript:void(0)" onclick="abrirModalContrato('${data.contrato_fornecedor_url}')" style="color: #4299e1; text-decoration: none; cursor: pointer;">Ver Contrato</a>
-
-            </div>
-
-            ${podeExcluir ? `
-
-              <button onclick="excluirContrato('fornecedor')" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">
-
-                🗑️ Excluir
-
-              </button>
-
-            ` : ''}
-
-          </div>
-
-        `;
-
-      } else {
-
-        statusFornecedor.innerHTML = `
-
-          <label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
-
-            <input type="file" id="upload-contrato-fornecedor" accept=".pdf" style="display: none;" onchange="uploadContrato('fornecedor', event)">
-
-            📎 Anexar Contrato
-
-          </label>
-
-        `;
-
-      }
-
-    } else {
-
-      document.getElementById('col-contrato-fornecedor').style.display = 'none';
-
-    }
-
-    
-
-    const contratosCompletos = data.contrato_agencia_url && (algumFornecedorExigeContrato ? data.contrato_fornecedor_url : true);
-
-    const faltaAgencia = !data.contrato_agencia_url;
-
-    const faltaFornecedor = algumFornecedorExigeContrato && !data.contrato_fornecedor_url;
-
-    
-
-    let mensagemFaltam = '';
-
-    if (faltaAgencia && faltaFornecedor) {
-
-      mensagemFaltam = '2 contratos';
-
-    } else if (faltaAgencia) {
-
-      mensagemFaltam = 'contrato de agência';
-
-    } else if (faltaFornecedor) {
-
-      mensagemFaltam = 'contrato de fornecedor';
-
-    }
-
-    
-
-    statusGeral.innerHTML = `
-
-      <div style="padding: 12px; background: ${contratosCompletos ? '#c6f6d5' : '#fff5f5'}; border-radius: 6px; border: 1px solid ${contratosCompletos ? '#48bb78' : '#fc8181'};">
-
-        ${contratosCompletos 
-
-          ? `<div style="display: flex; align-items: center; gap: 8px; color: #22543d; font-weight: 600;">
-
-              <span style="font-size: 18px;">✅</span>
-
-              Contratos Completos - Comissões Liberadas
-
-            </div>`
-
-          : `<div style="display: flex; align-items: center; gap: 8px; color: #742a2a; font-weight: 600;">
-
-              <span style="font-size: 18px;">⚠️</span>
-
-              Aguardando ${mensagemFaltam} - Comissões Bloqueadas
-
-            </div>`
-
-        }
-
-      </div>
-
-    `;
-
-  } catch (error) {
-
-    console.error('Erro ao carregar status dos contratos:', error);
-
-  }
-
-}
 
 
 
@@ -52492,59 +52549,6 @@ async function verificarContratosPendentesParaDiretores() {
 
 setInterval(verificarContratosPendentesParaDiretores, 60000);
 
-
-
-window.toggleMenuAcoes = function(event) {
-  if (event) {
-    event.stopPropagation();
-  }
-  
-  console.log('🔧 [MENU AÇÕES] toggleMenuAcoes chamada');
-  const menu = document.getElementById('menu-acoes-dropdown');
-
-  if (!menu) {
-    console.log('❌ [MENU AÇÕES] Menu não encontrado no DOM');
-    return;
-  }
-
-  // Normalizar display: se não está definido ou é string vazia, considerar como 'none'
-  const currentDisplay = menu.style.display || 'none';
-  const newDisplay = (currentDisplay === 'none' || currentDisplay === '') ? 'block' : 'none';
-  
-  console.log('🔧 [MENU AÇÕES] Display: ' + currentDisplay + ' → ' + newDisplay);
-  menu.style.display = newDisplay;
-};
-
-
-window.fecharMenuAcoes = function() {
-
-  const menu = document.getElementById('menu-acoes-dropdown');
-
-  if (menu) {
-
-    menu.style.display = 'none';
-
-  }
-
-};
-
-
-
-document.addEventListener('click', function(event) {
-
-  const menu = document.getElementById('menu-acoes-dropdown');
-
-  const btnAcoes = document.getElementById('btn-acoes-header');
-
-  
-
-  if (menu && btnAcoes && !menu.contains(event.target) && !btnAcoes.contains(event.target)) {
-
-    menu.style.display = 'none';
-
-  }
-
-});
 
 
 

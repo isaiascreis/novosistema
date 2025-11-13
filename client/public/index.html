@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   
   <!-- Scripts principais - defer garante execução após DOM -->
-  <script defer src="/app.js?v=20251112235943"></script>
+  <script defer src="/app.js?v=20251113000534"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -3830,19 +3830,6 @@
           </div>
         </section>
 
-        <div id="secao-metas" style="display: none; margin-bottom: 24px;" class="content-card">
-          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <div>
-              <h2 class="card-title">🎯 Acompanhamento de Metas</h2>
-              <span style="font-size: 11px; color: #718096; font-weight: 400;">Selecione a meta para visualizar o progresso</span>
-            </div>
-            <select id="seletor-metas" style="padding: 8px 16px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 14px; min-width: 300px; cursor: pointer;" onchange="carregarMetaSelecionada()">
-              <option value="">Carregando metas...</option>
-            </select>
-          </div>
-          <div id="widget-metas"></div>
-        </div>
-
         <div id="secao-evolucao-vendas" class="content-card" style="margin-bottom: 24px;">
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
             <div>
@@ -5646,12 +5633,23 @@
       <div id="dashboard-metas-page" class="page-hidden">
         <div class="header">
           <h1>📊 Acompanhamento de Metas</h1>
-          <p>Visão consolidada do progresso de todos os vendedores em cada meta ativa</p>
+          <p>Selecione uma meta para visualizar o progresso detalhado de todos os participantes</p>
         </div>
 
-        <div id="dashboard-metas-container" style="margin-top: 24px;">
-          <div style="text-align: center; padding: 40px; color: #718096;">
-            ⏳ Carregando dashboard...
+        <div class="content-card" style="margin-top: 24px;">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div>
+              <h2 class="card-title">🎯 Selecione a Meta</h2>
+              <span style="font-size: 11px; color: #718096; font-weight: 400;">Escolha qual meta deseja acompanhar</span>
+            </div>
+            <select id="seletor-metas-diretor" style="padding: 8px 16px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 14px; min-width: 350px; cursor: pointer;" onchange="carregarMetaSelecionadaDiretor()">
+              <option value="">Carregando metas...</option>
+            </select>
+          </div>
+          <div id="dashboard-metas-container">
+            <div style="text-align: center; padding: 40px; color: #718096;">
+              Selecione uma meta acima para visualizar o progresso
+            </div>
           </div>
         </div>
       </div>

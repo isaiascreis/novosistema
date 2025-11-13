@@ -207,20 +207,44 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
 
 router.get('/dashboard/diretor', requireAuth, async (req, res) => {
   try {
-    const metasResult = await db.pool.query(`
-      SELECT m.*, 
-        COALESCE(
-          json_agg(
-            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
-          ) FILTER (WHERE u.id IS NOT NULL), '[]'
-        ) as participantes
-      FROM metas m
-      LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
-      LEFT JOIN usuarios u ON mp.usuario_id = u.id
-      WHERE m.ativa = true
-      GROUP BY m.id
-      ORDER BY m.created_at DESC
-    `);
+    const metaIdFiltro = req.query.meta_id;
+    
+    let query;
+    let queryParams = [];
+    
+    if (metaIdFiltro) {
+      query = `
+        SELECT m.*, 
+          COALESCE(
+            json_agg(
+              json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+            ) FILTER (WHERE u.id IS NOT NULL), '[]'
+          ) as participantes
+        FROM metas m
+        LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
+        LEFT JOIN usuarios u ON mp.usuario_id = u.id
+        WHERE m.id = $1
+        GROUP BY m.id
+      `;
+      queryParams = [metaIdFiltro];
+    } else {
+      query = `
+        SELECT m.*, 
+          COALESCE(
+            json_agg(
+              json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+            ) FILTER (WHERE u.id IS NOT NULL), '[]'
+          ) as participantes
+        FROM metas m
+        LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
+        LEFT JOIN usuarios u ON mp.usuario_id = u.id
+        WHERE m.ativa = true
+        GROUP BY m.id
+        ORDER BY m.created_at DESC
+      `;
+    }
+    
+    const metasResult = await db.pool.query(query, queryParams);
     
     const metasComProgresso = await Promise.all(metasResult.rows.map(async (meta) => {
       const participantesIds = meta.participantes.map(p => p.id);

@@ -4039,7 +4039,7 @@ window.showPage = function(pageName) {
 
   } else if (pageName === 'dashboard-metas') {
 
-    carregarDashboardMetas();
+    carregarListaMetasDiretor();
 
   } else if (pageName === 'contratos-pendentes') {
 
@@ -52567,3 +52567,344 @@ window.obterRegras = function() {
   return regras;
 
 };
+
+async function carregarListaMetasDiretor() {
+  try {
+    const response = await fetch(`${API_URL}/metas`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      console.error('[ERRO] Erro ao carregar lista de metas:', response.status);
+      return [];
+    }
+    
+    const metas = await response.json();
+    console.log('[DEBUG] Lista de metas (diretor) recebida:', metas);
+    
+    const seletor = document.getElementById('seletor-metas-diretor');
+    
+    if (!seletor) {
+      console.error('[ERRO] Seletor de metas não encontrado');
+      return [];
+    }
+    
+    if (metas.length === 0) {
+      seletor.innerHTML = '<option value="">Nenhuma meta disponível</option>';
+      return [];
+    }
+    
+    seletor.innerHTML = '';
+    
+    const metasAtivas = metas.filter(m => m.ativa === true);
+    const metasInativas = metas.filter(m => m.ativa === false);
+    
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    
+    const metasEmAndamento = metasAtivas.filter(m => {
+      const inicio = new Date(m.data_inicio);
+      const fim = new Date(m.data_fim);
+      inicio.setHours(0, 0, 0, 0);
+      fim.setHours(0, 0, 0, 0);
+      return hoje >= inicio && hoje <= fim;
+    });
+    
+    const metasFuturas = metasAtivas.filter(m => {
+      const inicio = new Date(m.data_inicio);
+      inicio.setHours(0, 0, 0, 0);
+      return hoje < inicio;
+    });
+    
+    const metasEncerradas = metasAtivas.filter(m => {
+      const fim = new Date(m.data_fim);
+      fim.setHours(0, 0, 0, 0);
+      return hoje > fim;
+    });
+    
+    if (metasEmAndamento.length > 0) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = '📊 Metas em Andamento';
+      metasEmAndamento.forEach(meta => {
+        const option = document.createElement('option');
+        option.value = meta.id;
+        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        optgroup.appendChild(option);
+      });
+      seletor.appendChild(optgroup);
+    }
+    
+    if (metasFuturas.length > 0) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = '🔮 Metas Futuras';
+      metasFuturas.forEach(meta => {
+        const option = document.createElement('option');
+        option.value = meta.id;
+        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        optgroup.appendChild(option);
+      });
+      seletor.appendChild(optgroup);
+    }
+    
+    if (metasEncerradas.length > 0) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = '📁 Metas Encerradas';
+      metasEncerradas.forEach(meta => {
+        const option = document.createElement('option');
+        option.value = meta.id;
+        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        optgroup.appendChild(option);
+      });
+      seletor.appendChild(optgroup);
+    }
+    
+    if (metasInativas.length > 0) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = '🚫 Metas Inativas';
+      metasInativas.forEach(meta => {
+        const option = document.createElement('option');
+        option.value = meta.id;
+        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        optgroup.appendChild(option);
+      });
+      seletor.appendChild(optgroup);
+    }
+    
+    if (metasEmAndamento.length > 0) {
+      seletor.value = metasEmAndamento[0].id;
+      await carregarMetaSelecionadaDiretor();
+    } else if (metasEncerradas.length > 0) {
+      seletor.value = metasEncerradas[0].id;
+      await carregarMetaSelecionadaDiretor();
+    }
+    
+    return metas;
+  } catch (error) {
+    console.error('[ERRO] Erro ao carregar lista de metas:', error);
+    return [];
+  }
+}
+
+async function carregarMetaSelecionadaDiretor() {
+  const seletor = document.getElementById('seletor-metas-diretor');
+  const metaId = seletor?.value;
+  
+  if (!metaId) {
+    const container = document.getElementById('dashboard-metas-container');
+    if (container) {
+      container.innerHTML = '<div style="text-align: center; padding: 40px; color: #718096;">Selecione uma meta acima para visualizar o progresso</div>';
+    }
+    return;
+  }
+  
+  await carregarDashboardMetaEspecifica(metaId);
+}
+
+async function carregarDashboardMetaEspecifica(metaId) {
+  const container = document.getElementById('dashboard-metas-container');
+  if (!container) return;
+
+  try {
+    container.innerHTML = '<div style="text-align: center; padding: 40px; color: #718096;">⏳ Carregando dashboard...</div>';
+
+    console.log('📊 [DEBUG] Carregando dashboard da meta:', metaId);
+    const url = metaId 
+      ? `/api/metas/dashboard/diretor?meta_id=${metaId}`
+      : '/api/metas/dashboard/diretor';
+    
+    const response = await fetch(url, {
+      credentials: 'include'
+    });
+
+    console.log('📊 [DEBUG] Response status:', response.status);
+
+    if (response.status === 403) {
+      container.innerHTML = '<div style="text-align: center; padding: 40px; color: #e53e3e;">⚠️ Acesso negado. Apenas diretores podem acessar este dashboard.</div>';
+      return;
+    }
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('📊 [DEBUG] Error response:', errorText);
+      throw new Error(`Erro ao carregar dashboard: ${response.status} - ${errorText}`);
+    }
+
+    const metas = await response.json();
+    console.log('📊 [DEBUG] Metas recebidas:', metas);
+
+    if (metas.length === 0) {
+      container.innerHTML = `
+        <div style="text-align: center; padding: 60px 20px;">
+          <div style="font-size: 48px; margin-bottom: 16px;">📊</div>
+          <div style="font-size: 18px; font-weight: 600; color: #2d3748; margin-bottom: 8px;">Nenhum dado disponível para esta meta</div>
+          <div style="color: #718096;">Verifique se a meta possui participantes cadastrados</div>
+        </div>
+      `;
+      return;
+    }
+
+    const meta = metas[0];
+    const tipoEmoji = meta.tipo === 'vendas' ? '💰' : meta.tipo === 'lucro' ? '📈' : '📋';
+    const tipoLabel = meta.tipo === 'vendas' ? 'Vendas' : meta.tipo === 'lucro' ? 'Lucro' : 'Reservas';
+    const modalidadeBadge = meta.modalidade === 'conjunta' 
+      ? '<span style="background: #bee3f8; color: #2c5282; padding: 4px 12px; border-radius: 16px; font-size: 13px; font-weight: 600;">🤝 EQUIPE</span>'
+      : '<span style="background: #feebc8; color: #7c2d12; padding: 4px 12px; border-radius: 16px; font-size: 13px; font-weight: 600;">👤 INDIVIDUAL</span>';
+
+    const dataInicio = new Date(meta.data_inicio).toLocaleDateString('pt-BR');
+    const dataFim = new Date(meta.data_fim).toLocaleDateString('pt-BR');
+
+    let progressoEquipeHTML = '';
+    if (meta.modalidade === 'conjunta') {
+      const percentual = Math.min(100, meta.percentual_equipe || 0);
+      const corBarra = percentual >= 100 ? '#10b981' : percentual >= 75 ? '#f59e0b' : '#3b82f6';
+      progressoEquipeHTML = `
+        <div style="margin-top: 16px; padding: 16px; background: #f7fafc; border-radius: 8px; border-left: 4px solid ${corBarra};">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-weight: 600; color: #2d3748;">Progresso da Equipe</span>
+            <span style="font-size: 18px; font-weight: 700; color: ${corBarra};">${percentual.toFixed(1)}%</span>
+          </div>
+          <div style="background: #e2e8f0; border-radius: 8px; height: 12px; overflow: hidden;">
+            <div style="background: ${corBarra}; height: 100%; width: ${percentual}%; transition: width 0.3s;"></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: #718096;">
+            <span>Atual: ${meta.tipo === 'reservas' ? meta.valor_total_equipe : 'R$ ' + (meta.valor_total_equipe || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</span>
+            <span>Meta: ${meta.tipo === 'reservas' ? meta.valor_alvo : 'R$ ' + parseFloat(meta.valor_alvo).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const progressoParticipantes = meta.progresso_participantes || [];
+    const participantesHTML = progressoParticipantes.length > 0 ? `
+      <table style="width: 100%; border-collapse: separate; border-spacing: 0;">
+        <thead>
+          <tr style="background: #f7fafc; border-bottom: 2px solid #e2e8f0;">
+            <th style="padding: 12px; text-align: left; font-weight: 600; color: #2d3748; font-size: 13px;">#</th>
+            <th style="padding: 12px; text-align: left; font-weight: 600; color: #2d3748; font-size: 13px;">Participante</th>
+            <th style="padding: 12px; text-align: right; font-weight: 600; color: #2d3748; font-size: 13px;">Valor Atual</th>
+            <th style="padding: 12px; text-align: left; font-weight: 600; color: #2d3748; font-size: 13px; min-width: 200px;">Progresso</th>
+            <th style="padding: 12px; text-align: left; font-weight: 600; color: #2d3748; font-size: 13px;">Bonificações</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${progressoParticipantes.map((p, index) => {
+            const percentual = Math.min(100, p.percentual || 0);
+            const atingiu = percentual >= 100;
+            const corBarra = atingiu ? '#10b981' : percentual >= 75 ? '#f59e0b' : '#3b82f6';
+            
+            const proximasBonificacoes = [];
+            
+            if (p.dobra_comissao_ativa) {
+              proximasBonificacoes.push('🔥 Comissão em DOBRO');
+            } else if (p.dobra_comissao && p.falta_para_dobra > 0) {
+              const falta = meta.tipo === 'reservas' 
+                ? `${Math.ceil(p.falta_para_dobra)} reservas`
+                : `R$ ${p.falta_para_dobra.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+              proximasBonificacoes.push(`Dobra: falta ${falta}`);
+            }
+            
+            if (p.bonus_fixo_conquistado) {
+              proximasBonificacoes.push(`💰 Bônus R$ ${parseFloat(p.bonus_fixo_valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`);
+            } else if (p.bonus_fixo && p.falta_para_bonus > 0) {
+              const falta = meta.tipo === 'reservas' 
+                ? `${Math.ceil(p.falta_para_bonus)} reservas`
+                : `R$ ${p.falta_para_bonus.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+              proximasBonificacoes.push(`Bônus: falta ${falta}`);
+            }
+            
+            if (p.premiacao_folga && atingiu) {
+              proximasBonificacoes.push('🎁 Folga conquistada');
+            }
+            
+            if (p.bonus_escalonados && p.bonus_escalonados.length > 0) {
+              p.bonus_escalonados.forEach(bonus => {
+                if (bonus.conquistado) {
+                  proximasBonificacoes.push(`✅ R$ ${parseFloat(bonus.bonus_valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`);
+                } else {
+                  const falta = meta.tipo === 'reservas' 
+                    ? `${Math.ceil(bonus.falta)} reservas`
+                    : `R$ ${bonus.falta.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+                  proximasBonificacoes.push(`🎯 Próximo: falta ${falta}`);
+                }
+              });
+            }
+            
+            if (!atingiu && p.falta_para_meta > 0) {
+              const falta = meta.tipo === 'reservas' 
+                ? `${Math.ceil(p.falta_para_meta)} reservas`
+                : `R$ ${p.falta_para_meta.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+              proximasBonificacoes.push(`🎯 Meta: falta ${falta}`);
+            }
+            
+            return `
+              <tr style="border-bottom: 1px solid #e2e8f0;">
+                <td style="padding: 12px; font-weight: 600; color: #718096; font-size: 14px;">${index + 1}º</td>
+                <td style="padding: 12px;">
+                  <div style="font-weight: 600; color: #2d3748; font-size: 14px;">${p.nome}</div>
+                  <div style="font-size: 12px; color: #718096; text-transform: capitalize;">${p.cargo}</div>
+                </td>
+                <td style="padding: 12px; text-align: right; font-weight: 600; font-size: 14px; color: ${atingiu ? '#10b981' : '#2d3748'};">
+                  ${meta.tipo === 'reservas' ? p.valor_atual : 'R$ ' + (p.valor_atual || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+                </td>
+                <td style="padding: 12px;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="flex: 1; background: #e2e8f0; border-radius: 8px; height: 8px; overflow: hidden;">
+                      <div style="background: ${corBarra}; height: 100%; width: ${percentual}%;"></div>
+                    </div>
+                    <span style="font-weight: 600; font-size: 13px; color: ${corBarra}; min-width: 50px; text-align: right;">${percentual.toFixed(1)}%</span>
+                  </div>
+                </td>
+                <td style="padding: 12px;">
+                  ${proximasBonificacoes.length > 0 
+                    ? proximasBonificacoes.map(b => `<div style="font-size: 12px; color: #718096; margin-bottom: 2px;">${b}</div>`).join('') 
+                    : '<span style="color: #cbd5e0; font-size: 12px;">—</span>'
+                  }
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    ` : '<div style="text-align: center; padding: 20px; color: #718096;">Nenhum participante cadastrado nesta meta</div>';
+
+    container.innerHTML = `
+      <div style="background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+              <h2 style="font-size: 24px; font-weight: 700; color: #2d3748; margin: 0;">${tipoEmoji} ${meta.titulo}</h2>
+              ${modalidadeBadge}
+            </div>
+            <div style="color: #718096; font-size: 14px;">
+              ${dataInicio} até ${dataFim} • ${tipoLabel}
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 14px; color: #718096; margin-bottom: 4px;">Meta: ${meta.tipo === 'reservas' ? meta.valor_alvo + ' reservas' : 'R$ ' + parseFloat(meta.valor_alvo).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
+            <div style="font-size: 12px; color: #718096;">${meta.participantes.length} participante${meta.participantes.length !== 1 ? 's' : ''}</div>
+          </div>
+        </div>
+        
+        ${progressoEquipeHTML}
+      </div>
+
+      <div style="background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);">
+        <h3 style="font-size: 18px; font-weight: 600; color: #2d3748; margin: 0 0 16px 0;">👥 Progresso Individual (${progressoParticipantes.length} participantes)</h3>
+        ${participantesHTML}
+      </div>
+    `;
+
+    console.log('[DEBUG] Dashboard da meta específica exibido com sucesso!');
+
+  } catch (error) {
+    console.error('[ERRO] Erro ao carregar dashboard da meta:', error);
+    container.innerHTML = `
+      <div style="text-align: center; padding: 40px; color: #e53e3e;">
+        <div style="font-size: 48px; margin-bottom: 16px;">⚠️</div>
+        <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">Erro ao carregar dados</div>
+        <div style="color: #718096;">${error.message}</div>
+      </div>
+    `;
+  }
+}
+

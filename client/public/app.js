@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] Versão 20251113195504 CARREGANDO...');
+console.log('🚀 [APP.JS] Versão 20251113195846 CARREGANDO...');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -15177,7 +15177,7 @@ window.verDetalhes = async function(vendaId) {
 
     
 
-    setTimeout(() => window.carregarStatusContratos(venda.id, venda), 0);
+    window.carregarStatusContratos(venda.id, venda);
 
     
 

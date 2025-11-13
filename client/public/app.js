@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] Versão 20251113140700 CARREGANDO...');
+console.log('🚀 [APP.JS] Versão 20251113182554 CARREGANDO...');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -38593,9 +38593,13 @@ function abrirCadastroRapidoCliente() {
 
   }
 
+
 }
 
 
+
+// Exportar para window para uso em event delegation
+window.abrirCadastroRapido = abrirCadastroRapidoCliente;
 
 // Função para salvar contato compartilhado como cliente
 

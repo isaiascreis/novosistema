@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251113202020 - METAS FILTRANDO OK');
+console.log('🚀 [APP.JS] v20251113203014 - PROGRESSO META OK');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -5657,102 +5657,6 @@ async function carregarDashboard() {
 
 
 
-async function carregarListaMetas() {
-  try {
-    const response = await fetch(`${API_URL}/metas/minhas`, {
-      credentials: 'include'
-    });
-    
-    if (!response.ok) {
-      console.error('[ERRO] Erro ao carregar lista de metas:', response.status);
-      return [];
-    }
-    
-    const metas = await response.json();
-    console.log('[DEBUG] Lista de metas recebida:', metas);
-    
-    const seletor = document.getElementById('seletor-metas');
-    const secaoMetas = document.getElementById('secao-metas');
-    
-    if (!seletor || !secaoMetas) {
-      console.error('[ERRO] Elementos não encontrados');
-      return [];
-    }
-    
-    if (metas.length === 0) {
-      seletor.innerHTML = '<option value="">Nenhuma meta disponível</option>';
-      secaoMetas.style.display = 'none';
-      return [];
-    }
-    
-    seletor.innerHTML = '';
-    
-    const metasEmAndamento = metas.filter(m => m.status_periodo === 'em_andamento');
-    const metasEncerradas = metas.filter(m => m.status_periodo === 'encerrada');
-    const metasFuturas = metas.filter(m => m.status_periodo === 'futura');
-    
-    if (metasEmAndamento.length > 0) {
-      const optgroup = document.createElement('optgroup');
-      optgroup.label = '📊 Metas em Andamento';
-      metasEmAndamento.forEach(meta => {
-        const option = document.createElement('option');
-        option.value = meta.id;
-        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
-        optgroup.appendChild(option);
-      });
-      seletor.appendChild(optgroup);
-    }
-    
-    if (metasFuturas.length > 0) {
-      const optgroup = document.createElement('optgroup');
-      optgroup.label = '🔮 Metas Futuras';
-      metasFuturas.forEach(meta => {
-        const option = document.createElement('option');
-        option.value = meta.id;
-        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
-        optgroup.appendChild(option);
-      });
-      seletor.appendChild(optgroup);
-    }
-    
-    if (metasEncerradas.length > 0) {
-      const optgroup = document.createElement('optgroup');
-      optgroup.label = '📁 Metas Encerradas';
-      metasEncerradas.forEach(meta => {
-        const option = document.createElement('option');
-        option.value = meta.id;
-        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
-        optgroup.appendChild(option);
-      });
-      seletor.appendChild(optgroup);
-    }
-    
-    secaoMetas.style.display = 'block';
-    
-    if (metasEmAndamento.length > 0) {
-      seletor.value = metasEmAndamento[0].id;
-      await carregarProgressoMetaSelecionada();
-    } else if (metasFuturas.length > 0) {
-      seletor.value = metasFuturas[0].id;
-      await carregarProgressoMetaSelecionada();
-    } else if (metasEncerradas.length > 0) {
-      seletor.value = metasEncerradas[0].id;
-      await carregarProgressoMetaSelecionada();
-    }
-    
-    return metas;
-  } catch (error) {
-    console.error('[ERRO] Erro ao carregar lista de metas:', error);
-    return [];
-  }
-}
-
-function formatarData(dataStr) {
-  const data = new Date(dataStr + 'T00:00:00');
-  return data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-}
-
-async function carregarMetaSelecionada() {
 
 async function carregarProgressoMetaSelecionada() {
   const seletor = document.getElementById('seletor-metas');
@@ -5916,6 +5820,104 @@ async function carregarProgressoMetaSelecionada() {
     `;
   }
 }
+
+async function carregarListaMetas() {
+  try {
+    const response = await fetch(`${API_URL}/metas/minhas`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      console.error('[ERRO] Erro ao carregar lista de metas:', response.status);
+      return [];
+    }
+    
+    const metas = await response.json();
+    console.log('[DEBUG] Lista de metas recebida:', metas);
+    
+    const seletor = document.getElementById('seletor-metas');
+    const secaoMetas = document.getElementById('secao-metas');
+    
+    if (!seletor || !secaoMetas) {
+      console.error('[ERRO] Elementos não encontrados');
+      return [];
+    }
+    
+    if (metas.length === 0) {
+      seletor.innerHTML = '<option value="">Nenhuma meta disponível</option>';
+      secaoMetas.style.display = 'none';
+      return [];
+    }
+    
+    seletor.innerHTML = '';
+    
+    const metasEmAndamento = metas.filter(m => m.status_periodo === 'em_andamento');
+    const metasEncerradas = metas.filter(m => m.status_periodo === 'encerrada');
+    const metasFuturas = metas.filter(m => m.status_periodo === 'futura');
+    
+    if (metasEmAndamento.length > 0) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = '📊 Metas em Andamento';
+      metasEmAndamento.forEach(meta => {
+        const option = document.createElement('option');
+        option.value = meta.id;
+        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        optgroup.appendChild(option);
+      });
+      seletor.appendChild(optgroup);
+    }
+    
+    if (metasFuturas.length > 0) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = '🔮 Metas Futuras';
+      metasFuturas.forEach(meta => {
+        const option = document.createElement('option');
+        option.value = meta.id;
+        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        optgroup.appendChild(option);
+      });
+      seletor.appendChild(optgroup);
+    }
+    
+    if (metasEncerradas.length > 0) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = '📁 Metas Encerradas';
+      metasEncerradas.forEach(meta => {
+        const option = document.createElement('option');
+        option.value = meta.id;
+        option.textContent = `${meta.titulo} (${formatarData(meta.data_inicio)} a ${formatarData(meta.data_fim)})`;
+        optgroup.appendChild(option);
+      });
+      seletor.appendChild(optgroup);
+    }
+    
+    secaoMetas.style.display = 'block';
+    
+    if (metasEmAndamento.length > 0) {
+      seletor.value = metasEmAndamento[0].id;
+      await carregarProgressoMetaSelecionada();
+    } else if (metasFuturas.length > 0) {
+      seletor.value = metasFuturas[0].id;
+      await carregarProgressoMetaSelecionada();
+    } else if (metasEncerradas.length > 0) {
+      seletor.value = metasEncerradas[0].id;
+      await carregarProgressoMetaSelecionada();
+    }
+    
+    return metas;
+  } catch (error) {
+    console.error('[ERRO] Erro ao carregar lista de metas:', error);
+    return [];
+  }
+}
+
+function formatarData(dataStr) {
+  const data = new Date(dataStr + 'T00:00:00');
+  return data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+async function carregarMetaSelecionada() {
+
 
   const seletor = document.getElementById('seletor-metas');
   const metaId = seletor?.value;
@@ -15248,6 +15250,29 @@ document.addEventListener('click', function(event) {
 
 
 
+
+
+function atualizarBadgeContratosPendentes(count) {
+
+  const badge = document.getElementById('badge-contratos-pendentes');
+
+  if (badge) {
+
+    if (count > 0) {
+
+      badge.textContent = count;
+
+      badge.style.display = 'inline-block';
+
+    } else {
+
+      badge.style.display = 'none';
+
+    }
+
+  }
+
+}
 
 async function carregarContratosPendentes() {
 
@@ -52622,27 +52647,6 @@ window.abrirAssinaturaDiretor = function(token) {
 
 
 
-function atualizarBadgeContratosPendentes(count) {
-
-  const badge = document.getElementById('badge-contratos-pendentes');
-
-  if (badge) {
-
-    if (count > 0) {
-
-      badge.textContent = count;
-
-      badge.style.display = 'inline-block';
-
-    } else {
-
-      badge.style.display = 'none';
-
-    }
-
-  }
-
-}
 
 
 

@@ -30,29 +30,57 @@ router.get('/', requireAuth, async (req, res) => {
 router.get('/minhas', requireAuth, async (req, res) => {
   try {
     const usuarioId = req.usuarioId;
+    const usuarioCargo = req.session.usuarioCargo || req.usuario?.cargo;
     
-    const query = `
-      SELECT m.*, 
-        COALESCE(
-          json_agg(
-            json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
-          ) FILTER (WHERE u.id IS NOT NULL), '[]'
-        ) as participantes,
-        CASE 
-          WHEN CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim THEN 'em_andamento'
-          WHEN CURRENT_DATE > m.data_fim THEN 'encerrada'
-          ELSE 'futura'
-        END as status_periodo
-      FROM metas m
-      INNER JOIN meta_participantes mp ON m.id = mp.meta_id
-      LEFT JOIN meta_participantes mp_all ON m.id = mp_all.meta_id
-      LEFT JOIN usuarios u ON mp_all.usuario_id = u.id
-      WHERE mp.usuario_id = $1 AND m.ativa = true
-      GROUP BY m.id
-      ORDER BY m.data_inicio DESC
-    `;
+    let query;
+    let queryParams;
     
-    const result = await db.pool.query(query, [usuarioId]);
+    if (usuarioCargo === 'diretor') {
+      query = `
+        SELECT m.*, 
+          COALESCE(
+            json_agg(
+              json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+            ) FILTER (WHERE u.id IS NOT NULL), '[]'
+          ) as participantes,
+          CASE 
+            WHEN CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim THEN 'em_andamento'
+            WHEN CURRENT_DATE > m.data_fim THEN 'encerrada'
+            ELSE 'futura'
+          END as status_periodo
+        FROM metas m
+        LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
+        LEFT JOIN usuarios u ON mp.usuario_id = u.id
+        WHERE m.ativa = true
+        GROUP BY m.id
+        ORDER BY m.data_inicio DESC
+      `;
+      queryParams = [];
+    } else {
+      query = `
+        SELECT m.*, 
+          COALESCE(
+            json_agg(
+              json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+            ) FILTER (WHERE u.id IS NOT NULL), '[]'
+          ) as participantes,
+          CASE 
+            WHEN CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim THEN 'em_andamento'
+            WHEN CURRENT_DATE > m.data_fim THEN 'encerrada'
+            ELSE 'futura'
+          END as status_periodo
+        FROM metas m
+        INNER JOIN meta_participantes mp ON m.id = mp.meta_id
+        LEFT JOIN meta_participantes mp_all ON m.id = mp_all.meta_id
+        LEFT JOIN usuarios u ON mp_all.usuario_id = u.id
+        WHERE mp.usuario_id = $1 AND m.ativa = true
+        GROUP BY m.id
+        ORDER BY m.data_inicio DESC
+      `;
+      queryParams = [usuarioId];
+    }
+    
+    const result = await db.pool.query(query, queryParams);
     res.json(result.rows);
   } catch (error) {
     console.error('Erro ao buscar minhas metas:', error);
@@ -63,49 +91,89 @@ router.get('/minhas', requireAuth, async (req, res) => {
 router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
   try {
     const usuarioId = req.usuarioId;
+    const usuarioCargo = req.session.usuarioCargo || req.usuario?.cargo;
     const metaIdFiltro = req.query.meta_id;
     
-    console.log(`📊 [MEU PROGRESSO] Buscando progresso individual do usuário ID: ${usuarioId}`, metaIdFiltro ? `Meta ID: ${metaIdFiltro}` : '(meta atual)');
+    console.log(`📊 [MEU PROGRESSO] Buscando progresso individual do usuário ID: ${usuarioId} (${usuarioCargo})`, metaIdFiltro ? `Meta ID: ${metaIdFiltro}` : '(meta atual)');
     
     let query;
     let queryParams;
     
+    const isDiretor = usuarioCargo === 'diretor';
+    
     if (metaIdFiltro) {
-      query = `
-        SELECT m.*, 
-          COALESCE(
-            json_agg(
-              json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
-            ) FILTER (WHERE u.id IS NOT NULL), '[]'
-          ) as participantes
-        FROM metas m
-        INNER JOIN meta_participantes mp ON m.id = mp.meta_id
-        LEFT JOIN meta_participantes mp_all ON m.id = mp_all.meta_id
-        LEFT JOIN usuarios u ON mp_all.usuario_id = u.id
-        WHERE m.id = $1 AND mp.usuario_id = $2
-        GROUP BY m.id
-      `;
-      queryParams = [metaIdFiltro, usuarioId];
+      if (isDiretor) {
+        query = `
+          SELECT m.*, 
+            COALESCE(
+              json_agg(
+                json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+              ) FILTER (WHERE u.id IS NOT NULL), '[]'
+            ) as participantes
+          FROM metas m
+          LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
+          LEFT JOIN usuarios u ON mp.usuario_id = u.id
+          WHERE m.id = $1
+          GROUP BY m.id
+        `;
+        queryParams = [metaIdFiltro];
+      } else {
+        query = `
+          SELECT m.*, 
+            COALESCE(
+              json_agg(
+                json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+              ) FILTER (WHERE u.id IS NOT NULL), '[]'
+            ) as participantes
+          FROM metas m
+          INNER JOIN meta_participantes mp ON m.id = mp.meta_id
+          LEFT JOIN meta_participantes mp_all ON m.id = mp_all.meta_id
+          LEFT JOIN usuarios u ON mp_all.usuario_id = u.id
+          WHERE m.id = $1 AND mp.usuario_id = $2
+          GROUP BY m.id
+        `;
+        queryParams = [metaIdFiltro, usuarioId];
+      }
     } else {
-      query = `
-        SELECT m.*, 
-          COALESCE(
-            json_agg(
-              json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
-            ) FILTER (WHERE u.id IS NOT NULL), '[]'
-          ) as participantes
-        FROM metas m
-        INNER JOIN meta_participantes mp ON m.id = mp.meta_id
-        LEFT JOIN meta_participantes mp_all ON m.id = mp_all.meta_id
-        LEFT JOIN usuarios u ON mp_all.usuario_id = u.id
-        WHERE m.ativa = true 
-          AND mp.usuario_id = $1
-          AND CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim
-        GROUP BY m.id
-        ORDER BY m.created_at DESC
-        LIMIT 1
-      `;
-      queryParams = [usuarioId];
+      if (isDiretor) {
+        query = `
+          SELECT m.*, 
+            COALESCE(
+              json_agg(
+                json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+              ) FILTER (WHERE u.id IS NOT NULL), '[]'
+            ) as participantes
+          FROM metas m
+          LEFT JOIN meta_participantes mp ON m.id = mp.meta_id
+          LEFT JOIN usuarios u ON mp.usuario_id = u.id
+          WHERE m.ativa = true 
+            AND CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim
+          GROUP BY m.id
+          ORDER BY m.created_at DESC
+          LIMIT 1
+        `;
+        queryParams = [];
+      } else {
+        query = `
+          SELECT m.*, 
+            COALESCE(
+              json_agg(
+                json_build_object('id', u.id, 'nome', u.nome, 'cargo', u.cargo)
+              ) FILTER (WHERE u.id IS NOT NULL), '[]'
+            ) as participantes
+          FROM metas m
+          INNER JOIN meta_participantes mp ON m.id = mp.meta_id
+          LEFT JOIN meta_participantes mp_all ON m.id = mp_all.meta_id
+          LEFT JOIN usuarios u ON mp_all.usuario_id = u.id
+          WHERE m.ativa = true 
+            AND mp.usuario_id = $1
+            AND CURRENT_DATE BETWEEN m.data_inicio AND m.data_fim
+          GROUP BY m.id
+          ORDER BY m.created_at DESC
+          LIMIT 1
+        `;
+        queryParams = [usuarioId];
+      }
     }
     
     const metasResult = await db.pool.query(query, queryParams);

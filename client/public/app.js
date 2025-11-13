@@ -43161,19 +43161,16 @@ function ativarFiltroDashboard(periodo) {
 
 
 async function filtrarDashboard(periodo) {
-
   dashboardPeriodoAtual = periodo;
-
   ativarFiltroDashboard(periodo);
-
   
-
   if (periodo !== 'customizado') {
-
     await carregarDadosDashboard();
-
+    
+    window._dadosLucro = null;
+    await carregarLucroTotal();
+    await carregarVendedorDoMes();
   }
-
 }
 
 
@@ -43181,33 +43178,24 @@ async function filtrarDashboard(periodo) {
 async function aplicarFiltroCustomizado() {
 
   const dataInicio = document.getElementById('data-inicio-dashboard').value;
-
+async function aplicarFiltroCustomizado() {
+  const dataInicio = document.getElementById('data-inicio-dashboard').value;
   const dataFim = document.getElementById('data-fim-dashboard').value;
-
   
-
   if (!dataInicio || !dataFim) {
-
     alert('Selecione ambas as datas');
-
     return;
-
   }
-
   
-
   dashboardDataInicio = dataInicio;
-
   dashboardDataFim = dataFim;
-
   
-
   await carregarDadosDashboard();
-
+  
+  window._dadosLucro = null;
+  await carregarLucroTotal();
+  await carregarVendedorDoMes();
 }
-
-
-
 async function carregarDadosDashboard() {
 
   try {

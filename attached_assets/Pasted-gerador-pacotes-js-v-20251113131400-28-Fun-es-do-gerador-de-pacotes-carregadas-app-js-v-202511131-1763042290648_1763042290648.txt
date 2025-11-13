@@ -1,0 +1,62 @@
+gerador-pacotes.js?v=20251113131400:28 ✅ Funções do gerador de pacotes carregadas
+app.js?v=20251113140000:1 🚀 [APP.JS] Versão 20251113135200 CARREGANDO...
+app.js?v=20251113140000:3659 🔐 [DEBUG 1] verificarAutenticacao() chamada
+app.js?v=20251113140000:3662 🔐 [DEBUG 2] Fazendo fetch para /api/auth/me
+app.js?v=20251113140000:3667 🔐 [DEBUG 3] Response recebida: {ok: true, status: 200, statusText: 'OK', headers: {…}}
+app.js?v=20251113140000:3682 🔐 [DEBUG 5] Parseando JSON...
+app.js?v=20251113140000:3684 ✅ [DEBUG 6] Usuário logado: {id: 11, nome: 'Admin Master', email: 'admin@mondialturismo.com', cargo: 'diretor', cpf: '12345678900', …}
+app.js?v=20251113140000:3689 🔐 [DEBUG 7] Chamando atualizarInfoUsuario()
+app.js?v=20251113140000:3691 ✅ [DEBUG 8] verificarAutenticacao() completada com sucesso
+app.js?v=20251113140000:42424 ✅ [AUTOCOMPLETE] Listener adicionado ao campo mensagem-texto
+app.js?v=20251113140000:42472 ✅ Mensagens prontas carregadas: 5
+app.js?v=20251113140000:5572 [DEBUG] Lista de metas recebida: []
+app.js?v=20251113140000:554 🎬 toggleMode360 chamado. Modo atual: erp
+app.js?v=20251113140000:566 🎬 Entrando no modo atendimento - iniciando tela de loading...
+app.js?v=20251113140000:574 🎬 Elemento loading-atendimento-screen encontrado: <div id=​"loading-atendimento-screen" style=​"display:​ none;​ position:​ fixed !important;​ top:​ 0 !important;​ left:​ 0 !important;​ width:​ 100vw !important;​ height:​ 100vh !important;​ background:​ linear-gradient(135deg, #2563eb 0%, #1e40af 100%)​ !important;​ z-index:​ 999999 !important;​ overflow:​ hidden;​">​…​</div>​
+app.js?v=20251113140000:580 ✅ Exibindo tela de loading...
+app.js?v=20251113140000:610 📏 Display atual: block
+app.js?v=20251113140000:612 📏 Z-index atual: 999999
+app.js?v=20251113140000:638 ⏰ 3 segundos passados - escondendo loading
+app.js?v=20251113140000:688 Modo Atendimento ativado
+app.js?v=20251113140000:31920 📊 Carregando estatísticas por atendente...
+app.js?v=20251113140000:2286 ✅ Polling iniciado - atualizando a cada 5 segundos
+app.js?v=20251113140000:3498 ✅ Monitoramento de alertas iniciado em: 2025-11-13T13:57:57.975Z
+app.js?v=20251113140000:3500 ℹ️ Apenas mensagens recebidas APÓS este horário gerarão alertas
+app.js?v=20251113140000:1418 🔴 ALERTA: Conversa 10 (5561977776666) está atrasada há 15639 minutos
+app.js?v=20251113140000:1418 🔴 ALERTA: Conversa 9 (5561988887777) está atrasada há 16927 minutos
+app.js?v=20251113140000:31942 ✅ Estatísticas recebidas: (3) [{…}, {…}, {…}]
+app.js?v=20251113140000:31944 📊 Total de atendentes com conversas: 3
+app.js?v=20251113140000:31960 🎨 renderizarTabsAtendentes chamada com: (3) [{…}, {…}, {…}]
+app.js?v=20251113140000:32008 ✅ Renderizando 3 atendentes no modal...
+app.js?v=20251113140000:32046   👤 Bruno Lucas: 1 conversas (0 hoje)
+app.js?v=20251113140000:32046   👤 João Silva: 1 conversas (0 hoje)
+app.js?v=20251113140000:32046   👤 Laís Leda: 1 conversas (0 hoje)
+app.js?v=20251113140000:32128 ✅ Distribuição renderizada no modal!
+app.js?v=20251113140000:706 Socket.IO conectado
+app.js?v=20251113140000:712 Usuário entrou no atendimento: 11
+app.js?v=20251113140000:1324 Erro ao carregar métricas SLA: TypeError: Cannot set properties of null (setting 'textContent')
+    at carregarMetricasSLA (app.js?v=20251113140000:1292:62)
+carregarMetricasSLA @ app.js?v=20251113140000:1324
+await in carregarMetricasSLA
+inicializarAtendimento @ app.js?v=20251113140000:1214
+(anônimo) @ app.js?v=20251113140000:652
+setTimeout
+window.toggleMode360 @ app.js?v=20251113140000:636
+onclick @ (índice):3496
+(índice):7684 Uncaught ReferenceError: abrirSeletorTemplates is not defined
+    at HTMLButtonElement.onclick ((índice):7684:149)
+onclick @ (índice):7684
+app.js?v=20251113140000:920 🟢 Usuários online atualizados: [{…}]
+app.js?v=20251113140000:32589 🟢 Atualizando indicadores de status online...
+abrir-conversa-novo.js?v=20251101202950:14 ✨ [NOVA FUNÇÃO] Abrindo conversa ID: 10
+abrir-conversa-novo.js?v=20251101202950:27 🔍 Buscando mensagens da API...
+abrir-conversa-novo.js?v=20251101202950:37 ✅ Dados recebidos: {conversa: {…}, mensagens: Array(2)}
+abrir-conversa-novo.js?v=20251101202950:43 📞 Buscando histórico de chamadas...
+abrir-conversa-novo.js?v=20251101202950:51 ✅ Chamadas encontradas: 0
+abrir-conversa-novo.js?v=20251101202950:82 ✅ conversaAtiva definida: {id: 10, numeroWhatsapp: '5561977776666', conversa: {…}, pessoaId: null, janela24hExpirada: true}
+abrir-conversa-novo.js?v=20251101202950:148 ✅ Conversa marcada como ativa na lista
+abrir-conversa-novo.js?v=20251101202950:293 ✅ Painel lateral exibido e preenchido
+abrir-conversa-novo.js?v=20251101202950:463 ✅ [NOVA FUNÇÃO] Conversa carregada com sucesso!
+(índice):7684 Uncaught ReferenceError: abrirSeletorTemplates is not defined
+    at HTMLButtonElement.onclick ((índice):7684:149)
+onclick @ (índice):7684

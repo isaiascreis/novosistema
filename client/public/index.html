@@ -16,7 +16,7 @@
   
   <!-- Scripts principais - defer garante execução após DOM -->
   <script defer src="/gerador-pacotes.js?v=20251113131400"></script>
-  <script defer src="/app.js?v=20251113140000"></script>
+  <script defer src="/app.js?v=20251113140100"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -7681,7 +7681,7 @@
         <div class="chat-input-clean">
           <input type="file" id="input-anexo" multiple accept="image/*,.pdf,.zip,.rar,.doc,.docx,.xls,.xlsx" style="display: none;" onchange="handleAnexoSelecionado(event)">
           <textarea id="mensagem-texto" placeholder="Digite sua mensagem..." rows="1"></textarea>
-          <button class="input-btn" onclick="abrirSeletorTemplates()" title="Mensagens Template (Alt+T)" style="background: #48bb78; color: white;">
+          <button id="btn-templates" class="input-btn" title="Mensagens Template (Alt+T)" style="background: #48bb78; color: white;">
             📋
           </button>
           <button class="input-btn" onclick="abrirGeradorPacotes()" title="Gerar mensagem de pacote" style="background: #f97316; color: white;">

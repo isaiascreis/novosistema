@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] Versão 20251113135200 CARREGANDO...');
+console.log('🚀 [APP.JS] Versão 20251113140100 CARREGANDO...');
 
 
 const API_URL = '/api';
@@ -47049,6 +47049,17 @@ async function abrirSeletorTemplates() {
 
 // Exportar para window imediatamente
 window.abrirSeletorTemplates = abrirSeletorTemplates;
+
+// Adicionar event listener ao botão quando DOM carregar
+document.addEventListener('DOMContentLoaded', function() {
+  const btnTemplates = document.getElementById('btn-templates');
+  if (btnTemplates) {
+    btnTemplates.addEventListener('click', abrirSeletorTemplates);
+    console.log('✅ [TEMPLATES] Event listener adicionado ao botão');
+  } else {
+    console.error('❌ [TEMPLATES] Botão btn-templates não encontrado!');
+  }
+});
 
 
 

@@ -1,4 +1,19 @@
-console.log('🚀 [APP.JS] Versão 20251113140500 CARREGANDO...');
+console.log('🚀 [APP.JS] Versão 20251113140600 CARREGANDO...');
+
+// ============ EXPORTAÇÃO GLOBAL DE abrirSeletorTemplates ============
+// Esta função será definida mais tarde no arquivo, mas criamos a referência agora
+console.log('🔵 [TEMPLATES] Criando referência global...');
+window.abrirSeletorTemplates = function() {
+  console.log('🎯 [TEMPLATES] Wrapper chamado! Procurando função real...');
+  // Procurar a função real no escopo global
+  if (typeof window.__abrirSeletorTemplatesReal === 'function') {
+    window.__abrirSeletorTemplatesReal();
+  } else {
+    console.error('❌ Função __abrirSeletorTemplatesReal ainda não foi definida!');
+  }
+};
+console.log('✅ [TEMPLATES] Referência global criada');
+// ======================================================================
 
 // ============ EVENT LISTENER PARA TEMPLATES (DEVE EXECUTAR IMEDIATAMENTE) ============
 console.log('🔵 [TEMPLATES] Código do event listener está executando!');
@@ -47074,7 +47089,7 @@ async function abrirSeletorTemplates() {
 }
 
 // Exportar para window imediatamente
-window.abrirSeletorTemplates = abrirSeletorTemplates;
+window.__abrirSeletorTemplatesReal = abrirSeletorTemplates;
 
 
 
@@ -47691,7 +47706,7 @@ async function sincronizarTemplates(event) {
 
 
 
-window.abrirSeletorTemplates = abrirSeletorTemplates;
+window.__abrirSeletorTemplatesReal = abrirSeletorTemplates;
 
 window.fecharModalTemplates = fecharModalTemplates;
 

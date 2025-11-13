@@ -1,4 +1,25 @@
-console.log('🚀 [APP.JS] Versão 20251113140300 CARREGANDO...');
+console.log('🚀 [APP.JS] Versão 20251113140400 CARREGANDO...');
+
+// ============ EVENT LISTENER PARA TEMPLATES (DEVE EXECUTAR IMEDIATAMENTE) ============
+console.log('🔵 [TEMPLATES] Código do event listener está executando!');
+setTimeout(() => {
+  console.log('🔵 [TEMPLATES] setTimeout executado!');
+  const btnTemplates = document.getElementById('btn-templates');
+  if (btnTemplates) {
+    btnTemplates.addEventListener('click', function() {
+      console.log('🎯 [TEMPLATES] BOTÃO CLICADO!');
+      if (typeof window.abrirSeletorTemplates === 'function') {
+        window.abrirSeletorTemplates();
+      } else {
+        console.error('❌ window.abrirSeletorTemplates não é uma função!');
+      }
+    });
+    console.log('✅ [TEMPLATES] Event listener adicionado ao botão');
+  } else {
+    console.error('❌ [TEMPLATES] Botão btn-templates não encontrado!');
+  }
+}, 200);
+// ===========================================================================
 
 
 const API_URL = '/api';
@@ -47049,19 +47070,6 @@ async function abrirSeletorTemplates() {
 
 // Exportar para window imediatamente
 window.abrirSeletorTemplates = abrirSeletorTemplates;
-console.log('🔵 [TEMPLATES] Código do event listener está executando!');
-
-// Adicionar event listener ao botão (defer já garante que DOM está pronto)
-setTimeout(() => {
-  console.log('🔵 [TEMPLATES] setTimeout executado!');
-  const btnTemplates = document.getElementById('btn-templates');
-  if (btnTemplates) {
-    btnTemplates.addEventListener('click', abrirSeletorTemplates);
-    console.log('✅ [TEMPLATES] Event listener adicionado ao botão');
-  } else {
-    console.error('❌ [TEMPLATES] Botão btn-templates não encontrado!');
-  }
-}, 100);
 
 
 

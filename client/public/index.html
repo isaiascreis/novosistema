@@ -3831,6 +3831,24 @@
         </section>
 
         <div id="secao-evolucao-vendas" class="content-card" style="margin-bottom: 24px;">
+
+        <!-- Widget de Metas (apenas vendedor/supervisor) -->
+        <section id="secao-metas" class="content-card" style="margin-bottom: 24px; display: none;">
+          <div class="card-header" style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <h2 class="card-title">🎯 Minhas Metas</h2>
+                <span style="font-size: 11px; color: #718096; font-weight: 400;">Acompanhe seu progresso e bonificações</span>
+              </div>
+              <select id="seletor-metas" onchange="carregarProgressoMetaSelecionada()" style="padding: 8px 16px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 14px; min-width: 300px; cursor: pointer;">
+                <option value="">Carregando...</option>
+              </select>
+            </div>
+          </div>
+          <div id="conteudo-progresso-meta" style="text-align: center; padding: 40px; color: #718096;">
+            Selecione uma meta acima para ver o progresso
+          </div>
+        </section>
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
             <div>
               <h2 class="card-title">📊 Evolução de Vendas</h2>

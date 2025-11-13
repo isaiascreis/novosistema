@@ -5650,6 +5650,170 @@ function formatarData(dataStr) {
 }
 
 async function carregarMetaSelecionada() {
+
+async function carregarProgressoMetaSelecionada() {
+  const seletor = document.getElementById('seletor-metas');
+  const conteudo = document.getElementById('conteudo-progresso-meta');
+  const metaId = seletor?.value;
+  
+  if (!metaId || !conteudo) {
+    console.log('[DEBUG] Nenhuma meta selecionada ou elemento não encontrado');
+    return;
+  }
+  
+  conteudo.innerHTML = '<div style="text-align: center; padding: 40px; color: #718096;">Carregando...</div>';
+  
+  try {
+    console.log('[DEBUG] Carregando progresso da meta:', metaId);
+
+    const response = await fetch(`${API_URL}/metas/meu-progresso/individual?meta_id=${metaId}`, {
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      throw new Error('Erro ao carregar progresso');
+    }
+
+    const dados = await response.json();
+    console.log('[DEBUG] Progresso recebido:', dados);
+
+    if (!dados || dados.length === 0) {
+      conteudo.innerHTML = '<p style="text-align: center; color: #718096; padding: 40px;">Nenhum dado disponível para esta meta.</p>';
+      return;
+    }
+
+    const meta = dados[0];
+    const percentual = Math.min(meta.percentual || 0, 100);
+    const valorAtual = meta.valor_atual || 0;
+    const valorAlvo = parseFloat(meta.valor_alvo);
+    const falta = Math.max(valorAlvo - valorAtual, 0);
+
+    const tipoLabel = meta.tipo === 'vendas' ? 'Vendas' : meta.tipo === 'lucro' ? 'Lucro' : 'Reservas';
+    const isMoeda = meta.tipo !== 'reservas';
+
+    const formatarValor = (valor) => {
+      if (isMoeda) {
+        return `R$ ${parseFloat(valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+      }
+      return `${Math.round(valor)} reserva${Math.round(valor) !== 1 ? 's' : ''}`;
+    };
+
+    let statusBadge = '';
+    let statusColor = '';
+
+    if (meta.atingida) {
+      statusBadge = '✅ Meta Atingida!';
+      statusColor = '#10b981';
+    } else if (percentual >= 80) {
+      statusBadge = '🔥 Quase lá!';
+      statusColor = '#f59e0b';
+    } else if (percentual >= 50) {
+      statusBadge = '📈 No caminho';
+      statusColor = '#3b82f6';
+    } else {
+      statusBadge = '🎯 Em andamento';
+      statusColor = '#6366f1';
+    }
+
+    let bonificacoesHTML = '';
+    if (meta.bonus_escalonados_completos && meta.bonus_escalonados_completos.length > 0) {
+      bonificacoesHTML = `
+        <div style="background: rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 16px; margin-top: 16px;">
+          <div style="font-size: 16px; font-weight: 600; margin-bottom: 12px; color: #fbbf24;">🎁 PREMIAÇÕES</div>
+          ${meta.bonus_escalonados_completos.map((bonus, idx) => {
+            const conquistado = bonus.conquistado;
+            return `
+              <div style="margin-bottom: ${idx < meta.bonus_escalonados_completos.length - 1 ? '12px' : '0'}; padding-bottom: ${idx < meta.bonus_escalonados_completos.length - 1 ? '12px' : '0'}; border-bottom: ${idx < meta.bonus_escalonados_completos.length - 1 ? '1px solid rgba(255, 255, 255, 0.1)' : 'none'};">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                  <div style="font-size: 14px; font-weight: 600;">
+                    ${conquistado ? '✅ CONQUISTADO!' : '🎯 PRÓXIMO NÍVEL'}
+                  </div>
+                  <div style="font-size: 16px; font-weight: 700; color: ${conquistado ? '#10b981' : '#fbbf24'};">
+                    ${formatarValor(bonus.bonus)}
+                  </div>
+                </div>
+                <div style="font-size: 13px; opacity: 0.9; margin-bottom: 4px;">
+                  Meta: ${formatarValor(bonus.valor_minimo)}
+                </div>
+                ${!conquistado && bonus.falta > 0 ? `
+                  <div style="font-size: 13px; opacity: 0.8; color: #fbbf24;">
+                    Faltam ${formatarValor(bonus.falta)} para conquistar
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    let regrasHTML = '';
+    if (meta.regras && meta.regras.length > 0) {
+      regrasHTML = `
+        <div style="background: rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 16px; margin-top: 16px;">
+          <div style="font-size: 16px; font-weight: 600; margin-bottom: 12px; color: #93c5fd;">📋 REGRAS DA META</div>
+          <ul style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.8;">
+            ${meta.regras.map(regra => `<li>${regra}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+    }
+
+    conteudo.innerHTML = `
+      <div style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 16px rgba(37, 99, 235, 0.2);">
+        
+        <div style="background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); padding: 16px 24px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3); border: 2px solid rgba(255, 255, 255, 0.3); text-align: center;">
+          <div style="display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;">
+            <span style="font-size: 28px;">✈️🚢</span>
+            <div style="font-size: 16px; font-weight: 800; color: white; letter-spacing: 1px; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2); line-height: 1.4;">
+              META VÁLIDA PARA PACOTES AÉREOS E CRUZEIROS
+            </div>
+            <span style="font-size: 28px;">✈️🚢</span>
+          </div>
+        </div>
+        
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
+          <div>
+            <div style="font-size: 24px; font-weight: 700; margin-bottom: 8px;">${meta.titulo}</div>
+            <div style="font-size: 14px; opacity: 0.9;">${formatarData(meta.data_inicio)} até ${formatarData(meta.data_fim)}</div>
+            <div style="margin-top: 8px; padding: 6px 16px; background: ${statusColor}; border-radius: 20px; display: inline-block; font-size: 13px; font-weight: 600;">
+              ${statusBadge}
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 13px; opacity: 0.9; margin-bottom: 4px;">${meta.modalidade === 'individual' ? '👤 INDIVIDUAL' : '👥 CONJUNTA'}</div>
+            <div style="font-size: 13px; opacity: 0.9;">Meta: ${formatarValor(valorAlvo)}</div>
+          </div>
+        </div>
+
+        <div style="background: rgba(255, 255, 255, 0.15); border-radius: 12px; padding: 16px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;">
+            <span style="font-size: 32px; font-weight: 700;">${formatarValor(valorAtual)}</span>
+            <span style="font-size: 18px; font-weight: 600;">${percentual.toFixed(1)}%</span>
+          </div>
+          <div style="background: rgba(255, 255, 255, 0.2); height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 8px;">
+            <div style="background: linear-gradient(90deg, #10b981 0%, #34d399 100%); height: 100%; width: ${percentual}%; transition: width 0.5s ease;"></div>
+          </div>
+          <div style="font-size: 13px; opacity: 0.9;">${meta.atingida ? '🎉 Meta conquistada!' : `Faltam ${formatarValor(falta)} para atingir a meta`}</div>
+        </div>
+
+        ${bonificacoesHTML}
+        ${regrasHTML}
+      </div>
+    `;
+
+  } catch (error) {
+    console.error('[ERRO] Erro ao carregar progresso:', error);
+    conteudo.innerHTML = `
+      <div style="text-align: center; padding: 40px; color: #e53e3e;">
+        <div style="font-size: 48px; margin-bottom: 16px;">⚠️</div>
+        <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">Erro ao carregar dados</div>
+        <div style="color: #718096;">${error.message}</div>
+      </div>
+    `;
+  }
+}
+
   const seletor = document.getElementById('seletor-metas');
   const metaId = seletor?.value;
   
@@ -52896,3 +53060,4 @@ async function carregarDashboardMetaEspecifica(metaId) {
   }
 }
 
+}

@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114182456 - FIX GLOBAL SCOPE');
+console.log('🚀 [APP.JS] v20251114182712 - DEBUG FUNCTIONS');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -16831,6 +16831,53 @@ window.gerarContrato = async function() {
 
   window.abrirModalContrato(`/contrato.html?id=${vendaAtualId}`);
 
+window.abrirModalContrato = function(url) {
+
+  if (!url) {
+
+    mostrarAlerta('URL do contrato não encontrada', 'error');
+
+    return;
+
+  }
+
+  
+
+  // Abrir o PDF em uma nova aba
+console.log("✅ [DEBUG] window.abrirModalContrato definida:", typeof window.abrirModalContrato);
+
+window.abrirModalAssinatura = async function() {
+
+  if (!vendaAtualId) {
+
+    mostrarAlerta('Nenhuma venda selecionada', 'error');
+
+    return;
+
+  }
+
+  
+
+console.log("✅ [DEBUG] window.abrirModalAssinatura definida:", typeof window.abrirModalAssinatura);
+  resetarModalAssinatura();
+
+  abrirModal('modal-assinatura-digital');
+
+  await carregarStatusAssinatura();
+
+};
+
+
+
+function resetarModalAssinatura() {
+
+  document.getElementById('status-atual-assinatura').innerHTML = '';
+
+  document.getElementById('btn-iniciar-assinatura').style.display = 'block';
+
+  document.getElementById('links-assinatura').style.display = 'none';
+
+  document.getElementById('link-diretor-container').style.display = 'none';
 };
 
 
@@ -52136,6 +52183,7 @@ window.abrirModalContrato = function(url) {
   
 
   // Abrir o PDF em uma nova aba
+console.log("✅ [DEBUG] window.abrirModalContrato definida:", typeof window.abrirModalContrato);
 
   window.open(url, '_blank');
 
@@ -52217,6 +52265,7 @@ window.abrirModalAssinatura = async function() {
 
   
 
+console.log("✅ [DEBUG] window.abrirModalAssinatura definida:", typeof window.abrirModalAssinatura);
   resetarModalAssinatura();
 
   abrirModal('modal-assinatura-digital');

@@ -1,0 +1,39 @@
+ ✅ Funções do gerador de pacotes carregadas (calcularValorPorPessoaCotacao + inserirMensagemPacote)
+ 📋 [TEMPLATES-WABA] Módulo carregado
+ ✅ [TEMPLATES-WABA] Módulo inicializado
+ 🚀 [APP.JS] v20251114182712 - DEBUG FUNCTIONS
+ ✅ [TEMPLATES] Função real definida e exportada
+ 🔵 [EVENT DELEGATION] Configurando listeners para templates e edit contact...
+ ✅ [EVENT DELEGATION] Listeners configurados para templates e edit contact
+ 🔐 [DEBUG 1] verificarAutenticacao() chamada
+ 🔐 [DEBUG 2] Fazendo fetch para /api/auth/me
+ 🔐 [DEBUG 3] Response recebida: Object
+ 🔐 [DEBUG 5] Parseando JSON...
+ ✅ [DEBUG 6] Usuário logado: Object
+ 🔐 [DEBUG 7] Chamando atualizarInfoUsuario()
+ ✅ [DEBUG 8] verificarAutenticacao() completada com sucesso
+app.js?v=20251114182712:43430 ✅ [AUTOCOMPLETE] Listener adicionado ao campo mensagem-texto
+app.js?v=20251114182712:9845 🔍 [DEBUG] Filtros recebidos: Object
+app.js?v=20251114182712:9873 📡 [DEBUG] URL da requisição: /api/vendas
+app.js?v=20251114182712:43478 ✅ Mensagens prontas carregadas: 5
+app.js?v=20251114182712:5882 [DEBUG] Lista de metas recebida: Array(1)
+app.js?v=20251114182712:5683 [DEBUG] Carregando progresso da meta: 2
+app.js?v=20251114182712:5694 [DEBUG] Progresso recebido: Array(1)
+app.js?v=20251114182712:15263 🔧 [MENU AÇÕES] toggleMenuAcoes chamada
+app.js?v=20251114182712:15269 ✅ [MENU AÇÕES] vendaAtualId definida: 20
+app.js?v=20251114182712:15281 🔍 [MENU AÇÕES] Estado atual do menu: Object
+app.js?v=20251114182712:15291 🔧 [MENU AÇÕES] Display: none → block
+app.js?v=20251114182712:15298 ✅ [MENU AÇÕES] Menu aberto
+app.js?v=20251114182712:16832 Uncaught (in promise) TypeError: window.abrirModalContrato is not a function
+    at window.gerarContrato (app.js?v=20251114182712:16832:10)
+    at HTMLButtonElement.onclick ((índice):4325:377)
+window.gerarContrato @ app.js?v=20251114182712:16832
+onclick @ (índice):4325
+app.js?v=20251114182712:15263 🔧 [MENU AÇÕES] toggleMenuAcoes chamada
+app.js?v=20251114182712:15269 ✅ [MENU AÇÕES] vendaAtualId definida: 20
+app.js?v=20251114182712:15281 🔍 [MENU AÇÕES] Estado atual do menu: {display: 'none', visibility: 'visible', zIndex: '1000'}
+app.js?v=20251114182712:15291 🔧 [MENU AÇÕES] Display: none → block
+app.js?v=20251114182712:15298 ✅ [MENU AÇÕES] Menu aberto
+(índice):4328 Uncaught TypeError: window.abrirModalAssinatura is not a function
+    at HTMLButtonElement.onclick ((índice):4328:398)
+onclick @ (índice):4328

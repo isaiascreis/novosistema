@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114193248 - ASSINATURA FIX COMPLETO');
+console.log('🚀 [APP.JS] v20251114193916 - FUNÇÕES REORGANIZADAS');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -16872,6 +16872,528 @@ window.gerarContrato = async function() {
   }
   window.abrirModalContrato(`/contrato.html?id=${vendaAtualId}`);
 };
+
+// ========== FUNÇÕES DE ASSINATURA DIGITAL ==========
+
+
+
+
+window.carregarStatusAssinatura = async function() {
+
+  try {
+
+    document.getElementById('assinatura-loading').style.display = 'block';
+
+    document.getElementById('assinatura-content').style.opacity = '0.5';
+
+    
+
+    const response = await fetch(`${API_URL}/assinaturas/contratos/${vendaAtualId}/status-assinatura`, {
+
+      credentials: 'include'
+
+    });
+
+    
+
+    const data = await response.json();
+
+    
+
+    document.getElementById('assinatura-loading').style.display = 'none';
+
+    document.getElementById('assinatura-content').style.opacity = '1';
+
+    
+
+    if (!data.existe) {
+
+      document.getElementById('status-atual-assinatura').innerHTML = '';
+
+      document.getElementById('btn-iniciar-assinatura').style.display = 'block';
+
+      document.getElementById('links-assinatura').style.display = 'none';
+
+      document.getElementById('download-contrato-assinado').style.display = 'none';
+
+      return;
+
+    }
+
+    
+
+    assinaturaAtual = data;
+
+    
+
+    const statusConfig = {
+
+      'pendente': {
+
+        color: '#f59e0b',
+
+        bg: '#fffbeb',
+
+        border: '#fbbf24',
+
+        icon: '⏳',
+
+        text: 'Aguardando Assinatura do Cliente'
+
+      },
+
+      'cliente_assinado': {
+
+        color: '#2563eb',
+
+        bg: '#eff6ff',
+
+        border: '#60a5fa',
+
+        icon: '✅',
+
+        text: 'Cliente Assinou - Aguardando Diretor'
+
+      },
+
+      'diretor_assinado': {
+
+        color: '#2563eb',
+
+        bg: '#eff6ff',
+
+        border: '#60a5fa',
+
+        icon: '✅',
+
+        text: 'Diretor Assinou - Aguardando Cliente'
+
+      },
+
+      'completo': {
+
+        color: '#10b981',
+
+        bg: '#ecfdf5',
+
+        border: '#10b981',
+
+        icon: '✅',
+
+        text: 'Contrato Completamente Assinado'
+
+      }
+
+    };
+
+    
+
+    const config = statusConfig[data.status] || statusConfig['pendente'];
+
+    
+
+    document.getElementById('status-atual-assinatura').innerHTML = `
+
+      <div style="background: ${config.bg}; border: 1px solid ${config.border}; padding: 15px; border-radius: 8px;">
+
+        <p style="font-weight: 600; color: ${config.color}; margin-bottom: 5px;">
+
+          ${config.icon} ${config.text}
+
+        </p>
+
+        ${data.data_assinatura_cliente ? `
+
+          <p style="font-size: 12px; color: #64748b; margin: 5px 0 0 0;">
+
+            Cliente assinou em: ${new Date(data.data_assinatura_cliente).toLocaleString('pt-BR')}
+
+          </p>
+
+        ` : ''}
+
+        ${data.data_assinatura_diretor ? `
+
+          <p style="font-size: 12px; color: #64748b; margin: 5px 0 0 0;">
+
+            Diretor assinou em: ${new Date(data.data_assinatura_diretor).toLocaleString('pt-BR')}
+
+          </p>
+
+        ` : ''}
+
+      </div>
+
+    `;
+
+    
+
+    document.getElementById('btn-iniciar-assinatura').style.display = 'none';
+
+    
+
+    if (data.status !== 'completo') {
+
+      const baseUrl = window.location.origin;
+
+      document.getElementById('link-cliente-input').value = `${baseUrl}/assinatura-cliente.html?token=${data.token_cliente}`;
+
+      document.getElementById('link-diretor-input').value = `${baseUrl}/assinatura-diretor.html?token=${data.token_diretor}`;
+
+      
+
+      document.getElementById('links-assinatura').style.display = 'block';
+
+      
+
+      const cargo = window.usuarioLogado?.cargo?.toLowerCase() || '';
+
+      if (cargo === 'diretor' && data.status === 'cliente_assinado') {
+
+        document.getElementById('link-diretor-container').style.display = 'block';
+
+      }
+
+      
+
+      document.getElementById('download-contrato-assinado').style.display = 'none';
+
+      document.getElementById('visualizacao-assinaturas').style.display = 'none';
+
+    } else {
+
+      document.getElementById('links-assinatura').style.display = 'none';
+
+      document.getElementById('download-contrato-assinado').style.display = 'block';
+
+      
+
+      document.getElementById('visualizacao-assinaturas').style.display = 'block';
+
+      
+
+      if (data.assinatura_cliente) {
+
+        document.getElementById('assinatura-cliente-preview').style.display = 'block';
+
+        document.getElementById('assinatura-cliente-img').innerHTML = `<img src="${data.assinatura_cliente}" style="max-width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; background: white; padding: 8px;">`;
+
+        if (data.data_assinatura_cliente) {
+
+          document.getElementById('assinatura-cliente-data').textContent = `📅 Assinado em: ${new Date(data.data_assinatura_cliente).toLocaleString('pt-BR')}`;
+
+        }
+
+      }
+
+      
+
+      if (data.assinatura_diretor) {
+
+        document.getElementById('assinatura-diretor-preview').style.display = 'block';
+
+        document.getElementById('assinatura-diretor-img').innerHTML = `<img src="${data.assinatura_diretor}" style="max-width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; background: white; padding: 8px;">`;
+
+        if (data.data_assinatura_diretor) {
+
+          document.getElementById('assinatura-diretor-data').textContent = `📅 Assinado em: ${new Date(data.data_assinatura_diretor).toLocaleString('pt-BR')}`;
+
+        }
+
+      }
+
+      
+
+      const documentos = [];
+
+      if (data.documento_rg_frente) documentos.push({ nome: 'RG - Frente', arquivo: data.documento_rg_frente });
+
+      if (data.documento_rg_verso) documentos.push({ nome: 'RG - Verso', arquivo: data.documento_rg_verso });
+
+      if (data.documento_cnh_frente) documentos.push({ nome: 'CNH', arquivo: data.documento_cnh_frente });
+
+      if (data.documento_selfie) documentos.push({ nome: 'Selfie', arquivo: data.documento_selfie });
+
+      
+
+      if (documentos.length > 0) {
+
+        document.getElementById('documentos-preview').style.display = 'block';
+
+        const listaHTML = documentos.map(doc => {
+
+          const extensao = doc.arquivo.split('.').pop().toLowerCase();
+
+          const isImage = ['jpg', 'jpeg', 'png', 'gif'].includes(extensao);
+
+          const isPDF = extensao === 'pdf';
+
+          
+
+          if (isImage) {
+
+            return `
+
+              <div style="border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: white;">
+
+                <img src="/uploads/assinaturas/${doc.arquivo}" style="width: 100%; height: 150px; object-fit: cover;">
+
+                <p style="padding: 8px; font-size: 12px; font-weight: 600; color: #475569; text-align: center; background: #f8fafc;">${doc.nome}</p>
+
+              </div>
+
+            `;
+
+          } else if (isPDF) {
+
+            return `
+
+              <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; background: white; text-align: center;">
+
+                <div style="font-size: 48px; color: #dc2626; margin-bottom: 8px;">📄</div>
+
+                <p style="font-size: 12px; font-weight: 600; color: #475569;">${doc.nome}</p>
+
+                <p style="font-size: 10px; color: #64748b; margin-top: 4px;">Arquivo PDF</p>
+
+              </div>
+
+            `;
+
+          } else {
+
+            return `
+
+              <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; background: white; text-align: center;">
+
+                <div style="font-size: 48px; color: #64748b; margin-bottom: 8px;">📎</div>
+
+                <p style="font-size: 12px; font-weight: 600; color: #475569;">${doc.nome}</p>
+
+              </div>
+
+            `;
+
+          }
+
+        }).join('');
+
+        
+
+        document.getElementById('documentos-lista').innerHTML = listaHTML;
+
+      }
+
+    }
+
+    
+
+  } catch (error) {
+
+    console.error('Erro ao carregar status da assinatura:', error);
+
+    document.getElementById('assinatura-loading').style.display = 'none';
+
+    document.getElementById('assinatura-content').style.opacity = '1';
+
+    mostrarAlerta('Erro ao carregar status da assinatura', 'error');
+
+  }
+
+}
+
+
+
+window.iniciarProcessoAssinatura = async function() {
+
+  try {
+
+    document.getElementById('assinatura-loading').style.display = 'block';
+
+    document.getElementById('assinatura-content').style.opacity = '0.5';
+
+    
+
+    const response = await fetch(`${API_URL}/assinaturas/contratos/${vendaAtualId}/iniciar-assinatura`, {
+
+      method: 'POST',
+
+      credentials: 'include'
+
+    });
+
+    
+
+    const data = await response.json();
+
+    
+
+    document.getElementById('assinatura-loading').style.display = 'none';
+
+    document.getElementById('assinatura-content').style.opacity = '1';
+
+    
+
+    if (!response.ok) {
+
+      mostrarAlerta(data.error || 'Erro ao iniciar assinatura', 'error');
+
+      return;
+
+    }
+
+    
+
+    mostrarAlerta('Processo de assinatura iniciado com sucesso!', 'success');
+
+    await carregarStatusAssinatura();
+
+    
+
+  } catch (error) {
+
+    console.error('Erro ao iniciar assinatura:', error);
+
+    document.getElementById('assinatura-loading').style.display = 'none';
+
+    document.getElementById('assinatura-content').style.opacity = '1';
+
+    mostrarAlerta('Erro ao iniciar assinatura', 'error');
+
+  }
+
+};
+
+
+
+window.copiarLinkCliente = function() {
+
+  const input = document.getElementById('link-cliente-input');
+
+  input.select();
+
+  document.execCommand('copy');
+
+  mostrarAlerta('Link do cliente copiado!', 'success');
+
+};
+
+
+
+window.copiarLinkDiretor = function() {
+
+  const input = document.getElementById('link-diretor-input');
+
+  input.select();
+
+  document.execCommand('copy');
+
+  mostrarAlerta('Link do diretor copiado!', 'success');
+
+};
+
+
+
+window.enviarLinkWhatsApp = function() {
+
+  if (!assinaturaAtual || !assinaturaAtual.token_cliente) {
+
+    mostrarAlerta('Link não disponível', 'error');
+
+    return;
+
+  }
+
+  
+
+  const baseUrl = window.location.origin;
+
+  const link = `${baseUrl}/assinatura-cliente.html?token=${assinaturaAtual.token_cliente}`;
+
+  
+
+  const mensagem = encodeURIComponent(
+
+    `Olá! 👋\n\n` +
+
+    `Seu contrato está pronto para assinatura digital.\n\n` +
+
+    `Para assinar, clique no link abaixo:\n${link}\n\n` +
+
+    `Este é um processo seguro e com validade jurídica conforme a Lei nº 14.063/2020.\n\n` +
+
+    `Em caso de dúvidas, estamos à disposição!\n\n` +
+
+    `*Mondial Turismo* 🌍`
+
+  );
+
+  
+
+  window.open(`https://wa.me/?text=${mensagem}`, '_blank');
+
+};
+
+
+
+window.baixarContratoAssinado = async function() {
+
+  try {
+
+    const response = await fetch(`${API_URL}/assinaturas/contratos/${vendaAtualId}/download-assinado`, {
+
+      credentials: 'include'
+
+    });
+
+    
+
+    if (!response.ok) {
+
+      const error = await response.json();
+
+      mostrarAlerta(error.error || 'Erro ao baixar contrato', 'error');
+
+      return;
+
+    }
+
+    
+
+    const blob = await response.blob();
+
+    const url = window.URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+
+    a.href = url;
+
+    a.download = `contrato-assinado-${vendaAtualId}.pdf`;
+
+    document.body.appendChild(a);
+
+    a.click();
+
+    window.URL.revokeObjectURL(url);
+
+    document.body.removeChild(a);
+
+    
+
+    mostrarAlerta('Contrato baixado com sucesso!', 'success');
+
+    
+
+  } catch (error) {
+
+    console.error('Erro ao baixar contrato:', error);
+
+    mostrarAlerta('Erro ao baixar contrato', 'error');
+
+  }
+
+};
+
 
 window.auditarVenda = async function() {
   if (!vendaAtualId) return;
@@ -52123,524 +52645,6 @@ window.inserirMensagemPacote = function() {
   
   fecharModalGeradorPacotes();
   mostrarAlerta('✅ Mensagem de pacote inserida! Revise e envie.', 'success');
-};
-
-
-
-window.carregarStatusAssinatura = async function() {
-
-  try {
-
-    document.getElementById('assinatura-loading').style.display = 'block';
-
-    document.getElementById('assinatura-content').style.opacity = '0.5';
-
-    
-
-    const response = await fetch(`${API_URL}/assinaturas/contratos/${vendaAtualId}/status-assinatura`, {
-
-      credentials: 'include'
-
-    });
-
-    
-
-    const data = await response.json();
-
-    
-
-    document.getElementById('assinatura-loading').style.display = 'none';
-
-    document.getElementById('assinatura-content').style.opacity = '1';
-
-    
-
-    if (!data.existe) {
-
-      document.getElementById('status-atual-assinatura').innerHTML = '';
-
-      document.getElementById('btn-iniciar-assinatura').style.display = 'block';
-
-      document.getElementById('links-assinatura').style.display = 'none';
-
-      document.getElementById('download-contrato-assinado').style.display = 'none';
-
-      return;
-
-    }
-
-    
-
-    assinaturaAtual = data;
-
-    
-
-    const statusConfig = {
-
-      'pendente': {
-
-        color: '#f59e0b',
-
-        bg: '#fffbeb',
-
-        border: '#fbbf24',
-
-        icon: '⏳',
-
-        text: 'Aguardando Assinatura do Cliente'
-
-      },
-
-      'cliente_assinado': {
-
-        color: '#2563eb',
-
-        bg: '#eff6ff',
-
-        border: '#60a5fa',
-
-        icon: '✅',
-
-        text: 'Cliente Assinou - Aguardando Diretor'
-
-      },
-
-      'diretor_assinado': {
-
-        color: '#2563eb',
-
-        bg: '#eff6ff',
-
-        border: '#60a5fa',
-
-        icon: '✅',
-
-        text: 'Diretor Assinou - Aguardando Cliente'
-
-      },
-
-      'completo': {
-
-        color: '#10b981',
-
-        bg: '#ecfdf5',
-
-        border: '#10b981',
-
-        icon: '✅',
-
-        text: 'Contrato Completamente Assinado'
-
-      }
-
-    };
-
-    
-
-    const config = statusConfig[data.status] || statusConfig['pendente'];
-
-    
-
-    document.getElementById('status-atual-assinatura').innerHTML = `
-
-      <div style="background: ${config.bg}; border: 1px solid ${config.border}; padding: 15px; border-radius: 8px;">
-
-        <p style="font-weight: 600; color: ${config.color}; margin-bottom: 5px;">
-
-          ${config.icon} ${config.text}
-
-        </p>
-
-        ${data.data_assinatura_cliente ? `
-
-          <p style="font-size: 12px; color: #64748b; margin: 5px 0 0 0;">
-
-            Cliente assinou em: ${new Date(data.data_assinatura_cliente).toLocaleString('pt-BR')}
-
-          </p>
-
-        ` : ''}
-
-        ${data.data_assinatura_diretor ? `
-
-          <p style="font-size: 12px; color: #64748b; margin: 5px 0 0 0;">
-
-            Diretor assinou em: ${new Date(data.data_assinatura_diretor).toLocaleString('pt-BR')}
-
-          </p>
-
-        ` : ''}
-
-      </div>
-
-    `;
-
-    
-
-    document.getElementById('btn-iniciar-assinatura').style.display = 'none';
-
-    
-
-    if (data.status !== 'completo') {
-
-      const baseUrl = window.location.origin;
-
-      document.getElementById('link-cliente-input').value = `${baseUrl}/assinatura-cliente.html?token=${data.token_cliente}`;
-
-      document.getElementById('link-diretor-input').value = `${baseUrl}/assinatura-diretor.html?token=${data.token_diretor}`;
-
-      
-
-      document.getElementById('links-assinatura').style.display = 'block';
-
-      
-
-      const cargo = window.usuarioLogado?.cargo?.toLowerCase() || '';
-
-      if (cargo === 'diretor' && data.status === 'cliente_assinado') {
-
-        document.getElementById('link-diretor-container').style.display = 'block';
-
-      }
-
-      
-
-      document.getElementById('download-contrato-assinado').style.display = 'none';
-
-      document.getElementById('visualizacao-assinaturas').style.display = 'none';
-
-    } else {
-
-      document.getElementById('links-assinatura').style.display = 'none';
-
-      document.getElementById('download-contrato-assinado').style.display = 'block';
-
-      
-
-      document.getElementById('visualizacao-assinaturas').style.display = 'block';
-
-      
-
-      if (data.assinatura_cliente) {
-
-        document.getElementById('assinatura-cliente-preview').style.display = 'block';
-
-        document.getElementById('assinatura-cliente-img').innerHTML = `<img src="${data.assinatura_cliente}" style="max-width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; background: white; padding: 8px;">`;
-
-        if (data.data_assinatura_cliente) {
-
-          document.getElementById('assinatura-cliente-data').textContent = `📅 Assinado em: ${new Date(data.data_assinatura_cliente).toLocaleString('pt-BR')}`;
-
-        }
-
-      }
-
-      
-
-      if (data.assinatura_diretor) {
-
-        document.getElementById('assinatura-diretor-preview').style.display = 'block';
-
-        document.getElementById('assinatura-diretor-img').innerHTML = `<img src="${data.assinatura_diretor}" style="max-width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; background: white; padding: 8px;">`;
-
-        if (data.data_assinatura_diretor) {
-
-          document.getElementById('assinatura-diretor-data').textContent = `📅 Assinado em: ${new Date(data.data_assinatura_diretor).toLocaleString('pt-BR')}`;
-
-        }
-
-      }
-
-      
-
-      const documentos = [];
-
-      if (data.documento_rg_frente) documentos.push({ nome: 'RG - Frente', arquivo: data.documento_rg_frente });
-
-      if (data.documento_rg_verso) documentos.push({ nome: 'RG - Verso', arquivo: data.documento_rg_verso });
-
-      if (data.documento_cnh_frente) documentos.push({ nome: 'CNH', arquivo: data.documento_cnh_frente });
-
-      if (data.documento_selfie) documentos.push({ nome: 'Selfie', arquivo: data.documento_selfie });
-
-      
-
-      if (documentos.length > 0) {
-
-        document.getElementById('documentos-preview').style.display = 'block';
-
-        const listaHTML = documentos.map(doc => {
-
-          const extensao = doc.arquivo.split('.').pop().toLowerCase();
-
-          const isImage = ['jpg', 'jpeg', 'png', 'gif'].includes(extensao);
-
-          const isPDF = extensao === 'pdf';
-
-          
-
-          if (isImage) {
-
-            return `
-
-              <div style="border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: white;">
-
-                <img src="/uploads/assinaturas/${doc.arquivo}" style="width: 100%; height: 150px; object-fit: cover;">
-
-                <p style="padding: 8px; font-size: 12px; font-weight: 600; color: #475569; text-align: center; background: #f8fafc;">${doc.nome}</p>
-
-              </div>
-
-            `;
-
-          } else if (isPDF) {
-
-            return `
-
-              <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; background: white; text-align: center;">
-
-                <div style="font-size: 48px; color: #dc2626; margin-bottom: 8px;">📄</div>
-
-                <p style="font-size: 12px; font-weight: 600; color: #475569;">${doc.nome}</p>
-
-                <p style="font-size: 10px; color: #64748b; margin-top: 4px;">Arquivo PDF</p>
-
-              </div>
-
-            `;
-
-          } else {
-
-            return `
-
-              <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; background: white; text-align: center;">
-
-                <div style="font-size: 48px; color: #64748b; margin-bottom: 8px;">📎</div>
-
-                <p style="font-size: 12px; font-weight: 600; color: #475569;">${doc.nome}</p>
-
-              </div>
-
-            `;
-
-          }
-
-        }).join('');
-
-        
-
-        document.getElementById('documentos-lista').innerHTML = listaHTML;
-
-      }
-
-    }
-
-    
-
-  } catch (error) {
-
-    console.error('Erro ao carregar status da assinatura:', error);
-
-    document.getElementById('assinatura-loading').style.display = 'none';
-
-    document.getElementById('assinatura-content').style.opacity = '1';
-
-    mostrarAlerta('Erro ao carregar status da assinatura', 'error');
-
-  }
-
-}
-
-
-
-window.iniciarProcessoAssinatura = async function() {
-
-  try {
-
-    document.getElementById('assinatura-loading').style.display = 'block';
-
-    document.getElementById('assinatura-content').style.opacity = '0.5';
-
-    
-
-    const response = await fetch(`${API_URL}/assinaturas/contratos/${vendaAtualId}/iniciar-assinatura`, {
-
-      method: 'POST',
-
-      credentials: 'include'
-
-    });
-
-    
-
-    const data = await response.json();
-
-    
-
-    document.getElementById('assinatura-loading').style.display = 'none';
-
-    document.getElementById('assinatura-content').style.opacity = '1';
-
-    
-
-    if (!response.ok) {
-
-      mostrarAlerta(data.error || 'Erro ao iniciar assinatura', 'error');
-
-      return;
-
-    }
-
-    
-
-    mostrarAlerta('Processo de assinatura iniciado com sucesso!', 'success');
-
-    await carregarStatusAssinatura();
-
-    
-
-  } catch (error) {
-
-    console.error('Erro ao iniciar assinatura:', error);
-
-    document.getElementById('assinatura-loading').style.display = 'none';
-
-    document.getElementById('assinatura-content').style.opacity = '1';
-
-    mostrarAlerta('Erro ao iniciar assinatura', 'error');
-
-  }
-
-};
-
-
-
-window.copiarLinkCliente = function() {
-
-  const input = document.getElementById('link-cliente-input');
-
-  input.select();
-
-  document.execCommand('copy');
-
-  mostrarAlerta('Link do cliente copiado!', 'success');
-
-};
-
-
-
-window.copiarLinkDiretor = function() {
-
-  const input = document.getElementById('link-diretor-input');
-
-  input.select();
-
-  document.execCommand('copy');
-
-  mostrarAlerta('Link do diretor copiado!', 'success');
-
-};
-
-
-
-window.enviarLinkWhatsApp = function() {
-
-  if (!assinaturaAtual || !assinaturaAtual.token_cliente) {
-
-    mostrarAlerta('Link não disponível', 'error');
-
-    return;
-
-  }
-
-  
-
-  const baseUrl = window.location.origin;
-
-  const link = `${baseUrl}/assinatura-cliente.html?token=${assinaturaAtual.token_cliente}`;
-
-  
-
-  const mensagem = encodeURIComponent(
-
-    `Olá! 👋\n\n` +
-
-    `Seu contrato está pronto para assinatura digital.\n\n` +
-
-    `Para assinar, clique no link abaixo:\n${link}\n\n` +
-
-    `Este é um processo seguro e com validade jurídica conforme a Lei nº 14.063/2020.\n\n` +
-
-    `Em caso de dúvidas, estamos à disposição!\n\n` +
-
-    `*Mondial Turismo* 🌍`
-
-  );
-
-  
-
-  window.open(`https://wa.me/?text=${mensagem}`, '_blank');
-
-};
-
-
-
-window.baixarContratoAssinado = async function() {
-
-  try {
-
-    const response = await fetch(`${API_URL}/assinaturas/contratos/${vendaAtualId}/download-assinado`, {
-
-      credentials: 'include'
-
-    });
-
-    
-
-    if (!response.ok) {
-
-      const error = await response.json();
-
-      mostrarAlerta(error.error || 'Erro ao baixar contrato', 'error');
-
-      return;
-
-    }
-
-    
-
-    const blob = await response.blob();
-
-    const url = window.URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-
-    a.href = url;
-
-    a.download = `contrato-assinado-${vendaAtualId}.pdf`;
-
-    document.body.appendChild(a);
-
-    a.click();
-
-    window.URL.revokeObjectURL(url);
-
-    document.body.removeChild(a);
-
-    
-
-    mostrarAlerta('Contrato baixado com sucesso!', 'success');
-
-    
-
-  } catch (error) {
-
-    console.error('Erro ao baixar contrato:', error);
-
-    mostrarAlerta('Erro ao baixar contrato', 'error');
-
-  }
-
 };
 
 

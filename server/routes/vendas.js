@@ -2599,25 +2599,34 @@ router.post('/:vendaId/comissoes', async (req, res) => {
     
     const venda = vendaResult.rows[0];
     
-    // Verificar se assinaturas digitais estão completas
-    const assinaturasResult = await client.query(`
-      SELECT status, assinatura_cliente, assinatura_diretor
-      FROM assinaturas_contratos
-      WHERE venda_id = $1 AND status = 'completo'
-      ORDER BY created_at DESC
-      LIMIT 1
+    // Verificar se contrato foi dispensado
+    const vendaCheck = await client.query(`
+      SELECT contrato_dispensado FROM vendas WHERE id = $1
     `, [vendaId]);
-    
-    const assinaturasCompletas = assinaturasResult.rows.length > 0 && 
-      assinaturasResult.rows[0].assinatura_cliente && 
-      assinaturasResult.rows[0].assinatura_diretor;
-    
-    if (!assinaturasCompletas) {
-      await client.query('ROLLBACK');
-      
-      return res.status(400).json({ 
-        error: 'Não é possível cadastrar comissões sem as assinaturas digitais completas. O cliente e o diretor precisam assinar o contrato primeiro.' 
-      });
+
+    const contratoDispensado = vendaCheck.rows[0]?.contrato_dispensado || false;
+
+    // Se contrato não foi dispensado, verificar assinaturas digitais
+    if (!contratoDispensado) {
+      const assinaturasResult = await client.query(`
+        SELECT status, assinatura_cliente, assinatura_diretor
+        FROM assinaturas_contratos
+        WHERE venda_id = $1 AND status = 'completo'
+        ORDER BY created_at DESC
+        LIMIT 1
+      `, [vendaId]);
+
+      const assinaturasCompletas = assinaturasResult.rows.length > 0 && 
+        assinaturasResult.rows[0].assinatura_cliente && 
+        assinaturasResult.rows[0].assinatura_diretor;
+
+      if (!assinaturasCompletas) {
+        await client.query('ROLLBACK');
+        
+        return res.status(400).json({ 
+          error: 'Não é possível cadastrar comissões sem as assinaturas digitais completas. O cliente e o diretor precisam assinar o contrato primeiro.' 
+        });
+      }
     }
     
     const numeroVenda = venda.numero_venda;
@@ -3531,6 +3540,9 @@ router.get('/:id/contratos/status', requireAuth, async (req, res) => {
       SELECT 
         v.contrato_agencia_url,
         v.contrato_fornecedor_url,
+        v.contrato_dispensado,
+        v.dispensado_por,
+        v.dispensado_em,
         (SELECT COUNT(*) FROM venda_comissoes WHERE venda_id = $1) as total_comissoes,
         COALESCE(
           (SELECT bool_or(f.exige_contrato)
@@ -3562,9 +3574,11 @@ router.get('/:id/contratos/status', requireAuth, async (req, res) => {
       assinaturasResult.rows[0].assinatura_cliente && 
       assinaturasResult.rows[0].assinatura_diretor;
     
-    const contratos_completos = assinaturasCompletas;
+    const contratos_completos = venda.contrato_dispensado || assinaturasCompletas;
     
     res.json({
+      contrato_dispensado: venda.contrato_dispensado,
+      dispensado_em: venda.dispensado_em,
       assinaturas_digitais_completas: assinaturasCompletas,
       contratos_completos: contratos_completos,
       total_comissoes: venda.total_comissoes
@@ -3654,6 +3668,55 @@ router.delete('/:id/contratos/:tipo', requireAuth, async (req, res) => {
     res.json({ message: 'Contrato excluído com sucesso' });
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/:id/dispensar-contrato', requireAuth, async (req, res) => {
+  const client = await db.pool.connect();
+  
+  try {
+    const vendaId = req.params.id;
+    const usuarioId = req.usuarioId;
+    const cargo = req.usuarioCargo?.toLowerCase() || '';
+    
+    if (cargo !== 'diretor') {
+      return res.status(403).json({ 
+        error: 'Apenas diretores podem dispensar contratos' 
+      });
+    }
+    
+    await client.query('BEGIN');
+    
+    const vendaCheck = await client.query('SELECT id FROM vendas WHERE id = $1', [vendaId]);
+    if (vendaCheck.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+    
+    const result = await client.query(`
+      UPDATE vendas 
+      SET contrato_dispensado = TRUE,
+          dispensado_por = $1,
+          dispensado_em = CURRENT_TIMESTAMP,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = $2
+      RETURNING id, contrato_dispensado, dispensado_por, dispensado_em
+    `, [usuarioId, vendaId]);
+    
+    await client.query('COMMIT');
+    
+    res.json({
+      success: true,
+      message: 'Contrato dispensado com sucesso',
+      venda: result.rows[0]
+    });
+    
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Erro ao dispensar contrato:', error);
+    res.status(500).json({ error: 'Erro ao dispensar contrato' });
+  } finally {
+    client.release();
   }
 });
 

@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114180548 - MODAL CLIENTE CORRIGIDO');
+console.log('🚀 [APP.JS] v20251114182041 - CORRECAO FUNCOES MODAL');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -15261,6 +15261,15 @@ window.toggleMenuAcoes = function(event) {
   }
   
   console.log('🔧 [MENU AÇÕES] toggleMenuAcoes chamada');
+  
+  // 🎯 CORREÇÃO: Garantir que vendaAtualId esteja definida lendo do DOM
+  const hiddenVendaId = document.getElementById('venda-atual-id-hidden');
+  if (hiddenVendaId && hiddenVendaId.value) {
+    vendaAtualId = parseInt(hiddenVendaId.value);
+    console.log('✅ [MENU AÇÕES] vendaAtualId definida:', vendaAtualId);
+  } else {
+    console.warn('⚠️ [MENU AÇÕES] Campo venda-atual-id-hidden não encontrado no DOM');
+  }
   const menu = document.getElementById('menu-acoes-dropdown');
 
   if (!menu) {
@@ -15889,6 +15898,9 @@ window.verDetalhes = async function(vendaId) {
     const conteudoInfo = document.getElementById('conteudo-info');
 
     conteudoInfo.innerHTML = `
+      <!-- Campo oculto para armazenar vendaId no DOM -->
+      <input type="hidden" id="venda-atual-id-hidden" value="${vendaId}">
+
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
 
@@ -16810,7 +16822,10 @@ window.salvarEdicaoReserva = async function(event) {
 
 window.gerarContrato = async function() {
 
-  if (!vendaAtualId) return;
+  if (!vendaAtualId) {
+    mostrarAlerta('Erro: Nenhuma venda selecionada. Abra os detalhes de uma venda primeiro.', 'error');
+    return;
+  }
 
   
 

@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114192116 - NATIVE CONFIRM FIX');
+console.log('🚀 [APP.JS] v20251114192817 - ASSINATURA DIGITAL FIX');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -52127,7 +52127,7 @@ window.inserirMensagemPacote = function() {
 
 
 
-async function carregarStatusAssinatura() {
+window.carregarStatusAssinatura = async function() {
 
   try {
 

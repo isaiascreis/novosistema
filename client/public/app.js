@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114212435 - SEM ANEXO AGÊNCIA');
+console.log('🚀 [APP.JS] v20251114222328 - DISPENSAR CONTRATO');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {

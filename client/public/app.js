@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114205052 - FIX SEGURANÇA + ONCLICK');
+console.log('🚀 [APP.JS] v20251114210140 - FUNÇÕES CRÍTICAS NO TOPO');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -114,6 +114,89 @@ let socket = null;
 let conversaAtiva = null;
 
 let pollingInterval = null; // Intervalo de polling para novas mensagens
+
+// ========================================
+// CRITICAL GLOBAL FUNCTIONS
+// These must be defined early to work with inline onclick handlers
+// Called from HTML onclick attributes throughout the application
+// ========================================
+
+window.showPage = function(pageName) {
+  document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+  const pages = ['dashboard', 'vendas', 'nova-venda', 'detalhes-venda', 'pessoas', 'perfil-cliente', 'novo-lancamento', 'fornecedores', 'usuarios', 'contas-bancarias', 'extrato-bancario', 'plano-contas', 'dre', 'analise-despesas', 'contas-receber-pagar', 'detalhes-lancamento', 'projecao-financeira', 'canais-venda', 'moedas', 'clausulas', 'metas', 'dashboard-metas', 'contratos-pendentes', 'comissoes', 'configuracoes-empresa', 'taxas-cartao', 'calendario-reservas', 'gerador-pacotes', 'leads-blackfriday'];
+  
+  pages.forEach(page => {
+    const pageEl = document.getElementById(`${page}-page`);
+    if (pageEl) {
+      if (page === pageName) {
+        pageEl.classList.remove('page-hidden');
+      } else {
+        pageEl.classList.add('page-hidden');
+      }
+    }
+  });
+
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(item => {
+    if (item.textContent.toLowerCase().includes(pageName.replace('-', ' '))) {
+      item.classList.add('active');
+    }
+  });
+
+  if (pageName === 'dashboard') {
+    carregarDashboard();
+  } else if (pageName === 'vendas') {
+    carregarVendas();
+    carregarFiltrosVendas();
+  } else if (pageName === 'pessoas') {
+    carregarPessoas();
+  } else if (pageName === 'taxas-cartao') {
+    carregarTaxasCartao();
+  } else if (pageName === 'fornecedores') {
+    carregarFornecedores();
+  } else if (pageName === 'usuarios') {
+    carregarUsuarios();
+  } else if (pageName === 'contas-bancarias') {
+    carregarContasBancarias();
+  } else if (pageName === 'plano-contas') {
+    carregarCategorias();
+  } else if (pageName === 'contas-receber-pagar') {
+    carregarContasReceber();
+  } else if (pageName === 'projecao-financeira') {
+    carregarContasProjecao();
+  } else if (pageName === 'canais-venda') {
+    carregarCanaisVenda();
+  } else if (pageName === 'moedas') {
+    carregarMoedas();
+  } else if (pageName === 'clausulas') {
+    carregarClausulas();
+  } else if (pageName === 'metas') {
+    carregarMetas();
+  } else if (pageName === 'dashboard-metas') {
+    carregarDashboardMetas();
+  } else if (pageName === 'comissoes') {
+    carregarComissoes();
+  } else if (pageName === 'configuracoes-empresa') {
+    carregarConfiguracoesEmpresa();
+  } else if (pageName === 'calendario-reservas') {
+    carregarCalendarioReservas();
+  } else if (pageName === 'gerador-pacotes') {
+    carregarGeradorPacotes();
+  } else if (pageName === 'leads-blackfriday') {
+    carregarLeadsBlackFriday();
+  }
+};
+
+window.abrirAssinaturaDiretor = function(token) {
+  const baseUrl = window.location.origin;
+  const url = `${baseUrl}/assinatura-diretor.html?token=${token}`;
+  window.open(url, '_blank', 'width=1000,height=800');
+};
+
+// ========================================
+// END CRITICAL GLOBAL FUNCTIONS
+// ========================================
+
 
 let mensagensProntas = []; // Mensagens prontas para autocomplete
 
@@ -52672,12 +52755,6 @@ window.inserirMensagemPacote = function() {
 
 
 
-window.abrirAssinaturaDiretor = function(token) {
-
-  const baseUrl = window.location.origin;
-
-  const url = `${baseUrl}/assinatura-diretor.html?token=${token}`;
-
   window.open(url, '_blank', 'width=1000,height=800');
 
 };
@@ -52914,4 +52991,3 @@ window.obterRegras = function() {
 
 
 
-}

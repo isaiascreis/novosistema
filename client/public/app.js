@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114182041 - CORRECAO FUNCOES MODAL');
+console.log('🚀 [APP.JS] v20251114182456 - FIX GLOBAL SCOPE');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -4036,7 +4036,7 @@ function formatarPeriodoViagem(venda) {
 
 
 
-window.showPage = function(pageName) {
+showPage = function(pageName) {
 
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
 
@@ -6891,7 +6891,7 @@ function gerarFormularioItem(tipo) {
 
         </select>
 
-        ${fornecedoresFiltrados.length === 0 ? '<small style="color: #e53e3e; font-size: 12px;">⚠️ Nenhum fornecedor atende este tipo de serviço. <a href="#" onclick="showPage(\'fornecedores\'); return false;">Cadastre um fornecedor</a></small>' : ''}
+        ${fornecedoresFiltrados.length === 0 ? '<small style="color: #e53e3e; font-size: 12px;">⚠️ Nenhum fornecedor atende este tipo de serviço. <a href="#" onclick="window.showPage(\'fornecedores\'); return false;">Cadastre um fornecedor</a></small>' : ''}
 
       </div>
 
@@ -9800,7 +9800,7 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
 
       renderizarItensResumo();
 
-      setTimeout(() => showPage('vendas'), 2000);
+      setTimeout(() => window.showPage('vendas'), 2000);
 
     } else {
 
@@ -11960,7 +11960,7 @@ window.verPerfilPessoa = async function(pessoaId) {
 
       data.proximasViagens.map(v => `
 
-        <div style="background: #f7fafc; padding: 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;" onclick="verDetalhes(${v.id}); showPage('vendas');">
+        <div style="background: #f7fafc; padding: 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;" onclick="verDetalhes(${v.id}); window.showPage('vendas');">
 
           <div style="display: flex; justify-content: space-between; align-items: start;">
 
@@ -12014,7 +12014,7 @@ window.verPerfilPessoa = async function(pessoaId) {
 
         return `
 
-        <div style="background: #f7fafc; padding: 14px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;" onclick="verDetalhes(${v.id}); showPage('vendas');">
+        <div style="background: #f7fafc; padding: 14px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;" onclick="verDetalhes(${v.id}); window.showPage('vendas');">
 
           <div style="display: flex; justify-content: space-between; align-items: center;">
 
@@ -12080,7 +12080,7 @@ window.verPerfilPessoa = async function(pessoaId) {
 
     
 
-    showPage('perfil-cliente');
+    window.showPage('perfil-cliente');
 
     
 
@@ -12096,7 +12096,7 @@ window.verPerfilPessoa = async function(pessoaId) {
 
 function voltarParaListaPessoas() {
 
-  showPage('pessoas');
+  window.showPage('pessoas');
 
 }
 
@@ -12594,7 +12594,7 @@ window.abrirPaginaNovoLancamento = async function() {
 
   // Navegar para a página primeiro
 
-  showPage('novo-lancamento');
+  window.showPage('novo-lancamento');
 
   
 
@@ -12642,7 +12642,7 @@ window.voltarParaVenda = async function() {
 
   } else {
 
-    showPage('vendas');
+    window.showPage('vendas');
 
   }
 
@@ -16557,7 +16557,7 @@ window.verDetalhes = async function(vendaId) {
 
     trocarAba('info');
 
-    showPage('detalhes-venda');
+    window.showPage('detalhes-venda');
 
     aplicarPermissoesLancamentos();
 
@@ -16829,7 +16829,7 @@ window.gerarContrato = async function() {
 
   
 
-  abrirModalContrato(`/contrato.html?id=${vendaAtualId}`);
+  window.abrirModalContrato(`/contrato.html?id=${vendaAtualId}`);
 
 };
 
@@ -22247,7 +22247,7 @@ window.verExtrato = async function(contaId) {
 
   extratoContaAtual = contaId;
 
-  showPage('extrato-bancario');
+  window.showPage('extrato-bancario');
 
   carregarExtrato(contaId);
 
@@ -22449,7 +22449,7 @@ async function carregarExtrato(contaId) {
 
 window.verReserva = async function(vendaId) {
 
-  showPage('vendas');
+  window.showPage('vendas');
 
   await carregarVendas();
 
@@ -28220,7 +28220,7 @@ window.irParaReservaComissao = async function(vendaId) {
 
   fecharModal('modal-comissoes-pendentes');
 
-  showPage('vendas');
+  window.showPage('vendas');
 
   await carregarVendas();
 
@@ -28238,7 +28238,7 @@ window.irParaContaPagarComissao = async function(contaPagarId) {
 
   fecharModal('modal-comissoes-pendentes');
 
-  showPage('contas-receber-pagar');
+  window.showPage('contas-receber-pagar');
 
   
 
@@ -28446,7 +28446,7 @@ window.carregarContagemTarefasUrgentes = async function() {
 
 window.mostrarTarefasUrgentes = async function() {
 
-  showPage('calendario-reservas');
+  window.showPage('calendario-reservas');
 
   
 
@@ -30621,7 +30621,7 @@ window.abrirDetalhesLancamento = async function(tipo, id = null) {
 
     
 
-    showPage('detalhes-lancamento');
+    window.showPage('detalhes-lancamento');
 
   } catch (error) {
 
@@ -32692,11 +32692,11 @@ function voltarParaListaLancamentos() {
 
     verDetalhes(lancamentoAtual.venda_id);
 
-    showPage('vendas');
+    window.showPage('vendas');
 
   } else {
 
-    showPage('contas-receber-pagar');
+    window.showPage('contas-receber-pagar');
 
   }
 
@@ -37250,7 +37250,7 @@ async function carregarComissoes(filtros = {}) {
 
                       ` : `
 
-                        <a href="#" onclick="verDetalhes(${c.venda_id}); showPage('vendas'); return false;" 
+                        <a href="#" onclick="verDetalhes(${c.venda_id}); window.showPage('vendas'); return false;" 
 
                            style="color: #667eea; font-weight: 600; text-decoration: none;">
 
@@ -38666,7 +38666,7 @@ window.verDetalhesCategoria = async function(categoriaId) {
 
     tipoLancamentoAtual = 'pagar';
 
-    showPage('contas-receber-pagar');
+    window.showPage('contas-receber-pagar');
 
     trocarAbaFinanceiro('pagar');
 
@@ -40174,7 +40174,7 @@ function irParaReserva(vendaId) {
 
   // Abrir página de vendas
 
-  showPage('vendas-page');
+  window.showPage('vendas-page');
 
   
 
@@ -40472,7 +40472,7 @@ async function excluirConversa(conversaId) {
 
 function criarVendaDoAtendimento() {
 
-  showPage('nova-venda');
+  window.showPage('nova-venda');
 
   document.body.classList.remove('mode-atendimento');
 
@@ -46515,7 +46515,7 @@ window.irParaReserva = function() {
 
   fecharModalTarefas();
 
-  showPage('vendas');
+  window.showPage('vendas');
 
   
 
@@ -47389,7 +47389,7 @@ async function carregarLeadsBlackFriday() {
 
         mostrarAlerta('Acesso negado. Apenas diretores podem acessar esta página.', 'error');
 
-        showPage('dashboard');
+        window.showPage('dashboard');
 
         return;
 

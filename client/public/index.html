@@ -17,7 +17,7 @@
   <!-- Scripts principais - defer garante execução após DOM -->
   <script defer src="/gerador-pacotes.js?v=20251113131400"></script>
   <script defer src="/templates-waba.js?v=20251113141800"></script>
-  <script defer src="/app.js?v=20251114182041"></script>
+  <script defer src="/app.js?v=20251114182456"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -3508,15 +3508,15 @@
       
       <div class="nav-section">
         <div class="nav-title">Menu Principal</div>
-        <div class="nav-item active" onclick="showPage('dashboard')">
+        <div class="nav-item active" onclick="window.showPage('dashboard')">
           <span class="nav-icon">📊</span>
           <span>Dashboard</span>
         </div>
-        <div class="nav-item" onclick="showPage('vendas')">
+        <div class="nav-item" onclick="window.showPage('vendas')">
           <span class="nav-icon">🛒</span>
           <span>Vendas</span>
         </div>
-        <div class="nav-item" onclick="showPage('nova-venda')">
+        <div class="nav-item" onclick="window.showPage('nova-venda')">
           <span class="nav-icon">➕</span>
           <span>Nova Venda</span>
         </div>
@@ -3524,11 +3524,11 @@
 
       <div class="nav-section">
         <div class="nav-title">Cadastros</div>
-        <div class="nav-item" onclick="showPage('pessoas')">
+        <div class="nav-item" onclick="window.showPage('pessoas')">
           <span class="nav-icon">👥</span>
           <span>Pessoas</span>
         </div>
-        <div class="nav-item" onclick="showPage('fornecedores')">
+        <div class="nav-item" onclick="window.showPage('fornecedores')">
           <span class="nav-icon">🏢</span>
           <span>Fornecedores</span>
         </div>
@@ -3536,7 +3536,7 @@
 
       <div class="nav-section">
         <div class="nav-title">Operacional</div>
-        <div class="nav-item" onclick="showPage('calendario-reservas')">
+        <div class="nav-item" onclick="window.showPage('calendario-reservas')">
           <span class="nav-icon">📅</span>
           <span>Calendário de Reservas</span>
         </div>
@@ -3544,19 +3544,19 @@
 
       <div class="nav-section" id="nav-financeiro">
         <div class="nav-title">Financeiro</div>
-        <div class="nav-item" onclick="showPage('contas-receber-pagar')">
+        <div class="nav-item" onclick="window.showPage('contas-receber-pagar')">
           <span class="nav-icon">💰</span>
           <span>Contas a Receber/Pagar</span>
         </div>
-        <div class="nav-item" onclick="showPage('extrato-bancario')">
+        <div class="nav-item" onclick="window.showPage('extrato-bancario')">
           <span class="nav-icon">🏦</span>
           <span>Extrato Bancário</span>
         </div>
-        <div class="nav-item" onclick="showPage('projecao-financeira')">
+        <div class="nav-item" onclick="window.showPage('projecao-financeira')">
           <span class="nav-icon">📈</span>
           <span>Projeção Financeira</span>
         </div>
-        <div class="nav-item" onclick="showPage('plano-contas')">
+        <div class="nav-item" onclick="window.showPage('plano-contas')">
           <span class="nav-icon">📊</span>
           <span>Plano de Contas/DRE</span>
         </div>
@@ -3564,19 +3564,19 @@
 
       <div class="nav-section" id="nav-relatorios">
         <div class="nav-title">Relatórios</div>
-        <div class="nav-item" onclick="showPage('dre')">
+        <div class="nav-item" onclick="window.showPage('dre')">
           <span class="nav-icon">📈</span>
           <span>DRE</span>
         </div>
-        <div class="nav-item" onclick="showPage('analise-despesas')">
+        <div class="nav-item" onclick="window.showPage('analise-despesas')">
           <span class="nav-icon">📊</span>
           <span>Análise de Despesas</span>
         </div>
-        <div class="nav-item" onclick="showPage('comissoes')">
+        <div class="nav-item" onclick="window.showPage('comissoes')">
           <span class="nav-icon">💰</span>
           <span>Comissões</span>
         </div>
-        <div class="nav-item" onclick="showPage('leads-blackfriday')">
+        <div class="nav-item" onclick="window.showPage('leads-blackfriday')">
           <span class="nav-icon">📋</span>
           <span>Leads Black Friday</span>
         </div>
@@ -3584,43 +3584,43 @@
 
       <div class="nav-section" id="nav-configuracoes">
         <div class="nav-title">Configurações</div>
-        <div class="nav-item" onclick="showPage('configuracoes-empresa')">
+        <div class="nav-item" onclick="window.showPage('configuracoes-empresa')">
           <span class="nav-icon">⚙️</span>
           <span>Configurações da Empresa</span>
         </div>
-        <div class="nav-item" onclick="showPage('taxas-cartao')">
+        <div class="nav-item" onclick="window.showPage('taxas-cartao')">
           <span class="nav-icon">💳</span>
           <span>Taxas de Cartão</span>
         </div>
-        <div class="nav-item" onclick="showPage('usuarios')">
+        <div class="nav-item" onclick="window.showPage('usuarios')">
           <span class="nav-icon">👤</span>
           <span>Usuários</span>
         </div>
-        <div class="nav-item" onclick="showPage('contas-bancarias')">
+        <div class="nav-item" onclick="window.showPage('contas-bancarias')">
           <span class="nav-icon">🏦</span>
           <span>Contas Bancárias</span>
         </div>
-        <div class="nav-item" onclick="showPage('canais-venda')">
+        <div class="nav-item" onclick="window.showPage('canais-venda')">
           <span class="nav-icon">📢</span>
           <span>Canais de Venda</span>
         </div>
-        <div class="nav-item" onclick="showPage('moedas')">
+        <div class="nav-item" onclick="window.showPage('moedas')">
           <span class="nav-icon">💱</span>
           <span>Moedas</span>
         </div>
-        <div class="nav-item" onclick="showPage('clausulas')">
+        <div class="nav-item" onclick="window.showPage('clausulas')">
           <span class="nav-icon">📝</span>
           <span>Cláusulas</span>
         </div>
-        <div class="nav-item" onclick="showPage('metas')">
+        <div class="nav-item" onclick="window.showPage('metas')">
           <span class="nav-icon">🎯</span>
           <span>Metas e Premiações</span>
         </div>
-        <div class="nav-item" id="nav-dashboard-metas" onclick="showPage('dashboard-metas')" style="display: none;">
+        <div class="nav-item" id="nav-dashboard-metas" onclick="window.showPage('dashboard-metas')" style="display: none;">
           <span class="nav-icon">📊</span>
           <span>Acompanhamento de Metas</span>
         </div>
-        <div class="nav-item" id="nav-contratos-pendentes" onclick="showPage('contratos-pendentes')" style="display: none;">
+        <div class="nav-item" id="nav-contratos-pendentes" onclick="window.showPage('contratos-pendentes')" style="display: none;">
           <span class="nav-icon">✍️</span>
           <span>Contratos Pendentes</span>
           <span id="badge-contratos-pendentes" style="display: none; background: #ef4444; color: white; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; margin-left: auto;">0</span>
@@ -3918,7 +3918,7 @@
         <div class="content-card">
           <div class="card-header">
             <h2 class="card-title">Vendas Recentes</h2>
-            <button class="btn btn-primary btn-sm" onclick="showPage('nova-venda')">+ Nova Venda</button>
+            <button class="btn btn-primary btn-sm" onclick="window.showPage('nova-venda')">+ Nova Venda</button>
           </div>
           <div id="vendas-recentes-list" class="loading">Carregando...</div>
         </div>
@@ -4151,7 +4151,7 @@
         <div class="content-card">
           <div class="card-header">
             <h2 class="card-title">Lista de Vendas</h2>
-            <button class="btn btn-primary btn-sm" onclick="showPage('nova-venda')">+ Nova Venda</button>
+            <button class="btn btn-primary btn-sm" onclick="window.showPage('nova-venda')">+ Nova Venda</button>
           </div>
           <div id="vendas-list" class="loading">Carregando vendas...</div>
         </div>
@@ -4325,7 +4325,7 @@
                   <button onclick="gerarContrato(); fecharMenuAcoes();" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
                     📄 Gerar Contrato
                   </button>
-                  <button onclick="abrirModalAssinatura(); fecharMenuAcoes();" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
+                  <button onclick="window.abrirModalAssinatura(); fecharMenuAcoes();" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
                     ✍️ Assinatura Digital
                   </button>
                   <button onclick="auditarVenda(); fecharMenuAcoes();" id="menu-auditar" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: none; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s; border-top: 1px solid #e2e8f0;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
@@ -4339,7 +4339,7 @@
                   </button>
                 </div>
               </div>
-              <button class="btn btn-secondary" onclick="showPage('vendas')">← Voltar para Vendas</button>
+              <button class="btn btn-secondary" onclick="window.showPage('vendas')">← Voltar para Vendas</button>
             </div>
           </div>
         </div>
@@ -4928,7 +4928,7 @@
               <h1 id="extrato-titulo">📄 Extrato Bancário</h1>
               <p id="extrato-subtitulo">Visualize todas as movimentações</p>
             </div>
-            <button class="btn btn-secondary" onclick="showPage('contas-bancarias')">← Voltar para Contas</button>
+            <button class="btn btn-secondary" onclick="window.showPage('contas-bancarias')">← Voltar para Contas</button>
           </div>
         </div>
 
@@ -7508,7 +7508,7 @@
               <span class="atendimento-menu-icon">💰</span>
               <span>Nova Venda</span>
             </div>
-            <div class="atendimento-menu-item" onclick="showPage('pessoas')">
+            <div class="atendimento-menu-item" onclick="window.showPage('pessoas')">
               <span class="atendimento-menu-icon">👥</span>
               <span>Clientes</span>
             </div>

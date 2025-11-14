@@ -18688,46 +18688,6 @@ window.confirmarVenda = async function() {
   }
 
 };
-    }
-
-    
-
-    mostrarAlerta('Venda confirmada com sucesso! Use o botão "+ Novo Lançamento" para criar os lançamentos financeiros.', 'success');
-
-    
-
-    await verDetalhes(vendaAtualId);
-
-    trocarAba('lancamentos');
-
-    
-
-  } catch (error) {
-
-    mostrarAlerta('Erro ao confirmar venda: ' + error.message, 'error');
-
-  }
-
-};
-
-
-
-window.cancelarVenda = async function() {
-
-  if (!vendaAtualId) return;
-
-  
-
-  try {
-
-    const [receberRes, pagarRes] = await Promise.all([
-
-      fetch(`${API_URL}/vendas/${vendaAtualId}/contas-receber`),
-
-      fetch(`${API_URL}/vendas/${vendaAtualId}/contas-pagar`)
-
-    ]);
-
     
 
     const receber = receberRes.ok ? await receberRes.json() : [];

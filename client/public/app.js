@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114174417 - VENDAS NO ACOMPANHAMENTO DE METAS');
+console.log('🚀 [APP.JS] v20251114180007 - WIDGET METAS RESTAURADO');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {

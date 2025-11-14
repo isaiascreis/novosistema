@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114191731 - COMPLETE TRACE');
+console.log('🚀 [APP.JS] v20251114192116 - NATIVE CONFIRM FIX');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -18299,32 +18299,25 @@ window.customConfirm = function(message, options = {}) {
 };
 
 window.confirmarVenda = async function() {
-  console.log("🟢 [CONFIRMAR] Botão clicado, vendaAtualId:", vendaAtualId);
 
-  if (!vendaAtualId) {
-    console.error("❌ [CONFIRMAR] vendaAtualId falsy");
-    return;
-  }
+  if (!vendaAtualId) return;
 
-  console.log("✅ [CONFIRMAR] Passo 1: Abrindo modal...");
+  
 
-  const confirmarVendaResp = await window.customConfirm(
-    'Ao confirmar esta venda, o sistema irá:\n\n• Marcar a venda como confirmada\n• Permitir criação de lançamentos financeiros\n• Gerar tarefas automaticamente (check-in, vouchers, etc.)',
-    {
-      title: 'Confirmar Reserva',
-      icon: '✅',
-      confirmText: 'Confirmar Reserva',
-      cancelText: 'Cancelar'
-    }
+  const confirmarVendaResp = confirm(
+    '🔔 CONFIRMAR RESERVA\n\n' +
+    'Ao confirmar esta venda, o sistema irá:\n' +
+    '• Marcar a venda como confirmada\n' +
+    '• Permitir criação de lançamentos financeiros\n' +
+    '• Gerar tarefas automaticamente\n\n' +
+    'Deseja confirmar esta reserva?'
   );
 
-  console.log("📥 [CONFIRMAR] Passo 2: Modal retornou:", confirmarVendaResp);
   if (!confirmarVendaResp) {
-    console.log("⚠️ [CONFIRMAR] Usuário cancelou");
     return;
   }
 
-  console.log("🚀 [CONFIRMAR] Passo 3: Enviando PUT...");
+  
 
   try {
 
@@ -18347,8 +18340,6 @@ window.confirmarVenda = async function() {
 
     });
 
-    console.log("📡 [CONFIRMAR] Passo 4: Response:", response.status);
-
     
 
     if (!response.ok) {
@@ -18361,7 +18352,6 @@ window.confirmarVenda = async function() {
 
     
 
-    console.log("✅ [CONFIRMAR] Passo 5: Sucesso!");
     mostrarAlerta('Venda confirmada com sucesso! Use o botão "+ Novo Lançamento" para criar os lançamentos financeiros.', 'success');
 
     
@@ -18374,11 +18364,10 @@ window.confirmarVenda = async function() {
 
   } catch (error) {
 
-    console.error("❌ [CONFIRMAR] Erro:", error.message);
     mostrarAlerta('Erro ao confirmar venda: ' + error.message, 'error');
 
-
   }
+
 };
 
 

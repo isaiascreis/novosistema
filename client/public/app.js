@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114190725 - FULL DEBUG');
+console.log('🚀 [APP.JS] v20251114190836 - RESTORED');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -1361,7 +1361,6 @@ async function carregarMetricasSLA() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/metricas/sla', {
 
       credentials: 'include'
@@ -1371,7 +1370,6 @@ async function carregarMetricasSLA() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       console.error('Erro ao carregar métricas SLA:', response.status);
 
@@ -1671,7 +1669,6 @@ window.carregarConversasCriticasJanela24h = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/conversas-criticas', {
 
       credentials: 'include'
@@ -1978,7 +1975,6 @@ async function carregarMetricasAtendentes() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/metricas-atendentes', {
 
       credentials: 'include'
@@ -2439,7 +2435,6 @@ async function atualizarInfoUsuarioCRM() {
 
     try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
       const response = await fetch('/api/whatsapp/ultima-mensagem-usuario', {
 
         credentials: 'include'
@@ -2544,7 +2539,6 @@ async function atualizarMensagensConversaAtiva() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`/api/whatsapp/conversas/${conversaAtiva.id}/mensagens`, {
 
       credentials: 'include'
@@ -3766,7 +3760,6 @@ async function verificarAutenticacao() {
   
   try {
     console.log('🔐 [DEBUG 2] Fazendo fetch para /api/auth/me');
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/auth/me', {
       credentials: 'include'
     });
@@ -3781,7 +3774,6 @@ async function verificarAutenticacao() {
     });
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
       console.error('❌ [DEBUG 4] Response não OK, redirecionando para login');
       window.location.href = '/login.html';
       return false;
@@ -4210,7 +4202,6 @@ async function carregarContasParaExtrato() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' });
 
     const contas = await response.json();
@@ -4277,7 +4268,6 @@ window.abrirModalAjusteSaldo = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/contas-bancarias/${extratoContaAtual}`, {
 
       credentials: 'include'
@@ -4328,7 +4318,6 @@ async function atualizarSaldoSistemaAjuste(dataAjuste) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/financeiro/saldo-calculado?conta_id=${extratoContaAtual}&data=${dataAjuste}`, {
 
       credentials: 'include'
@@ -4338,7 +4327,6 @@ async function atualizarSaldoSistemaAjuste(dataAjuste) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error('Erro ao calcular saldo');
 
@@ -4488,7 +4476,6 @@ window.confirmarAjusteSaldo = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/financeiro/ajuste-saldo`, {
       credentials: 'include',
 
@@ -4515,7 +4502,6 @@ window.confirmarAjusteSaldo = async function() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -4908,13 +4894,11 @@ async function carregarLucroTotal() {
       }
     }
     
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`/api/analytics/lucro-por-vendedor?${params.toString()}`, {
       credentials: 'include'
     });
     
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
       throw new Error('Erro ao buscar lucro por vendedor');
     }
     
@@ -4983,13 +4967,11 @@ async function abrirModalDistribuicaoLucro() {
         }
       }
       
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
       const response = await fetch(`/api/analytics/lucro-por-vendedor?${params.toString()}`, {
         credentials: 'include'
       });
       
       if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
         throw new Error('Erro ao buscar dados');
       }
       
@@ -5108,13 +5090,11 @@ async function carregarVendedorDoMes() {
       dataFim: dataFim
     });
     
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`/api/analytics/lucro-por-vendedor?${params.toString()}`, {
       credentials: 'include'
     });
     
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
       throw new Error('Erro ao buscar dados');
     }
     
@@ -5702,13 +5682,11 @@ async function carregarProgressoMetaSelecionada() {
   try {
     console.log('[DEBUG] Carregando progresso da meta:', metaId);
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/metas/meu-progresso/individual?meta_id=${metaId}&incluir_todas=true`, {
       credentials: 'include'
     });
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
       throw new Error('Erro ao carregar progresso');
     }
 
@@ -5891,13 +5869,11 @@ async function carregarProgressoMetaSelecionada() {
 
 async function carregarListaMetas() {
   try {
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/metas/minhas`, {
       credentials: 'include'
     });
     
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
       console.error('[ERRO] Erro ao carregar lista de metas:', response.status);
       return [];
     }
@@ -6020,13 +5996,11 @@ async function carregarProgressoMeta(metaId) {
       ? `${API_URL}/metas/meu-progresso/individual?meta_id=${metaId}&incluir_todas=true`
       : `${API_URL}/metas/meu-progresso/individual?incluir_todas=true`;
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include'
     });
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
       console.error('[ERRO] Erro ao carregar progresso:', response.status);
       return;
     }
@@ -6215,7 +6189,6 @@ async function carregarRankingVendedores() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/widgets/ranking-vendedores`, {
 
       credentials: 'include'
@@ -9348,7 +9321,6 @@ async function salvarItemEditado(itemId, item) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/itens/${itemId}`, {
       credentials: 'include',
 
@@ -9363,7 +9335,6 @@ async function salvarItemEditado(itemId, item) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -9401,7 +9372,6 @@ async function salvarNovoItemVenda(item) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/itens`, {
       credentials: 'include',
 
@@ -9416,7 +9386,6 @@ async function salvarNovoItemVenda(item) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -9808,7 +9777,6 @@ document.getElementById('venda-form').addEventListener('submit', async (e) => {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas`, {
       credentials: 'include',
 
@@ -9904,7 +9872,6 @@ async function carregarVendas(filtros = {}) {
 
     console.log('📡 [DEBUG] URL da requisição:', url);
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, { credentials: 'include' });
 
     const vendas = await response.json();
@@ -9992,13 +9959,11 @@ async function toggleModalVenda(event) {
   try {
     modal.innerHTML = '<div class="venda-modal-header"><h3 style="margin: 0; color: #1f2937; font-size: 1.2em;">📋 Informações da Venda</h3><button class="venda-modal-close" onclick="fecharModalVenda()">×</button></div><div style="padding: 8px; color: #a0aec0; text-align: center;">Carregando...</div>';
     
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaId}/tooltip-info`, {
       credentials: 'include'
     });
     
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
       throw new Error('Erro ao carregar informações');
     }
     
@@ -10353,7 +10318,6 @@ async function carregarPessoas(filtros = {}) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
 
       credentials: 'include'
@@ -10367,7 +10331,6 @@ async function carregarPessoas(filtros = {}) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error(`Erro ao carregar pessoas: ${response.status}`);
 
@@ -10527,7 +10490,6 @@ async function abrirTransferirCliente(pessoaId, pessoaNome) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/usuarios`, {
 
       credentials: 'include'
@@ -10628,7 +10590,6 @@ async function confirmarTransferencia(pessoaId) {
 
 
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/pessoas/${pessoaId}/transferir`, {
       credentials: 'include',
 
@@ -10653,7 +10614,6 @@ async function confirmarTransferencia(pessoaId) {
 
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -10685,7 +10645,6 @@ async function carregarFornecedores() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/fornecedores`, { credentials: 'include' });
 
     const fornecedores = await response.json();
@@ -10842,7 +10801,6 @@ window.editarFornecedor = async function(fornecedorId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/fornecedores/${fornecedorId}`, { credentials: 'include' });
 
     if (!response.ok) throw new Error('Erro ao carregar fornecedor');
@@ -10939,7 +10897,6 @@ window.excluirFornecedor = async function(fornecedorId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/fornecedores/${fornecedorId}`, {
       credentials: 'include',
 
@@ -11055,7 +11012,6 @@ window.handleLogoUpload = async function(event) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/fornecedores/upload-logo`, {
 
       method: 'POST',
@@ -11136,7 +11092,6 @@ async function carregarPassageiros() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/passageiros`, { credentials: 'include' });
 
     const passageiros = await response.json();
@@ -11414,7 +11369,6 @@ window.buscarPassageiros = async function(forcarBusca = false) {
   const executarBusca = async () => {
     try {
       console.log('📡 [BUSCAR PASSAGEIROS] Fazendo requisição...');
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
       const response = await fetch(`${API_URL}/pessoas/buscar?termo=${encodeURIComponent(searchTerm)}`, {
         credentials: 'include'
       });
@@ -11422,7 +11376,6 @@ window.buscarPassageiros = async function(forcarBusca = false) {
       console.log('📡 [BUSCAR PASSAGEIROS] Response status:', response.status);
       
       if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
         throw new Error('Erro ao buscar pessoas');
       }
       
@@ -11483,7 +11436,6 @@ async function carregarPassageirosExistentes() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/passageiros`, {
 
       credentials: 'include'
@@ -11493,7 +11445,6 @@ async function carregarPassageirosExistentes() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       console.error('Erro ao carregar passageiros existentes');
 
@@ -11801,7 +11752,6 @@ window.editarPessoa = async function(pessoaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/pessoas/${pessoaId}`);
 
     if (!response.ok) throw new Error('Erro ao carregar pessoa');
@@ -11856,7 +11806,6 @@ window.verPerfilPessoa = async function(pessoaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/pessoas/${pessoaId}/perfil`);
 
     if (!response.ok) throw new Error('Erro ao carregar perfil');
@@ -12517,7 +12466,6 @@ async function carregarFornecedoresVenda() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/fornecedores`, { credentials: 'include' });
 
     if (!response.ok) throw new Error('Erro ao carregar fornecedores');
@@ -12920,7 +12868,6 @@ window.carregarDetalhesFornecedor = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/fornecedores/${fornecedorId}`);
 
     if (!response.ok) throw new Error('Erro ao carregar fornecedor');
@@ -13115,7 +13062,6 @@ async function carregarFornecedoresNovoLancamento() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/fornecedores`, { credentials: 'include' });
 
     if (!response.ok) throw new Error('Erro ao carregar fornecedores');
@@ -13174,7 +13120,6 @@ async function carregarVendedoresNovoLancamento() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/usuarios?tipo=vendedor`);
 
     if (!response.ok) throw new Error('Erro ao carregar vendedores');
@@ -13227,13 +13172,11 @@ async function carregarCategoriasNovoLancamento() {
 
     const select = document.getElementById('novo-lanc-categoria');
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/categorias-plano-contas`);
 
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error(`Erro ao carregar categorias: ${response.status}`);
 
@@ -13283,7 +13226,6 @@ async function carregarContasBancariasNovoLancamento() {
 
     const select = document.getElementById('novo-lanc-conta-bancaria');
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' });
 
     if (!response.ok) throw new Error('Erro ao carregar contas');
@@ -13968,7 +13910,6 @@ window.salvarNovoLancamento = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}${endpoint}`, {
       credentials: 'include',
 
@@ -14138,7 +14079,6 @@ window.editarLancamentoVenda = async function(tipo, id) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/${tipo === 'receber' ? 'contas-receber' : 'contas-pagar'}`);
 
     if (!response.ok) throw new Error('Erro ao carregar lançamentos');
@@ -14221,7 +14161,6 @@ window.excluirLancamento = async function(tipo, id) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(endpoint, {
       credentials: 'include',
 
@@ -14461,7 +14400,6 @@ document.getElementById('novo-lancamento-form').addEventListener('submit', async
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}${endpoint}`, {
       credentials: 'include',
 
@@ -14549,7 +14487,6 @@ document.getElementById('editar-lancamento-form').addEventListener('submit', asy
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(endpoint, {
       credentials: 'include',
 
@@ -14741,7 +14678,6 @@ document.getElementById('pagamento-form').addEventListener('submit', async (e) =
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(endpoint, {
       credentials: 'include',
 
@@ -14861,7 +14797,6 @@ window.trocarAba = async function(aba) {
 
     try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
       const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/contratos/status`, {
 
         credentials: 'include'
@@ -15126,7 +15061,6 @@ window.carregarStatusContratos = async function(vendaId, venda) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaId}/contratos/status`, {
 
       credentials: 'include'
@@ -15379,7 +15313,6 @@ async function carregarDashboardMetaEspecifica(metaId) {
       ? `/api/metas/dashboard/diretor?meta_id=${metaId}`
       : '/api/metas/dashboard/diretor';
     
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include'
     });
@@ -15392,7 +15325,6 @@ async function carregarDashboardMetaEspecifica(metaId) {
     }
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
       const errorText = await response.text();
       console.error('📊 [DEBUG] Error response:', errorText);
       throw new Error(`Erro ao carregar dashboard: ${response.status} - ${errorText}`);
@@ -15643,7 +15575,6 @@ async function carregarContratosPendentes() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/assinaturas/contratos-pendentes`, {
 
       credentials: 'include'
@@ -15659,7 +15590,6 @@ async function carregarContratosPendentes() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -15823,13 +15753,11 @@ async function carregarMetaSelecionadaDiretor() {
 
 async function carregarListaMetasDiretor() {
   try {
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/metas`, {
       credentials: 'include'
     });
     
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
       console.error('[ERRO] Erro ao carregar lista de metas:', response.status);
       return [];
     }
@@ -15949,7 +15877,6 @@ window.verDetalhes = async function(vendaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaId}`);
 
     if (!response.ok) throw new Error('Erro ao carregar venda');
@@ -16852,7 +16779,6 @@ window.salvarEdicaoReserva = async function(event) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}`, {
       credentials: 'include',
 
@@ -16867,7 +16793,6 @@ window.salvarEdicaoReserva = async function(event) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -16954,7 +16879,6 @@ window.auditarVenda = async function() {
     return;
   }
   try {
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/auditar`, {
       credentials: 'include',
 
@@ -16965,7 +16889,6 @@ window.auditarVenda = async function() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -17007,7 +16930,6 @@ window.desauditarVenda = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/desauditar`, {
       credentials: 'include',
 
@@ -17018,7 +16940,6 @@ window.desauditarVenda = async function() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -17654,7 +17575,6 @@ window.visualizarItem = async function(itemId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}`);
 
     if (!response.ok) throw new Error('Erro ao carregar venda');
@@ -17979,7 +17899,6 @@ async function carregarPassageirosVenda(vendaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaId}`);
 
     if (!response.ok) throw new Error('Erro ao carregar venda');
@@ -18010,7 +17929,6 @@ window.editarItem = async function(itemId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}`);
 
     if (!response.ok) throw new Error('Erro ao carregar venda');
@@ -18267,7 +18185,6 @@ window.excluirItem = async function(itemId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/itens/${itemId}`, {
       credentials: 'include',
 
@@ -18278,7 +18195,6 @@ window.excluirItem = async function(itemId) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       let errorMessage = 'Erro ao excluir item';
 
@@ -18384,19 +18300,11 @@ window.customConfirm = function(message, options = {}) {
 
 window.confirmarVenda = async function() {
 
-  console.log("🔵 [CONFIRMAR VENDA] Função chamada! vendaAtualId:", vendaAtualId);
-  if (!vendaAtualId) {
-    console.error("❌ [CONFIRMAR VENDA] vendaAtualId não definida!");
-    alert("Erro: venda não identificada. Por favor, recarregue a página.");
-    return;
-  }
-  console.log("✅ [CONFIRMAR VENDA] vendaAtualId OK, abrindo modal...");
+  if (!vendaAtualId) return;
 
   
 
-  console.log("🔔 [CONFIRMAR VENDA] Chamando customConfirm...");
   const confirmarVendaResp = await customConfirm(
-  console.log("📥 [CONFIRMAR VENDA] Resposta do modal:", confirmarVendaResp);
     'Ao confirmar esta venda, o sistema irá:\n\n• Marcar a venda como confirmada\n• Permitir criação de lançamentos financeiros\n• Gerar tarefas automaticamente (check-in, vouchers, etc.)',
     {
       title: 'Confirmar Reserva',
@@ -18407,7 +18315,6 @@ window.confirmarVenda = async function() {
   );
 
   if (!confirmarVendaResp) {
-    console.log("❌ [CONFIRMAR VENDA] Usuário cancelou ou modal retornou false");
     return;
   }
 
@@ -18415,7 +18322,6 @@ window.confirmarVenda = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/status`, {
       credentials: 'include',
 
@@ -18438,7 +18344,6 @@ window.confirmarVenda = async function() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -18448,7 +18353,6 @@ window.confirmarVenda = async function() {
 
     
 
-    console.log("✅ [CONFIRMAR VENDA] Venda confirmada no backend!");
     mostrarAlerta('Venda confirmada com sucesso! Use o botão "+ Novo Lançamento" para criar os lançamentos financeiros.', 'success');
 
     
@@ -18545,7 +18449,6 @@ window.confirmarCancelamentoVenda = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/cancelar`, {
       credentials: 'include',
 
@@ -18566,7 +18469,6 @@ window.confirmarCancelamentoVenda = async function() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -19352,7 +19254,6 @@ document.getElementById('cliente-form').addEventListener('submit', async (e) => 
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -19619,7 +19520,6 @@ document.getElementById('fornecedor-form').addEventListener('submit', async (e) 
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -19709,7 +19609,6 @@ document.getElementById('passageiro-form').addEventListener('submit', async (e) 
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/passageiros`, {
       credentials: 'include',
 
@@ -19771,7 +19670,6 @@ async function carregarComissoesVenda() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/comissoes`);
 
     const comissoes = await response.json();
@@ -20492,7 +20390,6 @@ function configurarAutocompletePessoas() {
 
       try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
         const response = await fetch(`${API_URL}/pessoas?nome=${encodeURIComponent(query)}`, {
 
           credentials: 'include'
@@ -20689,7 +20586,6 @@ async function salvarComissao(e) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -20735,7 +20631,6 @@ window.editarComissao = async function(id) {
 
   
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
   const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/comissoes`);
 
   const comissoes = await response.json();
@@ -20824,7 +20719,6 @@ window.excluirComissao = async function(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/comissoes/${id}`, {
       credentials: 'include',
 
@@ -20902,7 +20796,6 @@ async function carregarUsuarios() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/usuarios`, {
 
       credentials: 'include'
@@ -20912,7 +20805,6 @@ async function carregarUsuarios() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error(`Erro HTTP: ${response.status}`);
 
@@ -21236,7 +21128,6 @@ async function carregarSupervisoresDisponiveis() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/usuarios`, {
 
       credentials: 'include'
@@ -21439,7 +21330,6 @@ async function salvarUsuario(event) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -21485,7 +21375,6 @@ async function editarUsuario(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/usuarios/${id}`, {
 
       credentials: 'include'
@@ -21608,7 +21497,6 @@ async function excluirUsuario(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/usuarios/${id}`, {
 
       method: 'DELETE',
@@ -21683,7 +21571,6 @@ window.desativarUsuario = async function(id, nome) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/usuarios/${id}/desativar`, {
 
       method: 'POST',
@@ -21754,7 +21641,6 @@ window.ativarUsuario = async function(id, nome) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/usuarios/${id}/ativar`, {
 
       method: 'POST',
@@ -21803,7 +21689,6 @@ async function carregarContasBancarias() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' });
 
     const contas = await response.json();
@@ -22094,7 +21979,6 @@ window.salvarContaBancaria = async function(event) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -22138,7 +22022,6 @@ window.editarContaBancaria = async function(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/contas-bancarias/${id}`);
 
     const conta = await response.json();
@@ -22185,7 +22068,6 @@ window.mostrarModalTransferencia = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' });
 
     const contas = await response.json();
@@ -22334,7 +22216,6 @@ window.salvarTransferencia = async function(event) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/financeiro/transferencias`, {
       credentials: 'include',
 
@@ -22410,7 +22291,6 @@ async function carregarExtrato(contaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/contas-bancarias/${contaId}/extrato`);
 
     const data = await response.json();
@@ -22623,7 +22503,6 @@ window.conciliarLancamento = async function(tipo, id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/contas-bancarias/lancamento/conciliar`, {
       credentials: 'include',
 
@@ -22638,7 +22517,6 @@ window.conciliarLancamento = async function(tipo, id) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -22676,7 +22554,6 @@ window.desconciliarLancamento = async function(tipo, id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/contas-bancarias/lancamento/desconciliar`, {
       credentials: 'include',
 
@@ -22691,7 +22568,6 @@ window.desconciliarLancamento = async function(tipo, id) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -22747,13 +22623,11 @@ window.liquidarContaDireta = async function(tipo, id) {
 
     const endpoint = tipo === 'receber' ? `/financeiro/contas-receber/${id}` : `/financeiro/contas-pagar/${id}`;
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}${endpoint}`);
 
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error('Erro ao carregar dados da conta');
 
@@ -22803,7 +22677,6 @@ window.excluirLancamentoExtrato = async function(tipo, id) {
 
     const endpoint = tipo === 'receita' ? 'contas-receber' : 'contas-pagar';
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/${endpoint}/${id}`, {
       credentials: 'include',
 
@@ -22867,13 +22740,11 @@ async function carregarCategorias() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/categorias-plano-contas`);
 
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error(`Erro HTTP: ${response.status}`);
 
@@ -23055,7 +22926,6 @@ window.abrirModalPlanoContas = async function(callback, tipoFiltro = null) {
 
     // Carregar categorias do backend
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/categorias-plano-contas`);
 
     if (!response.ok) throw new Error('Erro ao carregar categorias');
@@ -23434,13 +23304,11 @@ window.carregarDRE = async function() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url);
 
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error(`Erro HTTP: ${response.status}`);
 
@@ -24034,7 +23902,6 @@ window.salvarCategoria = async function(event) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -24096,7 +23963,6 @@ window.editarCategoria = async function(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/categorias-plano-contas/${id}`);
 
     const categoria = await response.json();
@@ -24161,7 +24027,6 @@ window.excluirCategoria = async function(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/categorias-plano-contas/${id}`, {
       credentials: 'include',
 
@@ -24203,7 +24068,6 @@ async function inicializarDashboard() {
 
     // Verificar se há sessão válida
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/meu-progresso/individual`, {
 
       credentials: 'include'
@@ -24480,7 +24344,6 @@ async function carregarContasReceber() {
 
     const url = params.toString() ? `${API_URL}/financeiro/contas-receber?${params.toString()}` : `${API_URL}/financeiro/contas-receber`;
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url);
 
     let contas = await response.json();
@@ -24765,7 +24628,6 @@ async function carregarContasPagar() {
 
     const url = params.toString() ? `${API_URL}/financeiro/contas-pagar?${params.toString()}` : `${API_URL}/financeiro/contas-pagar`;
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url);
 
     let contas = await response.json();
@@ -25490,7 +25352,6 @@ window.salvarContaReceber = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -26012,7 +25873,6 @@ window.salvarContaPagar = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -26338,7 +26198,6 @@ window.salvarRecebimento = async function(contaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/financeiro/contas-receber/${contaId}/recebimento`, {
       credentials: 'include',
 
@@ -26662,7 +26521,6 @@ window.salvarPagamento = async function(contaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/financeiro/contas-pagar/${contaId}/pagamento`, {
       credentials: 'include',
 
@@ -26722,7 +26580,6 @@ window.cancelarContaReceber = async function(contaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/financeiro/contas-receber/${contaId}`, {
       credentials: 'include',
 
@@ -26778,7 +26635,6 @@ window.cancelarContaPagar = async function(contaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/financeiro/contas-pagar/${contaId}`, {
       credentials: 'include',
 
@@ -26830,7 +26686,6 @@ window.reverterRecebimento = async function(contaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/financeiro/contas-receber/${contaId}/reverter`, {
       credentials: 'include',
 
@@ -26880,7 +26735,6 @@ window.reverterPagamento = async function(contaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/financeiro/contas-pagar/${contaId}/reverter`, {
       credentials: 'include',
 
@@ -26968,7 +26822,6 @@ async function carregarCanaisVenda() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/canais`, { credentials: 'include' });
 
     const canais = await response.json();
@@ -27069,7 +26922,6 @@ window.editarCanal = async function(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/canais`, { credentials: 'include' });
 
     const canais = await response.json();
@@ -27110,7 +26962,6 @@ window.excluirCanal = async function(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/canais/${id}`, {
       credentials: 'include', method: 'DELETE' });
 
@@ -27160,7 +27011,6 @@ document.getElementById('canal-form').addEventListener('submit', async (e) => {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -27200,7 +27050,6 @@ async function carregarMoedas() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/moedas`, { credentials: 'include' });
 
     const moedas = await response.json();
@@ -27313,7 +27162,6 @@ window.editarMoeda = async function(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/moedas`, { credentials: 'include' });
 
     const moedas = await response.json();
@@ -27360,7 +27208,6 @@ window.excluirMoeda = async function(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/moedas/${id}`, {
       credentials: 'include', method: 'DELETE' });
 
@@ -27416,7 +27263,6 @@ document.getElementById('moeda-form').addEventListener('submit', async (e) => {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -27456,7 +27302,6 @@ async function carregarWidgets() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/widgets`, {
 
       credentials: 'include'
@@ -27466,7 +27311,6 @@ async function carregarWidgets() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       return;
 
@@ -27518,7 +27362,6 @@ window.mostrarProximasViagens = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/widgets/proximas-viagens`, {
 
       credentials: 'include'
@@ -27613,7 +27456,6 @@ window.mostrarComissoesPendentes = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/widgets/comissoes-pendentes`, {
 
       credentials: 'include'
@@ -28484,7 +28326,6 @@ window.mostrarProximosRetornos = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/widgets/proximos-retornos`, {
 
       credentials: 'include'
@@ -28581,7 +28422,6 @@ window.carregarContagemTarefasUrgentes = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/reservas/tarefas/urgentes`, {
 
       credentials: 'include'
@@ -28652,7 +28492,6 @@ window.mostrarNotificacoes = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/widgets/notificacoes`, {
 
       credentials: 'include'
@@ -28809,7 +28648,6 @@ async function carregarClausulas() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/clausulas?tipo=${tipoClausulaAtual}`);
 
     const clausulas = await response.json();
@@ -28968,7 +28806,6 @@ window.editarClausula = async function(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/clausulas/${id}`);
 
     const clausula = await response.json();
@@ -29005,7 +28842,6 @@ window.toggleStatusClausula = async function(id, novoStatus) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/clausulas/${id}/status`, {
       credentials: 'include',
 
@@ -29043,7 +28879,6 @@ window.excluirClausula = async function(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/clausulas/${id}`, {
       credentials: 'include',
 
@@ -29103,7 +28938,6 @@ document.getElementById('clausula-form').addEventListener('submit', async (e) =>
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(
 
       id ? `${API_URL}/clausulas/${id}` : `${API_URL}/clausulas`,
@@ -29124,7 +28958,6 @@ document.getElementById('clausula-form').addEventListener('submit', async (e) =>
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -29282,7 +29115,6 @@ window.abrirModalNovoAnexo = function() {
 
     try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
       const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/anexos`, {
       credentials: 'include',
 
@@ -29295,7 +29127,6 @@ window.abrirModalNovoAnexo = function() {
       
 
       if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
         const error = await response.json();
 
@@ -29341,7 +29172,6 @@ window.carregarAnexos = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/anexos`);
 
     const anexos = await response.json();
@@ -29474,7 +29304,6 @@ window.excluirAnexo = async function(anexoId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/anexos/${anexoId}`, {
       credentials: 'include',
 
@@ -29485,7 +29314,6 @@ window.excluirAnexo = async function(anexoId) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -29513,13 +29341,11 @@ window.carregarConfiguracoes = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/configuracoes`);
 
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error(`Erro HTTP: ${response.status}`);
 
@@ -29607,7 +29433,6 @@ window.salvarConfiguracoes = async function(event) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/configuracoes`, {
       credentials: 'include',
 
@@ -29622,7 +29447,6 @@ window.salvarConfiguracoes = async function(event) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -29736,7 +29560,6 @@ async function salvarOrdemItens() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/itens/reordenar`, {
       credentials: 'include',
 
@@ -29751,7 +29574,6 @@ async function salvarOrdemItens() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -29783,7 +29605,6 @@ async function carregarContasProjecao() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/contas-bancarias`, { credentials: 'include' });
 
     const contas = await response.json();
@@ -29974,7 +29795,6 @@ async function carregarProjecao() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/financeiro/projecao?${params}`);
 
     const dados = await response.json();
@@ -30655,13 +30475,11 @@ window.abrirDetalhesLancamento = async function(tipo, id = null) {
 
       const endpoint = tipo === 'receber' ? `/financeiro/contas-receber/${id}` : `/financeiro/contas-pagar/${id}`;
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
       const response = await fetch(`${API_URL}${endpoint}`);
 
       
 
       if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
 
@@ -31938,7 +31756,6 @@ window.salvarDetalhesLancamento = async function() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}${endpoint}`, {
       credentials: 'include',
 
@@ -32680,7 +32497,6 @@ window.confirmarLiquidacao = async function() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}${endpoint}`, {
       credentials: 'include',
 
@@ -32697,7 +32513,6 @@ window.confirmarLiquidacao = async function() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -32844,7 +32659,6 @@ window.excluirLancamentoDetalhes = async function() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}${endpoint}`, {
       credentials: 'include', 
 
@@ -32938,7 +32752,6 @@ async function carregarHistoricoLancamento(tipo, id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/financeiro/lancamentos-audit-log?tipo=${tipo}&lancamento_id=${id}`);
 
     const historico = await response.json();
@@ -33021,7 +32834,6 @@ async function carregarConversas() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/conversas', {
 
       credentials: 'include'
@@ -33052,7 +32864,6 @@ async function carregarAtendentesNoFiltro() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/usuarios', {
 
       credentials: 'include'
@@ -33117,7 +32928,6 @@ async function carregarEstatisticasPorAtendente() {
 
     console.log('📊 Carregando estatísticas por atendente...');
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/estatisticas-por-atendente`, {
 
       credentials: 'include'
@@ -33127,7 +32937,6 @@ async function carregarEstatisticasPorAtendente() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       console.error('❌ Erro ao carregar estatísticas por atendente:', response.status);
 
@@ -33958,7 +33767,6 @@ async function abrirConversa(conversaId) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`/api/whatsapp/conversas/${conversaId}/mensagens`, {
 
       credentials: 'include'
@@ -34851,7 +34659,6 @@ async function editarNomeContato() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`/api/pessoas/${conversaAtiva.pessoa_id}`, {
       credentials: 'include',
 
@@ -36017,7 +35824,6 @@ async function enviarAudio(audioBlob) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/enviar-audio', {
 
       method: 'POST',
@@ -36072,7 +35878,6 @@ async function carregarMetas() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/metas', {
 
       credentials: 'include'
@@ -36241,7 +36046,6 @@ async function carregarDashboardMetas() {
 
     console.log('📊 [DEBUG] Carregando dashboard de metas diretor...');
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/metas/dashboard/diretor', {
 
       credentials: 'include'
@@ -36265,7 +36069,6 @@ async function carregarDashboardMetas() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const errorText = await response.text();
 
@@ -36722,7 +36525,6 @@ async function editarMeta(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/metas/${id}`, {
 
       credentials: 'include'
@@ -36732,7 +36534,6 @@ async function editarMeta(id) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       console.error('Erro ao buscar meta:', response.status, response.statusText);
 
@@ -36948,7 +36749,6 @@ async function salvarMeta(event) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -36965,7 +36765,6 @@ async function salvarMeta(event) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const errorData = await response.json();
 
@@ -37021,7 +36820,6 @@ async function excluirMeta(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`/api/metas/${id}`, {
 
       method: 'DELETE',
@@ -37092,7 +36890,6 @@ async function carregarUsuariosParticipantes() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/usuarios', { credentials: 'include' });
 
     const usuarios = await response.json();
@@ -37197,7 +36994,6 @@ async function carregarVendedoresComissoes() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/usuarios`, {
 
       credentials: 'include'
@@ -37260,7 +37056,6 @@ async function carregarComissoes(filtros = {}) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/comissoes/relatorio?${params}`, {
 
       credentials: 'include'
@@ -37645,7 +37440,6 @@ async function liquidarComissao(comissaoId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/comissoes/liquidar/${comissaoId}`, {
       credentials: 'include',
 
@@ -37719,7 +37513,6 @@ window.abrirModalComissaoAvulsa = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/usuarios`, {
 
       credentials: 'include'
@@ -37852,7 +37645,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
       try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
         const response = await fetch(`${API_URL}/comissoes/avulsa`, {
       credentials: 'include',
 
@@ -37869,7 +37661,6 @@ document.addEventListener('DOMContentLoaded', function() {
         
 
         if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
           const error = await response.json();
 
@@ -37911,7 +37702,6 @@ window.carregarTaxasCartao = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/taxas-cartao`);
 
     const taxas = await response.json();
@@ -38018,7 +37808,6 @@ window.abrirModalTaxaCartao = async function(taxaId = null) {
 
     if (taxaId) {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
       const response = await fetch(`${API_URL}/taxas-cartao/${taxaId}`);
 
       const taxa = await response.json();
@@ -38093,7 +37882,6 @@ window.salvarTaxaCartao = async function(event) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -38108,7 +37896,6 @@ window.salvarTaxaCartao = async function(event) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -38152,7 +37939,6 @@ window.excluirTaxaCartao = async function(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/taxas-cartao/${id}`, {
       credentials: 'include',
 
@@ -38163,7 +37949,6 @@ window.excluirTaxaCartao = async function(id) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error('Erro ao excluir taxa');
 
@@ -38295,7 +38080,6 @@ window.carregarAnaliseDespesas = async function() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url);
 
     if (!response.ok) throw new Error('Erro ao carregar análise');
@@ -38878,7 +38662,6 @@ window.verDetalhesCategoria = async function(categoriaId) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url + params.toString());
 
     if (!response.ok) throw new Error('Erro ao carregar lançamentos');
@@ -38933,7 +38716,6 @@ async function carregarCategoriasAnalise() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/categorias-plano-contas`);
 
     if (!response.ok) throw new Error('Erro ao carregar categorias');
@@ -38996,7 +38778,6 @@ async function abrirTransferirConversa() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/usuarios`, {
 
       credentials: 'include'
@@ -39259,7 +39040,6 @@ async function confirmarTransferenciaConversa() {
 
 
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`/api/whatsapp/conversas/${conversaAtiva.id}/transferir`, {
       credentials: 'include',
 
@@ -39276,7 +39056,6 @@ async function confirmarTransferenciaConversa() {
 
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -39358,7 +39137,6 @@ async function resolverConversa() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/resolver`, {
       credentials: 'include',
 
@@ -39373,7 +39151,6 @@ async function resolverConversa() {
 
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -39445,7 +39222,6 @@ async function reabrirConversa() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/reabrir`, {
       credentials: 'include',
 
@@ -39460,7 +39236,6 @@ async function reabrirConversa() {
 
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -39508,7 +39283,6 @@ async function toggleNaoRequerResposta() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/nao-requer-resposta`, {
       credentials: 'include',
 
@@ -39523,7 +39297,6 @@ async function toggleNaoRequerResposta() {
 
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -39607,7 +39380,6 @@ async function desmarcarPendencia() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/desmarcar-pendencia`, {
       credentials: 'include',
 
@@ -39622,7 +39394,6 @@ async function desmarcarPendencia() {
 
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -39810,7 +39581,6 @@ async function salvarContatoComoCliente(nome, telefone, email) {
 
     // Salvar cliente
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/pessoas`, {
       credentials: 'include',
 
@@ -39827,7 +39597,6 @@ async function salvarContatoComoCliente(nome, telefone, email) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -39970,7 +39739,6 @@ async function carregarClientesParaVinculo() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/pessoas`, {
 
       credentials: 'include'
@@ -40033,7 +39801,6 @@ async function carregarVendasDaPessoa(pessoaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas?pagante_id=${pessoaId}`, {
 
       credentials: 'include'
@@ -40210,7 +39977,6 @@ async function vincularReservaSelecionada() {
 
     try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
       const response = await fetch(`${API_URL}/vendas?numero=${numeroReserva}`, {
 
         credentials: 'include'
@@ -40249,7 +40015,6 @@ async function vincularReservaSelecionada() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/vincular-venda`, {
       credentials: 'include',
 
@@ -40266,7 +40031,6 @@ async function vincularReservaSelecionada() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -40300,7 +40064,6 @@ async function carregarReservasVinculadas() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/vendas`, {
 
       credentials: 'include'
@@ -40399,7 +40162,6 @@ async function desvincularReserva(vendaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/conversas/${conversaAtiva.id}/desvincular-venda/${vendaId}`, {
 
       method: 'DELETE',
@@ -40530,7 +40292,6 @@ async function toggleFixarConversa(conversaId, fixar) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`/api/whatsapp/conversas/${conversaId}/fixar`, {
       credentials: 'include',
 
@@ -40594,7 +40355,6 @@ async function toggleMarcarNaoLida(conversaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`/api/whatsapp/conversas/${conversaId}/marcar-nao-lida`, {
       credentials: 'include',
 
@@ -40670,7 +40430,6 @@ async function excluirConversa(conversaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`/api/whatsapp/conversas/${conversaId}`, {
 
       method: 'DELETE',
@@ -41105,7 +40864,6 @@ async function enviarMensagem() {
 
         
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
         const response = await fetch('/api/whatsapp/enviar-anexo', {
 
           method: 'POST',
@@ -41119,7 +40877,6 @@ async function enviarMensagem() {
         
 
         if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
           const error = await response.json();
 
@@ -41167,7 +40924,6 @@ async function enviarMensagem() {
 
         
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
         const response = await fetch('/api/whatsapp/enviar', {
       credentials: 'include',
 
@@ -41184,7 +40940,6 @@ async function enviarMensagem() {
         
 
         if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
           const error = await response.json();
 
@@ -41248,7 +41003,6 @@ async function enviarMensagem() {
 
       
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
       const response = await fetch('/api/whatsapp/enviar', {
       credentials: 'include',
 
@@ -41265,7 +41019,6 @@ async function enviarMensagem() {
       
 
       if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
         const error = await response.json();
 
@@ -41629,7 +41382,6 @@ async function enviarAudioGravado() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/enviar-audio', {
 
       method: 'POST',
@@ -41647,7 +41399,6 @@ async function enviarAudioGravado() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -42029,7 +41780,6 @@ async function abrirNovaConversa() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/templates', {
 
       credentials: 'include'
@@ -42444,7 +42194,6 @@ async function criarNovaConversa(event) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/nova-conversa', {
       credentials: 'include',
 
@@ -42465,7 +42214,6 @@ async function criarNovaConversa(event) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       if (data.conversaId) {
 
@@ -42582,7 +42330,6 @@ async function testarCredenciaisWhatsApp() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/testar-credenciais', {
 
       credentials: 'include'
@@ -42707,7 +42454,6 @@ async function enviarTemplate(templateName, language, templateBody) {
 
 
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/enviar-template`, {
       credentials: 'include',
 
@@ -42734,7 +42480,6 @@ async function enviarTemplate(templateName, language, templateBody) {
 
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -42788,7 +42533,6 @@ async function abrirConfiguracoesAtendimento() {
 
     console.log('🔧 Buscando configuração de distribuição automática...');
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/config/distribuicao_automatica`, {
 
       credentials: 'include'
@@ -42802,7 +42546,6 @@ async function abrirConfiguracoesAtendimento() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const errorData = await response.json();
 
@@ -42988,7 +42731,6 @@ async function registrarDiretoWhatsApp() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/registro/registrar-numero', {
       credentials: 'include',
 
@@ -43098,7 +42840,6 @@ async function solicitarCodigoWhatsApp() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/registro/solicitar-codigo', {
       credentials: 'include',
 
@@ -43224,7 +42965,6 @@ async function verificarCodigoWhatsApp() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/registro/verificar-codigo', {
       credentials: 'include',
 
@@ -43328,7 +43068,6 @@ async function registrarNumeroWhatsApp() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/registro/registrar-numero', {
       credentials: 'include',
 
@@ -43736,7 +43475,6 @@ async function carregarMensagensProntas() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/whatsapp/mensagens-prontas', {
 
       credentials: 'include'
@@ -43991,7 +43729,6 @@ async function carregarUsuariosParaSelect() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/usuarios', { credentials: 'include' });
 
     const usuarios = await response.json();
@@ -44072,7 +43809,6 @@ async function salvarMensagemPronta() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, {
       credentials: 'include',
 
@@ -44089,7 +43825,6 @@ async function salvarMensagemPronta() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -44163,7 +43898,6 @@ async function deletarMensagemPronta(id) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`/api/whatsapp/mensagens-prontas/${id}`, {
 
       method: 'DELETE',
@@ -44614,7 +44348,6 @@ async function carregarDadosDashboard() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, { credentials: 'include' });
 
     if (!response.ok) throw new Error('Erro ao carregar métricas');
@@ -44801,7 +44534,6 @@ async function carregarDesempenhoAtendentes() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(url, { credentials: 'include' });
 
     if (!response.ok) throw new Error('Erro ao carregar desempenho');
@@ -45186,7 +44918,6 @@ async function salvarConfiguracoes(event) {
 
     // Salvar todas as configurações
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/config/empresa', {
       credentials: 'include',
 
@@ -45508,7 +45239,6 @@ window.baixarImagem = async function() {
   
   try {
     // Buscar a imagem
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(imagemUrl);
     const blob = await response.blob();
     
@@ -45675,7 +45405,6 @@ window.confirmarOverpayment = async function() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/overpayment-receita`, {
       credentials: 'include',
 
@@ -45729,7 +45458,6 @@ async function abrirConfiguracoesWhatsApp() {
 
     // Carregar configurações atuais
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/configuracoes/config-whatsapp`, {
 
       credentials: 'include'
@@ -45812,7 +45540,6 @@ async function salvarConfiguracoesWhatsApp() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/configuracoes/config-whatsapp`, {
       credentials: 'include',
 
@@ -45886,7 +45613,6 @@ async function atualizarNumerosWhatsApp() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/atualizar-numeros`, {
 
       method: 'POST',
@@ -45983,7 +45709,6 @@ async function corrigirConversasSemNumero() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/corrigir-conversas-sem-numero`, {
 
       method: 'POST',
@@ -46128,7 +45853,6 @@ async function unificarConversasDuplicadas() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/unificar-duplicadas`, {
 
       method: 'POST',
@@ -46215,7 +45939,6 @@ async function carregarVendedoresCalendario() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendedores`);
 
     const vendedores = await response.json();
@@ -46256,7 +45979,6 @@ async function carregarCalendarioReservas() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/reservas/calendario?filtro=${calendarioFiltroAtual}`, {
 
       credentials: 'include'
@@ -46266,7 +45988,6 @@ async function carregarCalendarioReservas() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error('Erro ao carregar calendário');
 
@@ -46840,7 +46561,6 @@ async function carregarDadosReserva(vendaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaId}`, {
 
       credentials: 'include'
@@ -46903,7 +46623,6 @@ async function carregarTarefasReserva(vendaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/reservas/${vendaId}/tarefas`, {
 
       credentials: 'include'
@@ -46944,7 +46663,6 @@ async function carregarUsuariosParaTarefas() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/usuarios`, {
 
       credentials: 'include'
@@ -47173,7 +46891,6 @@ window.adicionarTarefaRapida = async function(tipo) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/reservas/tarefas`, {
       credentials: 'include',
 
@@ -47204,7 +46921,6 @@ window.adicionarTarefaRapida = async function(tipo) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -47304,7 +47020,6 @@ window.criarTodasTarefasAutomaticamente = async function() {
 
       try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
         const response = await fetch(`${API_URL}/reservas/tarefas`, {
       credentials: 'include',
 
@@ -47388,7 +47103,6 @@ window.concluirTarefa = async function(tarefaId, concluir) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/reservas/tarefas/${tarefaId}/concluir`, {
       credentials: 'include',
 
@@ -47409,7 +47123,6 @@ window.concluirTarefa = async function(tarefaId, concluir) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -47451,7 +47164,6 @@ window.excluirTarefa = async function(tarefaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/reservas/tarefas/${tarefaId}`, {
 
       method: 'DELETE',
@@ -47463,7 +47175,6 @@ window.excluirTarefa = async function(tarefaId) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -47595,7 +47306,6 @@ window.salvarTarefaCustomizada = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/reservas/tarefas`, {
       credentials: 'include',
 
@@ -47630,7 +47340,6 @@ window.salvarTarefaCustomizada = async function() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -47694,7 +47403,6 @@ async function carregarLeadsBlackFriday() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch('/api/leads/blackfriday/list', {
 
       credentials: 'include'
@@ -47704,7 +47412,6 @@ async function carregarLeadsBlackFriday() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       if (response.status === 401 || response.status === 403) {
 
@@ -48162,7 +47869,6 @@ async function salvarEdicaoCliente() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`/api/pessoas/${clienteEmEdicao.id}`, {
       credentials: 'include',
 
@@ -48179,7 +47885,6 @@ async function salvarEdicaoCliente() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -48270,7 +47975,6 @@ async function carregarTemplates() {
 
 
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/templates`, {
 
       credentials: 'include'
@@ -48280,7 +47984,6 @@ async function carregarTemplates() {
 
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const errorData = await response.json().catch(() => ({}));
 
@@ -48710,7 +48413,6 @@ async function enviarTemplateSelecionado() {
 
 
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/enviar-template`, {
       credentials: 'include',
 
@@ -48727,7 +48429,6 @@ async function enviarTemplateSelecionado() {
 
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -48805,7 +48506,6 @@ async function sincronizarTemplates(event) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/templates/sincronizar`, {
 
       credentials: 'include'
@@ -48815,7 +48515,6 @@ async function sincronizarTemplates(event) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -48935,7 +48634,6 @@ async function iniciarChamada() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/iniciar-chamada`, {
       credentials: 'include',
 
@@ -48956,7 +48654,6 @@ async function iniciarChamada() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -49236,7 +48933,6 @@ async function encerrarChamada() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/atualizar-chamada/${chamadaAtiva.call_id}`, {
       credentials: 'include',
 
@@ -49253,7 +48949,6 @@ async function encerrarChamada() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error('Erro ao encerrar chamada');
 
@@ -49937,7 +49632,6 @@ async function atenderChamada() {
 
     // Aceitar chamada via API
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/atualizar-chamada/${window.chamadaRecebida.callId}`, {
       credentials: 'include',
 
@@ -49954,7 +49648,6 @@ async function atenderChamada() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error('Erro ao aceitar chamada');
 
@@ -50036,7 +49729,6 @@ async function rejeitarChamada() {
 
     // Rejeitar chamada via API
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/atualizar-chamada/${window.chamadaRecebida.callId}`, {
       credentials: 'include',
 
@@ -50053,7 +49745,6 @@ async function rejeitarChamada() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error('Erro ao rejeitar chamada');
 
@@ -50219,7 +49910,6 @@ async function encerrarChamadaAtiva() {
 
     // Encerrar chamada via API
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/whatsapp/atualizar-chamada/${window.chamadaRecebida.callId}`, {
       credentials: 'include',
 
@@ -50236,7 +49926,6 @@ async function encerrarChamadaAtiva() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error('Erro ao encerrar chamada');
 
@@ -50646,7 +50335,6 @@ async function carregarTarefasVenda() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/reservas/${vendaAtualId}/tarefas`, {
 
       credentials: 'include'
@@ -50837,7 +50525,6 @@ window.concluirTarefaVenda = async function(tarefaId, concluir) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/reservas/tarefas/${tarefaId}/concluir`, {
       credentials: 'include',
 
@@ -50858,7 +50545,6 @@ window.concluirTarefaVenda = async function(tarefaId, concluir) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -50898,7 +50584,6 @@ window.excluirTarefaVenda = async function(tarefaId) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/reservas/tarefas/${tarefaId}`, {
 
       method: 'DELETE',
@@ -50910,7 +50595,6 @@ window.excluirTarefaVenda = async function(tarefaId) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -50980,7 +50664,6 @@ window.gerarCartinhaHotel = async function(vendaId) {
 
 
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${id}`, {
 
       credentials: 'include'
@@ -50990,7 +50673,6 @@ window.gerarCartinhaHotel = async function(vendaId) {
 
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error('Erro ao carregar dados da venda');
 
@@ -51288,7 +50970,6 @@ window.uploadContrato = async function(tipoContrato, event) {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/contratos/upload`, {
 
       method: 'POST',
@@ -51306,7 +50987,6 @@ window.uploadContrato = async function(tipoContrato, event) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error(data.error || 'Erro ao enviar contrato');
 
@@ -51353,7 +51033,6 @@ window.excluirContrato = async function(tipoContrato) {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/contratos/${tipoContrato}`, {
 
       method: 'DELETE',
@@ -51383,7 +51062,6 @@ window.excluirContrato = async function(tipoContrato) {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const data = await response.json();
 
@@ -51935,7 +51613,6 @@ window.abrirExtratoVendasMeta = async function(metaId, vendedorId, nomeVendedor,
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/metas/${metaId}/vendedor/${vendedorId}/vendas`, {
 
       credentials: 'include'
@@ -51945,7 +51622,6 @@ window.abrirExtratoVendasMeta = async function(metaId, vendedorId, nomeVendedor,
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       throw new Error('Erro ao carregar vendas');
 
@@ -52462,7 +52138,6 @@ async function carregarStatusAssinatura() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/assinaturas/contratos/${vendaAtualId}/status-assinatura`, {
 
       credentials: 'include'
@@ -52789,7 +52464,6 @@ window.iniciarProcessoAssinatura = async function() {
 
     
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/assinaturas/contratos/${vendaAtualId}/iniciar-assinatura`, {
 
       method: 'POST',
@@ -52811,7 +52485,6 @@ window.iniciarProcessoAssinatura = async function() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       mostrarAlerta(data.error || 'Erro ao iniciar assinatura', 'error');
 
@@ -52917,7 +52590,6 @@ window.baixarContratoAssinado = async function() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/assinaturas/contratos/${vendaAtualId}/download-assinado`, {
 
       credentials: 'include'
@@ -52927,7 +52599,6 @@ window.baixarContratoAssinado = async function() {
     
 
     if (!response.ok) {
-      console.error("❌ [CONFIRMAR VENDA] Response não OK:", response.status);
 
       const error = await response.json();
 
@@ -53005,7 +52676,6 @@ async function verificarContratosPendentesParaDiretores() {
 
   try {
 
-    console.log("🚀 [CONFIRMAR VENDA] Enviando PUT para /api/vendas/" + vendaAtualId + "/status");
     const response = await fetch(`${API_URL}/assinaturas/contratos-pendentes`, {
 
       credentials: 'include'

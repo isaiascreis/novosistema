@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114184535 - SAFE ASSINATURA');
+console.log('🚀 [APP.JS] v20251114184728 - MENU ACOES FIX');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {

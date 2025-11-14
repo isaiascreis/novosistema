@@ -17,7 +17,7 @@
   <!-- Scripts principais - defer garante execução após DOM -->
   <script defer src="/gerador-pacotes.js?v=20251113131400"></script>
   <script defer src="/templates-waba.js?v=20251113141800"></script>
-  <script defer src="/app.js?v=20251114184535"></script>
+  <script defer src="/app.js?v=20251114184728"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -4316,25 +4316,25 @@
                   ⚙️ AÇÕES ▼
                 </button>
                 <div id="menu-acoes-dropdown" style="display: none; position: absolute; top: 100%; right: 0; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); min-width: 220px; z-index: 1000; margin-top: 8px;">
-                  <button onclick="confirmarVenda(); fecharMenuAcoes();" id="menu-confirmar-reserva" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); cursor: pointer; display: none; align-items: center; gap: 8px; font-size: 14px; color: white; font-weight: 600; transition: all 0.2s; border-radius: 8px 8px 0 0;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+                  <button onclick="window.confirmarVenda(); window.fecharMenuAcoes();" id="menu-confirmar-reserva" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); cursor: pointer; display: none; align-items: center; gap: 8px; font-size: 14px; color: white; font-weight: 600; transition: all 0.2s; border-radius: 8px 8px 0 0;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
                     ✓ Confirmar Reserva
                   </button>
-                  <button onclick="editarReserva(); fecharMenuAcoes();" id="menu-editar-reserva" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
+                  <button onclick="window.editarReserva(); window.fecharMenuAcoes();" id="menu-editar-reserva" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
                     ✏️ Editar Reserva
                   </button>
-                  <button onclick="gerarContrato(); fecharMenuAcoes();" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
+                  <button onclick="window.gerarContrato(); window.fecharMenuAcoes();" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
                     📄 Gerar Contrato
                   </button>
-                  <button onclick="window.abrirModalAssinatura(); fecharMenuAcoes();" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
+                  <button onclick="window.abrirModalAssinatura(); window.fecharMenuAcoes();" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
                     ✍️ Assinatura Digital
                   </button>
-                  <button onclick="auditarVenda(); fecharMenuAcoes();" id="menu-auditar" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: none; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s; border-top: 1px solid #e2e8f0;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
+                  <button onclick="window.auditarVenda(); window.fecharMenuAcoes();" id="menu-auditar" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: none; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s; border-top: 1px solid #e2e8f0;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
                     🔒 Auditar Reserva
                   </button>
-                  <button onclick="desauditarVenda(); fecharMenuAcoes();" id="menu-desauditar" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: none; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s; border-top: 1px solid #e2e8f0;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
+                  <button onclick="window.desauditarVenda(); window.fecharMenuAcoes();" id="menu-desauditar" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: none; align-items: center; gap: 8px; font-size: 14px; color: #2d3748; transition: background 0.2s; border-top: 1px solid #e2e8f0;" onmouseover="this.style.background='#f7fafc'" onmouseout="this.style.background='none'">
                     🔓 Desfazer Auditoria
                   </button>
-                  <button onclick="cancelarVenda(); fecharMenuAcoes();" id="menu-cancelar-venda" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #e53e3e; transition: background 0.2s; border-top: 1px solid #e2e8f0;" onmouseover="this.style.background='#fef2f2'" onmouseout="this.style.background='none'">
+                  <button onclick="window.cancelarVenda(); window.fecharMenuAcoes();" id="menu-cancelar-venda" style="width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #e53e3e; transition: background 0.2s; border-top: 1px solid #e2e8f0;" onmouseover="this.style.background='#fef2f2'" onmouseout="this.style.background='none'">
                     ❌ Cancelar Venda
                   </button>
                 </div>

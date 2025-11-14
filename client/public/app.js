@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114190230 - FIXED BY SUBAGENT');
+console.log('🚀 [APP.JS] v20251114190534 - DEBUG CONFIRMAR BTN');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -18300,7 +18300,13 @@ window.customConfirm = function(message, options = {}) {
 
 window.confirmarVenda = async function() {
 
-  if (!vendaAtualId) return;
+  console.log("🔵 [CONFIRMAR VENDA] Função chamada! vendaAtualId:", vendaAtualId);
+  if (!vendaAtualId) {
+    console.error("❌ [CONFIRMAR VENDA] vendaAtualId não definida!");
+    alert("Erro: venda não identificada. Por favor, recarregue a página.");
+    return;
+  }
+  console.log("✅ [CONFIRMAR VENDA] vendaAtualId OK, abrindo modal...");
 
   
 

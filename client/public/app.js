@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114220021 - COMISSÕES COM ASSINATURA DIGITAL');
+console.log('🚀 [APP.JS] v20251114212435 - SEM ANEXO AGÊNCIA');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -192,6 +192,50 @@ window.abrirAssinaturaDiretor = function(token) {
   const url = `${baseUrl}/assinatura-diretor.html?token=${token}`;
   window.open(url, '_blank', 'width=1000,height=800');
 };
+
+window.dispensarContrato = async function(vendaId) {
+  if (!vendaId) {
+    alert('ID da venda não encontrado');
+    return;
+  }
+  
+  const confirmar = confirm(
+    '⚠️ ATENÇÃO: Você está prestes a DISPENSAR a necessidade de assinatura de contrato para esta venda.\\n\\n' +
+    'Isso significa que as comissões poderão ser liberadas SEM as assinaturas digitais do cliente e diretor.\\n\\n' +
+    'Tem certeza que deseja continuar?'
+  );
+  
+  if (!confirmar) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}/vendas/${vendaId}/dispensar-contrato`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      alert(`Erro: ${error.error || 'Não foi possível dispensar o contrato'}`);
+      return;
+    }
+    
+    const data = await response.json();
+    alert('✅ Contrato dispensado com sucesso! As comissões agora podem ser cadastradas sem assinaturas digitais.');
+    
+    window.fecharMenuAcoes();
+    verDetalhes(vendaId);
+    
+  } catch (error) {
+    console.error('Erro ao dispensar contrato:', error);
+    alert('Erro ao dispensar contrato. Tente novamente.');
+  }
+};
+
 
 // ========================================
 // END CRITICAL GLOBAL FUNCTIONS
@@ -15227,14 +15271,19 @@ window.carregarStatusContratos = async function(vendaId, venda) {
 
     
 
-    const contratosCompletos = data.assinaturas_digitais_completas === true;
-    
-    let mensagemFaltam = '';
-    if (!contratosCompletos) {
-      mensagemFaltam = 'assinaturas digitais (cliente e diretor)';
-    }
+    const contratosCompletos = algumFornecedorExigeContrato ? data.contrato_fornecedor_url : true;
+
+    const faltaFornecedor = algumFornecedorExigeContrato && !data.contrato_fornecedor_url;
+
     
 
+    let mensagemFaltam = '';
+
+    if (faltaFornecedor) {
+
+      mensagemFaltam = 'contrato de fornecedor';
+
+    }
 
     
 
@@ -15248,7 +15297,7 @@ window.carregarStatusContratos = async function(vendaId, venda) {
 
               <span style="font-size: 18px;">✅</span>
 
-              Contratos Completos - Comissões Liberadas
+              ${data.contrato_dispensado ? "Contrato Dispensado - Comissões Liberadas" : "Contratos Completos - Comissões Liberadas"}
 
             </div>`
 
@@ -16503,6 +16552,7 @@ window.verDetalhes = async function(vendaId) {
     const menuEditar = document.getElementById('menu-editar-reserva');
 
     const menuAuditar = document.getElementById('menu-auditar');
+    const menuDispensarContrato = document.getElementById('menu-dispensar-contrato');
 
     const menuDesauditar = document.getElementById('menu-desauditar');
 
@@ -16547,6 +16597,7 @@ window.verDetalhes = async function(vendaId) {
       if (menuAuditar) menuAuditar.style.display = 'none';
 
       if (menuDesauditar) menuDesauditar.style.display = ehDiretor ? 'flex' : 'none';
+      if (menuDispensarContrato) menuDispensarContrato.style.display = ehDiretor ? 'flex' : 'none';
 
     } else {
 
@@ -16565,11 +16616,19 @@ window.verDetalhes = async function(vendaId) {
       if (menuAuditar) menuAuditar.style.display = ehDiretor ? 'flex' : 'none';
 
       if (menuDesauditar) menuDesauditar.style.display = 'none';
+      if (menuDispensarContrato) menuDispensarContrato.style.display = ehDiretor ? 'flex' : 'none';
 
     }
 
     
 
+    
+    if (venda.contrato_dispensado === true) {
+      const tituloHeader = document.querySelector('#detalhes-venda-page .header h1');
+      if (tituloHeader && !tituloHeader.textContent.includes('CONTRATO DISPENSADO')) {
+        tituloHeader.innerHTML = `${tituloHeader.textContent} <span style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; margin-left: 8px;">🔓 CONTRATO DISPENSADO</span>`;
+      }
+    }
     trocarAba('info');
 
     window.showPage('detalhes-venda');

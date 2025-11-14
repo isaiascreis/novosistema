@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114182712 - DEBUG FUNCTIONS');
+console.log('🚀 [APP.JS] v20251114183804 - SAFE DOM ACCESS');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -16820,84 +16820,65 @@ window.salvarEdicaoReserva = async function(event) {
 
 
 
-window.gerarContrato = async function() {
+function resetarModalAssinatura() {
+  const elementos = [
+    'status-atual-assinatura',
+    'btn-iniciar-assinatura',
+    'links-assinatura',
+    'link-diretor-container',
+    'visualizacao-assinaturas',
+    'assinatura-cliente-preview',
+    'assinatura-diretor-preview',
+    'documentos-preview',
+    'assinatura-cliente-img',
+    'assinatura-diretor-img',
+    'documentos-img'
+  ];
+  
+  elementos.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      if (id.includes('btn-') || id.includes('-container') || id.includes('preview') || id === 'links-assinatura' || id === 'visualizacao-assinaturas') {
+        el.style.display = id === 'btn-iniciar-assinatura' ? 'block' : 'none';
+      } else {
+        el.innerHTML = '';
+      }
+    }
+  });
+}
 
+window.abrirModalContrato = function(url) {
+  if (!url) {
+    mostrarAlerta('URL do contrato não encontrada', 'error');
+    return;
+  }
+  window.open(url, '_blank');
+};
+
+window.abrirModalAssinatura = async function() {
+  if (!vendaAtualId) {
+    mostrarAlerta('Nenhuma venda selecionada', 'error');
+    return;
+  }
+  resetarModalAssinatura();
+  abrirModal('modal-assinatura-digital');
+  await carregarStatusAssinatura();
+};
+
+window.gerarContrato = async function() {
   if (!vendaAtualId) {
     mostrarAlerta('Erro: Nenhuma venda selecionada. Abra os detalhes de uma venda primeiro.', 'error');
     return;
   }
-
-  
-
   window.abrirModalContrato(`/contrato.html?id=${vendaAtualId}`);
-
-window.abrirModalContrato = function(url) {
-
-  if (!url) {
-
-    mostrarAlerta('URL do contrato não encontrada', 'error');
-
-    return;
-
-  }
-
-  
-
-  // Abrir o PDF em uma nova aba
-console.log("✅ [DEBUG] window.abrirModalContrato definida:", typeof window.abrirModalContrato);
-
-window.abrirModalAssinatura = async function() {
-
-  if (!vendaAtualId) {
-
-    mostrarAlerta('Nenhuma venda selecionada', 'error');
-
-    return;
-
-  }
-
-  
-
-console.log("✅ [DEBUG] window.abrirModalAssinatura definida:", typeof window.abrirModalAssinatura);
-  resetarModalAssinatura();
-
-  abrirModal('modal-assinatura-digital');
-
-  await carregarStatusAssinatura();
-
 };
-
-
-
-function resetarModalAssinatura() {
-
-  document.getElementById('status-atual-assinatura').innerHTML = '';
-
-  document.getElementById('btn-iniciar-assinatura').style.display = 'block';
-
-  document.getElementById('links-assinatura').style.display = 'none';
-
-  document.getElementById('link-diretor-container').style.display = 'none';
-};
-
-
 
 window.auditarVenda = async function() {
-
   if (!vendaAtualId) return;
-
-  
-
-  if (!confirm('🔒 Tem certeza que deseja AUDITAR esta venda?\n\nApós auditada, o vendedor NÃO poderá mais editar:\n• Dados da venda\n• Itens/serviços\n• Valores\n• Anexos\n\nApenas diretores poderão desfazer a auditoria.')) {
-
+  if (!confirm("🔒 Tem certeza que deseja AUDITAR esta venda?\n\nApós auditada, o vendedor NÃO poderá mais editar:\n• Dados da venda\n• Itens/serviços\n• Valores\n• Anexos\n\nApenas diretores poderão desfazer a auditoria.")) {
     return;
-
   }
-
-  
-
   try {
-
     const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/auditar`, {
       credentials: 'include',
 
@@ -52127,265 +52108,22 @@ window.inserirMensagemPacote = function() {
   if (pagamento) {
 
     mensagem += `💳 Formas de pagamento:\n\n${pagamento}\n\n`;
-
   }
-
   
-
   if (promocao) {
-
     mensagem += `⚫ ${promocao} ⚫\n\n`;
-
   }
-
   
-
   mensagem += `📝 Isso é apenas um ORÇAMENTO! Sujeito à disponibilidade e alteração de tarifa.`;
-
   
-
   const campoMensagem = document.getElementById('mensagem-texto');
-
   if (campoMensagem) {
-
     campoMensagem.value = mensagem;
-
     campoMensagem.focus();
-
   }
-
   
-
   fecharModalGeradorPacotes();
-
   mostrarAlerta('✅ Mensagem de pacote inserida! Revise e envie.', 'success');
-
-}
-
-
-
-// ========== FUNÇÕES DO MODAL DE CONTRATO ==========
-
-
-
-// Abrir modal de visualização de contrato
-
-window.abrirModalContrato = function(url) {
-
-  if (!url) {
-
-    mostrarAlerta('URL do contrato não encontrada', 'error');
-
-    return;
-
-  }
-
-  
-
-  // Abrir o PDF em uma nova aba
-console.log("✅ [DEBUG] window.abrirModalContrato definida:", typeof window.abrirModalContrato);
-
-  window.open(url, '_blank');
-
-};
-
-
-
-// Fechar modal de contrato
-
-window.fecharModalContrato = function() {
-
-  const modal = document.getElementById('modal-visualizar-contrato');
-
-  const iframe = document.getElementById('iframe-contrato');
-
-  
-
-  if (modal) {
-
-    modal.style.display = 'none';
-
-  }
-
-  
-
-  if (iframe) {
-
-    iframe.src = '';
-
-  }
-
-};
-
-
-
-// Imprimir contrato do iframe
-
-window.imprimirContrato = function() {
-
-  const iframe = document.getElementById('iframe-contrato');
-
-  
-
-  if (iframe && iframe.contentWindow) {
-
-    try {
-
-      iframe.contentWindow.focus();
-
-      iframe.contentWindow.print();
-
-    } catch (error) {
-
-      console.error('Erro ao imprimir contrato:', error);
-
-      mostrarAlerta('Erro ao imprimir contrato. Tente novamente.', 'error');
-
-    }
-
-  }
-
-};
-
-
-
-let assinaturaAtual = null;
-
-
-
-window.abrirModalAssinatura = async function() {
-
-  if (!vendaAtualId) {
-
-    mostrarAlerta('Nenhuma venda selecionada', 'error');
-
-    return;
-
-  }
-
-  
-
-console.log("✅ [DEBUG] window.abrirModalAssinatura definida:", typeof window.abrirModalAssinatura);
-  resetarModalAssinatura();
-
-  abrirModal('modal-assinatura-digital');
-
-  await carregarStatusAssinatura();
-
-};
-
-
-
-function resetarModalAssinatura() {
-
-  document.getElementById('status-atual-assinatura').innerHTML = '';
-
-  document.getElementById('btn-iniciar-assinatura').style.display = 'block';
-
-  document.getElementById('links-assinatura').style.display = 'none';
-
-  document.getElementById('link-diretor-container').style.display = 'none';
-
-  document.getElementById('visualizacao-assinaturas').style.display = 'none';
-
-  document.getElementById('assinatura-cliente-preview').style.display = 'none';
-
-  document.getElementById('assinatura-diretor-preview').style.display = 'none';
-
-  document.getElementById('documentos-preview').style.display = 'none';
-
-  document.getElementById('assinatura-cliente-img').innerHTML = '';
-
-  document.getElementById('assinatura-diretor-img').innerHTML = '';
-
-  document.getElementById('documentos-lista').innerHTML = '';
-
-  document.getElementById('assinatura-loading').style.display = 'none';
-
-  document.getElementById('assinatura-content').style.opacity = '1';
-
-}
-
-
-
-window.visualizarContratoAntes = async function() {
-
-  if (!vendaAtualId) {
-
-    mostrarAlerta('Nenhuma venda selecionada', 'error');
-
-    return;
-
-  }
-
-  
-
-  try {
-
-    const btn = document.getElementById('btn-visualizar-contrato');
-
-    const textOriginal = btn.innerHTML;
-
-    btn.innerHTML = '⏳ Gerando PDF...';
-
-    btn.disabled = true;
-
-    
-
-    const response = await fetch(`${API_URL}/vendas/${vendaAtualId}/contrato/pdf`, {
-
-      credentials: 'include'
-
-    });
-
-    
-
-    if (!response.ok) {
-
-      throw new Error('Erro ao gerar contrato');
-
-    }
-
-    
-
-    const blob = await response.blob();
-
-    const url = window.URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-
-    a.href = url;
-
-    a.download = `contrato-${vendaAtualId}.pdf`;
-
-    document.body.appendChild(a);
-
-    a.click();
-
-    window.URL.revokeObjectURL(url);
-
-    document.body.removeChild(a);
-
-    
-
-    mostrarAlerta('Contrato baixado com sucesso! Confira o arquivo antes de iniciar a assinatura.', 'success');
-
-    btn.innerHTML = textOriginal;
-
-    btn.disabled = false;
-
-  } catch (error) {
-
-    console.error('Erro ao visualizar contrato:', error);
-
-    mostrarAlerta('Erro ao baixar o contrato. Tente novamente.', 'error');
-
-    document.getElementById('btn-visualizar-contrato').disabled = false;
-
-    document.getElementById('btn-visualizar-contrato').innerHTML = '👁️ Visualizar Contrato (antes de enviar)';
-
-  }
-
 };
 
 

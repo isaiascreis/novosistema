@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114222328 - DISPENSAR CONTRATO');
+console.log('🚀 [APP.JS] v20251114235619 - RELATÓRIO CONSOLIDADO CORRIGIDO');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -25825,7 +25825,19 @@ window.mostrarFormContaReceber = async function() {
 
     
 
-    categoriaBusca.addEventListener('input', (e) => {
+    
+    // ✅ CORREÇÃO: Verificações null completas para cr-categoria-busca
+    if (!categoriaBusca || !categoriaResultados || !categoriaIdHidden) {
+      console.error('❌ [CR] Elementos de busca não encontrados');
+      return;
+    }
+    if (!categorias || !Array.isArray(categorias)) {
+      console.error('❌ [CR] Variável categorias não disponível');
+      return;
+    }
+    console.log('✅ [CR] Event listeners categoria configurados');
+    
+categoriaBusca.addEventListener('input', (e) => {
 
       const termo = e.target.value.toLowerCase();
 
@@ -26188,7 +26200,19 @@ window.mostrarFormContaPagar = async function() {
 
     
 
-    fornecedorBusca.addEventListener('input', (e) => {
+    
+    // ✅ CORREÇÃO: Verificações null completas para cp-fornecedor-busca
+    if (!fornecedorBusca || !fornecedorResultados || !fornecedorIdHidden) {
+      console.error('❌ [CP] Elementos de busca de fornecedor não encontrados');
+      return;
+    }
+    if (!todosFornecedoresPessoas || !Array.isArray(todosFornecedoresPessoas)) {
+      console.error('❌ [CP] Variável todosFornecedoresPessoas não disponível');
+      return;
+    }
+    console.log('✅ [CP] Event listeners fornecedor configurados');
+    
+fornecedorBusca.addEventListener('input', (e) => {
 
       const termo = e.target.value.toLowerCase();
 
@@ -26341,6 +26365,18 @@ window.mostrarFormContaPagar = async function() {
     const categoriaBusca = document.getElementById('cp-categoria-busca');
 
     const categoriaResultados = document.getElementById('cp-categoria-resultados');
+
+    // ✅ CORREÇÃO: Verificações null completas para cp-categoria-busca
+    if (!categoriaBusca || !categoriaResultados || !categoriaIdHidden) {
+      console.error('❌ [CP] Elementos de busca de categoria não encontrados');
+      return;
+    }
+    if (!categorias || !Array.isArray(categorias)) {
+      console.error('❌ [CP] Variável categorias não disponível');
+      return;
+    }
+    console.log('✅ [CP] Event listeners categoria configurados');
+
 
     const categoriaIdHidden = document.getElementById('cp-categoria-id');
 
@@ -52982,3 +53018,191 @@ window.obterRegras = function() {
 
 
 
+
+// ============ FUNÇÕES DO RELATÓRIO CONSOLIDADO ============
+window.abrirRelatorioConsolidado = async function() {
+  const modal = document.getElementById('modal-relatorio-consolidado');
+  const conteudo = document.getElementById('relatorio-conteudo');
+  
+  if (!modal || !conteudo) {
+    console.error('❌ Modal de relatório consolidado não encontrado no DOM');
+    alert('Erro: Interface do relatório não está disponível. Por favor, recarregue a página.');
+    return;
+  }
+  
+  modal.style.display = 'flex';
+  conteudo.innerHTML = '<div id="relatorio-loader" style="text-align: center; padding: 40px;"><p>Carregando relatório...</p></div>';
+
+  
+  try {
+    const vendedorId = document.getElementById('filtro-vendedor')?.value || '';
+    const fornecedorId = document.getElementById('filtro-fornecedor')?.value || '';
+    const dataVendaInicio = document.getElementById('filtro-data-venda-inicio')?.value || '';
+window.fecharRelatorioConsolidado = function() {
+  const modal = document.getElementById('modal-relatorio-consolidado');
+  if (modal) {
+    modal.style.display = 'none';
+  }
+};
+    
+    const params = new URLSearchParams();
+    if (vendedorId) params.append('vendedor_id', vendedorId);
+    if (fornecedorId) params.append('fornecedor_id', fornecedorId);
+    if (dataVendaInicio) params.append('data_venda_inicio', dataVendaInicio);
+    if (dataVendaFim) params.append('data_venda_fim', dataVendaFim);
+    if (dataViagemInicio) params.append('data_viagem_inicio', dataViagemInicio);
+    if (dataViagemFim) params.append('data_viagem_fim', dataViagemFim);
+    
+    const response = await fetch(`${API_URL}/vendas/relatorio-consolidado?${params.toString()}`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Erro ao gerar relatório');
+    }
+    
+    const data = await response.json();
+    renderizarRelatorioConsolidado(data);
+    
+  } catch (error) {
+    console.error('Erro ao carregar relatório:', error);
+    conteudo.innerHTML = `
+      <div style="text-align: center; padding: 40px; color: #dc2626;">
+        <p><strong>Erro ao carregar relatório:</strong></p>
+        <p>${error.message}</p>
+      </div>
+    `;
+  }
+};
+
+window.fecharRelatorioConsolidado = function() {
+  document.getElementById('modal-relatorio-consolidado').style.display = 'none';
+};
+
+function renderizarRelatorioConsolidado(data) {
+  const conteudo = document.getElementById('relatorio-conteudo');
+  
+  const formatarData = (data) => {
+    if (!data) return '-';
+    return new Date(data).toLocaleDateString('pt-BR');
+  };
+  
+  const formatarMoeda = (valor) => {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+  };
+  
+  let filtrosHtml = '<div style="margin-bottom: 20px; padding: 15px; background: #f3f4f6; border-radius: 8px;">';
+  filtrosHtml += '<h3 style="margin: 0 0 10px 0; font-size: 14px; color: #666;">Filtros Aplicados:</h3>';
+  
+  if (Object.keys(data.filtros).length === 0) {
+    filtrosHtml += '<p style="margin: 0; font-size: 13px; color: #999;">Nenhum filtro aplicado (todas as vendas)</p>';
+  } else {
+    filtrosHtml += '<ul style="margin: 0; padding-left: 20px; font-size: 13px;">';
+    if (data.filtros.vendedor_id) filtrosHtml += `<li>Vendedor ID: ${data.filtros.vendedor_id}</li>`;
+    if (data.filtros.fornecedor_id) filtrosHtml += `<li>Fornecedor ID: ${data.filtros.fornecedor_id}</li>`;
+    if (data.filtros.data_venda_inicio) filtrosHtml += `<li>Período Venda: ${formatarData(data.filtros.data_venda_inicio)} até ${formatarData(data.filtros.data_venda_fim)}</li>`;
+    if (data.filtros.data_viagem_inicio) filtrosHtml += `<li>Período Viagem: ${formatarData(data.filtros.data_viagem_inicio)} até ${formatarData(data.filtros.data_viagem_fim)}</li>`;
+    filtrosHtml += '</ul>';
+  }
+  filtrosHtml += '</div>';
+  
+  let totaisHtml = `
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px;">
+      <div style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 20px; border-radius: 10px; text-align: center;">
+        <div style="font-size: 12px; opacity: 0.9; margin-bottom: 5px;">💰 Venda Bruta Total</div>
+        <div style="font-size: 24px; font-weight: 700;">${formatarMoeda(data.totais.venda_bruta_total)}</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 20px; border-radius: 10px; text-align: center;">
+        <div style="font-size: 12px; opacity: 0.9; margin-bottom: 5px;">💵 Venda Líquida Total</div>
+        <div style="font-size: 24px; font-weight: 700;">${formatarMoeda(data.totais.venda_liquida_total)}</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 20px; border-radius: 10px; text-align: center;">
+        <div style="font-size: 12px; opacity: 0.9; margin-bottom: 5px;">👥 Comissões Total</div>
+        <div style="font-size: 24px; font-weight: 700;">${formatarMoeda(data.totais.comissoes_total)}</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: white; padding: 20px; border-radius: 10px; text-align: center;">
+        <div style="font-size: 12px; opacity: 0.9; margin-bottom: 5px;">🏆 Lucro Agência Total</div>
+        <div style="font-size: 24px; font-weight: 700;">${formatarMoeda(data.totais.lucro_agencia_total)}</div>
+      </div>
+    </div>
+    <div style="text-align: center; margin-bottom: 20px; padding: 10px; background: #f9fafb; border-radius: 8px;">
+      <strong>Total de Vendas:</strong> ${data.totais.quantidade_vendas}
+    </div>
+  `;
+  
+  let tabelaHtml = `
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <thead>
+          <tr style="background: #2563eb; color: white;">
+            <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Nº Venda</th>
+            <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Data Venda</th>
+            <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Cliente</th>
+            <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Vendedor</th>
+            <th style="padding: 12px; text-align: right; border: 1px solid #ddd;">Venda Bruta</th>
+            <th style="padding: 12px; text-align: right; border: 1px solid #ddd;">Venda Líquida</th>
+            <th style="padding: 12px; text-align: right; border: 1px solid #ddd;">Comissões</th>
+            <th style="padding: 12px; text-align: right; border: 1px solid #ddd;">Taxas Cartão</th>
+            <th style="padding: 12px; text-align: right; border: 1px solid #ddd;">Lucro Agência</th>
+          </tr>
+        </thead>
+        <tbody>
+  `;
+  
+  data.vendas.forEach((venda, index) => {
+    const bgColor = index % 2 === 0 ? '#f9fafb' : 'white';
+    tabelaHtml += `
+      <tr style="background: ${bgColor};">
+        <td style="padding: 10px; border: 1px solid #ddd;">${venda.numero_venda || venda.id}</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">${formatarData(venda.data_venda)}</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">${venda.cliente_nome || '-'}</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">${venda.vendedor_nome || '-'}</td>
+        <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(venda.venda_bruta)}</td>
+        <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(venda.venda_liquida)}</td>
+        <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(venda.comissoes)}</td>
+        <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(venda.taxas_cartao)}</td>
+        <td style="padding: 10px; text-align: right; border: 1px solid #ddd; font-weight: 600; color: ${venda.lucro_agencia >= 0 ? '#059669' : '#dc2626'};">${formatarMoeda(venda.lucro_agencia)}</td>
+      </tr>
+    `;
+  });
+  
+  tabelaHtml += `
+        </tbody>
+        <tfoot>
+          <tr style="background: #1e40af; color: white; font-weight: 700;">
+            <td colspan="4" style="padding: 12px; border: 1px solid #ddd; text-align: right;">TOTAIS:</td>
+            <td style="padding: 12px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(data.totais.venda_bruta_total)}</td>
+            <td style="padding: 12px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(data.totais.venda_liquida_total)}</td>
+            <td style="padding: 12px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(data.totais.comissoes_total)}</td>
+            <td style="padding: 12px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(data.totais.taxas_cartao_total)}</td>
+            <td style="padding: 12px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(data.totais.lucro_agencia_total)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  `;
+  
+  conteudo.innerHTML = filtrosHtml + totaisHtml + tabelaHtml;
+}
+
+// ============ CONTROLE DE VISIBILIDADE DO BOTÃO RELATÓRIO CONSOLIDADO ============
+// Adicionar ao iniciar a página de vendas
+document.addEventListener('DOMContentLoaded', function() {
+  const originalShowPage = window.showPage;
+  
+  window.showPage = function(pageName) {
+    originalShowPage(pageName);
+    
+    if (pageName === 'vendas') {
+      setTimeout(() => {
+        const btnRelatorio = document.getElementById('btn-relatorio-consolidado');
+        if (btnRelatorio && window.usuarioLogado && window.usuarioLogado.cargo && window.usuarioLogado.cargo.toLowerCase() === 'diretor') {
+          btnRelatorio.style.display = 'inline-block';
+        } else if (btnRelatorio) {
+          btnRelatorio.style.display = 'none';
+        }
+      }, 100);
+    }
+  };
+});

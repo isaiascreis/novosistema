@@ -351,6 +351,177 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/relatorio-consolidado', requireAuth, async (req, res) => {
+  try {
+    const { cargo, id } = req.usuario;
+    
+    const cargoNorm = cargo ? cargo.toLowerCase() : '';
+    
+    if (cargoNorm !== 'diretor') {
+      return res.status(403).json({ error: 'Acesso negado. Apenas diretores podem gerar relatórios consolidados.' });
+    }
+    const scope = req.query.scope;
+    let filtro, params;
+    
+    if (cargoNorm === 'vendedor' || (cargoNorm === 'supervisor' && scope === 'own')) {
+      filtro = 'WHERE v.vendedor_id = $1';
+      params = [id];
+    } else {
+      const hierarchicalFilter = aplicarFiltroHierarquico(cargo, id, 'v');
+      filtro = hierarchicalFilter.filtro;
+      params = hierarchicalFilter.params;
+    }
+    
+    const incluirCanceladas = req.query.incluir_canceladas === 'true';
+    const filtroCancelada = incluirCanceladas ? '' : "AND v.status != 'cancelada'";
+    
+    const filtrosAdicionais = [];
+    const valoresFiltro = [...params];
+    
+    if (req.query.vendedor_id) {
+      valoresFiltro.push(req.query.vendedor_id);
+      filtrosAdicionais.push(`v.vendedor_id = $${valoresFiltro.length}`);
+    }
+    
+    if (req.query.fornecedor_id) {
+      valoresFiltro.push(req.query.fornecedor_id);
+      filtrosAdicionais.push(`EXISTS (
+        SELECT 1 FROM venda_itens vi 
+        WHERE vi.venda_id = v.id AND vi.fornecedor_id = $${valoresFiltro.length}
+      )`);
+    }
+    
+    if (req.query.data_venda_inicio && req.query.data_venda_fim) {
+      valoresFiltro.push(req.query.data_venda_inicio);
+      valoresFiltro.push(req.query.data_venda_fim);
+      filtrosAdicionais.push(`v.data_venda::date BETWEEN $${valoresFiltro.length - 1}::date AND $${valoresFiltro.length}::date`);
+    } else if (req.query.data_venda_inicio) {
+      valoresFiltro.push(req.query.data_venda_inicio);
+      filtrosAdicionais.push(`v.data_venda::date >= $${valoresFiltro.length}::date`);
+    } else if (req.query.data_venda_fim) {
+      valoresFiltro.push(req.query.data_venda_fim);
+      filtrosAdicionais.push(`v.data_venda::date <= $${valoresFiltro.length}::date`);
+    }
+    
+    if (req.query.data_viagem_inicio && req.query.data_viagem_fim) {
+      valoresFiltro.push(req.query.data_viagem_inicio);
+      valoresFiltro.push(req.query.data_viagem_fim);
+      filtrosAdicionais.push(`v.data_inicio_viagem::date BETWEEN $${valoresFiltro.length - 1}::date AND $${valoresFiltro.length}::date`);
+    } else if (req.query.data_viagem_inicio) {
+      valoresFiltro.push(req.query.data_viagem_inicio);
+      filtrosAdicionais.push(`v.data_inicio_viagem::date >= $${valoresFiltro.length}::date`);
+    } else if (req.query.data_viagem_fim) {
+      valoresFiltro.push(req.query.data_viagem_fim);
+      filtrosAdicionais.push(`v.data_inicio_viagem::date <= $${valoresFiltro.length}::date`);
+    }
+    
+    const filtroAdicional = filtrosAdicionais.length > 0 
+      ? 'AND ' + filtrosAdicionais.join(' AND ') 
+      : '';
+    
+    const whereClause = filtro || 'WHERE 1=1';
+    
+    const vendas = await db.query(`
+      SELECT v.*, 
+        p.nome as cliente_nome, 
+        vend.nome as vendedor_nome,
+        super.nome as supervisor_nome
+      FROM vendas v
+      LEFT JOIN pessoas p ON v.pagante_id = p.id
+      LEFT JOIN usuarios vend ON v.vendedor_id = vend.id
+      LEFT JOIN usuarios super ON vend.supervisor_id = super.id
+      ${whereClause} ${filtroCancelada} ${filtroAdicional}
+      ORDER BY v.data_venda DESC, v.id DESC
+    `, valoresFiltro);
+
+    const vendasComDetalhes = [];
+    let totalBruto = 0;
+    let totalLiquido = 0;
+    let totalComissoes = 0;
+    let totalTaxasCartao = 0;
+    let totalLucro = 0;
+
+    for (const venda of vendas.rows) {
+      const itens = await db.query(`
+        SELECT * FROM venda_itens WHERE venda_id = $1 ORDER BY ordem ASC
+      `, [venda.id]);
+
+      const totais = await calcularTotaisVenda(
+        itens.rows,
+        venda.desconto_percentual || 0,
+        venda.desconto_valor || 0,
+        venda.fee_agencia || 0,
+        venda.acrescimo_valor || 0,
+        venda.moeda_id || 1
+      );
+
+      const comissoes = await db.query(`
+        SELECT 
+          COALESCE(SUM(valor_comissao), 0) as total_comissoes
+        FROM comissoes
+        WHERE venda_id = $1
+      `, [venda.id]);
+
+      const taxasCartao = await db.query(`
+        SELECT COALESCE(SUM(valor_taxa), 0) as total_taxas
+        FROM taxas_cartao
+        WHERE venda_id = $1
+      `, [venda.id]);
+
+      const vendaBruta = totais.total_venda;
+      const vendaLiquida = totais.markup_valor;
+      const comissoesVenda = parseFloat(comissoes.rows[0]?.total_comissoes || 0);
+      const taxasVenda = parseFloat(taxasCartao.rows[0]?.total_taxas || 0);
+      const lucroVenda = vendaLiquida - comissoesVenda - taxasVenda;
+
+      totalBruto += vendaBruta;
+      totalLiquido += vendaLiquida;
+      totalComissoes += comissoesVenda;
+      totalTaxasCartao += taxasVenda;
+      totalLucro += lucroVenda;
+
+      vendasComDetalhes.push({
+        id: venda.id,
+        numero_venda: venda.numero_venda,
+        data_venda: venda.data_venda,
+        data_inicio_viagem: venda.data_inicio_viagem,
+        cliente_nome: venda.cliente_nome,
+        vendedor_nome: venda.vendedor_nome,
+        supervisor_nome: venda.supervisor_nome,
+        venda_bruta: parseFloat(vendaBruta.toFixed(2)),
+        venda_liquida: parseFloat(vendaLiquida.toFixed(2)),
+        comissoes: parseFloat(comissoesVenda.toFixed(2)),
+        taxas_cartao: parseFloat(taxasVenda.toFixed(2)),
+        lucro_agencia: parseFloat(lucroVenda.toFixed(2))
+      });
+    }
+
+    const filtrosAplicados = {};
+    if (req.query.vendedor_id) filtrosAplicados.vendedor_id = req.query.vendedor_id;
+    if (req.query.fornecedor_id) filtrosAplicados.fornecedor_id = req.query.fornecedor_id;
+    if (req.query.data_venda_inicio) filtrosAplicados.data_venda_inicio = req.query.data_venda_inicio;
+    if (req.query.data_venda_fim) filtrosAplicados.data_venda_fim = req.query.data_venda_fim;
+    if (req.query.data_viagem_inicio) filtrosAplicados.data_viagem_inicio = req.query.data_viagem_inicio;
+    if (req.query.data_viagem_fim) filtrosAplicados.data_viagem_fim = req.query.data_viagem_fim;
+
+    res.json({
+      vendas: vendasComDetalhes,
+      totais: {
+        venda_bruta_total: parseFloat(totalBruto.toFixed(2)),
+        venda_liquida_total: parseFloat(totalLiquido.toFixed(2)),
+        comissoes_total: parseFloat(totalComissoes.toFixed(2)),
+        taxas_cartao_total: parseFloat(totalTaxasCartao.toFixed(2)),
+        lucro_agencia_total: parseFloat(totalLucro.toFixed(2)),
+        quantidade_vendas: vendasComDetalhes.length
+      },
+      filtros: filtrosAplicados
+    });
+  } catch (error) {
+    console.error('Erro ao gerar relatório consolidado:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/:id/passageiros', requireAuth, async (req, res) => {
   try {
     const { cargo, id: usuarioId } = req.usuario;

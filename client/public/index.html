@@ -17,7 +17,7 @@
   <!-- Scripts principais - defer garante execução após DOM -->
   <script defer src="/gerador-pacotes.js?v=20251113131400"></script>
   <script defer src="/templates-waba.js?v=20251113141800"></script>
-  <script defer src="/app.js?v=20251114222328"></script>
+  <script defer src="/app.js?v=20251114235619"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -3446,6 +3446,62 @@
     .slider.round:before {
       border-radius: 50%;
     }
+
+    /* CSS para impressão do relatório */
+    @media print {
+      /* Ocultar elementos desnecessários */
+      .no-print,
+      .modal-header .close,
+      .sidebar,
+      .notification-bar,
+      .btn-360-toggle,
+      button:not(.print-visible),
+      .modal-footer {
+        display: none !important;
+      }
+      
+      /* Modal em tela cheia */
+      #modal-relatorio-consolidado {
+        display: block !important;
+        position: static !important;
+        background: white !important;
+      }
+      
+      #modal-relatorio-consolidado .modal-content {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 20px !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      
+      /* Melhorar aparência da tabela */
+      table {
+        page-break-inside: auto;
+      }
+      
+      tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+      }
+      
+      thead {
+        display: table-header-group;
+      }
+      
+      tfoot {
+        display: table-footer-group;
+      }
+      
+      /* Cabeçalho do relatório */
+      .modal-header h2 {
+        font-size: 24px;
+        margin-bottom: 20px;
+        color: #000;
+        text-align: center;
+      }
+    }
   </style>
 </head>
 <body>
@@ -4089,7 +4145,25 @@
         <div class="content-card" style="margin-bottom: 20px;">
           <div class="card-header">
             <h2 class="card-title">🔍 Filtros de Busca</h2>
-            <button class="btn btn-secondary btn-sm" onclick="limparFiltrosVendas()">Limpar Filtros</button>
+            <div style="display: flex; gap: 10px;">
+              <button 
+                id="btn-relatorio-consolidado" 
+                onclick="abrirRelatorioConsolidado()" 
+                style="
+                  display: none;
+                  background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+                  color: white;
+                  padding: 10px 20px;
+                  border: none;
+                  border-radius: 8px;
+                  font-weight: 600;
+                  cursor: pointer;
+                  font-size: 12px;
+                ">
+                📊 Relatório Financeiro Consolidado
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="limparFiltrosVendas()">Limpar Filtros</button>
+            </div>
           </div>
           <div id="filtros-vendas">
             <div class="grid" style="grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px;">
@@ -9984,6 +10058,27 @@
         <div id="conteudo-distribuicao-lucro" style="min-height: 200px;">
           <div style="text-align: center; color: #a0aec0; padding: 40px;">Carregando...</div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Relatório Consolidado -->
+  <div id="modal-relatorio-consolidado" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 1200px; width: 95%;">
+      <div class="modal-header">
+        <h2>📊 Relatório Financeiro Consolidado</h2>
+        <span class="close" onclick="fecharRelatorioConsolidado()">&times;</span>
+      </div>
+      
+      <div class="modal-body" id="relatorio-conteudo">
+        <div id="relatorio-loader" style="text-align: center; padding: 40px;">
+          <p>Carregando relatório...</p>
+        </div>
+      </div>
+      
+      <div class="modal-footer no-print">
+        <button onclick="fecharRelatorioConsolidado()" class="btn btn-secondary">Fechar</button>
+        <button onclick="window.print()" class="btn btn-primary">🖨️ Imprimir / Salvar PDF</button>
       </div>
     </div>
   </div>

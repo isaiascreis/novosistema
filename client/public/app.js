@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114184728 - MENU ACOES FIX');
+console.log('🚀 [APP.JS] v20251114185451 - DEBUG CONFIRMAR VENDA');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -18607,13 +18607,19 @@ window.customConfirm = function(message, options = {}) {
   });
 };
 
+
 window.confirmarVenda = async function() {
-
-  if (!vendaAtualId) return;
-
+  console.log('🔵 [CONFIRMAR VENDA] Função chamada. vendaAtualId:', vendaAtualId);
   
+  if (!vendaAtualId) {
+    console.error('❌ [CONFIRMAR VENDA] vendaAtualId não definida!');
+    mostrarAlerta('Erro: venda não identificada. Por favor, recarregue a página.', 'error');
+    return;
+  }
 
-  const confirmarVendaResp = await customConfirm(
+  console.log('✅ [CONFIRMAR VENDA] vendaAtualId válida:', vendaAtualId);
+
+  const confirmarVendaResp = await window.customConfirm(
     'Ao confirmar esta venda, o sistema irá:\n\n• Marcar a venda como confirmada\n• Permitir criação de lançamentos financeiros\n• Gerar tarefas automaticamente (check-in, vouchers, etc.)',
     {
       title: 'Confirmar Reserva',
@@ -18623,11 +18629,14 @@ window.confirmarVenda = async function() {
     }
   );
 
+  console.log('🔵 [CONFIRMAR VENDA] Resposta do customConfirm:', confirmarVendaResp);
+
   if (!confirmarVendaResp) {
+    console.log('⚠️ [CONFIRMAR VENDA] Usuário cancelou');
     return;
   }
 
-  
+  console.log('🚀 [CONFIRMAR VENDA] Enviando requisição ao backend...');
 
   try {
 
@@ -18650,7 +18659,7 @@ window.confirmarVenda = async function() {
 
     });
 
-    
+    console.log('📥 [CONFIRMAR VENDA] Response status:', response.status);
 
     if (!response.ok) {
 
@@ -18658,6 +18667,27 @@ window.confirmarVenda = async function() {
 
       throw new Error(error.error || 'Erro ao confirmar venda');
 
+    }
+
+    console.log('✅ [CONFIRMAR VENDA] Venda confirmada com sucesso!');
+
+    mostrarAlerta('Venda confirmada com sucesso! Use o botão "+ Novo Lançamento" para criar os lançamentos financeiros.', 'success');
+
+    
+
+    await verDetalhes(vendaAtualId);
+
+    trocarAba('lancamentos');
+
+    
+
+  } catch (error) {
+    console.error('❌ [CONFIRMAR VENDA] Erro:', error);
+    mostrarAlerta('Erro ao confirmar venda: ' + error.message, 'error');
+
+  }
+
+};
     }
 
     

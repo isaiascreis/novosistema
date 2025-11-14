@@ -93,8 +93,9 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
     const usuarioId = req.usuarioId;
     const usuarioCargo = req.session.usuarioCargo || req.usuario?.cargo;
     const metaIdFiltro = req.query.meta_id;
+    const incluirTodas = req.query.incluir_todas === 'true';
     
-    console.log(`📊 [MEU PROGRESSO] Buscando progresso individual do usuário ID: ${usuarioId} (${usuarioCargo})`, metaIdFiltro ? `Meta ID: ${metaIdFiltro}` : '(meta atual)');
+    console.log(`📊 [MEU PROGRESSO] Buscando progresso individual do usuário ID: ${usuarioId} (${usuarioCargo})`, metaIdFiltro ? `Meta ID: ${metaIdFiltro}` : '(meta atual)', incluirTodas ? '[TODAS VENDAS]' : '[SÓ AUDITADAS]');
     
     let query;
     let queryParams;
@@ -220,6 +221,7 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
       v.financeiro_lancado === true
     );
     
+    // SEMPRE usar vendas auditadas para cálculo de metas/bônus
     let valorAtual = 0;
     if (meta.tipo === 'vendas') {
       valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0);
@@ -263,7 +265,15 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
       atingida: atingida,
       dobra_ativa: dobra_ativa,
       bonus_conquistado: bonus_conquistado,
-      bonus_escalonados: bonusEscalonadosComStatus
+      bonus_escalonados: bonusEscalonadosComStatus,
+      vendas: incluirTodas ? vendasArray.map(v => ({
+        id: v.id,
+        data_venda: v.data_venda,
+        total_venda: parseFloat(v.total_venda || 0),
+        lucro: parseFloat(v.lucro || 0),
+        auditada: v.auditada,
+        vendedor_nome: v.vendedor_nome
+      })) : undefined
     };
     
     res.json([metaComProgresso]);

@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114141026 - MENU AÇÕES DEBUG V2');
+console.log('🚀 [APP.JS] v20251114174417 - VENDAS NO ACOMPANHAMENTO DE METAS');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -5673,7 +5673,7 @@ async function carregarProgressoMetaSelecionada() {
   try {
     console.log('[DEBUG] Carregando progresso da meta:', metaId);
 
-    const response = await fetch(`${API_URL}/metas/meu-progresso/individual?meta_id=${metaId}`, {
+    const response = await fetch(`${API_URL}/metas/meu-progresso/individual?meta_id=${metaId}&incluir_todas=true`, {
       credentials: 'include'
     });
 
@@ -5766,6 +5766,42 @@ async function carregarProgressoMetaSelecionada() {
       `;
     }
 
+
+    let vendasHTML = '';
+    if (Array.isArray(meta.vendas) && meta.vendas.length > 0) {
+      vendasHTML = `
+        <div style="background: rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 16px; margin-top: 16px;">
+          <div style="font-size: 16px; font-weight: 600; margin-bottom: 12px; color: #93c5fd;">📊 VENDAS DO PERÍODO (${meta.vendas.length})</div>
+          <div style="background: white; border-radius: 8px; overflow: hidden;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="background: #f7fafc;">
+                  <th style="padding: 12px; text-align: left; font-size: 13px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0;">ID</th>
+                  <th style="padding: 12px; text-align: left; font-size: 13px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0;">Data</th>
+                  <th style="padding: 12px; text-align: right; font-size: 13px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0;">Total</th>
+                  <th style="padding: 12px; text-align: right; font-size: 13px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0;">Lucro</th>
+                  <th style="padding: 12px; text-align: center; font-size: 13px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0;">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${meta.vendas.map((v, idx) => `
+                  <tr style="border-bottom: 1px solid #e2e8f0; ${idx % 2 === 0 ? 'background: #f9fafb;' : 'background: white;'}">
+                    <td style="padding: 10px 12px; font-size: 13px; color: #2d3748; font-weight: 600;">#${v.id}</td>
+                    <td style="padding: 10px 12px; font-size: 13px; color: #2d3748;">${formatarData(v.data_venda)}</td>
+                    <td style="padding: 10px 12px; font-size: 13px; color: #2d3748; text-align: right; font-weight: 600;">R$ ${v.total_venda.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                    <td style="padding: 10px 12px; font-size: 13px; color: ${v.lucro >= 0 ? '#10b981' : '#ef4444'}; text-align: right; font-weight: 600;">R$ ${v.lucro.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                    <td style="padding: 10px 12px; text-align: center;">
+                      ${v.auditada ? '<span style="background: #10b981; color: white; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;">✓ AUDITADA</span>' : '<span style="background: #f59e0b; color: white; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;">⏳ PENDENTE</span>'}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
     conteudo.innerHTML = `
       <div style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 16px rgba(37, 99, 235, 0.2);">
         
@@ -5806,6 +5842,7 @@ async function carregarProgressoMetaSelecionada() {
 
         ${bonificacoesHTML}
         ${regrasHTML}
+        ${vendasHTML}
       </div>
     `;
 
@@ -5947,8 +5984,8 @@ async function carregarProgressoMeta(metaId) {
     console.log('[DEBUG] Carregando progresso da meta:', metaId);
 
     const url = metaId 
-      ? `${API_URL}/metas/meu-progresso/individual?meta_id=${metaId}`
-      : `${API_URL}/metas/meu-progresso/individual`;
+      ? `${API_URL}/metas/meu-progresso/individual?meta_id=${metaId}&incluir_todas=true`
+      : `${API_URL}/metas/meu-progresso/individual?incluir_todas=true`;
 
     const response = await fetch(url, {
       credentials: 'include'

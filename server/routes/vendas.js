@@ -2599,24 +2599,17 @@ router.post('/:vendaId/comissoes', async (req, res) => {
     
     const venda = vendaResult.rows[0];
     
-    const contratoAgenciaOk = venda.contrato_agencia_url !== null;
+    // Validar apenas contrato de fornecedor (se exigido)
     const contratoFornecedorOk = venda.algum_fornecedor_exige_contrato 
       ? venda.contrato_fornecedor_url !== null 
       : true;
     
-    if (!contratoAgenciaOk || !contratoFornecedorOk) {
+    if (!contratoFornecedorOk) {
       await client.query('ROLLBACK');
       
-      let mensagemErro = 'Não é possível cadastrar comissões sem os contratos assinados. ';
-      if (!contratoAgenciaOk && !contratoFornecedorOk) {
-        mensagemErro += 'Faça o upload dos contratos de agência e fornecedor primeiro.';
-      } else if (!contratoAgenciaOk) {
-        mensagemErro += 'Faça o upload do contrato de agência primeiro.';
-      } else {
-        mensagemErro += 'Faça o upload do contrato do fornecedor primeiro.';
-      }
-      
-      return res.status(400).json({ error: mensagemErro });
+      return res.status(400).json({ 
+        error: 'Não é possível cadastrar comissões sem o contrato do fornecedor assinado. Faça o upload do contrato do fornecedor primeiro.' 
+      });
     }
     
     const numeroVenda = venda.numero_venda;
@@ -3549,14 +3542,12 @@ router.get('/:id/contratos/status', requireAuth, async (req, res) => {
     const venda = result.rows[0];
     
     // Lógica de contratos completos:
-    // - SEMPRE precisa do contrato da agência
-    // - Só precisa do contrato do fornecedor SE algum fornecedor exigir contrato
-    const contratoAgenciaOk = venda.contrato_agencia_url !== null;
+    // - Validar apenas contrato de fornecedor (se exigido)
     const contratoFornecedorOk = venda.algum_fornecedor_exige_contrato 
       ? venda.contrato_fornecedor_url !== null 
       : true; // Se nenhum fornecedor exige, não precisa do contrato
     
-    const contratos_completos = contratoAgenciaOk && contratoFornecedorOk;
+    const contratos_completos = contratoFornecedorOk;
     
     res.json({
       contrato_agencia_url: venda.contrato_agencia_url,

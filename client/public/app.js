@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114210140 - FUNÇÕES CRÍTICAS NO TOPO');
+console.log('🚀 [APP.JS] v20251114212435 - SEM ANEXO AGÊNCIA');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -15158,7 +15158,6 @@ window.carregarStatusContratos = async function(vendaId, venda) {
 
     
 
-    const statusAgencia = document.getElementById('status-contrato-agencia');
 
     const statusFornecedor = document.getElementById('status-contrato-fornecedor');
 
@@ -15167,50 +15166,6 @@ window.carregarStatusContratos = async function(vendaId, venda) {
     const colContratosContainer = document.querySelector('#secao-contratos .form-row');
 
     
-
-    if (data.contrato_agencia_url) {
-
-      statusAgencia.innerHTML = `
-
-        <div style="display: flex; align-items: center; gap: 12px;">
-
-          <div style="display: flex; align-items: center; gap: 8px; color: #48bb78; flex: 1;">
-
-            <span style="font-size: 20px;">✅</span>
-
-            <a href="javascript:void(0)" onclick="abrirModalContrato('${data.contrato_agencia_url}')" style="color: #4299e1; text-decoration: none; cursor: pointer;">Ver Contrato</a>
-
-          </div>
-
-          ${podeExcluir ? `
-
-            <button onclick="excluirContrato('agencia')" style="padding: 6px 12px; background: #f56565; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">
-
-              🗑️ Excluir
-
-            </button>
-
-          ` : ''}
-
-        </div>
-
-      `;
-
-    } else {
-
-      statusAgencia.innerHTML = `
-
-        <label style="display: inline-block; padding: 8px 16px; background: #4299e1; color: white; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;">
-
-          <input type="file" id="upload-contrato-agencia" accept=".pdf" style="display: none;" onchange="uploadContrato('agencia', event)">
-
-          📎 Anexar Contrato
-
-        </label>
-
-      `;
-
-    }
 
     
 
@@ -15272,9 +15227,7 @@ window.carregarStatusContratos = async function(vendaId, venda) {
 
     
 
-    const contratosCompletos = data.contrato_agencia_url && (algumFornecedorExigeContrato ? data.contrato_fornecedor_url : true);
-
-    const faltaAgencia = !data.contrato_agencia_url;
+    const contratosCompletos = algumFornecedorExigeContrato ? data.contrato_fornecedor_url : true;
 
     const faltaFornecedor = algumFornecedorExigeContrato && !data.contrato_fornecedor_url;
 
@@ -15282,15 +15235,7 @@ window.carregarStatusContratos = async function(vendaId, venda) {
 
     let mensagemFaltam = '';
 
-    if (faltaAgencia && faltaFornecedor) {
-
-      mensagemFaltam = '2 contratos';
-
-    } else if (faltaAgencia) {
-
-      mensagemFaltam = 'contrato de agência';
-
-    } else if (faltaFornecedor) {
+    if (faltaFornecedor) {
 
       mensagemFaltam = 'contrato de fornecedor';
 
@@ -16107,15 +16052,7 @@ window.verDetalhes = async function(vendaId) {
 
         <div style="background: #f7fafc; padding: 16px; border-radius: 8px;">
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px;">
-
-            <div>
-
-              <div style="font-weight: 600; color: #2d3748; margin-bottom: 8px;">📄 Contrato Agência</div>
-
-              <div id="status-contrato-agencia"></div>
-
-            </div>
+          <div style="display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 12px;">
 
             <div id="col-contrato-fornecedor">
 
@@ -51647,7 +51584,7 @@ window.uploadContrato = async function(tipoContrato, event) {
 
 window.excluirContrato = async function(tipoContrato) {
 
-  if (!confirm(`Tem certeza que deseja excluir o contrato de ${tipoContrato === 'agencia' ? 'agência' : 'fornecedor'}?`)) {
+  if (!confirm('Tem certeza que deseja excluir o contrato de fornecedor?')) {
 
     return;
 

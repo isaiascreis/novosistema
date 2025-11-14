@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114212435 - SEM ANEXO AGÊNCIA');
+console.log('🚀 [APP.JS] v20251114220021 - COMISSÕES COM ASSINATURA DIGITAL');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -15227,19 +15227,14 @@ window.carregarStatusContratos = async function(vendaId, venda) {
 
     
 
-    const contratosCompletos = algumFornecedorExigeContrato ? data.contrato_fornecedor_url : true;
-
-    const faltaFornecedor = algumFornecedorExigeContrato && !data.contrato_fornecedor_url;
-
+    const contratosCompletos = data.assinaturas_digitais_completas === true;
+    
+    let mensagemFaltam = '';
+    if (!contratosCompletos) {
+      mensagemFaltam = 'assinaturas digitais (cliente e diretor)';
+    }
     
 
-    let mensagemFaltam = '';
-
-    if (faltaFornecedor) {
-
-      mensagemFaltam = 'contrato de fornecedor';
-
-    }
 
     
 

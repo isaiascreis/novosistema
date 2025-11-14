@@ -2599,16 +2599,24 @@ router.post('/:vendaId/comissoes', async (req, res) => {
     
     const venda = vendaResult.rows[0];
     
-    // Validar apenas contrato de fornecedor (se exigido)
-    const contratoFornecedorOk = venda.algum_fornecedor_exige_contrato 
-      ? venda.contrato_fornecedor_url !== null 
-      : true;
+    // Verificar se assinaturas digitais estão completas
+    const assinaturasResult = await client.query(`
+      SELECT status, assinatura_cliente, assinatura_diretor
+      FROM assinaturas_contratos
+      WHERE venda_id = $1 AND status = 'completo'
+      ORDER BY created_at DESC
+      LIMIT 1
+    `, [vendaId]);
     
-    if (!contratoFornecedorOk) {
+    const assinaturasCompletas = assinaturasResult.rows.length > 0 && 
+      assinaturasResult.rows[0].assinatura_cliente && 
+      assinaturasResult.rows[0].assinatura_diretor;
+    
+    if (!assinaturasCompletas) {
       await client.query('ROLLBACK');
       
       return res.status(400).json({ 
-        error: 'Não é possível cadastrar comissões sem o contrato do fornecedor assinado. Faça o upload do contrato do fornecedor primeiro.' 
+        error: 'Não é possível cadastrar comissões sem as assinaturas digitais completas. O cliente e o diretor precisam assinar o contrato primeiro.' 
       });
     }
     
@@ -3541,18 +3549,23 @@ router.get('/:id/contratos/status', requireAuth, async (req, res) => {
     
     const venda = result.rows[0];
     
-    // Lógica de contratos completos:
-    // - Validar apenas contrato de fornecedor (se exigido)
-    const contratoFornecedorOk = venda.algum_fornecedor_exige_contrato 
-      ? venda.contrato_fornecedor_url !== null 
-      : true; // Se nenhum fornecedor exige, não precisa do contrato
+    // Verificar assinaturas digitais
+    const assinaturasResult = await db.query(`
+      SELECT status, assinatura_cliente, assinatura_diretor
+      FROM assinaturas_contratos
+      WHERE venda_id = $1 AND status = 'completo'
+      ORDER BY created_at DESC
+      LIMIT 1
+    `, [id]);
     
-    const contratos_completos = contratoFornecedorOk;
+    const assinaturasCompletas = assinaturasResult.rows.length > 0 && 
+      assinaturasResult.rows[0].assinatura_cliente && 
+      assinaturasResult.rows[0].assinatura_diretor;
+    
+    const contratos_completos = assinaturasCompletas;
     
     res.json({
-      contrato_agencia_url: venda.contrato_agencia_url,
-      contrato_fornecedor_url: venda.contrato_fornecedor_url,
-      algum_fornecedor_exige_contrato: venda.algum_fornecedor_exige_contrato,
+      assinaturas_digitais_completas: assinaturasCompletas,
       contratos_completos: contratos_completos,
       total_comissoes: venda.total_comissoes
     });

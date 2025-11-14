@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114180007 - WIDGET METAS RESTAURADO');
+console.log('🚀 [APP.JS] v20251114180548 - MODAL CLIENTE CORRIGIDO');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -31212,21 +31212,22 @@ window.fecharMenuTipoEntidade = function() {
 
 window.abrirCadastroCliente = function() {
 
-  abrirModal('modal-pessoa');
+  abrirModal('modal-cliente');
 
-  document.getElementById('pessoa-id').value = '';
+  document.getElementById('cliente-id').value = '';
 
-  document.getElementById('pessoa-nome').value = '';
+  document.getElementById('cliente-nome').value = '';
 
-  document.getElementById('pessoa-cpf-cnpj').value = '';
+  document.getElementById('cliente-cpf').value = '';
 
-  document.getElementById('pessoa-email').value = '';
+  document.getElementById('cliente-email').value = '';
 
-  document.getElementById('pessoa-telefone').value = '';
+  document.getElementById('cliente-telefone').value = '';
 
-  document.getElementById('pessoa-endereco').value = '';
+  document.getElementById('cliente-endereco').value = '';
 
-  document.getElementById('pessoa-data-nascimento').value = '';
+  document.getElementById('cliente-data-nasc').value = '';
+  document.getElementById('cliente-idade-display').style.display = 'none';
 
 };
 

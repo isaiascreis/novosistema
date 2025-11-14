@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114192817 - ASSINATURA DIGITAL FIX');
+console.log('🚀 [APP.JS] v20251114193248 - ASSINATURA FIX COMPLETO');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -16820,7 +16820,7 @@ window.salvarEdicaoReserva = async function(event) {
 
 
 
-function resetarModalAssinatura() {
+window.resetarModalAssinatura = function() {
   const elementos = [
     'status-atual-assinatura',
     'btn-iniciar-assinatura',
@@ -16860,9 +16860,9 @@ window.abrirModalAssinatura = async function() {
     mostrarAlerta('Nenhuma venda selecionada', 'error');
     return;
   }
-  resetarModalAssinatura();
+  window.resetarModalAssinatura();
   abrirModal('modal-assinatura-digital');
-  await carregarStatusAssinatura();
+  await window.carregarStatusAssinatura();
 };
 
 window.gerarContrato = async function() {

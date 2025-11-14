@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114134829 - GALERIA DE IMAGENS CORRIGIDA + DOWNLOAD + ROTAÇÃO');
+console.log('🚀 [APP.JS] v20251114141026 - MENU AÇÕES DEBUG V2');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -15211,6 +15211,7 @@ window.carregarStatusContratos = async function(vendaId, venda) {
 window.toggleMenuAcoes = function(event) {
   if (event) {
     event.stopPropagation();
+    event.preventDefault(); // Adicionar preventDefault para garantir
   }
   
   console.log('🔧 [MENU AÇÕES] toggleMenuAcoes chamada');
@@ -15221,12 +15222,28 @@ window.toggleMenuAcoes = function(event) {
     return;
   }
 
+  // Log do estado atual do menu
+  console.log('🔍 [MENU AÇÕES] Estado atual do menu:', {
+    display: menu.style.display,
+    visibility: menu.style.visibility,
+    zIndex: menu.style.zIndex
+  });
+
   // Normalizar display: se não está definido ou é string vazia, considerar como 'none'
   const currentDisplay = menu.style.display || 'none';
   const newDisplay = (currentDisplay === 'none' || currentDisplay === '') ? 'block' : 'none';
   
   console.log('🔧 [MENU AÇÕES] Display: ' + currentDisplay + ' → ' + newDisplay);
   menu.style.display = newDisplay;
+  
+  // Garantir z-index alto quando abrir
+  if (newDisplay === 'block') {
+    menu.style.zIndex = '1000';
+    menu.style.visibility = 'visible';
+    console.log('✅ [MENU AÇÕES] Menu aberto');
+  } else {
+    console.log('✅ [MENU AÇÕES] Menu fechado');
+  }
 };
 
 async function carregarDashboardMetaEspecifica(metaId) {

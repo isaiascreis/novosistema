@@ -1,0 +1,31 @@
+gerador-pacotes.js?v=20251113131400:178 ✅ Funções do gerador de pacotes carregadas (calcularValorPorPessoaCotacao + inserirMensagemPacote)
+templates-waba.js?v=20251113141800:1 📋 [TEMPLATES-WABA] Módulo carregado
+templates-waba.js?v=20251113141800:518 ✅ [TEMPLATES-WABA] Módulo inicializado
+app.js?v=20251114183804:1 🚀 [APP.JS] v20251114183804 - SAFE DOM ACCESS
+app.js?v=20251114183804:45 ✅ [TEMPLATES] Função real definida e exportada
+app.js?v=20251114183804:51 🔵 [EVENT DELEGATION] Configurando listeners para templates e edit contact...
+app.js?v=20251114183804:100 ✅ [EVENT DELEGATION] Listeners configurados para templates e edit contact
+app.js?v=20251114183804:3759 🔐 [DEBUG 1] verificarAutenticacao() chamada
+app.js?v=20251114183804:3762 🔐 [DEBUG 2] Fazendo fetch para /api/auth/me
+app.js?v=20251114183804:3767 🔐 [DEBUG 3] Response recebida: {ok: true, status: 200, statusText: 'OK', headers: {…}}
+app.js?v=20251114183804:3782 🔐 [DEBUG 5] Parseando JSON...
+app.js?v=20251114183804:3784 ✅ [DEBUG 6] Usuário logado: {id: 11, nome: 'Admin Master', email: 'admin@mondialturismo.com', cargo: 'diretor', cpf: '12345678900', …}
+app.js?v=20251114183804:3789 🔐 [DEBUG 7] Chamando atualizarInfoUsuario()
+app.js?v=20251114183804:3791 ✅ [DEBUG 8] verificarAutenticacao() completada com sucesso
+app.js?v=20251114183804:43458 ✅ [AUTOCOMPLETE] Listener adicionado ao campo mensagem-texto
+app.js?v=20251114183804:43506 ✅ Mensagens prontas carregadas: 5
+app.js?v=20251114183804:5882 [DEBUG] Lista de metas recebida: [{…}]
+app.js?v=20251114183804:5683 [DEBUG] Carregando progresso da meta: 2
+app.js?v=20251114183804:5694 [DEBUG] Progresso recebido: [{…}]
+app.js?v=20251114183804:9845 🔍 [DEBUG] Filtros recebidos: {}
+app.js?v=20251114183804:9873 📡 [DEBUG] URL da requisição: /api/vendas
+app.js?v=20251114183804:15263 🔧 [MENU AÇÕES] toggleMenuAcoes chamada
+app.js?v=20251114183804:15269 ✅ [MENU AÇÕES] vendaAtualId definida: 20
+app.js?v=20251114183804:15281 🔍 [MENU AÇÕES] Estado atual do menu: {display: 'none', visibility: '', zIndex: '1000'}
+app.js?v=20251114183804:15291 🔧 [MENU AÇÕES] Display: none → block
+app.js?v=20251114183804:15298 ✅ [MENU AÇÕES] Menu aberto
+app.js?v=20251114183804:16865 Uncaught (in promise) ReferenceError: carregarStatusAssinatura is not defined
+    at window.abrirModalAssinatura (app.js?v=20251114183804:16865:3)
+    at HTMLButtonElement.onclick ((índice):4328:398)
+window.abrirModalAssinatura @ app.js?v=20251114183804:16865
+onclick @ (índice):4328

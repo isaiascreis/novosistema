@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114193916 - FUNÇÕES REORGANIZADAS');
+console.log('🚀 [APP.JS] v20251114205052 - FIX SEGURANÇA + ONCLICK');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -15687,7 +15687,7 @@ async function carregarContratosPendentes() {
 
               <td style="padding: 12px; text-align: center;">
 
-                <button onclick="abrirAssinaturaDiretor('${c.token_diretor}')" class="btn btn-primary" style="padding: 8px 16px; font-size: 13px;">
+                <button onclick="window.abrirAssinaturaDiretor('${c.token_diretor}')" class="btn btn-primary" style="padding: 8px 16px; font-size: 13px;">
 
                   ✍️ Assinar
 
@@ -16795,6 +16795,26 @@ window.salvarEdicaoReserva = async function(event) {
     if (!response.ok) {
 
       const error = await response.json();
+
+      
+
+      if (response.status === 403) {
+
+        if (error.error && error.error.includes('auditada')) {
+
+          mostrarAlerta('⚠️ Esta venda está AUDITADA e não pode ser editada. Para editar, primeiro desaudite a venda.', 'error');
+
+        } else {
+
+          mostrarAlerta('⚠️ Você não tem permissão para editar esta venda.', 'error');
+
+        }
+
+        return;
+
+      }
+
+      
 
       throw new Error(error.error || 'Erro ao atualizar venda');
 

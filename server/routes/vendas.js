@@ -1123,7 +1123,7 @@ router.post('/:id/desauditar', requireAuth, async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAuth, async (req, res) => {
   const client = await db.pool.connect();
   try {
     await client.query('BEGIN');
@@ -1144,14 +1144,28 @@ router.put('/:id', async (req, res) => {
       tarifa_reembolsavel
     } = req.body;
 
-    const vendaAtual = await client.query('SELECT moeda_base_id, auditada FROM vendas WHERE id = $1', [req.params.id]);
+    const vendaAtual = await client.query('SELECT moeda_base_id, auditada, vendedor_id FROM vendas WHERE id = $1', [req.params.id]);
     
-    if (vendaAtual.rows.length > 0 && vendaAtual.rows[0].auditada) {
+    if (vendaAtual.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Venda não encontrada' });
+    }
+
+    if (vendaAtual.rows[0].auditada) {
       await client.query('ROLLBACK');
       return res.status(403).json({ error: 'Não é possível editar uma venda auditada' });
     }
+
+    const usuarioCargo = req.session.usuarioCargo;
+    const usuarioId = req.session.usuarioId;
+    const vendedorIdDaVenda = vendaAtual.rows[0].vendedor_id;
+
+    if (!podeEditarVenda(usuarioCargo, usuarioId, vendedorIdDaVenda)) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Você não tem permissão para editar esta venda' });
+    }
     
-    const moedaBaseId = vendaAtual.rows.length > 0 ? vendaAtual.rows[0].moeda_base_id : 1;
+    const moedaBaseId = vendaAtual.rows[0].moeda_base_id;
 
     const itens = await client.query('SELECT * FROM venda_itens WHERE venda_id = $1 ORDER BY ordem ASC, id ASC', [req.params.id]);
     

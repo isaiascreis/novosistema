@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114190836 - RESTORED');
+console.log('🚀 [APP.JS] v20251114191122 - TEST CLICK');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -18300,6 +18300,7 @@ window.customConfirm = function(message, options = {}) {
 
 window.confirmarVenda = async function() {
 
+  console.log("🟢 [CONFIRMAR VENDA] BOTÃO CLICADO! vendaAtualId:", vendaAtualId);
   if (!vendaAtualId) return;
 
   

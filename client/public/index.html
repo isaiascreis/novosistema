@@ -17,7 +17,7 @@
   <!-- Scripts principais - defer garante execução após DOM -->
   <script defer src="/gerador-pacotes.js?v=20251113131400"></script>
   <script defer src="/templates-waba.js?v=20251113141800"></script>
-  <script defer src="/app.js?v=20251114192817"></script>
+  <script defer src="/app.js?v=20251114192950"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251101202950"></script>
   <script defer src="/etiquetas.js?v=20251101202950"></script>
   
@@ -6522,7 +6522,7 @@
         </div>
         
         <div id="assinatura-actions" style="display: flex; flex-direction: column; gap: 12px;">
-          <button id="btn-iniciar-assinatura" onclick="iniciarProcessoAssinatura()" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 15px;">
+          <button id="btn-iniciar-assinatura" onclick="window.iniciarProcessoAssinatura()" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 15px;">
             🚀 Iniciar Processo de Assinatura
           </button>
           
@@ -6531,9 +6531,9 @@
               <p style="font-weight: 600; color: #065f46; margin-bottom: 10px;">📱 Link para o Cliente</p>
               <div style="display: flex; gap: 8px; margin-bottom: 8px;">
                 <input type="text" id="link-cliente-input" readonly style="flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-family: monospace; background: white;">
-                <button onclick="copiarLinkCliente()" class="btn btn-secondary" style="padding: 10px 16px;">📋 Copiar</button>
+                <button onclick="window.copiarLinkCliente()" class="btn btn-secondary" style="padding: 10px 16px;">📋 Copiar</button>
               </div>
-              <button onclick="enviarLinkWhatsApp()" class="btn" style="width: 100%; background: #25d366; color: white; padding: 10px; font-size: 13px;">
+              <button onclick="window.enviarLinkWhatsApp()" class="btn" style="width: 100%; background: #25d366; color: white; padding: 10px; font-size: 13px;">
                 <span style="font-size: 16px;">📱</span> Enviar via WhatsApp
               </button>
             </div>
@@ -6542,7 +6542,7 @@
               <p style="font-weight: 600; color: #1e40af; margin-bottom: 10px;">🔐 Link para o Diretor</p>
               <div style="display: flex; gap: 8px;">
                 <input type="text" id="link-diretor-input" readonly style="flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-family: monospace; background: white;">
-                <button onclick="copiarLinkDiretor()" class="btn btn-secondary" style="padding: 10px 16px;">📋 Copiar</button>
+                <button onclick="window.copiarLinkDiretor()" class="btn btn-secondary" style="padding: 10px 16px;">📋 Copiar</button>
               </div>
             </div>
           </div>

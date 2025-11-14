@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251113222101 - FORMATDATA CORRIGIDA APLICADA');
+console.log('🚀 [APP.JS] v20251114134829 - GALERIA DE IMAGENS CORRIGIDA + DOWNLOAD + ROTAÇÃO');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -44864,406 +44864,312 @@ async function salvarConfiguracoes(event) {
 
 
 
-function abrirGaleriaImagens(imagemUrl) {
-
+window.abrirGaleriaImagens = function(imagemUrl) {
   // Coletar todas as imagens da conversa atual
-
   const todasImagens = [];
-
   const mensagensComImagem = document.querySelectorAll('#area-chat img[src^="/api/whatsapp/media/"]');
-
   
-
   mensagensComImagem.forEach(img => {
-
-    // Usar getAttribute para pegar URL relativa (mesma que vem do onclick)
-
     todasImagens.push(img.getAttribute('src'));
-
   });
-
   
-
   const indiceAtual = todasImagens.indexOf(imagemUrl);
-
   let indiceGaleria = indiceAtual >= 0 ? indiceAtual : 0;
-
   
-
   // Criar modal lightbox
-
   const modal = document.createElement('div');
-
   modal.id = 'lightbox-galeria';
-
   modal.style.cssText = `
-
     position: fixed;
-
     top: 0;
-
     left: 0;
-
     width: 100vw;
-
     height: 100vh;
-
     background: rgba(0, 0, 0, 0.95);
-
     z-index: 10000;
-
     display: flex;
-
     align-items: center;
-
     justify-content: center;
-
     animation: fadeIn 0.2s ease;
-
   `;
-
   
-
   modal.innerHTML = `
-
     <style>
-
       @keyframes fadeIn {
-
         from { opacity: 0; }
-
         to { opacity: 1; }
-
       }
-
       @keyframes slideIn {
-
         from { transform: scale(0.9); opacity: 0; }
-
         to { transform: scale(1); opacity: 1; }
-
       }
-
     </style>
-
     
-
-    <!-- Botão fechar -->
-
-    <button onclick="fecharGaleriaImagens()" style="
-
+    <!-- Botão Rotação -->
+    <button onclick="rotacionarImagem()" style="
       position: absolute;
-
       top: 20px;
-
-      right: 20px;
-
+      left: 20px;
       background: rgba(255,255,255,0.2);
-
       border: none;
-
       color: white;
-
-      font-size: 32px;
-
+      font-size: 28px;
       width: 50px;
-
       height: 50px;
-
       border-radius: 50%;
-
       cursor: pointer;
-
       display: flex;
-
       align-items: center;
-
       justify-content: center;
-
       transition: all 0.3s;
-
       z-index: 10001;
-
-    " onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
-
-      ×
-
+    " onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'"
+       title="Girar imagem">
+      🔄
     </button>
-
     
-
     <!-- Contador de imagens -->
-
     <div id="contador-imagens" style="
-
       position: absolute;
-
       top: 20px;
-
       left: 50%;
-
       transform: translateX(-50%);
-
       color: white;
-
       font-size: 16px;
-
       background: rgba(0,0,0,0.5);
-
       padding: 8px 16px;
-
       border-radius: 20px;
-
       z-index: 10001;
-
     ">
-
       ${indiceGaleria + 1} / ${todasImagens.length}
-
     </div>
-
     
-
-    <!-- Seta esquerda -->
-
-    ${todasImagens.length > 1 ? `
-
-      <button onclick="navegarGaleria(-1)" style="
-
-        position: absolute;
-
-        left: 20px;
-
-        background: rgba(255,255,255,0.2);
-
-        border: none;
-
-        color: white;
-
-        font-size: 40px;
-
-        width: 60px;
-
-        height: 60px;
-
-        border-radius: 50%;
-
-        cursor: pointer;
-
-        display: flex;
-
-        align-items: center;
-
-        justify-content: center;
-
-        transition: all 0.3s;
-
-        z-index: 10001;
-
-      " onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
-
-        ‹
-
-      </button>
-
-    ` : ''}
-
-    
-
-    <!-- Seta direita -->
-
-    ${todasImagens.length > 1 ? `
-
-      <button onclick="navegarGaleria(1)" style="
-
-        position: absolute;
-
-        right: 20px;
-
-        background: rgba(255,255,255,0.2);
-
-        border: none;
-
-        color: white;
-
-        font-size: 40px;
-
-        width: 60px;
-
-        height: 60px;
-
-        border-radius: 50%;
-
-        cursor: pointer;
-
-        display: flex;
-
-        align-items: center;
-
-        justify-content: center;
-
-        transition: all 0.3s;
-
-        z-index: 10001;
-
-      " onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
-
-        ›
-
-      </button>
-
-    ` : ''}
-
-    
-
-    <!-- Container da imagem -->
-
-    <div style="
-
-      max-width: 90vw;
-
-      max-height: 90vh;
-
+    <!-- Botão Download -->
+    <button onclick="baixarImagem()" style="
+      position: absolute;
+      top: 20px;
+      right: 80px;
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      font-size: 28px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      cursor: pointer;
       display: flex;
-
       align-items: center;
-
       justify-content: center;
-
+      transition: all 0.3s;
+      z-index: 10001;
+    " onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'"
+       title="Baixar imagem">
+      💾
+    </button>
+    
+    <!-- Botão fechar -->
+    <button onclick="fecharGaleriaImagens()" style="
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      font-size: 32px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s;
+      z-index: 10001;
+    " onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'"
+       title="Fechar">
+      ×
+    </button>
+    
+    <!-- Seta esquerda -->
+    ${todasImagens.length > 1 ? `
+      <button onclick="navegarGaleria(-1)" style="
+        position: absolute;
+        left: 20px;
+        background: rgba(255,255,255,0.2);
+        border: none;
+        color: white;
+        font-size: 40px;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s;
+        z-index: 10001;
+      " onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'"
+         title="Imagem anterior">
+        ‹
+      </button>
+    ` : ''}
+    
+    <!-- Seta direita -->
+    ${todasImagens.length > 1 ? `
+      <button onclick="navegarGaleria(1)" style="
+        position: absolute;
+        right: 20px;
+        background: rgba(255,255,255,0.2);
+        border: none;
+        color: white;
+        font-size: 40px;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s;
+        z-index: 10001;
+      " onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'"
+         title="Próxima imagem">
+        ›
+      </button>
+    ` : ''}
+    
+    <div style="
+      max-width: 90vw;
+      max-height: 90vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       animation: slideIn 0.3s ease;
-
     ">
-
       <img id="imagem-lightbox" src="${todasImagens[indiceGaleria]}" style="
-
         max-width: 100%;
-
         max-height: 90vh;
-
         object-fit: contain;
-
         border-radius: 8px;
-
         box-shadow: 0 10px 40px rgba(0,0,0,0.5);
-
+        transition: transform 0.3s ease;
       " />
-
     </div>
-
   `;
-
   
-
   // Adicionar ao DOM
-
   document.body.appendChild(modal);
-
   
-
   // Armazenar dados da galeria globalmente
-
   window.galeriaAtual = {
-
     imagens: todasImagens,
-
-    indice: indiceGaleria
-
+    indice: indiceGaleria,
+    rotacao: 0
   };
-
   
-
   // Fechar com ESC ou clique no fundo
-
   modal.addEventListener('click', (e) => {
-
     if (e.target === modal) fecharGaleriaImagens();
-
   });
-
   
-
   document.addEventListener('keydown', handleGaleriaKeyboard);
-
 }
 
-
-
-function navegarGaleria(direcao) {
-
+window.navegarGaleria = function(direcao) {
   if (!window.galeriaAtual) return;
-
   
-
   const { imagens, indice } = window.galeriaAtual;
-
   let novoIndice = indice + direcao;
-
   
-
   // Loop circular
-
   if (novoIndice < 0) novoIndice = imagens.length - 1;
-
   if (novoIndice >= imagens.length) novoIndice = 0;
-
   
-
-  window.galeriaAtual.indice = novoIndice;
-
-  
-
-  // Atualizar imagem com animação
-
-  const imgEl = document.getElementById('imagem-lightbox');
-
-  imgEl.style.animation = 'slideIn 0.3s ease';
-
-  imgEl.src = imagens[novoIndice];
-
-  
-
-  // Atualizar contador
-
-  document.getElementById('contador-imagens').textContent = `${novoIndice + 1} / ${imagens.length}`;
-
-}
-
-
-
-function fecharGaleriaImagens() {
-
-  const modal = document.getElementById('lightbox-galeria');
-
-  if (modal) {
-
-    modal.remove();
-
+  // Atualizar imagem
+  const img = document.getElementById('imagem-lightbox');
+  if (img) {
+    img.src = imagens[novoIndice];
+    // Resetar rotação ao trocar de imagem
+    window.galeriaAtual.rotacao = 0;
+    img.style.transform = 'rotate(0deg)';
   }
-
-  document.removeEventListener('keydown', handleGaleriaKeyboard);
-
-  delete window.galeriaAtual;
-
+  
+  // Atualizar contador
+  const contador = document.getElementById('contador-imagens');
+  if (contador) {
+    contador.textContent = `${novoIndice + 1} / ${imagens.length}`;
+  }
+  
+  window.galeriaAtual.indice = novoIndice;
 }
 
+window.fecharGaleriaImagens = function() {
+  const modal = document.getElementById('lightbox-galeria');
+  if (modal) {
+    modal.remove();
+  }
+  document.removeEventListener('keydown', handleGaleriaKeyboard);
+  delete window.galeriaAtual;
+}
 
+window.rotacionarImagem = function() {
+  if (!window.galeriaAtual) return;
+  
+  // Incrementar rotação em 90 graus
+  window.galeriaAtual.rotacao = (window.galeriaAtual.rotacao + 90) % 360;
+  
+  const img = document.getElementById('imagem-lightbox');
+  if (img) {
+    img.style.transform = `rotate(${window.galeriaAtual.rotacao}deg)`;
+  }
+}
+
+window.baixarImagem = async function() {
+  if (!window.galeriaAtual) return;
+  
+  const { imagens, indice } = window.galeriaAtual;
+  const imagemUrl = imagens[indice];
+  
+  try {
+    // Buscar a imagem
+    const response = await fetch(imagemUrl);
+    const blob = await response.blob();
+    
+    // Extrair nome do arquivo da URL ou criar um padrão
+    const urlParts = imagemUrl.split('/');
+    const fileName = urlParts[urlParts.length - 1] || `whatsapp-imagem-${Date.now()}.jpg`;
+    
+    // Criar link temporário para download
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = url;
+    a.download = fileName;
+    
+    document.body.appendChild(a);
+    a.click();
+    
+    // Limpar
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  } catch (error) {
+    console.error('Erro ao baixar imagem:', error);
+    alert('Erro ao baixar a imagem. Tente novamente.');
+  }
+}
 
 function handleGaleriaKeyboard(e) {
-
   if (e.key === 'Escape') {
-
     fecharGaleriaImagens();
-
   } else if (e.key === 'ArrowLeft') {
-
     navegarGaleria(-1);
-
   } else if (e.key === 'ArrowRight') {
-
     navegarGaleria(1);
-
+  } else if (e.key === 'r' || e.key === 'R') {
+    rotacionarImagem();
+  } else if (e.key === 'd' || e.key === 'D') {
+    baixarImagem();
   }
-
 }
 
 

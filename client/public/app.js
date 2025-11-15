@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251115184649 - FUNÇÃO CORRIGIDA');
+console.log('🚀 [APP.JS] v20251115190625 - FUNÇÃO CORRIGIDA');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -5815,9 +5815,11 @@ async function carregarDashboard() {
 async function carregarProgressoMetaSelecionada() {
   const seletor = document.getElementById('seletor-metas');
   const conteudo = document.getElementById('conteudo-progresso-meta');
+  console.log('🎯 [DEBUG] carregarProgressoMetaSelecionada() chamada');
   const metaId = seletor?.value;
   
   if (!metaId || !conteudo) {
+  console.log('🔍 [DEBUG] Elemento encontrado:', {seletor: !!seletor, conteudo: !!conteudo, metaId});
     console.log('[DEBUG] Nenhuma meta selecionada ou elemento não encontrado');
     return;
   }

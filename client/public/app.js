@@ -6096,6 +6096,7 @@ async function carregarListaMetas() {
       console.log('✅ [DEBUG] Mostrando seção metas - metas encontradas:', metas.length);
     secaoMetas.classList.remove('page-hidden');
     secaoMetas.style.display = 'block';
+    console.log('🔍 [VISIBILIDADE] Classe page-hidden removida. Display:', secaoMetas.style.display, 'Computed:', window.getComputedStyle(secaoMetas).display);
     
     if (metasEmAndamento.length > 0) {
       seletor.value = metasEmAndamento[0].id;

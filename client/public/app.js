@@ -6093,6 +6093,13 @@ async function carregarListaMetas() {
   setTimeout(() => {
     const secao = document.getElementById('secao-metas');
     console.log('⏰ [VISIBILIDADE 2s DEPOIS] Seção metas ainda visível?', {
+    const conteudo = document.getElementById('conteudo-progresso-meta');
+    console.log('📦 [CONTEÚDO] conteudo-progresso-meta:', {
+      existe: !!conteudo,
+      innerHTML: conteudo?.innerHTML?.substring(0, 200),
+      childrenCount: conteudo?.children?.length,
+      offsetHeight: conteudo?.offsetHeight
+    });
       existe: !!secao,
       display: secao?.style?.display,
       computed: secao ? window.getComputedStyle(secao).display : null,

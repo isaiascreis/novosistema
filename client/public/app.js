@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251115000513 - RELATÓRIO CONSOLIDADO FUNCIONANDO');
+console.log('🚀 [APP.JS] v20251115000705 - BOTÃO RELATÓRIO CORRIGIDO');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -148,6 +148,15 @@ window.showPage = function(pageName) {
   } else if (pageName === 'vendas') {
     carregarVendas();
     carregarFiltrosVendas();
+    /* Controle de visibilidade do botão de relatório consolidado */
+    setTimeout(() => {
+      const btnRelatorio = document.getElementById('btn-relatorio-consolidado');
+      if (btnRelatorio && window.usuarioLogado && window.usuarioLogado.cargo && window.usuarioLogado.cargo.toLowerCase() === 'diretor') {
+        btnRelatorio.style.display = 'inline-block';
+      } else if (btnRelatorio) {
+        btnRelatorio.style.display = 'none';
+      }
+    }, 100);
   } else if (pageName === 'pessoas') {
     carregarPessoas();
   } else if (pageName === 'taxas-cartao') {
@@ -4216,6 +4225,15 @@ showPage = function(pageName) {
     carregarVendas();
 
     carregarFiltrosVendas();
+    /* Controle de visibilidade do botão de relatório consolidado */
+    setTimeout(() => {
+      const btnRelatorio = document.getElementById('btn-relatorio-consolidado');
+      if (btnRelatorio && window.usuarioLogado && window.usuarioLogado.cargo && window.usuarioLogado.cargo.toLowerCase() === 'diretor') {
+        btnRelatorio.style.display = 'inline-block';
+      } else if (btnRelatorio) {
+        btnRelatorio.style.display = 'none';
+      }
+    }, 100);
 
   } else if (pageName === 'pessoas') {
 

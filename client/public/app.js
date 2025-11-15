@@ -5702,6 +5702,7 @@ async function carregarDashboard() {
     const secaoMetas = document.getElementById('secao-metas');
     if (secaoMetas) {
       secaoMetas.style.display = ehVendedorOuSupervisor ? 'block' : 'none';
+      console.log(u0027👁️ [DEBUG] Mostrando seção metas? ehVendedorOuSupervisor=u0027, ehVendedorOuSupervisor, u0027usuarioLogado.cargo=u0027, usuarioLogado?.cargo);
     }
 
     
@@ -6039,6 +6040,7 @@ async function carregarListaMetas() {
     if (metas.length === 0) {
       seletor.innerHTML = '<option value="">Nenhuma meta disponível</option>';
       secaoMetas.style.display = 'none';
+      console.log(u0027❌ [DEBUG] Escondendo seção metas - nenhuma meta disponívelu0027);
       return [];
     }
     
@@ -6084,6 +6086,7 @@ async function carregarListaMetas() {
       seletor.appendChild(optgroup);
     }
     
+      console.log(u0027✅ [DEBUG] Mostrando seção metas - metas encontradas:u0027, metas.length);
     secaoMetas.style.display = 'block';
     
     if (metasEmAndamento.length > 0) {

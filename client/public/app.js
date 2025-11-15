@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251114235619 - RELATÓRIO CONSOLIDADO CORRIGIDO');
+console.log('🚀 [APP.JS] v20251115000513 - RELATÓRIO CONSOLIDADO FUNCIONANDO');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -53019,6 +53019,8 @@ window.obterRegras = function() {
 
 
 
+
+
 // ============ FUNÇÕES DO RELATÓRIO CONSOLIDADO ============
 window.abrirRelatorioConsolidado = async function() {
   const modal = document.getElementById('modal-relatorio-consolidado');
@@ -53031,19 +53033,15 @@ window.abrirRelatorioConsolidado = async function() {
   }
   
   modal.style.display = 'flex';
-  conteudo.innerHTML = '<div id="relatorio-loader" style="text-align: center; padding: 40px;"><p>Carregando relatório...</p></div>';
-
+  conteudo.innerHTML = '<div id="relatorio-loader" style="text-align: center; padding: 40px;"><p>⏳ Carregando relatório...</p></div>';
   
   try {
     const vendedorId = document.getElementById('filtro-vendedor')?.value || '';
     const fornecedorId = document.getElementById('filtro-fornecedor')?.value || '';
     const dataVendaInicio = document.getElementById('filtro-data-venda-inicio')?.value || '';
-window.fecharRelatorioConsolidado = function() {
-  const modal = document.getElementById('modal-relatorio-consolidado');
-  if (modal) {
-    modal.style.display = 'none';
-  }
-};
+    const dataVendaFim = document.getElementById('filtro-data-venda-fim')?.value || '';
+    const dataViagemInicio = document.getElementById('filtro-data-embarque')?.value || '';
+    const dataViagemFim = document.getElementById('filtro-data-retorno')?.value || '';
     
     const params = new URLSearchParams();
     if (vendedorId) params.append('vendedor_id', vendedorId);
@@ -53058,26 +53056,38 @@ window.fecharRelatorioConsolidado = function() {
     });
     
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Erro ao gerar relatório');
+      let errorMsg = 'Erro ao gerar relatório';
+      try {
+        const error = await response.json();
+        errorMsg = error.error || error.message || errorMsg;
+      } catch (e) {
+        const text = await response.text();
+        errorMsg = text || `Erro ${response.status}: ${response.statusText}`;
+      }
+      throw new Error(errorMsg);
     }
     
     const data = await response.json();
     renderizarRelatorioConsolidado(data);
     
   } catch (error) {
-    console.error('Erro ao carregar relatório:', error);
+    console.error('❌ Erro ao carregar relatório:', error);
+    const mensagemErro = error.message || error.error || String(error) || 'Erro desconhecido ao carregar relatório';
     conteudo.innerHTML = `
       <div style="text-align: center; padding: 40px; color: #dc2626;">
-        <p><strong>Erro ao carregar relatório:</strong></p>
-        <p>${error.message}</p>
+        <p style="font-size: 18px; margin-bottom: 10px;">❌ <strong>Erro ao carregar relatório</strong></p>
+        <p style="font-size: 14px; color: #666;">${mensagemErro}</p>
+        <button onclick="fecharRelatorioConsolidado()" style="margin-top: 20px; padding: 10px 20px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer;">Fechar</button>
       </div>
     `;
   }
 };
 
 window.fecharRelatorioConsolidado = function() {
-  document.getElementById('modal-relatorio-consolidado').style.display = 'none';
+  const modal = document.getElementById('modal-relatorio-consolidado');
+  if (modal) {
+    modal.style.display = 'none';
+  }
 };
 
 function renderizarRelatorioConsolidado(data) {
@@ -53093,7 +53103,7 @@ function renderizarRelatorioConsolidado(data) {
   };
   
   let filtrosHtml = '<div style="margin-bottom: 20px; padding: 15px; background: #f3f4f6; border-radius: 8px;">';
-  filtrosHtml += '<h3 style="margin: 0 0 10px 0; font-size: 14px; color: #666;">Filtros Aplicados:</h3>';
+  filtrosHtml += '<h3 style="margin: 0 0 10px 0; font-size: 14px; color: #666;">📋 Filtros Aplicados:</h3>';
   
   if (Object.keys(data.filtros).length === 0) {
     filtrosHtml += '<p style="margin: 0; font-size: 13px; color: #999;">Nenhum filtro aplicado (todas as vendas)</p>';
@@ -53127,17 +53137,18 @@ function renderizarRelatorioConsolidado(data) {
       </div>
     </div>
     <div style="text-align: center; margin-bottom: 20px; padding: 10px; background: #f9fafb; border-radius: 8px;">
-      <strong>Total de Vendas:</strong> ${data.totais.quantidade_vendas}
+      <strong style="font-size: 16px; color: #374151;">📊 ${data.totais.quantidade_vendas} venda(s) encontrada(s)</strong>
     </div>
   `;
   
   let tabelaHtml = `
-    <div style="overflow-x: auto;">
+    <div style="overflow-x: auto; margin-top: 20px;">
       <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
         <thead>
-          <tr style="background: #2563eb; color: white;">
-            <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Nº Venda</th>
+          <tr style="background: #1e40af; color: white;">
+            <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">ID</th>
             <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Data Venda</th>
+            <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Data Viagem</th>
             <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Cliente</th>
             <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Vendedor</th>
             <th style="padding: 12px; text-align: right; border: 1px solid #ddd;">Venda Bruta</th>
@@ -53151,11 +53162,12 @@ function renderizarRelatorioConsolidado(data) {
   `;
   
   data.vendas.forEach((venda, index) => {
-    const bgColor = index % 2 === 0 ? '#f9fafb' : 'white';
+    const bgColor = index % 2 === 0 ? '#ffffff' : '#f9fafb';
     tabelaHtml += `
       <tr style="background: ${bgColor};">
-        <td style="padding: 10px; border: 1px solid #ddd;">${venda.numero_venda || venda.id}</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">#${venda.id}</td>
         <td style="padding: 10px; border: 1px solid #ddd;">${formatarData(venda.data_venda)}</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">${formatarData(venda.data_viagem)}</td>
         <td style="padding: 10px; border: 1px solid #ddd;">${venda.cliente_nome || '-'}</td>
         <td style="padding: 10px; border: 1px solid #ddd;">${venda.vendedor_nome || '-'}</td>
         <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(venda.venda_bruta)}</td>
@@ -53171,7 +53183,7 @@ function renderizarRelatorioConsolidado(data) {
         </tbody>
         <tfoot>
           <tr style="background: #1e40af; color: white; font-weight: 700;">
-            <td colspan="4" style="padding: 12px; border: 1px solid #ddd; text-align: right;">TOTAIS:</td>
+            <td colspan="5" style="padding: 12px; border: 1px solid #ddd; text-align: right;">TOTAIS:</td>
             <td style="padding: 12px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(data.totais.venda_bruta_total)}</td>
             <td style="padding: 12px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(data.totais.venda_liquida_total)}</td>
             <td style="padding: 12px; text-align: right; border: 1px solid #ddd;">${formatarMoeda(data.totais.comissoes_total)}</td>
@@ -53185,24 +53197,3 @@ function renderizarRelatorioConsolidado(data) {
   
   conteudo.innerHTML = filtrosHtml + totaisHtml + tabelaHtml;
 }
-
-// ============ CONTROLE DE VISIBILIDADE DO BOTÃO RELATÓRIO CONSOLIDADO ============
-// Adicionar ao iniciar a página de vendas
-document.addEventListener('DOMContentLoaded', function() {
-  const originalShowPage = window.showPage;
-  
-  window.showPage = function(pageName) {
-    originalShowPage(pageName);
-    
-    if (pageName === 'vendas') {
-      setTimeout(() => {
-        const btnRelatorio = document.getElementById('btn-relatorio-consolidado');
-        if (btnRelatorio && window.usuarioLogado && window.usuarioLogado.cargo && window.usuarioLogado.cargo.toLowerCase() === 'diretor') {
-          btnRelatorio.style.display = 'inline-block';
-        } else if (btnRelatorio) {
-          btnRelatorio.style.display = 'none';
-        }
-      }, 100);
-    }
-  };
-});

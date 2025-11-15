@@ -1,4 +1,4 @@
-console.log('🚀 [APP.JS] v20251115000705 - BOTÃO RELATÓRIO CORRIGIDO');
+console.log('🚀 [APP.JS] v20251115184649 - FUNÇÃO CORRIGIDA');
 
 // ============ INTEGRAÇÃO COM MÓDULO TEMPLATES-WABA ============
 window.abrirSeletorTemplates = function() {
@@ -36891,25 +36891,6 @@ async function carregarDashboardMetas() {
 
                 ${meta.progresso_participantes.map((p, index) => {
 
-window.limparBonusEscalonadosERegras = function() {
-
-  const listaBonus = document.getElementById('lista-bonus-escalonados');
-
-  const listaRegras = document.getElementById('lista-regras');
-
-  
-
-  if (listaBonus) listaBonus.innerHTML = '';
-
-  if (listaRegras) listaRegras.innerHTML = '';
-
-  
-
-  bonusEscalonadosCounter = 0;
-
-  regrasCounter = 0;
-
-};
 
 
                   const percentual = Math.min(100, p.percentual);
@@ -37188,11 +37169,34 @@ async function mostrarFormMeta() {
 
 }
 
+// Função auxiliar para limpar bonus e regras
+window.limparBonusEscalonadosERegras = function() {
 
+  const listaBonus = document.getElementById('lista-bonus-escalonados');
+
+  const listaRegras = document.getElementById('lista-regras');
+
+  
+
+  if (listaBonus) listaBonus.innerHTML = '';
+
+  if (listaRegras) listaRegras.innerHTML = '';
+
+  
+
+  bonusEscalonadosCounter = 0;
+
+  regrasCounter = 0;
+
+};
 
 async function editarMeta(id) {
 
+  console.log('🔍 [EDITAR META] Iniciando edição - ID:', id);
+
   try {
+
+    console.log('📡 [EDITAR META] Fazendo fetch para:', `${API_URL}/metas/${id}`);
 
     const response = await fetch(`${API_URL}/metas/${id}`, {
 
@@ -37202,9 +37206,17 @@ async function editarMeta(id) {
 
     
 
+    console.log('📬 [EDITAR META] Response recebida - Status:', response.status, 'OK:', response.ok);
+
+    
+
     if (!response.ok) {
 
-      console.error('Erro ao buscar meta:', response.status, response.statusText);
+      console.error('❌ [EDITAR META] Response não OK:', response.status, response.statusText);
+
+      const errorText = await response.text();
+
+      console.error('❌ [EDITAR META] Error body:', errorText);
 
       throw new Error('Erro ao carregar meta');
 
@@ -37212,9 +37224,15 @@ async function editarMeta(id) {
 
     
 
+    console.log('📥 [EDITAR META] Parseando JSON...');
+
     const meta = await response.json();
 
+    console.log('✅ [EDITAR META] Meta recebida:', meta);
+
     
+
+    console.log('🔧 [EDITAR META] Preenchendo campos do formulário...');
 
     document.getElementById('meta-id').value = meta.id;
 
@@ -37236,6 +37254,8 @@ async function editarMeta(id) {
 
     
 
+    console.log('🔧 [EDITAR META] Configurando dobra comissão...');
+
     document.getElementById('meta-dobra-comissao').checked = meta.dobra_comissao;
 
     if (meta.dobra_comissao) {
@@ -37247,6 +37267,8 @@ async function editarMeta(id) {
     }
 
     
+
+    console.log('🔧 [EDITAR META] Configurando bônus fixo...');
 
     document.getElementById('meta-bonus-fixo').checked = meta.bonus_fixo;
 
@@ -37262,6 +37284,8 @@ async function editarMeta(id) {
 
     
 
+    console.log('🔧 [EDITAR META] Configurando premiação folga...');
+
     document.getElementById('meta-premiacao-folga').checked = meta.premiacao_folga;
 
     if (meta.premiacao_folga) {
@@ -37274,11 +37298,17 @@ async function editarMeta(id) {
 
     
 
+    console.log('🧹 [EDITAR META] Limpando bonus e regras...');
+
     window.limparBonusEscalonadosERegras();
 
     
 
+    console.log('➕ [EDITAR META] Adicionando bonus escalonados...');
+
     if (meta.bonus_escalonados && Array.isArray(meta.bonus_escalonados)) {
+
+      console.log('   Bonus encontrados:', meta.bonus_escalonados.length);
 
       meta.bonus_escalonados.forEach(bonus => {
 
@@ -37290,7 +37320,11 @@ async function editarMeta(id) {
 
     
 
+    console.log('📝 [EDITAR META] Adicionando regras...');
+
     if (meta.regras && Array.isArray(meta.regras)) {
+
+      console.log('   Regras encontradas:', meta.regras.length);
 
       meta.regras.forEach(regra => {
 
@@ -37302,13 +37336,19 @@ async function editarMeta(id) {
 
     
 
+    console.log('🪟 [EDITAR META] Abrindo modal...');
+
     abrirModal('modal-meta');
 
     
 
+    console.log('👥 [EDITAR META] Carregando participantes...');
+
     await carregarUsuariosParticipantes();
 
     
+
+    console.log('🔧 [EDITAR META] Configurando modalidade...');
 
     document.getElementById('meta-modalidade').value = meta.modalidade || 'individual';
 
@@ -37316,7 +37356,11 @@ async function editarMeta(id) {
 
     
 
+    console.log('✅ [EDITAR META] Marcando participantes...');
+
     if (meta.participantes && meta.participantes.length > 0) {
+
+      console.log('   Participantes encontrados:', meta.participantes.length);
 
       meta.participantes.forEach(p => {
 
@@ -37328,16 +37372,21 @@ async function editarMeta(id) {
 
     }
 
+    
+
+    console.log('🎉 [EDITAR META] Edição completa!');
+
   } catch (error) {
 
-    console.error('Erro ao carregar meta:', error);
+    console.error('❌ [EDITAR META] ERRO CAPTURADO:', error);
+
+    console.error('❌ [EDITAR META] Stack:', error.stack);
 
     alert('Erro ao carregar meta');
 
   }
 
 }
-
 
 
 async function salvarMeta(event) {

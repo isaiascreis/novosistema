@@ -443,6 +443,7 @@ module.exports = router;
 router.get('/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
+    console.log(`🔍 [GET META] Buscando meta ID: ${id}`);
     
     const result = await db.pool.query(`
       SELECT m.*, 
@@ -458,13 +459,17 @@ router.get('/:id', requireAuth, async (req, res) => {
       GROUP BY m.id
     `, [id]);
     
+    console.log(`📊 [GET META] Resultado da query - Rows: ${result.rows.length}`);
+    
     if (result.rows.length === 0) {
+      console.log(`❌ [GET META] Meta não encontrada - ID: ${id}`);
       return res.status(404).json({ error: 'Meta não encontrada' });
     }
     
+    console.log(`✅ [GET META] Meta encontrada:`, JSON.stringify(result.rows[0], null, 2));
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Erro ao buscar meta:', error);
+    console.error('❌ [GET META] Erro ao buscar meta:', error);
     res.status(500).json({ error: error.message });
   }
 });

@@ -5927,6 +5927,7 @@ async function carregarProgressoMetaSelecionada() {
               <thead>
                 <tr style="background: #f7fafc;">
                   <th style="padding: 12px; text-align: left; font-size: 13px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0;">ID</th>
+                  <th style="padding: 12px; text-align: left; font-size: 13px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0;">Cliente</th>
                   <th style="padding: 12px; text-align: left; font-size: 13px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0;">Data</th>
                   <th style="padding: 12px; text-align: right; font-size: 13px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0;">Total</th>
                   <th style="padding: 12px; text-align: right; font-size: 13px; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0;">Lucro</th>
@@ -5935,8 +5936,9 @@ async function carregarProgressoMetaSelecionada() {
               </thead>
               <tbody>
                 ${meta.vendas.map((v, idx) => `
-                  <tr style="border-bottom: 1px solid #e2e8f0; ${idx % 2 === 0 ? 'background: #f9fafb;' : 'background: white;'}">
+<tr style="border-bottom: 1px solid #e2e8f0; ${idx % 2 === 0 ? 'background: #f9fafb;' : 'background: white;'}">
                     <td style="padding: 10px 12px; font-size: 13px; color: #2d3748; font-weight: 600;">#${v.id}</td>
+                    <td style="padding: 10px 12px; font-size: 13px; color: #475569; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${v.cliente_nome || 'Cliente não identificado'}">${v.cliente_nome || 'Cliente não identificado'}</td>
                     <td style="padding: 10px 12px; font-size: 13px; color: #2d3748;">${formatarData(v.data_venda)}</td>
                     <td style="padding: 10px 12px; font-size: 13px; color: #2d3748; text-align: right; font-weight: 600;">R$ ${v.total_venda.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
                     <td style="padding: 10px 12px; font-size: 13px; color: ${v.lucro >= 0 ? '#10b981' : '#ef4444'}; text-align: right; font-weight: 600;">R$ ${v.lucro.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>

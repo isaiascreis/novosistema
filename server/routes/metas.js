@@ -190,7 +190,8 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
       SELECT 
         v.id,
         v.total_venda,
-        (v.total_venda - COALESCE(v.total_custo, 0)) as lucro,
+        (v.total_venda - COALESCE(v.total_custo, 0)) as lucro_bruto,
+        (v.total_venda - COALESCE(v.total_custo, 0) - COALESCE(tc.total_taxas, 0)) as lucro,
         v.data_venda,
         v.status,
         v.vendedor_id,
@@ -198,9 +199,17 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
         EXISTS(SELECT 1 FROM venda_comissoes vc WHERE vc.venda_id = v.id) as comissoes_registradas,
         (EXISTS(SELECT 1 FROM contas_receber cr WHERE cr.venda_id = v.id) OR 
          EXISTS(SELECT 1 FROM contas_pagar cp WHERE cp.venda_id = v.id)) as financeiro_lancado,
-        u.nome as vendedor_nome
+        u.nome as vendedor_nome,
+        p.nome as cliente_nome,
+        COALESCE(tc.total_taxas, 0) as taxa_cartao
       FROM vendas v
       LEFT JOIN usuarios u ON v.vendedor_id = u.id
+      LEFT JOIN pessoas p ON v.pagante_id = p.id
+      LEFT JOIN LATERAL (
+        SELECT COALESCE(SUM(valor_taxa), 0) AS total_taxas
+        FROM taxas_cartao
+        WHERE venda_id = v.id
+      ) tc ON true
       WHERE v.vendedor_id = $1
         AND v.data_venda >= $2
         AND v.data_venda <= $3
@@ -215,21 +224,25 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
     ]);
     
     const vendasArray = vendas.rows;
-    const vendasAuditadas = vendasArray.filter(v => 
-      v.auditada === true && 
-      v.comissoes_registradas === true && 
-      v.financeiro_lancado === true
-    );
+    const vendasAuditadas = vendasArray.filter(v => v.auditada === true);
+    
+    console.log(`📊 [PROGRESSO META] Tipo: ${meta.tipo} | Total vendas: ${vendasArray.length} | Auditadas: ${vendasAuditadas.length}`);
     
     // SEMPRE usar vendas auditadas para cálculo de metas/bônus
     let valorAtual = 0;
     if (meta.tipo === 'vendas') {
       valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.total_venda || 0), 0);
     } else if (meta.tipo === 'lucro') {
-      valorAtual = vendasAuditadas.reduce((sum, v) => sum + parseFloat(v.lucro || 0), 0);
+      valorAtual = vendasAuditadas.reduce((sum, v) => {
+        const lucro = parseFloat(v.lucro || 0);
+        console.log(`  💰 Venda #${v.id} - Cliente: ${v.cliente_nome || 'N/A'} - Lucro: R$ ${lucro.toFixed(2)} (Bruto: ${parseFloat(v.lucro_bruto || 0).toFixed(2)} - Taxa: ${parseFloat(v.taxa_cartao || 0).toFixed(2)})`);
+        return sum + lucro;
+      }, 0);
     } else if (meta.tipo === 'reservas') {
       valorAtual = vendasAuditadas.length;
     }
+    
+    console.log(`📊 [PROGRESSO META] Valor total calculado: R$ ${valorAtual.toFixed(2)} | Meta: R$ ${parseFloat(meta.valor_alvo).toFixed(2)}`);
     
     const valorAlvo = parseFloat(meta.valor_alvo);
     const percentual = valorAlvo > 0 ? (valorAtual / valorAlvo) * 100 : 0;
@@ -258,6 +271,8 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
       }
     }
     
+    const vendasParaExibir = incluirTodas ? vendasArray : vendasAuditadas;
+    
     const metaComProgresso = {
       ...meta,
       valor_atual: valorAtual,
@@ -266,14 +281,19 @@ router.get('/meu-progresso/individual', requireAuth, async (req, res) => {
       dobra_ativa: dobra_ativa,
       bonus_conquistado: bonus_conquistado,
       bonus_escalonados: bonusEscalonadosComStatus,
-      vendas: incluirTodas ? vendasArray.map(v => ({
+      vendas: vendasParaExibir.map(v => ({
         id: v.id,
         data_venda: v.data_venda,
         total_venda: parseFloat(v.total_venda || 0),
+        lucro_bruto: parseFloat(v.lucro_bruto || 0),
         lucro: parseFloat(v.lucro || 0),
+        taxa_cartao: parseFloat(v.taxa_cartao || 0),
         auditada: v.auditada,
-        vendedor_nome: v.vendedor_nome
-      })) : undefined
+        comissoes_registradas: v.comissoes_registradas,
+        financeiro_lancado: v.financeiro_lancado,
+        vendedor_nome: v.vendedor_nome,
+        cliente_nome: v.cliente_nome || 'Cliente não identificado'
+      }))
     };
     
     res.json([metaComProgresso]);

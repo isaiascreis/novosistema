@@ -6090,6 +6090,15 @@ async function carregarListaMetas() {
     secaoMetas.classList.remove('page-hidden');
     secaoMetas.style.display = 'block';
     console.log('🔍 [VISIBILIDADE] Classe page-hidden removida. Display:', secaoMetas.style.display, 'Computed:', window.getComputedStyle(secaoMetas).display);
+  setTimeout(() => {
+    const secao = document.getElementById('secao-metas');
+    console.log('⏰ [VISIBILIDADE 2s DEPOIS] Seção metas ainda visível?', {
+      existe: !!secao,
+      display: secao?.style?.display,
+      computed: secao ? window.getComputedStyle(secao).display : null,
+      classes: secao?.className
+    });
+  }, 2000);
     
     if (metasEmAndamento.length > 0) {
       seletor.value = metasEmAndamento[0].id;

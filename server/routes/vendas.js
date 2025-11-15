@@ -457,8 +457,8 @@ router.get('/relatorio-consolidado', requireAuth, async (req, res) => {
 
       const comissoes = await db.query(`
         SELECT 
-          COALESCE(SUM(valor_comissao), 0) as total_comissoes
-        FROM comissoes
+          COALESCE(SUM(valor_calculado), 0) as total_comissoes
+        FROM venda_comissoes
         WHERE venda_id = $1
       `, [venda.id]);
 

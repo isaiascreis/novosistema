@@ -6153,10 +6153,10 @@ async function carregarProgressoMeta(metaId) {
     const metas = await response.json();
     console.log('[DEBUG] Progresso recebido:', metas);
 
-    const widgetMetas = document.getElementById('widget-metas');
+    const widgetMetas = document.getElementById('conteudo-progresso-meta');
 
     if (!widgetMetas) {
-      console.error('[ERRO] Elemento widget-metas não encontrado');
+      console.error('[ERRO] Elemento conteudo-progresso-meta não encontrado');
       return;
     }
 

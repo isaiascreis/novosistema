@@ -5877,14 +5877,14 @@ async function carregarProgressoMetaSelecionada() {
     }
 
     let bonificacoesHTML = '';
-    if (meta.bonus_escalonados_completos && meta.bonus_escalonados_completos.length > 0) {
+    if (meta.bonus_escalonados && meta.bonus_escalonados.length > 0) {
       bonificacoesHTML = `
         <div style="background: rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 16px; margin-top: 16px;">
           <div style="font-size: 16px; font-weight: 600; margin-bottom: 12px; color: #fbbf24;">🎁 PREMIAÇÕES</div>
-          ${meta.bonus_escalonados_completos.map((bonus, idx) => {
+          ${meta.bonus_escalonados.map((bonus, idx) => {
             const conquistado = bonus.conquistado;
             return `
-              <div style="margin-bottom: ${idx < meta.bonus_escalonados_completos.length - 1 ? '12px' : '0'}; padding-bottom: ${idx < meta.bonus_escalonados_completos.length - 1 ? '12px' : '0'}; border-bottom: ${idx < meta.bonus_escalonados_completos.length - 1 ? '1px solid rgba(255, 255, 255, 0.1)' : 'none'};">
+              <div style="margin-bottom: ${idx < meta.bonus_escalonados.length - 1 ? '12px' : '0'}; padding-bottom: ${idx < meta.bonus_escalonados.length - 1 ? '12px' : '0'}; border-bottom: ${idx < meta.bonus_escalonados.length - 1 ? '1px solid rgba(255, 255, 255, 0.1)' : 'none'};">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                   <div style="font-size: 14px; font-weight: 600;">
                     ${conquistado ? '✅ CONQUISTADO!' : '🎯 PRÓXIMO NÍVEL'}
@@ -6265,10 +6265,10 @@ async function carregarProgressoMeta(metaId) {
         </div>
         ` : ''}
 
-        ${meta.bonus_escalonados_completos && meta.bonus_escalonados_completos.length > 0 ? `
+        ${meta.bonus_escalonados && meta.bonus_escalonados.length > 0 ? `
         <div style="background: rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
           <div style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">🎁 PREMIAÇÕES</div>
-          ${meta.bonus_escalonados_completos.map(bonus => `
+          ${meta.bonus_escalonados.map(bonus => `
             <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                 <span style="font-weight: 600;">${formatarValor(bonus.valor_minimo)}</span>

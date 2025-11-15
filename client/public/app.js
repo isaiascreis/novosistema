@@ -6096,7 +6096,11 @@ async function carregarListaMetas() {
       existe: !!secao,
       display: secao?.style?.display,
       computed: secao ? window.getComputedStyle(secao).display : null,
-      classes: secao?.className
+      classes: secao?.className,
+      offsetHeight: secao?.offsetHeight,
+      scrollHeight: secao?.scrollHeight,
+      offsetTop: secao?.offsetTop,
+      parentVisible: secao?.parentElement ? window.getComputedStyle(secao.parentElement).display : null
     });
   }, 2000);
     

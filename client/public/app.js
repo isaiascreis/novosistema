@@ -5697,13 +5697,6 @@ async function carregarDashboard() {
 
     
     // Mostrar widget de metas para vendedores/supervisores
-    const ehVendedorOuSupervisor = usuarioLogado && usuarioLogado.cargo && 
-      (usuarioLogado.cargo.toLowerCase() === 'vendedor' || usuarioLogado.cargo.toLowerCase() === 'supervisor');
-    const secaoMetas = document.getElementById('secao-metas');
-    if (secaoMetas) {
-      secaoMetas.style.display = ehVendedorOuSupervisor ? 'block' : 'none';
-      console.log('👁️ [DEBUG] Mostrando seção metas? ehVendedorOuSupervisor=', ehVendedorOuSupervisor, 'usuarioLogado.cargo=', usuarioLogado?.cargo);
-    }
 
     
 

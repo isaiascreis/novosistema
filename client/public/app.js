@@ -6102,6 +6102,7 @@ async function carregarListaMetas() {
       innerHTML: conteudo?.innerHTML?.length,
       offsetHeight: conteudo?.offsetHeight
     });
+    let node = secao;    let level = 0;    console.log('🔍 [ANCESTRAIS CSS] Verificando árvore:');    while (node && level < 5) {      const cs = window.getComputedStyle(node);      console.log(`  ${level} - ${node.id || node.tagName}:`, { display: cs.display, height: cs.height, maxHeight: cs.maxHeight, overflow: cs.overflow, offsetHeight: node.offsetHeight });      node = node.parentElement; level++;    }
   }, 2000);
     
     if (metasEmAndamento.length > 0) {

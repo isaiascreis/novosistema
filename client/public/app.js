@@ -6011,12 +6011,12 @@ async function carregarProgressoMetaSelecionada() {
         <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">Erro ao carregar dados</div>
         <div style="color: #718096;">${error.message}</div>
       </div>
-  console.log(u0027🔍 [VISIBILIDADE] Seção metas após renderizar:u0027, {
-    existe: !!document.getElementById(u0027secao-metasu0027),
-    display: document.getElementById(u0027secao-metasu0027)?.style?.display,
-    offsetHeight: document.getElementById(u0027secao-metasu0027)?.offsetHeight,
-    offsetParent: !!document.getElementById(u0027secao-metasu0027)?.offsetParent,
-    computedDisplay: document.getElementById(u0027secao-metasu0027) ? window.getComputedStyle(document.getElementById(u0027secao-metasu0027)).display : null
+  console.log('🔍 [VISIBILIDADE] Seção metas após renderizar:', {
+    existe: !!document.getElementById('secao-metas'),
+    display: document.getElementById('secao-metas')?.style?.display,
+    offsetHeight: document.getElementById('secao-metas')?.offsetHeight,
+    offsetParent: !!document.getElementById('secao-metas')?.offsetParent,
+    computedDisplay: document.getElementById('secao-metas') ? window.getComputedStyle(document.getElementById('secao-metas')).display : null
   });
     `;
   }
@@ -6094,6 +6094,7 @@ async function carregarListaMetas() {
     }
     
       console.log('✅ [DEBUG] Mostrando seção metas - metas encontradas:', metas.length);
+    secaoMetas.classList.remove('page-hidden');
     secaoMetas.style.display = 'block';
     
     if (metasEmAndamento.length > 0) {

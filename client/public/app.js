@@ -37176,7 +37176,7 @@ async function mostrarFormMeta() {
 
   
 
-  limparBonusEscalonadosERegras();
+  window.limparBonusEscalonadosERegras();
 
   
 
@@ -37274,7 +37274,7 @@ async function editarMeta(id) {
 
     
 
-    limparBonusEscalonadosERegras();
+    window.limparBonusEscalonadosERegras();
 
     
 

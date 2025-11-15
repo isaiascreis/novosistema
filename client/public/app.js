@@ -6011,6 +6011,13 @@ async function carregarProgressoMetaSelecionada() {
         <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">Erro ao carregar dados</div>
         <div style="color: #718096;">${error.message}</div>
       </div>
+  console.log(u0027🔍 [VISIBILIDADE] Seção metas após renderizar:u0027, {
+    existe: !!document.getElementById(u0027secao-metasu0027),
+    display: document.getElementById(u0027secao-metasu0027)?.style?.display,
+    offsetHeight: document.getElementById(u0027secao-metasu0027)?.offsetHeight,
+    offsetParent: !!document.getElementById(u0027secao-metasu0027)?.offsetParent,
+    computedDisplay: document.getElementById(u0027secao-metasu0027) ? window.getComputedStyle(document.getElementById(u0027secao-metasu0027)).display : null
+  });
     `;
   }
 }

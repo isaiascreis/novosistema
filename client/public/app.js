@@ -6092,22 +6092,15 @@ async function carregarListaMetas() {
     console.log('🔍 [VISIBILIDADE] Classe page-hidden removida. Display:', secaoMetas.style.display, 'Computed:', window.getComputedStyle(secaoMetas).display);
   setTimeout(() => {
     const secao = document.getElementById('secao-metas');
-    console.log('⏰ [VISIBILIDADE 2s DEPOIS] Seção metas ainda visível?', {
     const conteudo = document.getElementById('conteudo-progresso-meta');
-    console.log('📦 [CONTEÚDO] conteudo-progresso-meta:', {
-      existe: !!conteudo,
-      innerHTML: conteudo?.innerHTML?.substring(0, 200),
-      childrenCount: conteudo?.children?.length,
-      offsetHeight: conteudo?.offsetHeight
-    });
-      existe: !!secao,
-      display: secao?.style?.display,
-      computed: secao ? window.getComputedStyle(secao).display : null,
-      classes: secao?.className,
+    console.log('⏰ [2s DEPOIS] Seção:', {
       offsetHeight: secao?.offsetHeight,
-      scrollHeight: secao?.scrollHeight,
       offsetTop: secao?.offsetTop,
-      parentVisible: secao?.parentElement ? window.getComputedStyle(secao.parentElement).display : null
+      computed: secao ? window.getComputedStyle(secao).display : null
+    });
+    console.log('📦 [2s DEPOIS] Conteúdo:', {
+      innerHTML: conteudo?.innerHTML?.length,
+      offsetHeight: conteudo?.offsetHeight
     });
   }, 2000);
     

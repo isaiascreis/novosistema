@@ -24936,15 +24936,19 @@ window.atualizarFiltroPeriodo = function(tipo) {
 
     customDiv.style.display = 'none';
 
-    if (tipo === 'receber') {
+  }
 
-      carregarContasReceber();
+  
 
-    } else {
+  // SEMPRE recarregar as contas, independente do período selecionado
 
-      carregarContasPagar();
+  if (tipo === 'receber') {
 
-    }
+    carregarContasReceber();
+
+  } else {
+
+    carregarContasPagar();
 
   }
 
@@ -25079,6 +25083,20 @@ async function carregarContasReceber() {
       return;
 
     }
+
+    
+
+    const totalGeral = contas.reduce((sum, c) => sum + parseFloat(c.valor || 0), 0);
+
+    const totalRecebidoOuPago = contas.reduce((sum, c) => {
+
+      const valor = parseFloat(c.valor || 0) - parseFloat(c.saldo_em_aberto || c.valor || 0);
+
+      return sum + valor;
+
+    }, 0);
+
+    const totalSaldoAberto = contas.reduce((sum, c) => sum + parseFloat(c.saldo_em_aberto || c.valor || 0), 0);
 
     
 
@@ -25217,6 +25235,40 @@ async function carregarContasReceber() {
             }).join('')}
 
           </tbody>
+
+          <tfoot>
+
+            <tr style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); font-weight: 700; border-top: 3px solid #2563eb;">
+
+              <td colspan="4" style="padding: 12px 8px; text-align: right; font-size: 14px; color: #1e40af;">
+
+                TOTAIS (${contas.length} ${contas.length === 1 ? 'conta' : 'contas'}):
+
+              </td>
+
+              <td style="padding: 12px 8px;">
+
+                <strong style="color: #2563eb; font-size: 15px;">R$ ${totalGeral.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong>
+
+              </td>
+
+              <td style="padding: 12px 8px;">
+
+                <strong style="color: #059669; font-size: 15px;">R$ ${totalRecebidoOuPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong>
+
+              </td>
+
+              <td style="padding: 12px 8px;">
+
+                <strong style="color: ${totalSaldoAberto > 0 ? '#dc2626' : '#059669'}; font-size: 15px;">R$ ${totalSaldoAberto.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong>
+
+              </td>
+
+              <td colspan="2"></td>
+
+            </tr>
+
+          </tfoot>
 
         </table>
 
@@ -25366,6 +25418,20 @@ async function carregarContasPagar() {
 
     
 
+    const totalGeral = contas.reduce((sum, c) => sum + parseFloat(c.valor || 0), 0);
+
+    const totalRecebidoOuPago = contas.reduce((sum, c) => {
+
+      const valor = parseFloat(c.valor || 0) - parseFloat(c.saldo_em_aberto || c.valor || 0);
+
+      return sum + valor;
+
+    }, 0);
+
+    const totalSaldoAberto = contas.reduce((sum, c) => sum + parseFloat(c.saldo_em_aberto || c.valor || 0), 0);
+
+    
+
     container.innerHTML = `
 
       <div style="overflow-x: auto;">
@@ -25509,6 +25575,40 @@ async function carregarContasPagar() {
             }).join('')}
 
           </tbody>
+
+          <tfoot>
+
+            <tr style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); font-weight: 700; border-top: 3px solid #2563eb;">
+
+              <td colspan="4" style="padding: 12px 8px; text-align: right; font-size: 14px; color: #1e40af;">
+
+                TOTAIS (${contas.length} ${contas.length === 1 ? 'conta' : 'contas'}):
+
+              </td>
+
+              <td style="padding: 12px 8px;">
+
+                <strong style="color: #dc2626; font-size: 15px;">R$ ${totalGeral.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong>
+
+              </td>
+
+              <td style="padding: 12px 8px;">
+
+                <strong style="color: #059669; font-size: 15px;">R$ ${totalRecebidoOuPago.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong>
+
+              </td>
+
+              <td style="padding: 12px 8px;">
+
+                <strong style="color: ${totalSaldoAberto > 0 ? '#dc2626' : '#059669'}; font-size: 15px;">R$ ${totalSaldoAberto.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong>
+
+              </td>
+
+              <td colspan="2"></td>
+
+            </tr>
+
+          </tfoot>
 
         </table>
 

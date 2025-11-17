@@ -18,8 +18,8 @@
   <script defer src="/gerador-pacotes.js?v=20251115194400"></script>
   <script defer src="/templates-waba.js?v=20251115194400"></script>
   <!-- Módulos financeiros -->
-  <script defer src="/modules/financeiro-utils.js"></script>
-  <script defer src="/modules/recebimento-fornecedor.js"></script>
+  <script defer src="/modules/financeiro-utils.js?v=20251117193048"></script>
+  <script defer src="/modules/recebimento-fornecedor.js?v=20251117193048"></script>
   <script defer src="/app.js?v=20251115200001"></script>
   <script defer src="/abrir-conversa-novo.js?v=20251115194400"></script>
   <script defer src="/etiquetas.js?v=20251115194400"></script>
@@ -4489,7 +4489,7 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                   <h3 style="font-size: 13px; font-weight: 600; color: #2d3748;">Pagamentos</h3>
                   <div style="display: flex; gap: 12px; align-items: center;">
-                    <button id="btn-recebimento-fornecedor" onclick="if(vendaAtual) RecebimentoFornecedor.abrirModal(vendaAtual); else alert('Selecione uma venda primeiro');" style="padding: 8px 16px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                    <button id="btn-recebimento-fornecedor" onclick="abrirRecebimentoFornecedor()" style="padding: 8px 16px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                       <span style="font-size: 14px;">💰</span> Fornecedor x Agência
                     </button>
                     <button id="btn-novo-lancamento-venda" onclick="abrirPaginaNovoLancamento()" style="padding: 8px 16px; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">

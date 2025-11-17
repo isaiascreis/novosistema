@@ -3,6 +3,8 @@
  * Registra valores a receber de fornecedores (comissões, reembolsos, etc)
  */
 
+console.log('💰 [RECEBIMENTO FORNECEDOR] Módulo carregando...');
+
 const RecebimentoFornecedor = {
   
   vendaAtual: null,
@@ -276,3 +278,19 @@ const RecebimentoFornecedor = {
 };
 
 window.RecebimentoFornecedor = RecebimentoFornecedor;
+
+/**
+ * Função wrapper global para ser chamada pelo botão
+ */
+window.abrirRecebimentoFornecedor = function() {
+  console.log('🔍 abrirRecebimentoFornecedor chamada. vendaAtualId:', window.vendaAtualId);
+  
+  if (!window.vendaAtualId) {
+    alert('Selecione uma venda primeiro');
+    return;
+  }
+  
+  RecebimentoFornecedor.abrirModal(window.vendaAtualId);
+};
+
+console.log('✅ [RECEBIMENTO FORNECEDOR] Módulo carregado! Função global:', typeof window.abrirRecebimentoFornecedor);

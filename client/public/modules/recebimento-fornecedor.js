@@ -197,11 +197,17 @@ const RecebimentoFornecedor = {
   async salvarRecebimento() {
     try {
       const fornecedorId = document.getElementById('rec-forn-fornecedor').value;
-      const valor = document.getElementById('rec-forn-valor').value;
+      const valorInput = document.getElementById('rec-forn-valor');
+      const valorRaw = valorInput.value;
       const dataVencimento = document.getElementById('rec-forn-data-vencimento').value;
       const categoriaId = document.getElementById('rec-forn-categoria').value;
       const descricao = document.getElementById('rec-forn-descricao').value;
       const observacao = document.getElementById('rec-forn-observacao').value;
+
+      console.log('🔍 [DEBUG VALOR] Raw:', valorRaw, 'Type:', typeof valorRaw);
+
+      const valor = parseFloat(valorRaw.toString().replace(/[^\d.,]/g, '').replace(',', '.'));
+      console.log('🔍 [DEBUG VALOR] Parsed:', valor);
 
       const validacao = FinanceiroUtils.validarCamposObrigatorios({
         fornecedor: fornecedorId,
@@ -216,7 +222,7 @@ const RecebimentoFornecedor = {
         return;
       }
 
-      if (!FinanceiroUtils.validarValorPositivo(valor)) {
+      if (isNaN(valor) || valor <= 0) {
         FinanceiroUtils.mostrarErro('Valor deve ser maior que zero');
         return;
       }
@@ -225,7 +231,7 @@ const RecebimentoFornecedor = {
         venda_id: this.vendaAtual,
         fornecedor_id: parseInt(fornecedorId),
         categoria_id: parseInt(categoriaId),
-        valor: parseFloat(valor),
+        valor: valor,
         data_vencimento: dataVencimento,
         descricao: descricao,
         observacao: observacao || null

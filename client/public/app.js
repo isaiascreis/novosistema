@@ -15985,6 +15985,7 @@ async function carregarListaMetasDiretor() {
 window.verDetalhes = async function(vendaId) {
 
   vendaAtualId = vendaId;
+  window.vendaAtualId = vendaId;
 
   
 

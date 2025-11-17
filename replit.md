@@ -72,3 +72,39 @@ Preferred communication style: Simple, everyday language.
 - PDF generation for sales documents.
 - WhatsApp Business API (via Meta Cloud API).
 - OpenAI GPT-4o-mini.
+
+# Deployment
+
+**Target Environment:** cPanel with Node.js 18+ and PostgreSQL 12+
+
+**Deployment Documentation:**
+- `INICIO-AQUI.md`: Entry point with quick navigation to appropriate guides
+- `DEPLOYMENT.md`: Complete step-by-step guide for beginners with detailed explanations
+- `RESUMO-RAPIDO-DEPLOY.md`: Quick 10-step guide for experienced users
+- `CHECKLIST-DEPLOY.md`: Printable checklist for tracking deployment progress
+- `README-DEPLOY.md`: Index of all deployment files and their purposes
+
+**Configuration Files:**
+- `.env.production.template`: Template for production environment variables
+- `.htaccess`: Apache/Passenger configuration with security headers and caching
+- `package.production.json`: Optimized package.json for production
+- `server/index.production.js`: Production-optimized server configuration
+
+**Deployment Tools:**
+- `export-database.sh`: Script to export PostgreSQL database to SQL file
+
+**Deployment Strategy:**
+- cPanel uses Passenger to manage Node.js applications automatically
+- PostgreSQL database with connection pooling (max 20 connections)
+- Static files served via Apache with caching optimizations
+- Environment variables configured via cPanel interface (not .env file)
+- File uploads stored in `uploads/` and `attached_assets/` directories
+- Sessions persisted in PostgreSQL via connect-pg-simple
+
+**Post-Deployment Checklist:**
+- Change default admin password
+- Configure SSL/HTTPS
+- Set up automatic database backups
+- Configure WhatsApp Business API credentials (optional)
+- Configure OpenAI API key for chatbot (optional)
+- Train team members on system usage

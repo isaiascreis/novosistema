@@ -1,0 +1,73 @@
+# ============================================
+# MONDIAL TURISMO ERP - HTACCESS PARA CPANEL
+# ============================================
+# 
+# Este arquivo é gerenciado automaticamente pelo cPanel
+# Passenger (sistema que roda Node.js no cPanel)
+# 
+# NÃO EDITE MANUALMENTE a menos que saiba o que está fazendo
+# ============================================
+
+# Configuração do Passenger para Node.js
+PassengerAppType node
+PassengerStartupFile server/index.js
+
+# Desabilitar .htaccess em subdiretórios
+PassengerAllowEncodedSlashes on
+PassengerFriendlyErrorPages on
+
+# Compressão GZIP para melhor performance
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json
+</IfModule>
+
+# Cache de arquivos estáticos
+<IfModule mod_expires.c>
+  ExpiresActive On
+  
+  # Imagens
+  ExpiresByType image/jpg "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/gif "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  
+  # CSS e JavaScript
+  ExpiresByType text/css "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+  
+  # Fontes
+  ExpiresByType font/woff "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType font/ttf "access plus 1 year"
+  ExpiresByType font/otf "access plus 1 year"
+</IfModule>
+
+# Proteger arquivos sensíveis
+<FilesMatch "\.(env|json|sql|sh|log)$">
+  Order allow,deny
+  Deny from all
+</FilesMatch>
+
+# Habilitar HTTPS (SSL)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# Segurança adicional
+<IfModule mod_headers.c>
+  # Prevenir clickjacking
+  Header always set X-Frame-Options "SAMEORIGIN"
+  
+  # Prevenir XSS
+  Header always set X-XSS-Protection "1; mode=block"
+  
+  # Prevenir MIME sniffing
+  Header always set X-Content-Type-Options "nosniff"
+  
+  # Política de referrer
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

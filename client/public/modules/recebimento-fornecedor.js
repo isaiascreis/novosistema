@@ -167,7 +167,7 @@ const RecebimentoFornecedor = {
    */
   async carregarCategorias() {
     try {
-      const response = await fetch('/api/plano-contas/categorias');
+      const response = await fetch('/api/categorias-plano-contas');
       
       if (!response.ok) throw new Error('Erro ao carregar categorias');
       

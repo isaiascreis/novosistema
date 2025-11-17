@@ -88,6 +88,7 @@ const reservasRoutes = require('./routes/reservas');
 const etiquetasRoutes = require('./routes/etiquetas');
 const analyticsRoutes = require('./routes/analytics');
 const assinaturasRoutes = require('./routes/assinaturas');
+const recebimentoFornecedorRoutes = require('./routes/recebimento-fornecedor');
 
 app.use('/api/public', publicRoutes);
 app.use('/api/leads', leadsRoutes);
@@ -118,6 +119,7 @@ app.use('/api/reservas', reservasRoutes);
 app.use('/api/etiquetas', etiquetasRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/assinaturas', assinaturasRoutes);
+app.use('/api/recebimento-fornecedor', recebimentoFornecedorRoutes);
 app.use('/api', anexosRoutes);
 app.use('/api/migration', migrationTempRoutes);
 

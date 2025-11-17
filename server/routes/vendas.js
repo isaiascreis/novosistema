@@ -1836,7 +1836,12 @@ router.put('/:id/itens/reordenar', requireAuth, async (req, res) => {
 router.get('/:id/contas-receber', async (req, res) => {
   try {
     const result = await db.query(`
-      SELECT * FROM contas_receber
+      SELECT 
+        cr.*,
+        cat.codigo as categoria_codigo,
+        cat.nome as categoria_nome
+      FROM contas_receber cr
+      LEFT JOIN categorias_plano_contas cat ON cat.id = cr.categoria_id
       WHERE venda_id = $1
       ORDER BY data_vencimento ASC, created_at ASC
     `, [req.params.id]);
